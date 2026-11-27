@@ -7,25 +7,14 @@ import { PortfolioSection } from './components/PortfolioSection';
 import { ArticleSection } from './components/ArticleSection';
 import { TimelineSection } from './components/TimelineSection';
 import { AiChat } from './components/AiChat';
-import { Mail, Github, Bot } from 'lucide-react';
+import { Mail, Github } from 'lucide-react';
 
-// 自定义中英翻译图标
-const TranslateIcon: React.FC<{ size?: number; className?: string }> = ({ size = 16, className = '' }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 1024 1024"
-    fill="currentColor"
-    className={className}
-  >
-    <path d="M608 416h288c35.36 0 64 28.48 64 64v416c0 35.36-28.48 64-64 64H480c-35.36 0-64-28.48-64-64v-288H128c-35.36 0-64-28.48-64-64V128c0-35.36 28.48-64 64-64h416c35.36 0 64 28.48 64 64v288z m0 64v64c0 35.36-28.48 64-64 64h-64v256.032c0 17.664 14.304 31.968 31.968 31.968H864a31.968 31.968 0 0 0 31.968-31.968V512a31.968 31.968 0 0 0-31.968-31.968H608zM128 159.968V512c0 17.664 14.304 31.968 31.968 31.968H512a31.968 31.968 0 0 0 31.968-31.968V160A31.968 31.968 0 0 0 512.032 128H160A31.968 31.968 0 0 0 128 159.968z m64 244.288V243.36h112.736V176h46.752c6.4 0.928 9.632 1.824 9.632 2.752a10.56 10.56 0 0 1-1.376 4.128c-2.752 7.328-4.128 16.032-4.128 26.112v34.368h119.648v156.768h-50.88v-20.64h-68.768v118.272H306.112v-118.272H238.752v24.768H192z m46.72-122.368v60.48h67.392V281.92H238.752z m185.664 60.48V281.92h-68.768v60.48h68.768z m203.84 488H576L668.128 576h64.64l89.344 254.4h-54.976l-19.264-53.664h-100.384l-19.232 53.632z m33.024-96.256h72.864l-34.368-108.608h-1.376l-37.12 108.608zM896 320h-64a128 128 0 0 0-128-128V128a192 192 0 0 1 192 192zM128 704h64a128 128 0 0 0 128 128v64a192 192 0 0 1-192-192z" />
-  </svg>
-);
 import { CONTACT_DATA } from './src/data/contact';
 import { PROJECTS } from './constants';
 import { toJsDelivr } from './src/utils/cdn';
 
 import { Language, Category } from './types';
+import { MobileHeaderActions } from './components/layout/MobileHeaderActions';
 
 function AppContent() {
   const navigate = useNavigate();
@@ -55,7 +44,6 @@ function AppContent() {
   };
   
   const [language, setLanguage] = useState<Language>('en');
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
   
   // 编辑模式：连续点击4次 YOUNG logo 激活
   const [editorMode, setEditorMode] = useState(false);
@@ -95,6 +83,13 @@ function AppContent() {
     setShowGuide(false);
   };
 
+  // 引导提示 6 秒后自动消失
+  useEffect(() => {
+    if (!showGuide) return;
+    const t = setTimeout(() => setShowGuide(false), 6000);
+    return () => clearTimeout(t);
+  }, [showGuide]);
+
   // 处理新建作品
   const handleNewProject = () => {
     setActiveTab('portfolio');
@@ -129,22 +124,6 @@ function AppContent() {
     update();
   };
 
-  useEffect(() => {
-    const savedTheme = localStorage.getItem('theme') as 'light' | 'dark' | null;
-    if (savedTheme) {
-      setTheme(savedTheme);
-    } 
-  }, []);
-
-  useEffect(() => {
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-    localStorage.setItem('theme', theme);
-  }, [theme]);
-
   // Scroll to top when activeTab changes
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -165,10 +144,6 @@ function AppContent() {
     const timer = setTimeout(preloadImages, 1000);
     return () => clearTimeout(timer);
   }, []);
-
-  const toggleTheme = () => {
-    setTheme(prev => prev === 'light' ? 'dark' : 'light');
-  };
 
   const toggleLanguage = () => {
     setLanguage(prev => prev === 'zh' ? 'en' : 'zh');
@@ -256,19 +231,7 @@ function AppContent() {
                 </span>
                 {/* 移动端右侧图标 */}
                 <div className="md:hidden flex items-center gap-1 -mr-2">
-                  <button
-                    onClick={() => setIsAiChatOpen(true)}
-                    className="w-8 h-8 flex items-center justify-center text-primary/40 hover:text-primary transition-colors relative"
-                  >
-                    <Bot size={16} />
-                    <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-[#07C160] rounded-full" />
-                  </button>
-                  <button
-                    onClick={toggleLanguage}
-                    className="w-8 h-8 flex items-center justify-center text-primary/40 hover:text-primary transition-colors"
-                  >
-                    <TranslateIcon size={16} />
-                  </button>
+                  <MobileHeaderActions onOpenAiChat={() => setIsAiChatOpen(true)} onToggleLanguage={toggleLanguage} />
                 </div>
               </div>
             </div>
@@ -282,18 +245,18 @@ function AppContent() {
                 <div className="md:hidden space-y-0 border-2 border-primary bg-cream">
                   {/* Email */}
                   <div 
-                    className={`flex items-center justify-between px-4 py-3 border-b border-primary/20 cursor-pointer transition-colors ${copySuccess ? 'bg-[#07C160]/10' : 'active:bg-primary/5'}`}
+                    className={`flex items-center justify-between px-4 py-3 border-b border-primary/20 cursor-pointer transition-colors ${copySuccess ? 'bg-signal/10' : 'active:bg-primary/5'}`}
                     onClick={handleCopyEmail}
                   >
                     <div className="flex items-center gap-3">
-                      <span className="font-mono text-[10px] text-primary/30 w-4">01</span>
-                      <Mail size={16} className={copySuccess ? 'text-[#07C160]' : 'text-primary/50'} />
+                      <span className="font-mono text-micro text-primary/30 w-4">01</span>
+                      <Mail size={16} className={copySuccess ? 'text-signal' : 'text-primary/50'} />
                       <div>
-                        <p className={`text-xs font-bold ${copySuccess ? 'text-[#07C160]' : 'text-primary'}`}>{language === 'zh' ? '邮箱' : 'Email'}</p>
-                        <p className="font-mono text-[10px] text-primary/40">1445531071@qq.com</p>
+                        <p className={`text-xs font-bold ${copySuccess ? 'text-signal' : 'text-primary'}`}>{language === 'zh' ? '邮箱' : 'Email'}</p>
+                        <p className="font-mono text-micro text-primary/40">1445531071@qq.com</p>
                       </div>
                     </div>
-                    <span className={`font-mono text-[10px] ${copySuccess ? 'text-[#07C160]' : 'text-primary/30'}`}>
+                    <span className={`font-mono text-micro ${copySuccess ? 'text-signal' : 'text-primary/30'}`}>
                       {copySuccess ? '✓' : '→'}
                     </span>
                   </div>
@@ -304,14 +267,14 @@ function AppContent() {
                     onClick={() => window.open('https://github.com/Qitm2333', '_blank')}
                   >
                     <div className="flex items-center gap-3">
-                      <span className="font-mono text-[10px] text-primary/30 w-4">02</span>
+                      <span className="font-mono text-micro text-primary/30 w-4">02</span>
                       <Github size={16} className="text-primary/50" />
                       <div>
                         <p className="text-xs font-bold text-primary">GitHub</p>
-                        <p className="font-mono text-[10px] text-primary/40">@Qitm2333</p>
+                        <p className="font-mono text-micro text-primary/40">@Qitm2333</p>
                       </div>
                     </div>
-                    <span className="font-mono text-[10px] text-primary/30">↗</span>
+                    <span className="font-mono text-micro text-primary/30">↗</span>
                   </div>
                   
                   {/* 小红书 */}
@@ -320,16 +283,16 @@ function AppContent() {
                     onClick={() => window.open('https://www.xiaohongshu.com/user/profile/60d4557f00000000010083bc', '_blank')}
                   >
                     <div className="flex items-center gap-3">
-                      <span className="font-mono text-[10px] text-primary/30 w-4">03</span>
+                      <span className="font-mono text-micro text-primary/30 w-4">03</span>
                       <svg className="w-4 h-4 text-primary/50" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15h-2v-6h2v6zm4 0h-2v-6h2v6zm-2-8c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/>
                       </svg>
                       <div>
                         <p className="text-xs font-bold text-primary">{language === 'zh' ? '小红书' : 'RedNote'}</p>
-                        <p className="font-mono text-[10px] text-primary/40">@off-key</p>
+                        <p className="font-mono text-micro text-primary/40">@off-key</p>
                       </div>
                     </div>
-                    <span className="font-mono text-[10px] text-primary/30">↗</span>
+                    <span className="font-mono text-micro text-primary/30">↗</span>
                   </div>
                   
                   {/* 网易云 */}
@@ -338,16 +301,16 @@ function AppContent() {
                     onClick={() => window.open('https://y.music.163.com/m/user?id=95054416', '_blank')}
                   >
                     <div className="flex items-center gap-3">
-                      <span className="font-mono text-[10px] text-primary/30 w-4">04</span>
+                      <span className="font-mono text-micro text-primary/30 w-4">04</span>
                       <svg className="w-4 h-4 text-primary/50" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 14.5c-2.49 0-4.5-2.01-4.5-4.5S9.51 7.5 12 7.5s4.5 2.01 4.5 4.5-2.01 4.5-4.5 4.5zm0-5.5c-.55 0-1 .45-1 1s.45 1 1 1 1-.45 1-1-.45-1-1-1z"/>
                       </svg>
                       <div>
                         <p className="text-xs font-bold text-primary">{language === 'zh' ? '网易云音乐' : 'NetEase Music'}</p>
-                        <p className="font-mono text-[10px] text-primary/40">@Qitm</p>
+                        <p className="font-mono text-micro text-primary/40">@Qitm</p>
                       </div>
                     </div>
-                    <span className="font-mono text-[10px] text-primary/30">↗</span>
+                    <span className="font-mono text-micro text-primary/30">↗</span>
                   </div>
                 </div>
                 
@@ -426,15 +389,15 @@ function AppContent() {
                 {/* Bottom - Main Title */}
                 <div className="mt-auto">
                   <div className="flex items-end gap-4 mb-2 animate-fade-in" style={{ animationDelay: '0.2s' }}>
-                    <div className="w-6 h-6 md:w-8 md:h-8 bg-[#E63946]" />
-                    <span className="text-[10px] font-mono text-primary/40 uppercase tracking-widest">Get In Touch</span>
+                    <div className="w-6 h-6 md:w-8 md:h-8 bg-accent" />
+                    <span className="text-micro font-mono text-primary/40 uppercase tracking-widest">Get In Touch</span>
                   </div>
                   <h1 className="text-[18vw] md:text-[12vw] lg:text-[9vw] font-black text-primary leading-[0.85] tracking-tighter animate-fade-in" style={{ animationDelay: '0.3s' }}>
                     {language === 'zh' ? '联系' : 'CONTACT'}
                   </h1>
                   <div className="flex items-center gap-4 mt-2 md:mt-3">
                     <div className="flex-1 h-px bg-primary/20" />
-                    <span className="text-[10px] font-mono text-primary/40">©2025</span>
+                    <span className="text-micro font-mono text-primary/40">©2025</span>
                   </div>
                 </div>
               </div>
@@ -445,19 +408,19 @@ function AppContent() {
                 <div className="flex-1 flex flex-col justify-center">
                   {/* 01 - Email */}
                   <div 
-                    className={`group border-b border-primary/10 py-5 px-8 flex items-center justify-between cursor-pointer transition-all duration-300 animate-fade-in ${copySuccess ? 'bg-[#07C160]/10' : 'hover:bg-[#E63946]/5'}`}
+                    className={`group border-b border-primary/10 py-5 px-8 flex items-center justify-between cursor-pointer transition-all duration-300 animate-fade-in ${copySuccess ? 'bg-signal/10' : 'hover:bg-accent/5'}`}
                     style={{ animationDelay: '0.2s' }}
                     onClick={handleCopyEmail}
                   >
                     <div className="flex items-center gap-4">
-                      <span className="font-mono text-[10px] text-primary/30">01</span>
-                      <Mail size={18} className={`transition-colors ${copySuccess ? 'text-[#07C160]' : 'text-primary/40 group-hover:text-[#E63946]'}`} />
+                      <span className="font-mono text-micro text-primary/30">01</span>
+                      <Mail size={18} className={`transition-colors ${copySuccess ? 'text-signal' : 'text-primary/40 group-hover:text-accent'}`} />
                       <div>
-                        <h3 className={`font-bold transition-colors ${copySuccess ? 'text-[#07C160]' : 'text-primary group-hover:text-[#E63946]'}`}>{language === 'zh' ? '邮箱' : 'Email'}</h3>
+                        <h3 className={`font-bold transition-colors ${copySuccess ? 'text-signal' : 'text-primary group-hover:text-accent'}`}>{language === 'zh' ? '邮箱' : 'Email'}</h3>
                         <p className="font-mono text-xs text-primary/40">1445531071@qq.com</p>
                       </div>
                     </div>
-                    <span className={`font-mono text-[10px] transition-colors ${copySuccess ? 'text-[#07C160]' : 'text-primary/30 group-hover:text-[#E63946]'}`}>
+                    <span className={`font-mono text-micro transition-colors ${copySuccess ? 'text-signal' : 'text-primary/30 group-hover:text-accent'}`}>
                       {copySuccess ? '✓' : (language === 'zh' ? '复制' : 'COPY')}
                     </span>
                   </div>
@@ -469,7 +432,7 @@ function AppContent() {
                     onClick={() => window.open('https://www.xiaohongshu.com/user/profile/60d4557f00000000010083bc', '_blank')}
                   >
                     <div className="flex items-center gap-4">
-                      <span className="font-mono text-[10px] text-primary/30">02</span>
+                      <span className="font-mono text-micro text-primary/30">02</span>
                       <svg className="w-[18px] h-[18px] text-primary/40 group-hover:text-[#EC4048] transition-colors" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15h-2v-6h2v6zm4 0h-2v-6h2v6zm-2-8c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/>
                       </svg>
@@ -478,24 +441,24 @@ function AppContent() {
                         <p className="font-mono text-xs text-primary/40">@off-key</p>
                       </div>
                     </div>
-                    <span className="font-mono text-[10px] text-primary/30 group-hover:text-[#EC4048] transition-colors">→</span>
+                    <span className="font-mono text-micro text-primary/30 group-hover:text-[#EC4048] transition-colors">→</span>
                   </div>
 
                   {/* 03 - GitHub */}
                   <div 
-                    className="group border-b border-primary/10 py-5 px-8 flex items-center justify-between cursor-pointer hover:bg-[#E63946]/5 transition-all duration-300 animate-fade-in"
+                    className="group border-b border-primary/10 py-5 px-8 flex items-center justify-between cursor-pointer hover:bg-accent/5 transition-all duration-300 animate-fade-in"
                     style={{ animationDelay: '0.4s' }}
                     onClick={() => window.open('https://github.com/Qitm2333', '_blank')}
                   >
                     <div className="flex items-center gap-4">
-                      <span className="font-mono text-[10px] text-primary/30">03</span>
-                      <Github size={18} className="text-primary/40 group-hover:text-[#E63946] transition-colors" />
+                      <span className="font-mono text-micro text-primary/30">03</span>
+                      <Github size={18} className="text-primary/40 group-hover:text-accent transition-colors" />
                       <div>
-                        <h3 className="font-bold text-primary group-hover:text-[#E63946] transition-colors">GitHub</h3>
+                        <h3 className="font-bold text-primary group-hover:text-accent transition-colors">GitHub</h3>
                         <p className="font-mono text-xs text-primary/40">@Qitm2333</p>
                       </div>
                     </div>
-                    <span className="font-mono text-[10px] text-primary/30 group-hover:text-[#E63946] transition-colors">→</span>
+                    <span className="font-mono text-micro text-primary/30 group-hover:text-accent transition-colors">→</span>
                   </div>
 
                   {/* 04 - 网易云音乐 */}
@@ -505,7 +468,7 @@ function AppContent() {
                     onClick={() => window.open('https://y.music.163.com/m/user?id=95054416', '_blank')}
                   >
                     <div className="flex items-center gap-4">
-                      <span className="font-mono text-[10px] text-primary/30">04</span>
+                      <span className="font-mono text-micro text-primary/30">04</span>
                       <svg className="w-[18px] h-[18px] text-primary/40 group-hover:text-[#C20C0C] transition-colors" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 14.5c-2.49 0-4.5-2.01-4.5-4.5S9.51 7.5 12 7.5s4.5 2.01 4.5 4.5-2.01 4.5-4.5 4.5zm0-5.5c-.55 0-1 .45-1 1s.45 1 1 1 1-.45 1-1-.45-1-1-1z"/>
                       </svg>
@@ -514,26 +477,26 @@ function AppContent() {
                         <p className="font-mono text-xs text-primary/40">@Qitm</p>
                       </div>
                     </div>
-                    <span className="font-mono text-[10px] text-primary/30 group-hover:text-[#C20C0C] transition-colors">→</span>
+                    <span className="font-mono text-micro text-primary/30 group-hover:text-[#C20C0C] transition-colors">→</span>
                   </div>
 
                   {/* 05 - LibLib */}
                   <div 
-                    className="group py-5 px-8 flex items-center justify-between cursor-pointer hover:bg-[#E63946]/5 transition-all duration-300 animate-fade-in"
+                    className="group py-5 px-8 flex items-center justify-between cursor-pointer hover:bg-accent/5 transition-all duration-300 animate-fade-in"
                     style={{ animationDelay: '0.6s' }}
                     onClick={() => window.open('https://www.liblib.art/userpage/4b7bd42292f840e2a3aca5a90c8fbf8f/publish', '_blank')}
                   >
                     <div className="flex items-center gap-4">
-                      <span className="font-mono text-[10px] text-primary/30">05</span>
-                      <svg className="w-[18px] h-[18px] text-primary/40 group-hover:text-[#E63946] transition-colors" viewBox="0 0 24 24" fill="currentColor">
+                      <span className="font-mono text-micro text-primary/30">05</span>
+                      <svg className="w-[18px] h-[18px] text-primary/40 group-hover:text-accent transition-colors" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
                       </svg>
                       <div>
-                        <h3 className="font-bold text-primary group-hover:text-[#E63946] transition-colors">LibLib</h3>
+                        <h3 className="font-bold text-primary group-hover:text-accent transition-colors">LibLib</h3>
                         <p className="font-mono text-xs text-primary/40">@QM_L</p>
                       </div>
                     </div>
-                    <span className="font-mono text-[10px] text-primary/30 group-hover:text-[#E63946] transition-colors">→</span>
+                    <span className="font-mono text-micro text-primary/30 group-hover:text-accent transition-colors">→</span>
                   </div>
                 </div>
               </div>
@@ -542,7 +505,7 @@ function AppContent() {
             {/* Bottom Section */}
             <div className="relative z-10 border-t-2 border-primary flex-shrink-0">
               {/* Info Row - 移动端隐藏 */}
-              <div className="hidden md:flex justify-between items-center text-[10px] tracking-widest uppercase text-primary/40 px-6 py-2 md:py-3 border-b border-primary/10">
+              <div className="hidden md:flex justify-between items-center text-micro tracking-widest uppercase text-primary/40 px-6 py-2 md:py-3 border-b border-primary/10">
                 <span className="font-mono">YOUNG—CONTACT</span>
                 <span className="hidden md:block">{language === 'zh' ? '邮箱 / 社交 / 音乐' : 'EMAIL / SOCIAL / MUSIC'}</span>
                 <span className="font-mono">©2025</span>
@@ -551,11 +514,11 @@ function AppContent() {
               {/* Black CTA Bar */}
               <div 
                 onClick={handleCopyEmail}
-                className={`${copySuccess ? 'bg-[#07C160]' : 'bg-primary active:bg-[#07C160] md:hover:bg-[#E63946]'} text-cream px-6 pt-5 pb-9 md:py-6 flex justify-between items-center cursor-pointer transition-colors duration-300 group animate-fade-in`}
+                className={`${copySuccess ? 'bg-signal' : 'bg-primary active:bg-signal md:hover:bg-accent'} text-cream px-6 pt-5 pb-9 md:py-6 flex justify-between items-center cursor-pointer transition-colors duration-300 group animate-fade-in`}
                 style={{ animationDelay: '0.5s' }}
               >
                 <div className="flex items-center gap-4">
-                  <span className="text-[10px] font-mono text-cream/40 group-hover:text-cream/60">{copySuccess ? '✓' : '→'}</span>
+                  <span className="text-micro font-mono text-cream/40 group-hover:text-cream/60">{copySuccess ? '✓' : '→'}</span>
                   <span className="text-base md:text-xl font-black uppercase tracking-wide">
                     {copySuccess 
                       ? (language === 'zh' ? '已复制到剪贴板' : 'Copied to Clipboard')
@@ -563,7 +526,7 @@ function AppContent() {
                   </span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="text-[10px] font-mono text-cream/40 hidden md:block">1445531071@qq.com</span>
+                  <span className="text-micro font-mono text-cream/40 hidden md:block">1445531071@qq.com</span>
                   <Mail size={20} className="group-hover:scale-110 transition-transform" />
                 </div>
               </div>
@@ -595,7 +558,7 @@ function AppContent() {
   };
 
   return (
-    <div className="min-h-full bg-cream text-primary font-sans selection:bg-primary selection:text-cream transition-colors duration-300">
+    <div className="min-h-full bg-cream text-primary font-sans selection:bg-primary selection:text-cream">
       
       {/* Dynamic Navigation */}
       <Sidebar 
@@ -603,8 +566,6 @@ function AppContent() {
         setActiveTab={(tab) => startViewTransition(() => setActiveTab(tab))} 
         language={language}
         toggleLanguage={toggleLanguage}
-        theme={theme}
-        toggleTheme={toggleTheme}
         onNewProject={handleNewProject}
         onOpenAiChat={() => setIsAiChatOpen(true)}
         editorMode={editorMode}
@@ -653,24 +614,21 @@ function AppContent() {
          </div>
       </main>
 
-      {/* 首次访问引导气泡 */}
+      {/* 首次访问引导：紧凑提示，指向侧栏底部的 AI / 中英按钮，6 秒后自动消失 */}
       {showGuide && (
-        <div 
-          className="hidden md:block fixed z-[60] animate-fade-in cursor-pointer group"
-          style={{ left: 62, bottom: 33 }}
+        <button
+          type="button"
           onClick={dismissGuide}
+          className="hidden md:flex fixed z-[60] items-center animate-fade-in"
+          style={{ left: 60, bottom: 80 }}
+          aria-label={language === 'zh' ? '关闭提示' : 'Dismiss tip'}
         >
-          <div className="bg-[#E63946] text-cream px-5 py-4 w-[180px] border-2 border-primary">
-            <div className="text-sm font-bold tracking-wide mb-1">
-              <span className="group-hover:hidden">AI / 中英</span>
-              <span className="hidden group-hover:inline">GOT IT</span>
-            </div>
-            <div className="text-xs text-cream/70">
-              <span className="group-hover:hidden">{language === 'zh' ? '左下角可切换' : 'Bottom left to switch'}</span>
-              <span className="hidden group-hover:inline">{language === 'zh' ? '点击关闭' : 'Click to close'}</span>
-            </div>
-          </div>
-        </div>
+          <span className="w-0 h-0 border-y-[6px] border-y-transparent border-r-[6px] border-r-accent" />
+          <span className="bg-accent text-cream text-micro font-bold tracking-widest uppercase px-3 py-1.5 whitespace-nowrap">
+            {language === 'zh' ? 'AI 助手 / 中英切换' : 'AI Assistant / 中 EN'}
+            <span className="ml-2 opacity-60">×</span>
+          </span>
+        </button>
       )}
     </div>
   );

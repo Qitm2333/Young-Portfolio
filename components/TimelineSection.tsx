@@ -3,20 +3,9 @@ import { EDUCATION_DATA } from '../src/data/education';
 import { Language } from '../types';
 import { decryptData } from '../src/utils/decrypt';
 import encryptedData from '../src/data/education.encrypted.json';
-import { Bot } from 'lucide-react';
+import { MobileHeaderActions } from './layout/MobileHeaderActions';
 
-// 自定义中英翻译图标
-const TranslateIcon: React.FC<{ size?: number; className?: string }> = ({ size = 16, className = '' }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 1024 1024"
-    fill="currentColor"
-    className={className}
-  >
-    <path d="M608 416h288c35.36 0 64 28.48 64 64v416c0 35.36-28.48 64-64 64H480c-35.36 0-64-28.48-64-64v-288H128c-35.36 0-64-28.48-64-64V128c0-35.36 28.48-64 64-64h416c35.36 0 64 28.48 64 64v288z m0 64v64c0 35.36-28.48 64-64 64h-64v256.032c0 17.664 14.304 31.968 31.968 31.968H864a31.968 31.968 0 0 0 31.968-31.968V512a31.968 31.968 0 0 0-31.968-31.968H608zM128 159.968V512c0 17.664 14.304 31.968 31.968 31.968H512a31.968 31.968 0 0 0 31.968-31.968V160A31.968 31.968 0 0 0 512.032 128H160A31.968 31.968 0 0 0 128 159.968z m64 244.288V243.36h112.736V176h46.752c6.4 0.928 9.632 1.824 9.632 2.752a10.56 10.56 0 0 1-1.376 4.128c-2.752 7.328-4.128 16.032-4.128 26.112v34.368h119.648v156.768h-50.88v-20.64h-68.768v118.272H306.112v-118.272H238.752v24.768H192z m46.72-122.368v60.48h67.392V281.92H238.752z m185.664 60.48V281.92h-68.768v60.48h68.768z m203.84 488H576L668.128 576h64.64l89.344 254.4h-54.976l-19.264-53.664h-100.384l-19.232 53.632z m33.024-96.256h72.864l-34.368-108.608h-1.376l-37.12 108.608zM896 320h-64a128 128 0 0 0-128-128V128a192 192 0 0 1 192 192zM128 704h64a128 128 0 0 0 128 128v64a192 192 0 0 1-192-192z" />
-  </svg>
-);
+
 
 interface SecretData {
   education: {
@@ -128,21 +117,9 @@ export const TimelineSection: React.FC<TimelineSectionProps> = ({
         </span>
         {/* 移动端右侧图标 */}
         <div className="md:hidden flex items-center gap-1 -mr-2">
-          <button
-            onClick={onOpenAiChat}
-            className="w-8 h-8 flex items-center justify-center text-primary/40 hover:text-primary transition-colors relative"
-          >
-            <Bot size={16} />
-            <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-[#07C160] rounded-full" />
-          </button>
-          <button
-            onClick={onToggleLanguage}
-            className="w-8 h-8 flex items-center justify-center text-primary/40 hover:text-primary transition-colors"
-          >
-            <TranslateIcon size={16} />
-          </button>
+          <MobileHeaderActions onOpenAiChat={onOpenAiChat} onToggleLanguage={onToggleLanguage} />
         </div>
-        <span className="hidden md:block text-[10px] font-mono text-primary/40 uppercase tracking-widest">
+        <span className="hidden md:block text-micro font-mono text-primary/40 uppercase tracking-widest">
           {language === 'zh' ? '简历' : 'Resume'}
         </span>
       </div>
@@ -171,7 +148,7 @@ export const TimelineSection: React.FC<TimelineSectionProps> = ({
                 className="inline-flex items-center gap-3 border-2 border-primary px-4 py-3 animate-fade-in"
                 style={{ animationDelay: '0.4s' }}
               >
-                <div className="w-2 h-2 bg-[#E63946] animate-pulse" />
+                <div className="w-2 h-2 bg-accent animate-pulse" />
                 <span className="text-sm font-bold text-primary uppercase tracking-wide">
                   {content.openToWork}
                 </span>
@@ -180,7 +157,7 @@ export const TimelineSection: React.FC<TimelineSectionProps> = ({
 
             {/* 底部信息 */}
             <div className="border-t border-primary/10 pt-4 mt-8">
-              <div className="text-[10px] font-mono text-primary/30 uppercase tracking-widest">
+              <div className="text-micro font-mono text-primary/30 uppercase tracking-widest">
                 © 2025 YOUNG
               </div>
             </div>
@@ -199,7 +176,7 @@ export const TimelineSection: React.FC<TimelineSectionProps> = ({
               {content.about}
             </p>
             <div className="inline-flex items-center gap-2 border border-primary px-3 py-2 animate-fade-in" style={{ animationDelay: '0.2s' }}>
-              <div className="w-2 h-2 bg-[#E63946] animate-pulse" />
+              <div className="w-2 h-2 bg-accent animate-pulse" />
               <span className="text-xs font-bold text-primary uppercase">{content.openToWork}</span>
             </div>
           </div>
@@ -209,7 +186,7 @@ export const TimelineSection: React.FC<TimelineSectionProps> = ({
             <div className="flex-1 flex flex-col justify-center items-center px-8">
               <div className="w-full max-w-sm">
                 <div className="mb-8 text-center">
-                  <span className="text-[10px] font-mono text-primary/40 uppercase tracking-widest">Verification Required</span>
+                  <span className="text-micro font-mono text-primary/40 uppercase tracking-widest">Verification Required</span>
                   <h2 className="text-2xl font-black text-primary mt-2">{language === 'zh' ? '我叫什么？' : "What's my name?"}</h2>
                   <p className="text-sm text-primary/50 mt-2">{language === 'zh' ? '请输入正确答案以查看详细经历' : 'Enter the correct answer to view details'}</p>
                 </div>
@@ -221,16 +198,16 @@ export const TimelineSection: React.FC<TimelineSectionProps> = ({
                     onChange={(e) => setVerifyInput(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handleVerify()}
                     placeholder={language === 'zh' ? '输入答案...' : 'Enter answer...'}
-                    className={`w-full px-4 py-3 border-2 ${verifyError ? 'border-[#E63946] bg-[#E63946]/5' : 'border-primary/20 focus:border-primary'} bg-transparent text-primary font-mono text-center text-lg outline-none transition-all`}
+                    className={`w-full px-4 py-3 border-2 ${verifyError ? 'border-accent bg-accent/5' : 'border-primary/20 focus:border-primary'} bg-transparent text-primary font-mono text-center text-lg outline-none transition-all`}
                   />
                   <button
                     onClick={handleVerify}
-                    className="w-full bg-primary text-cream py-3 font-bold uppercase tracking-wider hover:bg-[#E63946] transition-colors cursor-pointer"
+                    className="w-full bg-primary text-cream py-3 font-bold uppercase tracking-wider hover:bg-accent transition-colors cursor-pointer"
                   >
                     {language === 'zh' ? '验证' : 'Verify'}
                   </button>
                   {verifyError && (
-                    <p className="text-[#E63946] text-sm text-center font-mono animate-pulse">
+                    <p className="text-accent text-sm text-center font-mono animate-pulse">
                       {language === 'zh' ? '答案不正确，请重试' : 'Incorrect answer, try again'}
                     </p>
                   )}
@@ -253,7 +230,7 @@ export const TimelineSection: React.FC<TimelineSectionProps> = ({
                     <div className="text-lg font-bold text-primary mb-1">
                       {language === 'zh' ? education.school_zh : education.school_en}
                     </div>
-                    <div className="text-sm text-[#E63946] font-medium">
+                    <div className="text-sm text-accent font-medium">
                       {language === 'zh' ? education.major_zh : education.major_en}
                     </div>
                   </div>
@@ -274,7 +251,7 @@ export const TimelineSection: React.FC<TimelineSectionProps> = ({
               </div>
               <div className="space-y-4">
                 {workExperiences.map((exp, index) => (
-                  <div key={index} className="flex items-start justify-between pl-4 border-l-2 border-primary/20 hover:border-[#E63946] transition-colors">
+                  <div key={index} className="flex items-start justify-between pl-4 border-l-2 border-primary/20 hover:border-accent transition-colors">
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="text-base font-bold text-primary">{exp.company}</span>
@@ -298,7 +275,7 @@ export const TimelineSection: React.FC<TimelineSectionProps> = ({
               </div>
               <div className="space-y-4">
                 {academicExperiences.map((exp, index) => (
-                  <div key={index} className="flex items-start justify-between pl-4 border-l-2 border-primary/20 hover:border-[#E63946] transition-colors">
+                  <div key={index} className="flex items-start justify-between pl-4 border-l-2 border-primary/20 hover:border-accent transition-colors">
                     <div>
                       <div className="text-base font-bold text-primary">{exp.institution}</div>
                       <div className="text-sm text-primary/50">{exp.course}</div>

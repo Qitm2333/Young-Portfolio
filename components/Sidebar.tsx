@@ -1,27 +1,14 @@
 import React from 'react';
 import { Language } from '../types';
 import { Home, Briefcase, FileText, GraduationCap, Mail, Plus, Bot } from 'lucide-react';
+import { TranslateIcon } from './icons/TranslateIcon';
 
-// 自定义中英翻译图标
-const TranslateIcon: React.FC<{ size?: number; className?: string }> = ({ size = 16, className = '' }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 1024 1024"
-    fill="currentColor"
-    className={className}
-  >
-    <path d="M608 416h288c35.36 0 64 28.48 64 64v416c0 35.36-28.48 64-64 64H480c-35.36 0-64-28.48-64-64v-288H128c-35.36 0-64-28.48-64-64V128c0-35.36 28.48-64 64-64h416c35.36 0 64 28.48 64 64v288z m0 64v64c0 35.36-28.48 64-64 64h-64v256.032c0 17.664 14.304 31.968 31.968 31.968H864a31.968 31.968 0 0 0 31.968-31.968V512a31.968 31.968 0 0 0-31.968-31.968H608zM128 159.968V512c0 17.664 14.304 31.968 31.968 31.968H512a31.968 31.968 0 0 0 31.968-31.968V160A31.968 31.968 0 0 0 512.032 128H160A31.968 31.968 0 0 0 128 159.968z m64 244.288V243.36h112.736V176h46.752c6.4 0.928 9.632 1.824 9.632 2.752a10.56 10.56 0 0 1-1.376 4.128c-2.752 7.328-4.128 16.032-4.128 26.112v34.368h119.648v156.768h-50.88v-20.64h-68.768v118.272H306.112v-118.272H238.752v24.768H192z m46.72-122.368v60.48h67.392V281.92H238.752z m185.664 60.48V281.92h-68.768v60.48h68.768z m203.84 488H576L668.128 576h64.64l89.344 254.4h-54.976l-19.264-53.664h-100.384l-19.232 53.632z m33.024-96.256h72.864l-34.368-108.608h-1.376l-37.12 108.608zM896 320h-64a128 128 0 0 0-128-128V128a192 192 0 0 1 192 192zM128 704h64a128 128 0 0 0 128 128v64a192 192 0 0 1-192-192z" />
-  </svg>
-);
 
 interface SidebarProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
   language: Language;
   toggleLanguage: () => void;
-  theme: 'light' | 'dark';
-  toggleTheme: () => void;
   onNewProject?: () => void;
   onOpenAiChat?: () => void;
   editorMode?: boolean;
@@ -54,11 +41,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         
         {/* Logo - 连续点击4次激活编辑模式 */}
         <div
-          className={`cursor-pointer mb-8 transition-all select-none ${editorMode ? 'text-[#E63946]' : ''}`}
+          className={`cursor-pointer mb-8 transition-all select-none ${editorMode ? 'text-accent' : ''}`}
           onClick={() => onLogoClick?.()}
           title={editorMode ? (language === 'zh' ? '编辑模式已开启' : 'Editor Mode ON') : 'YOUNG'}
         >
-          <span className={`text-sm font-black tracking-tighter leading-none select-none ${editorMode ? 'text-[#E63946]' : 'text-primary'}`}
+          <span className={`text-sm font-black tracking-tighter leading-none select-none ${editorMode ? 'text-accent' : 'text-primary'}`}
                 style={{ writingMode: 'vertical-rl', textOrientation: 'mixed' }}>
             YOUNG
           </span>
@@ -101,7 +88,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <Bot size={16} />
               {/* 小光点 */}
-              <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-[#07C160] rounded-full" />
+              <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-signal rounded-full" />
             </button>
           )}
           
@@ -138,7 +125,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }`}
             >
               <Icon size={20} strokeWidth={isActive ? 2.5 : 2} />
-              <span className={`text-[10px] truncate ${isActive ? 'font-bold' : ''}`}>
+              <span className={`text-micro truncate ${isActive ? 'font-bold' : ''}`}>
                 {language === 'zh' ? item.labelZh : item.labelEn}
               </span>
             </button>

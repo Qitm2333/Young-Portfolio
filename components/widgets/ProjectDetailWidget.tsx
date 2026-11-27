@@ -32,8 +32,8 @@ export const ProjectDetailWidget: React.FC<ProjectDetailWidgetProps> = ({
     <div className="border-2 border-primary bg-cream my-2 animate-fade-in">
       {/* Header */}
       <div className="px-3 py-2 border-b-2 border-primary bg-primary/5 flex items-center justify-between">
-        <span className="text-[10px] font-mono text-primary/60 uppercase tracking-wider">{t.title}</span>
-        <div className="w-4 h-4 bg-[#E63946]" />
+        <span className="text-micro font-mono text-primary/60 uppercase tracking-wider">{t.title}</span>
+        <div className="w-4 h-4 bg-accent" />
       </div>
 
       {/* Content */}
@@ -45,13 +45,13 @@ export const ProjectDetailWidget: React.FC<ProjectDetailWidgetProps> = ({
               <h3 className="text-sm font-black text-primary leading-tight mb-1">
                 {project.title}
               </h3>
-              <p className="text-[10px] text-primary/50 leading-relaxed">
+              <p className="text-micro text-primary/50 leading-relaxed">
                 {project.subtitle}
               </p>
             </div>
             
             {/* Info Row: Role + Date/Awards + Tags + Category */}
-            <div className="flex items-center gap-2 flex-wrap text-[10px]">
+            <div className="flex items-center gap-2 flex-wrap text-micro">
               {/* Role */}
               {project.role && (
                 <>
@@ -91,7 +91,7 @@ export const ProjectDetailWidget: React.FC<ProjectDetailWidgetProps> = ({
                   {project.tags.slice(0, 3).map((tag, i) => (
                     <span 
                       key={i}
-                      className="text-[8px] px-1.5 py-0.5 border border-primary/20 text-primary/60 font-mono"
+                      className="text-nano px-1.5 py-0.5 border border-primary/20 text-primary/60 font-mono"
                     >
                       {tag}
                     </span>
@@ -101,7 +101,7 @@ export const ProjectDetailWidget: React.FC<ProjectDetailWidgetProps> = ({
               )}
 
               {/* Category */}
-              <div className="px-1.5 py-0.5 bg-primary/10 text-[8px] text-primary/60 font-mono">
+              <div className="px-1.5 py-0.5 bg-primary/10 text-nano text-primary/60 font-mono">
                 {project.category}
               </div>
             </div>
@@ -123,10 +123,10 @@ export const ProjectDetailWidget: React.FC<ProjectDetailWidgetProps> = ({
       {/* Footer - View Full Project */}
       {onViewProject && (
         <div 
-          className="px-3 py-2 border-t-2 border-primary bg-primary text-cream cursor-pointer hover:bg-[#E63946] transition-colors flex items-center justify-between group"
+          className="px-3 py-2 border-t-2 border-primary bg-primary text-cream cursor-pointer hover:bg-accent transition-colors flex items-center justify-between group"
           onClick={onViewProject}
         >
-          <span className="text-[10px] font-bold uppercase tracking-wide">{t.viewDetail}</span>
+          <span className="text-micro font-bold uppercase tracking-wide">{t.viewDetail}</span>
           <ArrowRight size={12} className="group-hover:translate-x-1 transition-transform" />
         </div>
       )}

@@ -15,7 +15,7 @@ export const SoftCard: React.FC<SoftCardProps> = ({
 }) => {
   return (
     <div 
-      className={`bg-white dark:bg-gray-900 transition-colors duration-300 ${className}`} 
+      className={`bg-white transition-colors duration-300 ${className}`}
       onClick={onClick}
     >
       {children}

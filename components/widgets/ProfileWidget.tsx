@@ -33,8 +33,8 @@ export const ProfileWidget: React.FC<ProfileWidgetProps> = ({ language, onCopyEm
     <div className="border-2 border-primary bg-cream my-2 animate-fade-in">
       {/* Header */}
       <div className="px-3 py-2 border-b-2 border-primary bg-primary/5 flex items-center justify-between">
-        <span className="text-[10px] font-mono text-primary/60 uppercase tracking-wider">{t.title}</span>
-        <div className="w-4 h-4 bg-[#E63946]" />
+        <span className="text-micro font-mono text-primary/60 uppercase tracking-wider">{t.title}</span>
+        <div className="w-4 h-4 bg-accent" />
       </div>
 
       {/* Content */}
@@ -62,7 +62,7 @@ export const ProfileWidget: React.FC<ProfileWidgetProps> = ({ language, onCopyEm
             <Mail size={12} className="text-primary/40 group-hover:text-primary" />
             <span className="text-xs text-primary/60 group-hover:text-primary font-mono">leeyoung0821@163.com</span>
           </div>
-          <span className="text-[10px] text-primary/30 group-hover:text-primary uppercase">{t.copyBtn}</span>
+          <span className="text-micro text-primary/30 group-hover:text-primary uppercase">{t.copyBtn}</span>
         </div>
       </div>
     </div>

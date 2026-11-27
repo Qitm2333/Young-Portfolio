@@ -195,7 +195,7 @@ export const ArticleEditor: React.FC<ArticleEditorProps> = ({
                 placeholder="https://mmbiz.qpic.cn/..."
                 className="w-full px-3 py-2 border border-primary/20 bg-cream text-sm"
               />
-              <p className="text-[10px] text-primary/40 mt-1">
+              <p className="text-micro text-primary/40 mt-1">
                 {language === 'zh' ? '提示：支持GIF动图，直接粘贴微信图片链接即可' : 'Tip: GIF supported, paste WeChat image URL directly'}
               </p>
             </div>
@@ -255,7 +255,7 @@ export const ArticleEditor: React.FC<ArticleEditorProps> = ({
                 rows={15}
                 className="w-full px-3 py-2 border border-primary/20 bg-cream text-sm font-mono resize-y"
               />
-              <p className="text-[10px] text-primary/40 mt-1">
+              <p className="text-micro text-primary/40 mt-1">
                 {language === 'zh' ? '提示：留空则使用外部链接跳转' : 'Tip: Leave empty to use external link'}
               </p>
             </div>

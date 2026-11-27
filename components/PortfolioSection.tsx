@@ -4,23 +4,12 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { PROJECTS, CATEGORY_LABELS } from '../constants';
 import { Category, Language, Project, ContentSection } from '../types';
 
-import { Pencil, Bot } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 
-// 自定义中英翻译图标
-const TranslateIcon: React.FC<{ size?: number; className?: string }> = ({ size = 16, className = '' }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 1024 1024"
-    fill="currentColor"
-    className={className}
-  >
-    <path d="M608 416h288c35.36 0 64 28.48 64 64v416c0 35.36-28.48 64-64 64H480c-35.36 0-64-28.48-64-64v-288H128c-35.36 0-64-28.48-64-64V128c0-35.36 28.48-64 64-64h416c35.36 0 64 28.48 64 64v288z m0 64v64c0 35.36-28.48 64-64 64h-64v256.032c0 17.664 14.304 31.968 31.968 31.968H864a31.968 31.968 0 0 0 31.968-31.968V512a31.968 31.968 0 0 0-31.968-31.968H608zM128 159.968V512c0 17.664 14.304 31.968 31.968 31.968H512a31.968 31.968 0 0 0 31.968-31.968V160A31.968 31.968 0 0 0 512.032 128H160A31.968 31.968 0 0 0 128 159.968z m64 244.288V243.36h112.736V176h46.752c6.4 0.928 9.632 1.824 9.632 2.752a10.56 10.56 0 0 1-1.376 4.128c-2.752 7.328-4.128 16.032-4.128 26.112v34.368h119.648v156.768h-50.88v-20.64h-68.768v118.272H306.112v-118.272H238.752v24.768H192z m46.72-122.368v60.48h67.392V281.92H238.752z m185.664 60.48V281.92h-68.768v60.48h68.768z m203.84 488H576L668.128 576h64.64l89.344 254.4h-54.976l-19.264-53.664h-100.384l-19.232 53.632z m33.024-96.256h72.864l-34.368-108.608h-1.376l-37.12 108.608zM896 320h-64a128 128 0 0 0-128-128V128a192 192 0 0 1 192 192zM128 704h64a128 128 0 0 0 128 128v64a192 192 0 0 1-192-192z" />
-  </svg>
-);
 import { ProjectEditor, EditableProject, createEmptyProject } from './ProjectEditor';
 import { toJsDelivr } from '../src/utils/cdn';
 import { PRACTICE_ITEMS, PRACTICE_LAYOUT } from '../src/data/practice';
+import { MobileHeaderActions } from './layout/MobileHeaderActions';
 
 // 带骨架屏的图片组件
 interface SkeletonImageProps {
@@ -99,7 +88,7 @@ const SkeletonImage: React.FC<SkeletonImageProps> = ({ src, alt = '', className 
           onClick={(e) => { e.stopPropagation(); setError(false); setRetryCount(0); }}
         >
           <span className="text-primary/40 text-xs">加载失败</span>
-          <span className="text-primary/30 text-[10px] mt-1">点击重试</span>
+          <span className="text-primary/30 text-micro mt-1">点击重试</span>
         </div>
       )}
       {/* 图片 */}
@@ -345,7 +334,7 @@ const PracticeGallery: React.FC<{ language: Language; editorMode?: boolean }> = 
                         ×
                       </button>
                       {/* 显示 URL */}
-                      <div className="absolute bottom-0 left-0 right-0 bg-black/80 text-white text-[10px] p-2 truncate">
+                      <div className="absolute bottom-0 left-0 right-0 bg-black/80 text-white text-micro p-2 truncate">
                         {item.url.split('/').pop()}
                       </div>
                     </>
@@ -812,7 +801,7 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
                           className={`w-full text-left py-1.5 text-xs transition-colors truncate flex items-center gap-2 ${selectedProject?.id === project.id ? 'text-primary font-bold' : 'text-primary/50 hover:text-primary'}`}
                           title={project.title}
                         >
-                          <span className="text-[8px]">{selectedProject?.id === project.id ? '▸' : '·'}</span>
+                          <span className="text-nano">{selectedProject?.id === project.id ? '▸' : '·'}</span>
                           {project.title}
                         </button>
                       ))}
@@ -956,7 +945,7 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
                   {selectedProject.articleCategory && (
                     <button 
                       onClick={() => navigate('/articles', { state: { category: selectedProject.articleCategory } })}
-                      className="px-3 py-1.5 text-xs border border-primary/20 text-primary/70 hover:bg-[#E63946] hover:border-[#E63946] hover:text-white transition-colors"
+                      className="px-3 py-1.5 text-xs border border-primary/20 text-primary/70 hover:bg-accent hover:border-accent hover:text-white transition-colors"
                     >
                       Dev Log →
                     </button>
@@ -1047,19 +1036,7 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
                       {selectedProject.title}
                     </span>
                     {/* 右侧图标 */}
-                    <button
-                      onClick={onOpenAiChat}
-                      className="w-8 h-8 flex items-center justify-center text-primary/40 hover:text-primary transition-colors relative"
-                    >
-                      <Bot size={16} />
-                      <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-[#07C160] rounded-full" />
-                    </button>
-                    <button
-                      onClick={onToggleLanguage}
-                      className="w-8 h-8 flex items-center justify-center text-primary/40 hover:text-primary transition-colors"
-                    >
-                      <TranslateIcon size={16} />
-                    </button>
+                    <MobileHeaderActions onOpenAiChat={onOpenAiChat} onToggleLanguage={onToggleLanguage} />
                   </div>
                 </>
               ) : (
@@ -1077,19 +1054,7 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
                       {filter === Category.PRACTICE ? PRACTICE_ITEMS.length : filteredProjects.length} {language === 'zh' ? '个' : ''}
                     </span>
                     {/* 右侧图标 */}
-                    <button
-                      onClick={onOpenAiChat}
-                      className="w-8 h-8 flex items-center justify-center text-primary/40 hover:text-primary transition-colors relative"
-                    >
-                      <Bot size={16} />
-                      <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-[#07C160] rounded-full" />
-                    </button>
-                    <button
-                      onClick={onToggleLanguage}
-                      className="w-8 h-8 flex items-center justify-center text-primary/40 hover:text-primary transition-colors"
-                    >
-                      <TranslateIcon size={16} />
-                    </button>
+                    <MobileHeaderActions onOpenAiChat={onOpenAiChat} onToggleLanguage={onToggleLanguage} />
                   </div>
                 </>
               )}
@@ -1118,7 +1083,7 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
                       }`}
                     >
                       {language === 'zh' ? item.labelZh : item.labelEn}
-                      <span className="ml-1 text-[10px] opacity-60">{count}</span>
+                      <span className="ml-1 text-micro opacity-60">{count}</span>
                       {/* 选中指示器 */}
                       {isActive && (
                         <div className="absolute bottom-0 left-4 right-4 h-0.5 bg-primary" />
@@ -1156,7 +1121,7 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
                   onClick={() => handleSelectProject(project.id)}
                 >
                   {/* 编号标签 */}
-                  <div className="absolute top-0 left-0 z-10 bg-primary text-cream px-2 py-1 text-[10px] font-mono">
+                  <div className="absolute top-0 left-0 z-10 bg-primary text-cream px-2 py-1 text-micro font-mono">
                     {String(index + 1).padStart(2, '0')}
                   </div>
                   
@@ -1182,11 +1147,11 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
                   {/* 信息区域 */}
                   <div className="p-4 border-t-2 border-primary/10 group-hover:border-primary transition-colors">
                     {/* 分类标签 */}
-                    <div className="text-[10px] text-primary/40 uppercase tracking-widest mb-2 font-mono">
+                    <div className="text-micro text-primary/40 uppercase tracking-widest mb-2 font-mono">
                       {CATEGORY_LABELS[language][project.category]}
                     </div>
                     {/* 标题 */}
-                    <h3 className="font-black text-primary text-lg leading-tight tracking-tight group-hover:text-[#E63946] transition-colors">
+                    <h3 className="font-black text-primary text-lg leading-tight tracking-tight group-hover:text-accent transition-colors">
                       {project.title}
                     </h3>
                     {/* 副标题 */}

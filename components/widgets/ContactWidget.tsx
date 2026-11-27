@@ -59,7 +59,7 @@ export const ContactWidget: React.FC<ContactWidgetProps> = ({ language, onCopyEm
     <div className="border-2 border-primary bg-cream my-2 animate-fade-in">
       {/* Header */}
       <div className="px-3 py-2 border-b-2 border-primary bg-primary/5 flex items-center justify-between">
-        <span className="text-[10px] font-mono text-primary/60 uppercase tracking-wider">{t.title}</span>
+        <span className="text-micro font-mono text-primary/60 uppercase tracking-wider">{t.title}</span>
         <div className="w-4 h-4 bg-[#FFD700]" />
       </div>
 
@@ -76,15 +76,15 @@ export const ContactWidget: React.FC<ContactWidgetProps> = ({ language, onCopyEm
                 {contact.icon}
               </div>
               <div>
-                <div className="text-xs font-bold text-primary group-hover:text-[#E63946] transition-colors">
+                <div className="text-xs font-bold text-primary group-hover:text-accent transition-colors">
                   {contact.label}
                 </div>
-                <div className="text-[10px] text-primary/40 font-mono">
+                <div className="text-micro text-primary/40 font-mono">
                   {contact.value}
                 </div>
               </div>
             </div>
-            <ExternalLink size={10} className="text-primary/20 group-hover:text-[#E63946] transition-colors" />
+            <ExternalLink size={10} className="text-primary/20 group-hover:text-accent transition-colors" />
           </div>
         ))}
       </div>

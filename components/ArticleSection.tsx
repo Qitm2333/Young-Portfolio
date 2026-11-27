@@ -3,23 +3,12 @@ import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { Language } from '../types';
-import { Plus, Pencil, ArrowLeft, Bot } from 'lucide-react';
+import { Plus, Pencil, ArrowLeft } from 'lucide-react';
 
-// 自定义中英翻译图标
-const TranslateIcon: React.FC<{ size?: number; className?: string }> = ({ size = 16, className = '' }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 1024 1024"
-    fill="currentColor"
-    className={className}
-  >
-    <path d="M608 416h288c35.36 0 64 28.48 64 64v416c0 35.36-28.48 64-64 64H480c-35.36 0-64-28.48-64-64v-288H128c-35.36 0-64-28.48-64-64V128c0-35.36 28.48-64 64-64h416c35.36 0 64 28.48 64 64v288z m0 64v64c0 35.36-28.48 64-64 64h-64v256.032c0 17.664 14.304 31.968 31.968 31.968H864a31.968 31.968 0 0 0 31.968-31.968V512a31.968 31.968 0 0 0-31.968-31.968H608zM128 159.968V512c0 17.664 14.304 31.968 31.968 31.968H512a31.968 31.968 0 0 0 31.968-31.968V160A31.968 31.968 0 0 0 512.032 128H160A31.968 31.968 0 0 0 128 159.968z m64 244.288V243.36h112.736V176h46.752c6.4 0.928 9.632 1.824 9.632 2.752a10.56 10.56 0 0 1-1.376 4.128c-2.752 7.328-4.128 16.032-4.128 26.112v34.368h119.648v156.768h-50.88v-20.64h-68.768v118.272H306.112v-118.272H238.752v24.768H192z m46.72-122.368v60.48h67.392V281.92H238.752z m185.664 60.48V281.92h-68.768v60.48h68.768z m203.84 488H576L668.128 576h64.64l89.344 254.4h-54.976l-19.264-53.664h-100.384l-19.232 53.632z m33.024-96.256h72.864l-34.368-108.608h-1.376l-37.12 108.608zM896 320h-64a128 128 0 0 0-128-128V128a192 192 0 0 1 192 192zM128 704h64a128 128 0 0 0 128 128v64a192 192 0 0 1-192-192z" />
-  </svg>
-);
 import { ArticleEditor, EditableArticle, createEmptyArticle } from './ArticleEditor';
 import { toJsDelivr } from '../src/utils/cdn';
 import { getArticles, getCategories, ArticleMeta, CategoryInfo } from '../src/utils/articleLoader';
+import { MobileHeaderActions } from './layout/MobileHeaderActions';
 
 // 动态文章类型（兼容旧 Article 接口）
 interface Article extends ArticleMeta {
@@ -299,7 +288,7 @@ export const ArticleSection: React.FC<ArticleSectionProps> = ({
                           }`}
                           title={article.title}
                         >
-                          <span className="text-[8px]">{selectedArticle?.id === article.id ? '▸' : '·'}</span>
+                          <span className="text-nano">{selectedArticle?.id === article.id ? '▸' : '·'}</span>
                           {article.title}
                         </button>
                       ))}
@@ -408,19 +397,7 @@ export const ArticleSection: React.FC<ArticleSectionProps> = ({
                       {selectedArticle.title}
                     </span>
                     {/* 右侧图标 */}
-                    <button
-                      onClick={onOpenAiChat}
-                      className="w-8 h-8 flex items-center justify-center text-primary/40 hover:text-primary transition-colors relative"
-                    >
-                      <Bot size={16} />
-                      <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-[#07C160] rounded-full" />
-                    </button>
-                    <button
-                      onClick={onToggleLanguage}
-                      className="w-8 h-8 flex items-center justify-center text-primary/40 hover:text-primary transition-colors"
-                    >
-                      <TranslateIcon size={16} />
-                    </button>
+                    <MobileHeaderActions onOpenAiChat={onOpenAiChat} onToggleLanguage={onToggleLanguage} />
                   </div>
                 </>
               ) : (
@@ -436,19 +413,7 @@ export const ArticleSection: React.FC<ArticleSectionProps> = ({
                       {filteredArticles.length} {language === 'zh' ? '篇' : ''}
                     </span>
                     {/* 右侧图标 */}
-                    <button
-                      onClick={onOpenAiChat}
-                      className="w-8 h-8 flex items-center justify-center text-primary/40 hover:text-primary transition-colors relative"
-                    >
-                      <Bot size={16} />
-                      <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-[#07C160] rounded-full" />
-                    </button>
-                    <button
-                      onClick={onToggleLanguage}
-                      className="w-8 h-8 flex items-center justify-center text-primary/40 hover:text-primary transition-colors"
-                    >
-                      <TranslateIcon size={16} />
-                    </button>
+                    <MobileHeaderActions onOpenAiChat={onOpenAiChat} onToggleLanguage={onToggleLanguage} />
                   </div>
                 </>
               )}
@@ -467,7 +432,7 @@ export const ArticleSection: React.FC<ArticleSectionProps> = ({
                   }`}
                 >
                   {language === 'zh' ? '全部' : 'All'}
-                  <span className="ml-1 text-[10px] opacity-60">{allArticles.length}</span>
+                  <span className="ml-1 text-micro opacity-60">{allArticles.length}</span>
                   {!filter && (
                     <div className="absolute bottom-0 left-4 right-4 h-0.5 bg-primary" />
                   )}
@@ -483,7 +448,7 @@ export const ArticleSection: React.FC<ArticleSectionProps> = ({
                       }`}
                     >
                       {cat.label}
-                      <span className="ml-1 text-[10px] opacity-60">{cat.count}</span>
+                      <span className="ml-1 text-micro opacity-60">{cat.count}</span>
                       {isActive && (
                         <div className="absolute bottom-0 left-4 right-4 h-0.5 bg-primary" />
                       )}
@@ -556,7 +521,7 @@ export const ArticleSection: React.FC<ArticleSectionProps> = ({
                     code: ({children}) => <code className="bg-primary/10 px-1.5 py-0.5 rounded text-sm font-mono text-primary">{children}</code>,
                     pre: ({children}) => <pre className="bg-primary/5 p-4 rounded-lg overflow-x-auto mb-4">{children}</pre>,
                     blockquote: ({children}) => <blockquote className="border-l-4 border-primary/30 pl-4 italic text-primary/60 mb-4">{children}</blockquote>,
-                    a: ({href, children}) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-[#E63946] hover:underline">{children}</a>,
+                    a: ({href, children}) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">{children}</a>,
                     img: ({src, alt}) => <img src={src} alt={alt} className="rounded-lg my-4 max-w-full" referrerPolicy="no-referrer" />,
                     hr: () => <hr className="border-primary/10 my-8" />,
                   }}
@@ -584,7 +549,7 @@ export const ArticleSection: React.FC<ArticleSectionProps> = ({
                     ref={(el) => { cardRefs.current[articleKey] = el; }}
                     className={`group cursor-pointer bg-cream border-2 transition-all duration-300 relative overflow-hidden animate-fade-in flex ${
                       highlightedId === articleKey 
-                        ? 'border-[#E63946] ring-2 ring-[#E63946]/20' 
+                        ? 'border-accent ring-2 ring-accent/20'
                         : 'border-primary/10 hover:border-primary'
                     }`}
                     style={{ animationDelay: `${index * 0.05}s` }}
@@ -595,7 +560,7 @@ export const ArticleSection: React.FC<ArticleSectionProps> = ({
                     {/* 左侧编号 */}
                     <div className={`w-12 md:w-16 flex-shrink-0 flex items-center justify-center border-r-2 transition-colors ${
                       highlightedId === articleKey 
-                        ? 'bg-[#E63946] border-[#E63946]' 
+                        ? 'bg-accent border-accent'
                         : 'bg-primary/5 border-primary/10 group-hover:border-primary group-hover:bg-primary'
                     }`}>
                       <span className={`text-sm md:text-base font-mono font-bold transition-colors ${
@@ -611,11 +576,11 @@ export const ArticleSection: React.FC<ArticleSectionProps> = ({
                     <div className="flex-1 flex items-center px-4 md:px-6 py-4 md:py-5 min-w-0">
                       <div className="flex-1 min-w-0">
                         {/* 分类标签 */}
-                        <span className="text-[10px] text-primary/40 uppercase tracking-widest font-mono">
+                        <span className="text-micro text-primary/40 uppercase tracking-widest font-mono">
                           {categories.find(c => c.id === article.category)?.label || article.category}
                         </span>
                         {/* 标题 */}
-                        <h3 className="font-black text-primary text-base md:text-lg leading-tight tracking-tight group-hover:text-[#E63946] transition-colors truncate mt-1">
+                        <h3 className="font-black text-primary text-base md:text-lg leading-tight tracking-tight group-hover:text-accent transition-colors truncate mt-1">
                           {article.title}
                         </h3>
                       </div>
@@ -662,7 +627,7 @@ export const ArticleSection: React.FC<ArticleSectionProps> = ({
             <h3 className="text-xs font-bold text-primary uppercase tracking-widest">
               {language === 'zh' ? '时间轴' : 'Timeline'}
             </h3>
-            <p className="text-[10px] text-primary/40 mt-1 font-mono">
+            <p className="text-micro text-primary/40 mt-1 font-mono">
               {selectedArticle 
                 ? categories.find(c => c.id === selectedArticle.category)?.label || selectedArticle.category
                 : filter 
@@ -708,15 +673,15 @@ export const ArticleSection: React.FC<ArticleSectionProps> = ({
                     <div className="w-[12px] flex-shrink-0 flex justify-center pt-0.5">
                       <div className={`w-3 h-3 rounded-full border-2 transition-all ${
                         isActive
-                          ? 'bg-[#E63946] border-[#E63946]' 
-                          : 'bg-cream border-primary/30 group-hover:bg-[#E63946] group-hover:border-[#E63946]'
+                          ? 'bg-accent border-accent'
+                          : 'bg-cream border-primary/30 group-hover:bg-accent group-hover:border-accent'
                       }`} />
                     </div>
                     
                     {/* 内容 */}
                     <div className="flex-1 pb-4 border-b border-primary/5">
                       {/* 日期 */}
-                      <div className="text-[10px] font-mono text-primary/40 mb-1">
+                      <div className="text-micro font-mono text-primary/40 mb-1">
                         {article.date}
                       </div>
                       {/* 标题 */}
@@ -728,7 +693,7 @@ export const ArticleSection: React.FC<ArticleSectionProps> = ({
                         {article.title.length > 25 ? article.title.slice(0, 25) + '...' : article.title}
                       </div>
                       {/* 分类标签 */}
-                      <div className="text-[9px] text-primary/30 uppercase tracking-wider mt-1 font-mono">
+                      <div className="text-tiny text-primary/30 uppercase tracking-wider mt-1 font-mono">
                         {categories.find(c => c.id === article.category)?.label || article.category}
                       </div>
                     </div>
@@ -747,7 +712,7 @@ export const ArticleSection: React.FC<ArticleSectionProps> = ({
           
           {/* 底部统计 */}
           <div className="p-4 border-t border-primary/10">
-            <div className="flex justify-between text-[10px] text-primary/40">
+            <div className="flex justify-between text-micro text-primary/40">
               <span>{language === 'zh' ? '共' : 'Total'}</span>
               <span className="font-mono font-bold text-primary">
                 {selectedArticle 

@@ -33,7 +33,7 @@ export const ProjectsWidget: React.FC<ProjectsWidgetProps> = ({
     <div className="border-2 border-primary bg-cream my-2 animate-fade-in">
       {/* Header */}
       <div className="px-3 py-2 border-b-2 border-primary bg-primary/5 flex items-center justify-between">
-        <span className="text-[10px] font-mono text-primary/60 uppercase tracking-wider">{t.title}</span>
+        <span className="text-micro font-mono text-primary/60 uppercase tracking-wider">{t.title}</span>
         <div className="w-4 h-4 bg-[#1E40AF]" />
       </div>
 
@@ -60,19 +60,19 @@ export const ProjectsWidget: React.FC<ProjectsWidgetProps> = ({
               {/* Info */}
               <div className="flex-1 min-w-0">
                 <div className="flex items-start justify-between gap-2 mb-1">
-                  <h4 className="text-sm font-bold text-primary group-hover:text-[#E63946] transition-colors line-clamp-1">
+                  <h4 className="text-sm font-bold text-primary group-hover:text-accent transition-colors line-clamp-1">
                     {project.title}
                   </h4>
-                  <ExternalLink size={12} className="text-primary/30 group-hover:text-[#E63946] flex-shrink-0 mt-0.5" />
+                  <ExternalLink size={12} className="text-primary/30 group-hover:text-accent flex-shrink-0 mt-0.5" />
                 </div>
-                <p className="text-[10px] text-primary/50 line-clamp-2 mb-1">
+                <p className="text-micro text-primary/50 line-clamp-2 mb-1">
                   {project.subtitle}
                 </p>
                 <div className="flex flex-wrap gap-1">
                   {project.tags.slice(0, 2).map((tag, i) => (
                     <span 
                       key={i}
-                      className="text-[9px] px-1.5 py-0.5 bg-primary/10 text-primary/60 font-mono"
+                      className="text-tiny px-1.5 py-0.5 bg-primary/10 text-primary/60 font-mono"
                     >
                       {tag}
                     </span>
@@ -87,7 +87,7 @@ export const ProjectsWidget: React.FC<ProjectsWidgetProps> = ({
       {/* Footer - View All */}
       {onViewAll && (
         <div 
-          className="px-3 py-2 border-t-2 border-primary bg-primary text-cream cursor-pointer hover:bg-[#E63946] transition-colors flex items-center justify-between group"
+          className="px-3 py-2 border-t-2 border-primary bg-primary text-cream cursor-pointer hover:bg-accent transition-colors flex items-center justify-between group"
           onClick={onViewAll}
         >
           <span className="text-xs font-bold uppercase tracking-wide">{t.viewAll}</span>

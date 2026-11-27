@@ -293,7 +293,7 @@ export const AiChat: React.FC<AiChatProps> = ({
               <h3 className="font-black text-primary text-sm uppercase tracking-wide">
                 {language === 'zh' ? 'AI 助手' : 'AI Assistant'}
               </h3>
-              <p className="text-[10px] text-primary/50 font-mono">
+              <p className="text-micro text-primary/50 font-mono">
                 {language === 'zh' ? '由 DeepSeek 驱动' : 'Powered by DeepSeek'}
               </p>
             </div>
@@ -347,7 +347,7 @@ export const AiChat: React.FC<AiChatProps> = ({
               {/* 头像 */}
               <div className={`w-8 h-8 flex-shrink-0 flex items-center justify-center ${
                 msg.role === 'user' 
-                  ? 'bg-[#E63946]' 
+                  ? 'bg-accent'
                   : 'bg-primary'
               }`}>
                 {msg.role === 'user' 
@@ -360,7 +360,7 @@ export const AiChat: React.FC<AiChatProps> = ({
               <div className={`max-w-[75%] ${msg.role === 'user' ? 'text-right' : ''}`}>
                 <div className={`inline-block px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${
                   msg.role === 'user'
-                    ? 'bg-[#E63946] text-cream'
+                    ? 'bg-accent text-cream'
                     : 'bg-primary/10 text-primary'
                 }`}>
                   {msg.content}
@@ -373,7 +373,7 @@ export const AiChat: React.FC<AiChatProps> = ({
                   </div>
                 )}
                 
-                <div className="text-[10px] text-primary/30 mt-1 font-mono">
+                <div className="text-micro text-primary/30 mt-1 font-mono">
                   {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </div>
               </div>
@@ -411,12 +411,12 @@ export const AiChat: React.FC<AiChatProps> = ({
             <button
               type="submit"
               disabled={!input.trim() || isLoading}
-              className="w-12 h-12 bg-primary text-cream flex items-center justify-center hover:bg-[#E63946] disabled:opacity-40 disabled:hover:bg-primary transition-colors"
+              className="w-12 h-12 bg-primary text-cream flex items-center justify-center hover:bg-accent disabled:opacity-40 disabled:hover:bg-primary transition-colors"
             >
               <Send size={18} />
             </button>
           </div>
-          <p className="text-[10px] text-primary/30 mt-2 text-center font-mono">
+          <p className="text-micro text-primary/30 mt-2 text-center font-mono">
             {language === 'zh' ? 'AI 回复仅供参考' : 'AI responses are for reference only'}
           </p>
         </form>
