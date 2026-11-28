@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="128" viewBox="0 0 640 128" fill="none" stroke="#35372f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <title>一起把画面搭起来</title>
+  <g data-anchor="center" transform="translate(320 0)">
+    <path d="M-43 111 C-11 106 33 109 58 114 L44 119 L-51 118Z" fill="#ece5cf" stroke="none"/>
+    <path d="M-38 18 L56 22 L52 94 L-43 91Z" fill="#fffdf6"/>
+    <path d="M-32 26 L47 29 L44 84 L-35 82Z" stroke="#c7bfa5" stroke-width="1.3"/>
+    <path d="M-39 93 L-50 115 M48 95 L58 117 M-53 116 L-43 116 M53 117 L64 117"/>
+    <g class="pan-painted-shape"><path d="M-24 69 C-36 44 -3 32 10 45 C20 58 9 78 -8 76Z" fill="#adc1c8" stroke="none"/><path d="M15 34 L37 38 L30 60 L10 56Z" fill="#cc907a" stroke="none"/></g>
+    <path d="M-23 69 C-7 57 8 67 30 69" stroke="#fff" stroke-width="2.5"/>
+    <path d="M-97 65 L-117 115 M-71 66 L-84 115 M-105 86 L-78 87 M-111 102 L-82 103" stroke="#a29d8c" stroke-width="1.8"/>
+    <g class="pan-ladder-maker">
+      <path d="M-88 77 L-94 87 L-107 88 L-109 94 L-90 94 L-81 86 L-74 98 L-76 102 L-65 103 C-60 102 -62 98 -66 97 L-68 80Z" fill="#fff"/>
+      <path d="M-86 49 C-95 51 -94 62 -92 73 L-89 80 L-68 81 L-68 62 C-68 52 -76 48 -86 49Z" fill="#fff"/>
+      <path d="M-86 33 C-78 30 -72 35 -74 42 C-75 48 -83 51 -88 46 C-92 43 -91 36 -86 33Z" fill="#fff"/>
+      <g class="pan-roller-arm">
+        <path d="M-76 58 L-64 51 L-55 39 C-55 34 -49 34 -49 39 L-57 58 L-72 68" fill="#fff"/>
+        <path d="M-52 38 L-43 29 L-41 17 L-29 15" stroke-width="1.7"/>
+        <path d="M-34 10 L-15 11 L-16 20 L-35 19Z" fill="#d8bd78"/>
+      </g>
+    </g>
+    <g class="pan-pencil-maker">
+      <path d="M90 94 C87 98 83 103 80 107 L73 109 C69 109 68 112 71 114 C74 115 78 115 81 113 L96 104 L106 112 C109 114 113 114 116 112 C118 110 116 108 113 108 L111 108 L106 94Z" fill="#fff"/>
+      <path d="M97 73 C88 74 83 81 84 90 L88 100 L111 100 L114 85 C113 77 106 73 97 73Z" fill="#fff"/>
+      <path d="M99 57 C105 54 112 57 112 64 C112 71 106 75 100 72 C93 70 93 61 99 57Z" fill="#fff"/>
+      <g class="pan-pencil"><path d="M88 88 L31 40 L26 31 L37 35 L94 82Z" fill="#d8bd78" stroke-width="1.6"/><path d="M26 31 L31 40 L37 35Z" fill="#35372f"/></g>
+      <path d="M91 83 L80 80 L72 73 C70 68 65 71 68 76 L76 87 L88 93" fill="#fff"/>
+    </g>
+    <path d="M-132 119 L-100 119 M88 120 L132 120" stroke="#b4ae9b" stroke-width="1.2"/>
+  </g>
+  <g class="hand-panorama-edge" data-anchor="left" transform="translate(34 0)" stroke-width="1.4"><path d="M-22 91 L-7 82 L16 91 L3 100Z M3 100 L3 112 L-22 103 L-22 91 M16 91 L16 104 L3 112"/><path d="M-14 92 L-7 88 L3 92 L-4 96Z" fill="#adc1c8" stroke="none"/></g>
+  <g class="hand-panorama-edge" data-anchor="right" transform="translate(606 0)" stroke-width="1.4"><path d="M-17 81 L3 80 L5 98 L-15 99Z" fill="#adc1c8"/><path d="M-8 88 L12 89 L11 108 L-9 106Z" fill="#cc907a"/><path d="M-20 98 L0 101 L-3 119 L-22 115Z" fill="#e7d398"/></g>
+</svg>

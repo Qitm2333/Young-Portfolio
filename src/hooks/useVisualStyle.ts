@@ -6,9 +6,9 @@ const STORAGE_KEY = 'young.visualStyle';
 export function useVisualStyle() {
   const [visualStyle, setVisualStyle] = useState<VisualStyle>(() => {
     try {
-      return localStorage.getItem(STORAGE_KEY) === 'handwritten' ? 'handwritten' : 'original';
+      return localStorage.getItem(STORAGE_KEY) === 'original' ? 'original' : 'handwritten';
     } catch {
-      return 'original';
+      return 'handwritten';
     }
   });
 

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="128" viewBox="0 0 640 128" fill="none" stroke="#35372f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <title>在书页里歇一会儿</title>
+  <g data-anchor="center" transform="translate(320 0)">
+    <path d="M-137 84 C-98 71 -55 80 -8 103 C33 78 82 72 129 84 L116 112 C70 101 28 107 -9 121 C-53 106 -95 103 -132 112Z" fill="#e9d89f" stroke="none"/>
+    <path d="M-137 84 C-91 72 -53 80 -8 103 C33 78 82 72 129 84 M-8 103 L-9 121 M-127 96 C-90 90 -54 95 -29 106 M12 106 C44 93 82 91 118 96" stroke="#b6a777" stroke-width="1.4"/>
+    <path class="pan-book-page" d="M-8 103 C22 78 58 68 89 39 C104 52 112 68 129 84 C82 72 33 78 -8 103Z" fill="#fffdf6" stroke="#b6a777" stroke-width="1.4"/>
+    <g class="pan-reader">
+      <path d="M-46 77 C-49 81 -53 84 -58 86 L-62 85 C-66 83 -69 86 -66 89 L-59 92 C-56 93 -53 91 -50 90 L-41 85 C-37 87 -32 90 -27 91 L-17 90 C-13 89 -13 86 -17 85 L-24 85 L-32 77Z" fill="#fff"/>
+      <path d="M-45 46 C-57 50 -59 61 -53 75 L-49 82 C-42 85 -31 82 -27 76 L-26 58 C-27 49 -34 46 -45 46Z" fill="#fff"/>
+      <g class="pan-reading-head"><path d="M-44 29 C-36 26 -29 31 -31 38 C-32 44 -38 48 -45 44 C-51 40 -50 32 -44 29Z" fill="#fff"/></g>
+      <path d="M-19 51 L-3 56 L12 51 L10 73 L-4 78 L-20 72Z" fill="#b5c5c7" stroke-width="1.7"/>
+      <path d="M-3 56 L-4 78 M-15 58 L-8 61 M2 62 L7 60" stroke-width="1.1"/>
+      <path d="M-38 58 L-27 65 L-18 64 C-14 59 -10 63 -13 67 C-19 73 -27 74 -34 70 L-45 65" fill="#fff"/>
+    </g>
+    <g class="pan-reading-steam" stroke="#9caeaf" stroke-width="1.5"><path d="M-102 61 C-110 56 -97 52 -104 47 M-91 61 C-97 54 -84 50 -91 44"/></g>
+    <path d="M-111 68 L-87 67 L-89 80 C-93 86 -104 85 -108 80Z" fill="#d1a08a" stroke-width="1.5"/><path d="M-87 69 C-73 65 -75 80 -89 78" stroke-width="1.5"/>
+    <path d="M-155 116 L-134 117 M135 113 L155 111" stroke="#b4ae9b" stroke-width="1.2"/>
+  </g>
+  <g class="hand-panorama-edge" data-anchor="left" transform="translate(34 0)" stroke-width="1.4"><path d="M-20 104 L13 99 L18 105 L-16 111Z" fill="#b5c5c7"/><path d="M-15 99 L10 94 L13 99 L-13 103Z" fill="#fffdf6"/><path d="M-19 112 L17 107"/></g>
+  <g class="hand-panorama-edge pan-floating-page" data-anchor="right" transform="translate(606 0)" stroke-width="1.4"><path d="M-17 38 L10 32 L18 61 L-8 67Z" fill="#fffdf6"/><path d="M-8 44 L6 41 M-6 50 L8 47 M-5 56 L3 54" stroke="#a5b7ba"/></g>
+</svg>

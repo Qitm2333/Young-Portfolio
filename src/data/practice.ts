@@ -1,7 +1,7 @@
-import { Project } from '../../types';
+import { ProjectRecord } from '../../types';
 
 // 日常练习作品（用于作品集列表，目前为空）
-export const PRACTICE_DATA: Project[] = [];
+export const PRACTICE_DATA: ProjectRecord[] = [];
 
 // 日常练习展示数据（用于瀑布流展示）
 export const PRACTICE_ITEMS = [

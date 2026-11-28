@@ -1,0 +1,23 @@
+.hand-work-doodle { position: relative; display: grid; place-items: center; flex: 0 0 96px; width: 96px; height: 76px; border: 1px solid #e9e8de; border-radius: 48% 52% 45% 55% / 54% 44% 56% 46%; transform: rotate(-3deg); transition: transform 220ms ease, border-radius 220ms ease, background-color 180ms ease; }
+.hand-work-doodle > .hand-icon { width: 36px; height: 36px; transition: opacity 160ms ease, transform 220ms ease; }
+.hand-work-cover { position: absolute; z-index: 0; inset: 5px; width: calc(100% - 10px); height: calc(100% - 10px); object-fit: cover; border-radius: 46% 54% 42% 58% / 52% 46% 54% 48%; opacity: 0; transform: rotate(3deg) scale(.86); transition: opacity 180ms ease, transform 220ms ease; }
+.hand-work-doodle > .hand-icon, .hand-work-spark { z-index: 1; }
+.hand-work-spark { position: absolute; top: 3px; right: 7px; color: #89b541; font: 13px/1 var(--hand-body); opacity: 0; transform: rotate(-20deg) scale(.5); transition: opacity 180ms ease, transform 220ms ease; }
+.hand-work-item:is(:hover, :focus-visible) .hand-work-doodle { border-radius: 33% 67% 38% 62% / 45% 36% 64% 55%; transform: rotate(3deg) scale(1.04); background: #fff; }
+.hand-work-item:is(:hover, :focus-visible) .hand-work-doodle > .hand-icon { opacity: .35; transform: translateY(-4px) rotate(-9deg); }
+.hand-work-item:is(:hover, :focus-visible) .hand-work-cover { opacity: 1; transform: rotate(2deg) scale(1); }
+.hand-work-item:is(:hover, :focus-visible) .hand-work-spark { opacity: 1; transform: rotate(12deg) scale(1); }
+
+.hand-project-drawing { display: block; width: 100%; height: 100%; }
+@media (max-width: 700px) {
+  .hand-work-doodle { flex-basis: 58px; width: 58px; height: 54px; }
+  .hand-work-doodle > .hand-icon { width: 28px; height: 28px; }
+  .hand-work-cover { display: none; }
+  .hand-work-spark { font-size: 11px; right: 1px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hand-work-doodle, .hand-work-doodle > * { transition: none; }
+  .hand-work-item:is(:hover, :focus-visible) .hand-work-doodle { transform: none; }
+}
+
+.hand-work-doodle[data-static], .hand-work-doodle[data-static] > * { transition: none; animation: none; transform: none; }

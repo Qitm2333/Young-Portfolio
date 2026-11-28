@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="360" viewBox="40 35 440 290" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">把设计放到设备上试试</title>
+  <desc id="desc">一个小小的人坐在工作台边，把屏幕设计放进一个小设备里试运行。</desc>
+  <g stroke="#292925" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <!-- A soft, seated little maker. -->
+    <path d="M165 229 C152 242 146 260 136 278 L104 281 C99 276 96 268 91 270 C85 272 86 282 91 290 C97 297 111 293 126 293 L151 293 C163 291 177 276 187 262 L218 252Z" fill="#fff"/>
+    <path d="M203 171 C180 171 158 183 151 203 C149 218 160 229 179 231 L232 235 C255 233 271 220 274 202 C268 184 248 176 227 172" fill="#fff"/>
+    <path d="M203 145 C208 139 222 139 228 145 C235 151 234 163 226 168 C218 176 204 171 200 164 C196 157 198 150 203 145Z" fill="#fff"/>
+    <path d="M251 191 C267 193 279 202 291 211 L311 211 C319 211 322 218 317 223 L290 225 C278 222 264 216 250 211" fill="#fff"/>
+    <!-- Small device, with one green detail in its screen. -->
+    <path d="M313 155 C335 153 360 154 381 156 L379 213 C360 215 335 214 313 212Z" fill="#fff"/>
+    <path d="M326 168 L366 168 L365 198 L326 199Z" stroke="#89b541"/>
+    <path d="M337 187 C343 177 350 177 357 187 M345 178 L345 190" stroke="#89b541"/>
+    <path d="M101 239 L390 239 M132 239 L126 291 M366 239 L373 291 M126 291 L373 291"/>
+    <!-- A few paper sketches; no UI labels or tiny interface detail. -->
+    <path d="M345 106 C354 96 363 95 371 103 M382 118 L390 111 M304 125 L298 118" stroke="#89b541"/>
+    <path d="M289 136 L299 132 M394 143 L403 140"/>
+    <path d="M205 238 C217 235 226 235 237 238" stroke="#89b541"/>
+  </g>
+  <g stroke="#89b541" stroke-width="2.3" stroke-linecap="round">
+    <path d="M389 187 C403 182 413 181 425 183 M396 198 C410 195 420 195 434 198"/>
+  </g>
+</svg>

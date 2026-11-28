@@ -1,6 +1,6 @@
-import { Project } from '../../types';
+import { ProjectRecord } from '../../types';
 
-export const DEV_DATA: Project[] = [
+export const DEV_DATA: ProjectRecord[] = [
 {
   "id": "dev1",
   "common": {

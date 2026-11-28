@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="128" viewBox="0 0 640 128" fill="none" stroke="#35372f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <title>沿着一张地图，走远一点</title>
+  <g data-anchor="center" transform="translate(320 0)">
+    <path d="M-147 105 L-99 90 L-47 101 L11 70 L66 84 L111 60 L155 94 L102 117 L48 104 L-7 120 L-64 108 L-112 117Z" fill="#eee1b5" stroke="none"/>
+    <path d="M-147 105 L-99 90 L-47 101 L11 70 L66 84 L111 60 L155 94 M-99 90 L-112 117 M11 70 L-7 120 M111 60 L102 117" stroke="#c9b981" stroke-width="1.3"/>
+    <path d="M-117 105 C-88 100 -79 108 -59 108 S-19 98 2 94 S45 104 67 94 S102 86 128 88" stroke="#a9a287" stroke-width="1.2" stroke-dasharray="2 6"/>
+    <g class="pan-explorer">
+      <path d="M-59 65 C-62 70 -65 76 -68 82 L-76 84 C-79 84 -81 87 -78 89 C-75 91 -70 91 -66 89 L-54 77 L-46 86 C-43 88 -38 88 -34 87 C-30 86 -30 82 -34 81 L-39 81 L-45 65Z" fill="#fff"/>
+      <path d="M-63 40 C-75 41 -78 47 -74 62 L-65 64 L-58 48Z" fill="#adc0c1"/>
+      <path d="M-57 37 C-66 40 -67 49 -65 61 L-62 69 C-57 72 -47 70 -43 66 L-43 47 C-43 40 -49 37 -57 37Z" fill="#fff"/>
+      <g class="pan-explorer-head"><path d="M-55 20 C-47 17 -41 21 -42 28 C-42 35 -49 39 -55 35 C-61 31 -61 23 -55 20Z" fill="#fff"/></g>
+      <g class="pan-scarf"><path d="M-58 37 L-44 36 C-37 37 -31 33 -26 34 C-29 38 -37 43 -43 41 L-58 40Z" fill="#cc8d76" stroke="none"/></g>
+      <path d="M-27 44 L-16 40 L-8 45 L5 42 L2 64 L-10 68 L-19 62 L-29 65Z" fill="#fffaf0" stroke-width="1.6"/>
+      <path d="M-17 43 L-19 62 M-8 45 L-10 68" stroke="#bab29c" stroke-width="1.1"/>
+      <path d="M-49 47 L-38 53 L-27 51 C-22 47 -19 51 -22 55 C-28 61 -34 60 -40 59 L-54 55" fill="#fff"/>
+    </g>
+    <g class="pan-trail-bird"><path d="M73 29 C78 21 86 23 87 30 C91 24 97 25 102 30" stroke-width="1.6"/></g>
+    <path d="M-25 111 L-20 112 M126 110 L129 108" stroke="#a4a08c" stroke-width="1.4"/>
+  </g>
+  <g class="hand-panorama-edge" data-anchor="left" transform="translate(34 0)" stroke-width="1.5">
+    <path d="M-17 103 L-8 97 L3 103 L14 98 L18 111 L6 115 L-5 109 L-14 115Z" fill="#fffaf0"/>
+    <path d="M-8 97 L-5 109 M3 103 L6 115" stroke="#b7b09b"/>
+  </g>
+  <g class="hand-panorama-edge pan-distant-bird" data-anchor="right" transform="translate(606 0)"><path d="M-17 47 C-9 39 -3 43 -2 48 C3 43 9 44 14 49" stroke="#94abae" stroke-width="1.5"/></g>
+</svg>

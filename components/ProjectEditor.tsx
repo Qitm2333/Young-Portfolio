@@ -1,42 +1,11 @@
 import React, { useState } from 'react';
-import { Category, ContentSection, Language } from '../types';
+import { ContentSection, Language, ProjectCopy, ProjectRecord, SectionType } from '../types';
+import { PROJECT_EMBEDS } from '../src/data/projectEmbeds';
 import { X, Plus, ChevronUp, ChevronDown, Trash2, Copy, Check } from 'lucide-react';
 
 // 编辑器使用的项目数据结构（双语）
-export interface EditableProject {
-  id: string;
-  common: {
-    category: string;
-    image: string;
-    bilibiliId?: string;
-    youtubeId?: string;
-    videoUrl?: string;
-    videoLinkUrl?: string;
-    figmaUrl?: string;
-    websiteUrl?: string;
-    githubUrl?: string;
-    date?: string;
-    notes?: string;
-  };
-  zh: {
-    title: string;
-    subtitle: string;
-    description: string;
-    role: string;
-    tags: string[];
-    awards: string[];
-    sections: ContentSection[];
-  };
-  en: {
-    title: string;
-    subtitle: string;
-    description: string;
-    role: string;
-    tags: string[];
-    awards: string[];
-    sections: ContentSection[];
-  };
-}
+type EditableCopy = ProjectCopy & { awards: string[]; sections: ContentSection[] };
+export type EditableProject = Omit<ProjectRecord, 'zh' | 'en'> & { zh: EditableCopy; en: EditableCopy };
 
 interface ProjectEditorProps {
   project: EditableProject;
@@ -104,7 +73,7 @@ export const ProjectEditor: React.FC<ProjectEditorProps> = ({
   };
 
   // 更新语言特定字段
-  const updateLang = (lang: 'zh' | 'en', field: string, value: string | string[]) => {
+  const updateLang = <K extends keyof EditableCopy>(lang: Language, field: K, value: EditableCopy[K]) => {
     setProject(prev => ({
       ...prev,
       [lang]: { ...prev[lang], [field]: value }
@@ -148,19 +117,21 @@ export const ProjectEditor: React.FC<ProjectEditorProps> = ({
   };
 
   // 添加内容块
-  const addSection = (lang: 'zh' | 'en', type: 'text' | 'gallery' | 'video') => {
+  const addSection = (lang: 'zh' | 'en', type: SectionType) => {
     const newSection: ContentSection = type === 'text'
       ? { type: 'text', title: lang === 'zh' ? '新段落' : 'New Section', content: '' }
       : type === 'gallery'
       ? { type: 'gallery', title: lang === 'zh' ? '图片展示' : 'Gallery', images: ['[图片占位符]'], layout: 'full' }
-      : { type: 'video', title: lang === 'zh' ? '视频' : 'Video', bilibiliId: '' };
+      : type === 'video'
+      ? { type: 'video', title: lang === 'zh' ? '视频' : 'Video', bilibiliId: '' }
+      : { type: 'embed', title: lang === 'zh' ? '设计演示' : 'Design study', embedId: Object.keys(PROJECT_EMBEDS)[0] };
     
-    updateLang(lang, 'sections', [...project[lang].sections, newSection] as unknown as string[]);
+    updateLang(lang, 'sections', [...project[lang].sections, newSection]);
   };
 
   // 删除内容块
   const removeSection = (lang: 'zh' | 'en', index: number) => {
-    updateLang(lang, 'sections', project[lang].sections.filter((_, i) => i !== index) as unknown as string[]);
+    updateLang(lang, 'sections', project[lang].sections.filter((_, i) => i !== index));
   };
 
   // 移动内容块
@@ -169,14 +140,14 @@ export const ProjectEditor: React.FC<ProjectEditorProps> = ({
     const newIndex = direction === 'up' ? index - 1 : index + 1;
     if (newIndex < 0 || newIndex >= sections.length) return;
     [sections[index], sections[newIndex]] = [sections[newIndex], sections[index]];
-    updateLang(lang, 'sections', sections as unknown as string[]);
+    updateLang(lang, 'sections', sections);
   };
 
   // 更新内容块
   const updateSection = (lang: 'zh' | 'en', index: number, updates: Partial<ContentSection>) => {
     const sections = [...project[lang].sections];
     sections[index] = { ...sections[index], ...updates } as ContentSection;
-    updateLang(lang, 'sections', sections as unknown as string[]);
+    updateLang(lang, 'sections', sections);
   };
 
   // 导出 JSON
@@ -476,7 +447,7 @@ export const ProjectEditor: React.FC<ProjectEditorProps> = ({
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-primary/40">#{i + 1}</span>
                     <span className="text-xs px-1.5 py-0.5 bg-primary/10 text-primary">
-                      {section.type === 'text' ? '文字' : section.type === 'gallery' ? '图库' : '视频'}
+                      {section.type === 'text' ? '文字' : section.type === 'gallery' ? '图库' : section.type === 'embed' ? 'HTML' : '视频'}
                     </span>
                   </div>
                   <div className="flex items-center gap-1">
@@ -507,6 +478,10 @@ export const ProjectEditor: React.FC<ProjectEditorProps> = ({
                     className="w-full px-2 py-1 border border-primary/20 bg-cream text-sm resize-none"
                   />
                 )}
+                <label className="flex items-center gap-2 text-xs text-primary/60 my-2">
+                  <input type="checkbox" checked={Boolean(section.hideTitle)} onChange={e => updateSection(activeTab, i, { hideTitle: e.target.checked })} />
+                  {language === 'zh' ? '隐藏此块标题' : 'Hide this section title'}
+                </label>
                 {section.type === 'gallery' && (
                   <div className="space-y-2">
                     {/* 布局选择 */}
@@ -556,6 +531,15 @@ export const ProjectEditor: React.FC<ProjectEditorProps> = ({
                     </button>
                   </div>
                 )}
+                {section.type === 'embed' && (
+                  <div className="space-y-2">
+                    <select aria-label={language === 'zh' ? 'HTML 模块' : 'HTML module'} value={section.embedId} onChange={e => updateSection(activeTab, i, { embedId: e.target.value })} className="w-full px-2 py-1 border border-primary/20 bg-cream text-sm">
+                      {!PROJECT_EMBEDS[section.embedId] && <option value={section.embedId}>{section.embedId}</option>}
+                      {Object.entries(PROJECT_EMBEDS).map(([id, entry]) => <option key={id} value={id}>{entry.title[language]}</option>)}
+                    </select>
+                    <textarea aria-label={language === 'zh' ? '演示说明' : 'Demo caption'} value={section.caption || ''} onChange={e => updateSection(activeTab, i, { caption: e.target.value })} rows={2} className="w-full px-2 py-1 border border-primary/20 bg-cream text-sm" />
+                  </div>
+                )}
                 {section.type === 'video' && (
                   <div className="space-y-2">
                     <input
@@ -583,12 +567,15 @@ export const ProjectEditor: React.FC<ProjectEditorProps> = ({
                 )}
               </div>
             ))}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button onClick={() => addSection(activeTab, 'text')} className="px-3 py-1.5 text-xs border border-dashed border-primary/30 text-primary/60 hover:border-primary hover:text-primary">
                 + {language === 'zh' ? '文字块' : 'Text'}
               </button>
               <button onClick={() => addSection(activeTab, 'gallery')} className="px-3 py-1.5 text-xs border border-dashed border-primary/30 text-primary/60 hover:border-primary hover:text-primary">
                 + {language === 'zh' ? '图库' : 'Gallery'}
+              </button>
+              <button onClick={() => addSection(activeTab, 'embed')} className="px-3 py-1.5 text-xs border border-dashed border-primary/30 text-primary/60 hover:border-primary hover:text-primary">
+                + HTML
               </button>
               <button onClick={() => addSection(activeTab, 'video')} className="px-3 py-1.5 text-xs border border-dashed border-primary/30 text-primary/60 hover:border-primary hover:text-primary">
                 + {language === 'zh' ? '视频' : 'Video'}

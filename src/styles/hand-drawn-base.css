@@ -1,0 +1,12 @@
+@import '../../.local-font-lab/heytea.css';
+
+@font-face {
+  font-family: 'ChillZhuo';
+  src: url('../../.local-font-lab/chillzhuo/ChillZhuo.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+.hand-icon { display: inline-block; width: 24px; height: 24px; flex: 0 0 auto; vertical-align: middle; transition: transform 180ms ease; }
+.hand-illustration { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; }

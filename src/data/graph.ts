@@ -1,6 +1,8 @@
-import { Project } from '../../types';
+import { ProjectRecord } from '../../types';
+import { YOUNG_VISUAL_REFRESH } from './cases/youngVisualRefresh';
 
-export const GRAPH_DATA: Project[] = [
+export const GRAPH_DATA: ProjectRecord[] = [
+  YOUNG_VISUAL_REFRESH,
   {
     id: 'g1',
     common: {

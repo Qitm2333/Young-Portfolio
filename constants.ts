@@ -27,6 +27,7 @@ export const PROJECTS: Record<Language, Project[]> = {
     id: p.id,
     ...p.common,
     ...p.zh,
+    category: p.common.category as Category,
     bilingualTitle: {
       zh: p.zh.title,
       en: p.en.title
@@ -36,6 +37,7 @@ export const PROJECTS: Record<Language, Project[]> = {
     id: p.id,
     ...p.common,
     ...p.en,
+    category: p.common.category as Category,
     bilingualTitle: {
       zh: p.zh.title,
       en: p.en.title

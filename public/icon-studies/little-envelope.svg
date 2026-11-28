@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#292925" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+  <title>一封小信</title>
+  <path d="M10 20 L54 19 L55 47 L9 48Z"/>
+  <path d="M10 20 L32 35 L54 19"/>
+  <path d="M10 47 L25 32 M54 46 L39 32"/>
+  <path d="M44 24 L49 24 L49 29 L44 29Z" stroke="#89b541" stroke-width="1.6"/>
+  <path d="M7 16 L3 13 M56 13 L60 10" stroke-width="1.7"/>
+</svg>

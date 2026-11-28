@@ -1,3 +1,4 @@
+import { HANDWRITTEN_DESIGN } from '../../src/data/handwrittenDesign';
 import React, { useEffect, useRef } from 'react';
 import camera from '../../public/icon-studies/little-camera.svg?raw';
 import tea from '../../public/icon-studies/little-tea.svg?raw';
@@ -5,11 +6,13 @@ import person from '../../public/icon-studies/little-person.svg?raw';
 import flower from '../../public/icon-studies/little-flower.svg?raw';
 import observer from '../../public/illustration-studies/closer-look.svg?raw';
 import letter from '../../public/illustration-studies/a-little-letter.svg?raw';
+import envelope from '../../public/icon-studies/little-envelope.svg?raw';
 import '../../src/styles/hand-drawn-motion.css';
 
-type MotionName = 'camera' | 'tea' | 'person' | 'flower' | 'closer-look' | 'a-little-letter';
+type MotionName = 'camera' | 'tea' | 'person' | 'flower' | 'envelope' | 'closer-look' | 'a-little-letter';
 
 const drawings: Record<MotionName, { source: string; parts: Record<number, string> }> = {
+  envelope: { source: envelope, parts: { 1: 'envelope-fold', 4: 'envelope-marks' } },
   camera: { source: camera, parts: { 0: 'camera-body', 1: 'camera-lens', 2: 'camera-lens', 3: 'camera-shutter', 4: 'camera-click' } },
   tea: {
     // Separate the steam from the saucer so the cup can stay on the table.
@@ -69,7 +72,7 @@ export function HandDrawnMotion({ name, className = '' }: { name: MotionName; cl
     return () => { observer.disconnect(); document.removeEventListener('visibilitychange', update); };
   }, []);
   return <span ref={ref} className={`hand-motion-art hand-motion-${name} ${className}`} aria-hidden="true">
-    <svg viewBox={drawing.viewBox} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+    <svg viewBox={drawing.viewBox} fill="none" stroke="currentColor" strokeWidth={HANDWRITTEN_DESIGN.icons.stroke} strokeLinecap="round" strokeLinejoin="round" focusable="false">
       {drawing.frames.map((markup, index) => <g key={index} className={`hand-ink-frame hand-ink-frame-${index}`} dangerouslySetInnerHTML={{ __html: markup }} />)}
     </svg>
   </span>;

@@ -30,7 +30,7 @@ export interface Article {
 }
 
 // 自定义内容块类型
-export type SectionType = 'text' | 'gallery' | 'video';
+export type SectionType = ContentSection['type'];
 
 export interface TextSection {
   type: 'text';
@@ -56,7 +56,15 @@ export interface VideoSection {
   hideTitle?: boolean; // 隐藏标题，直接展示视频
 }
 
-export type ContentSection = TextSection | GallerySection | VideoSection;
+export interface EmbedSection {
+  type: 'embed';
+  title: string;
+  embedId: string;
+  caption?: string;
+  hideTitle?: boolean;
+}
+
+export type ContentSection = TextSection | GallerySection | VideoSection | EmbedSection;
 
 export interface Project {
   id: string;
@@ -94,6 +102,21 @@ export interface Project {
   notes?: string; // 批注
   sections?: ContentSection[]; // 自定义内容块
   articleCategory?: ArticleCategory; // 关联的开发日志分类
+}
+
+/** Source records keep shared fields separate from localized project content. */
+export type ProjectCopy = Pick<Project, 'title' | 'subtitle' | 'description' | 'role' | 'tags'> &
+  Partial<Pick<Project, 'awards' | 'sections' | 'concept' | 'roleDetail' | 'notes' | 'gallery'>>;
+
+export interface ProjectRecord {
+  id: string;
+  common: Omit<Partial<Project>, keyof ProjectCopy | 'id' | 'bilingualTitle' | 'category' | 'image'> & {
+    category: `${Category}`;
+    image: string;
+    notes?: string;
+  };
+  zh: ProjectCopy;
+  en: ProjectCopy;
 }
 
 export interface Experience {

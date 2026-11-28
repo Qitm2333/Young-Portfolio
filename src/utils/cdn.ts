@@ -26,6 +26,13 @@ export function toJsDelivr(url: string): string {
     return cleanUrl;
   }
   
+  // Local public assets resolve against the deployment base, never a CDN hostname.
+  if (cleanUrl.startsWith('/') || cleanUrl.startsWith('./') || cleanUrl.startsWith('../') || /^(project-assets|icon-studies|illustration-studies)\//.test(cleanUrl)) {
+    const base = import.meta.env.BASE_URL;
+    if (cleanUrl.startsWith(base)) return cleanUrl;
+    return `${base}${cleanUrl.replace(/^\.?\//, '')}`;
+  }
+
   // 移除协议前缀（兼容旧格式）
   cleanUrl = cleanUrl.replace(/^https?:\/\//, '');
   

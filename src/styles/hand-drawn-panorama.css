@@ -1,0 +1,61 @@
+.hand-panorama { width: 100%; height: 100px; margin-bottom: calc(var(--hand-header-space) - 100px); pointer-events: none; user-select: none; }
+.hand-panorama > svg { display: block; width: 100%; height: 100%; overflow: hidden; }
+.hand-panorama[data-compact='true'] .hand-panorama-edge { display: none; }
+.hand-panorama-frame { opacity: 0; animation: panorama-ink var(--hand-panorama-ink-duration, 600ms) steps(1, end) infinite; }
+.hand-panorama-frame-1 { animation-delay: calc(var(--hand-panorama-ink-duration, 600ms) * -.6666667); }
+.hand-panorama-frame-2 { animation-delay: calc(var(--hand-panorama-ink-duration, 600ms) * -.3333333); }
+@keyframes panorama-ink { 0% { opacity: 1; } 33.333333%, 100% { opacity: 0; } }
+.hand-panorama [class^='pan-'] { transform-box: fill-box; transform-origin: center; }
+
+/* Exploration: the weight shifts between feet, and the scarf catches the breeze. */
+.pan-explorer { transform-origin: center bottom !important; animation: panorama-walk 5.6s steps(4, end) infinite; }
+@keyframes panorama-walk { 0%, 100% { transform: rotate(-1deg); } 30% { transform: translate(2px, -2px) rotate(1deg); } 60% { transform: translate(3px, 0) rotate(2deg); } 80% { transform: translate(1px, -1px); } }
+.pan-explorer-head { transform-origin: center bottom !important; animation: panorama-map-look 5.6s steps(3, end) infinite; }
+@keyframes panorama-map-look { 0%, 100% { transform: rotate(-3deg); } 35%, 65% { transform: rotate(9deg); } }
+.pan-scarf { transform-origin: left center !important; animation: panorama-scarf 3.2s steps(4, end) infinite; }
+@keyframes panorama-scarf { 0%, 100% { transform: skewY(-6deg); } 50% { transform: skewY(8deg) scaleX(1.08); } }
+.pan-trail-bird, .pan-distant-bird { animation: panorama-bird 8s steps(6, end) infinite; }
+@keyframes panorama-bird { 0%, 100% { translate: 0 0; } 45% { translate: -5px -3px; } 70% { translate: -2px 1px; } }
+
+/* Making: one person rolls paint while the other works with a pencil. */
+.pan-roller-arm { transform-origin: left bottom !important; animation: panorama-paint 6s steps(5, end) infinite; }
+@keyframes panorama-paint { 0%, 70%, 100% { transform: rotate(0); } 20%, 45% { transform: rotate(7deg) translateY(2px); } 35% { transform: rotate(3deg) translateY(-2px); } }
+.pan-pencil { transform-origin: right bottom !important; animation: panorama-pencil 4.8s steps(5, end) infinite; }
+@keyframes panorama-pencil { 0%, 80%, 100% { transform: rotate(0); } 20%, 50% { transform: rotate(-3deg); } 35%, 65% { transform: rotate(2deg); } }
+.pan-painted-shape { animation: panorama-paint-reveal 6s steps(4, end) infinite; }
+@keyframes panorama-paint-reveal { 0%, 100% { opacity: .7; } 45%, 75% { opacity: 1; } }
+
+/* Reading: one large page lifts and settles, while the reader stays grounded. */
+.pan-book-page { transform-origin: left bottom !important; animation: panorama-page 7.2s steps(5, end) infinite; }
+@keyframes panorama-page { 0%, 70%, 100% { transform: skewX(0); } 20% { transform: skewX(-5deg) scaleY(1.06); } 40% { transform: skewX(3deg); } }
+.pan-reading-head { transform-origin: center bottom !important; animation: panorama-read 7.2s steps(3, end) infinite; }
+@keyframes panorama-read { 0%, 80%, 100% { transform: rotate(0); } 20%, 50% { transform: rotate(7deg) translateY(1px); } }
+.pan-reading-steam { animation: panorama-steam 4s steps(5, end) infinite; }
+@keyframes panorama-steam { 0%, 100% { opacity: .25; translate: 0 1px; } 50% { opacity: .9; translate: 1px -3px; } 80% { opacity: 0; translate: -1px -5px; } }
+.pan-floating-page { animation: panorama-floating-page 8s steps(6, end) infinite; }
+@keyframes panorama-floating-page { 0%, 100% { translate: 0 0; } 50% { translate: -2px -4px; } }
+
+/* Growing: the gardener leans into the seed, and the leaves answer. */
+.pan-gardener { transform-origin: left bottom !important; animation: panorama-push 6.4s steps(4, end) infinite; }
+@keyframes panorama-push { 0%, 75%, 100% { transform: rotate(0); } 25%, 50% { transform: rotate(3deg) translateX(1px); } }
+.pan-growing-leaf { transform-origin: left bottom !important; animation: panorama-leaf 6.4s steps(5, end) infinite; }
+@keyframes panorama-leaf { 0%, 100% { transform: rotate(-2deg); } 45% { transform: rotate(4deg); } 70% { transform: rotate(1deg); } }
+.pan-loose-leaf { animation: panorama-floating-page 8s steps(6, end) -2s infinite; }
+
+/* Conversation: a listening tilt, and a paper plane between two people. */
+.pan-caller-head { transform-origin: center bottom !important; animation: panorama-talk 6s steps(4, end) infinite; }
+@keyframes panorama-talk { 0%, 70%, 100% { transform: rotate(0); } 20%, 45% { transform: rotate(6deg); } 35%, 60% { transform: rotate(2deg); } }
+.pan-listener { transform-origin: center bottom !important; animation: panorama-listen 6s steps(4, end) -3s infinite; }
+@keyframes panorama-listen { 0%, 75%, 100% { transform: rotate(0); } 20%, 45% { transform: rotate(-2deg); } }
+.pan-paper-plane { animation: panorama-plane 8s steps(8, end) infinite; }
+@keyframes panorama-plane { 0%, 100% { translate: -3px 2px; } 45% { translate: 5px -3px; } 70% { translate: 2px 0; } }
+.pan-phone-thread, .pan-signal { animation: panorama-signal 6s steps(3, end) infinite; }
+@keyframes panorama-signal { 0%, 100% { opacity: .5; } 25%, 55% { opacity: 1; } }
+
+.hand-panorama[data-motion-paused='true'] * { animation-play-state: paused; }
+@media (max-width: 700px) { .hand-panorama { height: clamp(68px, 18vw, 80px); margin-bottom: 14px; } }
+@media (prefers-reduced-motion: reduce) {
+  .hand-panorama * { animation: none !important; }
+  .hand-panorama .hand-panorama-frame { opacity: 0; }
+  .hand-panorama .hand-panorama-frame-0 { opacity: 1; }
+}

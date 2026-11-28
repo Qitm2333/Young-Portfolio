@@ -2,9 +2,9 @@
    Individual actions use longer loops and deliberately hold their poses. */
 .hand-motion-art { display: block; flex-shrink: 0; color: #292925; pointer-events: none; user-select: none; }
 .hand-motion-art > svg { display: block; width: 100%; height: auto; overflow: visible; }
-.hand-motion-art .hand-ink-frame { opacity: 0; animation: hand-ink-redraw 480ms steps(1, end) infinite; }
-.hand-motion-art .hand-ink-frame-1 { animation-delay: -320ms; }
-.hand-motion-art .hand-ink-frame-2 { animation-delay: -160ms; }
+.hand-motion-art .hand-ink-frame { opacity: 0; animation: hand-ink-redraw var(--hand-icon-ink-duration, 480ms) steps(1, end) infinite; }
+.hand-motion-art .hand-ink-frame-1 { animation-delay: calc(var(--hand-icon-ink-duration, 480ms) * -.6666667); }
+.hand-motion-art .hand-ink-frame-2 { animation-delay: calc(var(--hand-icon-ink-duration, 480ms) * -.3333333); }
 @keyframes hand-ink-redraw { 0% { opacity: 1; } 33.333333%, 100% { opacity: 0; } }
 .hand-motion-art .hand-motion-part { transform-box: view-box; }
 .hand-motion-art .camera-body { transform-origin: 32px 44px; animation: hand-camera-body 4.8s steps(1, end) infinite; }
@@ -35,6 +35,10 @@
 @keyframes hand-observer-look { 0%, 72%, 100% { transform: rotate(0); } 12% { transform: rotate(-2deg); } 24% { transform: rotate(-5deg); } 36% { transform: rotate(-4deg) translate(1px, 0); } 48% { transform: rotate(-2deg); } 60% { transform: rotate(1deg); } }
 @keyframes hand-observer-sprout { 0%, 72%, 100% { transform: rotate(0); } 12%, 48% { transform: rotate(-2deg); } 24%, 60% { transform: rotate(2deg); } 36% { transform: rotate(1deg); } }
 .hand-motion-art .letter-foot-left { transform-origin: 231px 332px; animation: hand-letter-foot 5.6s steps(1, end) infinite; }
+.hand-motion-art .envelope-fold { transform-origin: 32px 20px; animation: hand-envelope-fold 6.4s steps(4, end) infinite; }
+.hand-motion-art .envelope-marks { animation: hand-envelope-marks 6.4s steps(1, end) infinite; }
+@keyframes hand-envelope-fold { 0%, 70%, 100% { transform: scaleY(1); } 20%, 45% { transform: scaleY(.65); } }
+@keyframes hand-envelope-marks { 0%, 70%, 100% { opacity: 0; } 20%, 45% { opacity: 1; } }
 .hand-motion-art .letter-foot-right { transform-origin: 319px 334px; animation: hand-letter-foot 5.6s steps(1, end) -2.8s infinite reverse; }
 .hand-motion-art .letter-head { transform-origin: 269px 185px; animation: hand-letter-head 5.6s steps(1, end) infinite; }
 .hand-motion-art .letter-hand { transform-origin: 313px 220px; animation: hand-letter-hand 5.6s steps(1, end) infinite; }

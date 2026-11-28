@@ -1,6 +1,6 @@
-import { Project, ArticleCategory } from '../../types';
+import { ProjectRecord, ArticleCategory } from '../../types';
 
-export const UIUX_DATA: Project[] = [
+export const UIUX_DATA: ProjectRecord[] = [
 {
   "id": "ux1",
   "common": {

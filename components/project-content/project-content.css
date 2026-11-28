@@ -1,0 +1,51 @@
+/* Both editions use this rhythm. Only these edition tokens change the outer typography. */
+.project-sections {
+  --project-section-gap: 44px;
+  --project-continuation-gap: 22px;
+  --project-heading-size: 20px;
+  --project-heading-leading: 1.45;
+  --project-heading-weight: 700;
+  --project-heading-font: inherit;
+  --project-heading-gap: 16px;
+  --project-copy-size: 15px;
+  --project-copy-leading: 1.9;
+  --project-caption-color: #77776e;
+  min-width: 0;
+}
+.project-sections--original { max-width: 780px; margin-inline: auto; }
+.project-sections--handwritten {
+  --project-section-gap: 62px;
+  --project-continuation-gap: 24px;
+  --project-heading-size: 29px;
+  --project-heading-leading: 1.6;
+  --project-heading-weight: 400;
+  --project-heading-font: var(--hand-display);
+  --project-heading-gap: 24px;
+  --project-copy-leading: 1.95;
+}
+.project-content-section { min-width: 0; margin-top: var(--project-section-gap); }
+.project-content-section[data-continuation='true'] { margin-top: var(--project-continuation-gap); }
+.project-sections .project-content-heading {
+  margin: 0 0 var(--project-heading-gap);
+  font-family: var(--project-heading-font);
+  font-size: var(--project-heading-size);
+  line-height: var(--project-heading-leading);
+  font-weight: var(--project-heading-weight);
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+.project-content-copy { margin: 0; font-size: var(--project-copy-size); line-height: var(--project-copy-leading); white-space: pre-line; overflow-wrap: anywhere; }
+.project-embed { display: block; width: 100%; margin: 0; min-width: 0; isolation: isolate; }
+/* The document measures its natural content height; its viewport never scrolls sideways. */
+.project-embed > iframe { display: block; width: 100%; max-width: 100%; height: var(--embed-height); border: 0; padding: 0; background: transparent; contain: layout paint; }
+.project-embed-preview { display: block; width: 100%; height: auto; }
+.project-embed figcaption { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; color: var(--project-caption-color, #77776e); font-size: 12px; line-height: 1.7; }
+.project-embed figcaption > span { flex: 1 1 220px; }
+.project-embed figcaption a { white-space: nowrap; text-decoration: underline; text-underline-offset: 4px; }
+.project-embed figcaption a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.project-embed-unavailable { padding: 24px 0; font-size: 14px; }
+@media (max-width: 700px) {
+  .project-sections { --project-section-gap: 36px; --project-continuation-gap: 20px; --project-heading-size: 19px; --project-copy-size: 14px; }
+  .project-sections--handwritten { --project-section-gap: 47px; --project-heading-size: 26px; --project-heading-gap: 20px; }
+  .project-embed > iframe { height: var(--embed-mobile-height); }
+}

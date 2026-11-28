@@ -4,6 +4,9 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { PROJECTS, CATEGORY_LABELS } from '../constants';
 import { Category, Language, Project, ContentSection } from '../types';
 
+import { PROJECT_DATA } from '../src/data/projects';
+import { ProjectEmbed } from './project-content/ProjectEmbed';
+import { ProjectSection } from './project-content/ProjectSection';
 import { Pencil } from 'lucide-react';
 
 import { ProjectEditor, EditableProject, createEmptyProject } from './ProjectEditor';
@@ -459,43 +462,12 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
 
   // 将 Project 转换为 EditableProject 格式
   const projectToEditable = (project: Project): EditableProject => {
-    // 获取另一种语言的项目数据
-    const otherLang = language === 'zh' ? 'en' : 'zh';
-    const otherProject = PROJECTS[otherLang].find(p => p.id === project.id);
-    
+    const record = PROJECT_DATA.find(item => item.id === project.id)!;
+    const copy = structuredClone(record);
     return {
-      id: project.id,
-      common: {
-        category: project.category,
-        image: project.image,
-        bilibiliId: project.bilibiliId,
-        youtubeId: project.youtubeId,
-        videoUrl: project.videoUrl,
-        videoLinkUrl: project.videoLinkUrl,
-        figmaUrl: project.figmaUrl,
-        websiteUrl: project.websiteUrl,
-        githubUrl: project.githubUrl,
-        date: project.date,
-        notes: project.notes,
-      },
-      zh: {
-        title: language === 'zh' ? project.title : (otherProject?.title || ''),
-        subtitle: language === 'zh' ? project.subtitle : (otherProject?.subtitle || ''),
-        description: language === 'zh' ? project.description : (otherProject?.description || ''),
-        role: language === 'zh' ? project.role : (otherProject?.role || ''),
-        tags: language === 'zh' ? (project.tags || []) : (otherProject?.tags || []),
-        awards: language === 'zh' ? (project.awards || []) : (otherProject?.awards || []),
-        sections: language === 'zh' ? (project.sections || []) : (otherProject?.sections || []),
-      },
-      en: {
-        title: language === 'en' ? project.title : (otherProject?.title || ''),
-        subtitle: language === 'en' ? project.subtitle : (otherProject?.subtitle || ''),
-        description: language === 'en' ? project.description : (otherProject?.description || ''),
-        role: language === 'en' ? project.role : (otherProject?.role || ''),
-        tags: language === 'en' ? (project.tags || []) : (otherProject?.tags || []),
-        awards: language === 'en' ? (project.awards || []) : (otherProject?.awards || []),
-        sections: language === 'en' ? (project.sections || []) : (otherProject?.sections || []),
-      },
+      ...copy,
+      zh: { ...copy.zh, awards: copy.zh.awards || [], sections: copy.zh.sections || [] },
+      en: { ...copy.en, awards: copy.en.awards || [], sections: copy.en.sections || [] },
     };
   };
 
@@ -608,7 +580,6 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
                 <video 
                   src={toJsDelivr(project.videoUrl)} 
                   controls 
-                  referrerPolicy="no-referrer"
                   className="w-full h-full object-contain"
                   style={{ backgroundColor: '#000' }}
                 />
@@ -631,11 +602,12 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
         )}
 
         {/* 自定义内容块 */}
-        {project.sections && project.sections.map((section: ContentSection, i: number) => (
-          <div key={i} className={`${section.hideTitle ? '' : 'border-t border-primary/10 pt-6 mt-6'} animate-fade-in`} style={{ animationDelay: `${0.25 + i * 0.1}s` }}>
-            {!section.hideTitle && <h3 className="text-lg font-bold text-primary mb-3">{section.title}</h3>}
+        <div className="project-sections project-sections--original">
+        {project.sections?.map((section: ContentSection, i: number) => (
+          <ProjectSection key={`${project.id}-${i}`} section={section}>
+            {section.type === 'embed' && <ProjectEmbed section={section} language={language} />}
             {section.type === 'text' && (
-              <p className="text-primary leading-relaxed whitespace-pre-line">{section.content}</p>
+              <p className="project-content-copy">{section.content}</p>
             )}
             {section.type === 'gallery' && (
               <div className={`grid gap-3 ${
@@ -663,7 +635,6 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
                   <video 
                     src={toJsDelivr(section.videoUrl)} 
                     controls 
-                    referrerPolicy="no-referrer"
                     className="w-full h-full object-contain"
                     style={{ backgroundColor: '#000' }}
                   />
@@ -683,8 +654,9 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
                 ) : null}
               </div>
             )}
-          </div>
+          </ProjectSection>
         ))}
+        </div>
 
         {/* 摄影作品图库（兼容旧数据） */}
         {project.category === Category.PHOTO && currentGallery.length > 0 && (
@@ -1103,7 +1075,7 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
                         alt={project.title} 
                         loading="lazy" 
                         referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-primary/20 text-4xl font-black">

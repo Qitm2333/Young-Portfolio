@@ -1,0 +1,115 @@
+* { box-sizing: border-box; }
+/* A study has no scrollable viewport; the parent owns vertical scrolling. */
+html { margin: 0; padding: 0; overflow: hidden; overscroll-behavior-x: none; scrollbar-gutter: auto; }
+body { margin: 0; padding: 0; background: transparent; overflow: hidden; overscroll-behavior-x: none; }
+img, svg { display: block; max-width: 100%; }
+a { color: inherit; }
+button { font: inherit; }
+
+#study-root { width: 100%; }
+.design-study { width: 100%; display: flow-root; container-type: inline-size; contain: layout paint; color: var(--hand-ink); font: 14px/1.85 var(--hand-body); font-synthesis: none; -webkit-font-smoothing: antialiased; overflow-wrap: anywhere; }
+.design-study p { margin: 0; }
+.design-study .hand-panorama { height: 100px; margin: 0; }
+.design-study .hand-icon { display: block; }
+.study-label, .study-measure, .study-note { font-size: 12px; line-height: 1.7; color: #77776e; }
+.study-poster { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: 8px; min-height: 300px; padding: 36px 32px; background: #faf9f4; }
+.study-poster-copy { position: relative; z-index: 1; min-width: 0; }
+.study-wordmark { margin: 0 0 20px; font: 400 clamp(46px, 9.2cqw, 84px)/1.2 var(--hand-display); letter-spacing: .01em; white-space: nowrap; }
+.study-poster-line { max-width: 300px; font: 400 clamp(17px, 3cqw, 25px)/1.7 var(--hand-display); text-wrap: balance; }
+.study-poster-illustration { width: 100%; align-self: end; margin-block: 22px 8px; }
+.study-type-sheet, .study-palette-sheet, .study-icon-sheet, .study-scenes, .study-motion-sheet { padding: 24px 28px; background: #fafaf7; }
+.study-type-row + .study-type-row { border-top: 1px solid #e8e8df; padding-top: 21px; margin-top: 21px; }
+.study-type-row .study-label { display: block; margin-bottom: 13px; }
+.study-type-en { font: 400 clamp(28px, 6cqw, 39px)/1.45 'JaaamForHeytea', sans-serif; }
+.study-type-zh { font: 400 clamp(27px, 6cqw, 39px)/1.55 'ChillZhuo', sans-serif; }
+.study-type-body p { font-size: 15px; line-height: 1.85; color: var(--hand-body-text); }
+.study-type-body p + p { margin-top: 8px; font-size: 13px; }
+.study-measure { display: flex; flex-wrap: wrap; gap: 5px 20px; border-top: 1px solid #e8e8df; padding-top: 14px; margin-top: 22px; }
+.study-color-band { display: flex; height: 85px; border: 1px solid #e8e8df; }
+.study-color-band div { flex: 1; }.study-color-band div:first-child { flex: 2; }.study-color-band div:nth-child(2) { flex: 1.5; }
+.study-color-key { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px 18px; margin: 22px 0; }
+.study-color-key > div { display: grid; grid-template-columns: 10px 1fr; gap: 3px 8px; align-items: center; font-size: 12px; }
+.study-color-dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #ddddd3; }
+.study-color-key code { grid-column: 2; font: 11px/1.5 monospace; color: #828278; }
+.study-note { margin-top: 18px !important; }
+.study-icon-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 27px 12px; padding: 10px 0 22px; }
+.study-icon-cell { display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 12px; color: #77776e; }
+.study-icon-cell .hand-icon { width: 34px; height: 34px; }
+.study-ui { border-top: 1px solid #e8e8df; padding-top: 24px; }
+.study-ui h2, .study-projects-heading { margin: 0; font: 400 18px/1.5 var(--hand-body); color: var(--hand-ink); }
+.study-ui h3 { margin: 0 0 10px; font: 400 14px/1.6 var(--hand-body); color: var(--hand-ink); }
+.study-ui p { font-size: 13px; line-height: 1.85; color: var(--hand-body-text); }
+.study-ui-scale { margin-top: 22px; }
+.study-ui-sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 6px 0 20px; }
+.study-ui figure { min-width: 0; margin: 0; }
+.study-ui-size-art { display: flex; align-items: center; height: 64px; }
+.study-ui-size-art .hand-icon { width: var(--study-glyph); height: var(--study-glyph); }
+.study-ui-sizes figcaption { display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.6; color: var(--hand-body-text); }
+.study-ui-sizes strong { font-size: 17px; font-weight: 400; color: var(--hand-ink); }
+.study-ui small { display: block; font-size: 11px; line-height: 1.7; color: #77776e; }
+.study-ui-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; margin-top: 24px; padding-top: 22px; border-top: 1px solid #e8e8df; }
+.study-ui-rule { min-width: 0; }
+.study-ui-diagram { display: flex; flex-direction: column; align-items: center; justify-content: end; gap: 12px; min-height: 125px; margin-bottom: 20px; }
+.study-ui-diagram > span { font: 11px/1.5 var(--hand-body); color: #77776e; }
+.study-ui-frame { position: relative; width: var(--study-frame); height: var(--study-frame); border: 1px solid #c9c9bc; background-image: linear-gradient(#e7e7dc 1px, transparent 1px), linear-gradient(90deg, #e7e7dc 1px, transparent 1px); background-size: var(--study-grid) var(--study-grid); }
+.study-ui-frame .hand-icon { position: absolute; inset: 0; width: 100%; height: 100%; }
+.study-ui-target { display: grid; place-items: center; width: var(--study-touch-area); height: var(--study-touch-area); border: 1px dashed #a7aa90; background: #f1f2e8; }
+.study-ui-target .hand-icon { width: var(--study-touch-glyph); height: var(--study-touch-glyph); outline: 1px solid #c9c9bc; }
+.study-ui-rule small { margin-top: 7px; }
+.study-ui-states { border-top: 1px solid #e8e8df; padding-top: 22px; margin-top: 24px; }
+.study-ui-state-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin: 12px 0 20px; }
+.study-ui-state-art { display: flex; justify-content: center; align-items: center; min-height: 75px; padding: 10px; }
+.study-ui-nav { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font: 400 26px/1.55 var(--hand-display); }
+.study-ui-nav > span { position: relative; isolation: isolate; }
+.study-ui-nav-current > span::after { content: ''; position: absolute; inset: auto -3px 3px; height: 5px; z-index: -1; background: var(--hand-highlight); transform: rotate(-2deg); }
+.study-ui-nav-focus { outline: 1px solid #595950; outline-offset: 7px; }
+.study-ui-nav-focus .hand-icon { transform: rotate(-5deg); }
+.study-ui-state-grid figcaption { text-align: center; font-size: 12px; line-height: 1.6; color: var(--hand-body-text); }
+/* These are still specimens, including the drawn focus state. */
+.study-icons .hand-icon { transition: none; }
+.study-projects-heading { border-top: 1px solid #e8e8df; padding-top: 24px; margin-top: 28px; }
+.study-scene-row { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 4px; }
+.study-scene-row + .study-scene-row { border-top: 1px solid #e8e8df; }
+.study-scene-row .hand-panorama { height: 90px; }
+.study-motion-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.study-motion-grid > div { display: flex; flex-direction: column; align-items: center; gap: 14px; font-size: 12px; color: #77776e; }
+.study-motion-grid .hand-motion-art { width: 64px; }
+.study-motion-character { display: flex; align-items: center; gap: 25px; margin-top: 22px; padding-top: 12px; border-top: 1px solid #e8e8df; }
+.study-motion-character .hand-motion-art { width: 48%; max-width: 280px; }.study-motion-character > span:last-child { max-width: 180px; font-size: 12px; color: #77776e; }
+.study-motion-control { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; margin-top: 15px; font-size: 12px; color: #77776e; }
+.study-motion-control button { border: 1px solid #b4b4a8; background: transparent; border-radius: 0; padding: 5px 12px; color: var(--hand-ink); font: inherit; cursor: pointer; min-height: 40px; }
+.study-motion-control button:disabled { opacity: .5; cursor: default; }
+.study-motion-control button:focus-visible { outline: 2px solid var(--hand-ink); outline-offset: 3px; }
+.design-study[data-paused='true'] * { animation-play-state: paused !important; }
+@media (max-width: 460px) {
+ .study-poster { min-height: 0; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 26px 22px 18px; }
+ .study-wordmark { font-size: clamp(48px, 15cqw, 68px); margin-bottom: 12px; }
+ .study-poster-line { max-width: 250px; font-size: 19px; }
+ .study-poster-illustration { width: 75%; max-width: 260px; justify-self: end; margin: 0; }
+ .study-type-sheet, .study-palette-sheet, .study-icon-sheet, .study-scenes, .study-motion-sheet { padding: 20px 18px; }
+ .study-color-key { grid-template-columns: repeat(2, 1fr); }.study-icon-grid { grid-template-columns: repeat(4, 1fr); gap: 25px 10px; }
+ .study-scene-row { grid-template-columns: 37px minmax(0, 1fr); }.study-scene-row .hand-panorama { height: 78px; }
+ .study-motion-grid { grid-template-columns: repeat(2, 1fr); gap: 26px 14px; }.study-motion-grid .hand-motion-art { width: 56px; }
+ .study-motion-character { gap: 12px; }.study-motion-character .hand-motion-art { width: 52%; }
+}
+@media (prefers-reduced-motion: reduce) { .design-study * { animation: none !important; } }
+
+.study-projects { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 16px; margin-top: 16px; }
+.study-project { display: flex; flex-direction: column; align-items: center; justify-content: start; gap: 10px; padding: 10px 2px; min-width: 0; margin: 0; color: #77776e; text-align: center; font-size: 12px; line-height: 1.7; }
+.study-project .hand-work-doodle { flex-basis: auto; width: 80px; height: 64px; transform: none; }
+.study-project .hand-project-drawing { display: block; width: 100%; height: 100%; }
+@media(max-width: 460px) { .study-projects { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } }
+@media(max-width: 600px) {
+ .study-ui-details { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+ .study-ui-rule { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 16px; align-items: center; }
+ .study-ui-diagram { margin-bottom: 0; }
+}
+@media(max-width: 460px) {
+ .study-ui h2, .study-projects-heading { font-size: 17px; }
+ .study-ui-sizes { gap: 12px; }
+ .study-ui-state-grid { gap: 12px; }
+ .study-ui-nav { flex-direction: column; gap: 2px; font-size: 22px; }
+ .study-ui-state-art { min-height: 90px; padding: 12px 4px; }
+ .study-ui-rule { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+ .study-ui-diagram { min-height: 0; }
+}
