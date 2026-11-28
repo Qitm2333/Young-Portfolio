@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="zh-CN" data-typeface="heytea">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Young — 作品</title>
+    <link rel="stylesheet" href="/.local-font-lab/heytea.css" />
+    <link rel="stylesheet" href="/.local-font-lab/open/fonts.css" />
+    <style>
+      :root { --system-font: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif; --reading-font: "HeyteaSans", "FZFWZhuZiHei-L", var(--system-font); --heading-font: "HeyteaSans", "FZFWZhuZiHei-R", var(--system-font); color-scheme: only light; font-family: var(--reading-font); color: #242424; background: #fff; font-synthesis: none; }
+      :root[data-typeface="system"] { --reading-font: var(--system-font); --heading-font: var(--system-font); }
+      :root { --display-latin: "HeyteaSans"; --display-cjk: "FZFWZhuZiHei-R"; --display-weight: 400; --display-family: var(--display-latin), var(--display-cjk), var(--heading-font); }
+      :root[data-display-en="jaaam"] { --display-latin: "JaaamForHeytea"; }
+      :root[data-display-en="gaegu"] { --display-latin: "Gaegu"; --display-weight: 300; }
+      :root[data-display-en="yomogi"] { --display-latin: "Yomogi"; }
+      :root[data-display-en="himelody"] { --display-latin: "Hi Melody"; }
+      :root[data-display-zh="xiaolai"] { --display-cjk: "Xiaolai"; }
+      :root[data-display-zh="yozai"] { --display-cjk: "Yozai"; }
+      :root[data-display-zh="maiyuan"] { --display-cjk: "KNMaiyuan"; }
+      .display-selected h1, .display-selected .gallery-title, .display-selected .index-title { font-family: var(--display-family); font-weight: var(--display-weight); letter-spacing: .1em; }
+      .display-selected h1 { font-size: 42px; }
+      .display-selected .gallery-title { font-size: 29px; }
+      .display-selected .index-title { font-size: 26px; }
+      :root[data-display-zh="original"]:lang(zh) .gallery-title { font-family: var(--heading-font); font-size: 23px; font-weight: 400; letter-spacing: .08em; }
+      :root[data-display-zh="original"]:lang(zh) .index-title { font-family: var(--heading-font); font-size: 21px; font-weight: 400; letter-spacing: .12em; }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body { margin: 0; }
+      button, a { -webkit-tap-highlight-color: transparent; }
+      button { font: inherit; border: 0; border-radius: 0; color: inherit; background: transparent; cursor: pointer; }
+      a { color: inherit; text-decoration: none; }
+      button:focus-visible, a:focus-visible { outline: 1px solid #777; outline-offset: 6px; }
+      button:hover, a:hover { opacity: .6; }
+      p, h1, h2, figure { margin: 0; }
+      .page { width: min(1240px, calc(100% - 128px)); margin: auto; }
+      .header { min-height: 108px; display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+      .wordmark { font-family: var(--heading-font); font-size: 29px; font-weight: 400; letter-spacing: -.04em; line-height: 1; padding: 9px 0; }
+      .navigation { display: flex; align-items: center; gap: 44px; font-family: var(--heading-font); font-size: 16px; letter-spacing: .08em; }
+      .navigation a, .navigation button { padding: 10px 0; }
+      .navigation .language { margin-left: 14px; font-size: 12px; letter-spacing: .02em; }
+      .layout { display: grid; grid-template-columns: 29% minmax(0, 1fr); gap: 36px; align-items: start; padding-top: 88px; }
+      .index { position: sticky; top: 68px; align-self: start; padding-top: 6px; }
+      .index-title { font-family: var(--heading-font); font-size: 21px; font-weight: 400; letter-spacing: .12em; margin-bottom: 36px; }
+      .index-caption { color: #8a8a8a; font-size: 12px; letter-spacing: .08em; margin-bottom: 15px; }
+      .project-list { display: flex; flex-direction: column; align-items: start; gap: 13px; }
+      .project-link { padding: 5px 0; color: #929292; font-size: 15px; line-height: 1.6; letter-spacing: .03em; text-align: left; }
+      .project-link[aria-current="true"] { color: #242424; }
+      .content { min-width: 0; }
+      .cover { width: 100%; aspect-ratio: 1.8; display: block; object-fit: contain; background: #fff; }
+      .project-copy { margin-top: 52px; }
+      h1 { font-family: var(--heading-font); font-size: 36px; line-height: 1.5; font-weight: 400; letter-spacing: .04em; }
+      .subtitle { color: #777; font-size: 15px; line-height: 1.9; letter-spacing: .05em; margin-top: 12px; }
+      .description { font-size: 16.5px; line-height: 2; letter-spacing: .025em; margin-top: 36px; max-width: 750px; font-weight: 400; text-wrap: pretty; }
+      .gallery-section { margin-top: 90px; }
+      .gallery-title { font-family: var(--heading-font); font-size: 23px; font-weight: 400; letter-spacing: .08em; line-height: 1.6; margin-bottom: 30px; }
+      .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+      .gallery button { padding: 0; display: block; }
+      .gallery button:hover { opacity: .85; }
+      .gallery img { display: block; width: 100%; height: auto; }
+      .project-end { display: flex; justify-content: space-between; gap: 24px; align-items: baseline; margin-top: 80px; font-size: 13px; letter-spacing: .035em; }
+      .next-project { padding: 10px 0; text-align: right; }
+      .project-end > span { color: #8a8a8a; }
+      .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px; padding: 140px 0 38px; font-size: 12px; color: #909090; letter-spacing: .035em; }
+      .type-credit { flex-basis: 100%; font-size: 11px; line-height: 1.9; }
+      .type-credit a { text-decoration: underline; text-underline-offset: 4px; }
+      dialog { padding: 36px; width: min(1100px, calc(100% - 48px)); max-height: calc(100% - 48px); border: 0; background: #fff; }
+      dialog::backdrop { background: #0008; }
+      dialog img { display: block; width: 100%; max-height: 80vh; object-fit: contain; }
+      .close-image { display: block; padding: 12px 0; margin-left: auto; font-size: 13px; }
+      .font-tools { position: fixed; z-index: 2; left: max(64px, calc((100vw - 1240px) / 2)); bottom: 28px; max-width: 280px; padding: 12px 16px 12px 0; background: #fff; font: 12px/1.8 var(--system-font); }
+      .font-tools legend { padding: 0; color: #999; font-size: 11px; }
+      .font-tools fieldset { padding: 0; margin: 0; border: 0; }
+      .font-options { display: flex; gap: 18px; margin-top: 5px; }
+      .font-option { padding: 4px 0; color: #999; }
+      .font-option[aria-pressed="true"] { color: #242424; text-decoration: underline; text-underline-offset: 5px; }
+      .title-options { display: grid; gap: 5px; margin-top: 16px; }
+      .title-options label { display: flex; align-items: center; justify-content: space-between; gap: 18px; color: #888; font-size: 11px; }
+      .title-options select { width: 144px; min-width: 0; padding: 4px 0; border: 0; border-bottom: 1px solid #ddd; border-radius: 0; background: #fff; font: 12px var(--system-font); color: #333; }
+      .all-fonts { display: inline-block; padding: 6px 0 0; font-size: 11px; color: #777; text-decoration: underline; text-underline-offset: 4px; }
+      @media (min-width: 1500px) { .layout { padding-top: 105px; } }
+      @media (max-width: 800px) {
+        .page { width: calc(100% - 64px); }
+        .header { min-height: 92px; }
+        .navigation { gap: 24px; }
+        .layout { grid-template-columns: 23% minmax(0, 1fr); gap: 24px; padding-top: 55px; }
+        .project-copy { margin-top: 36px; }
+        .description { margin-top: 25px; }
+        h1 { font-size: 27px; }
+        .gallery { gap: 18px; }
+        .font-tools { left: 32px; }
+      }
+      @media (max-width: 600px) {
+        .page { width: calc(100% - 48px); }
+        .header { min-height: 84px; }
+        .wordmark { font-size: 24px; }
+        .navigation { gap: 20px; font-size: 13px; }
+        .navigation .language { margin-left: 0; }
+        .layout { display: block; padding-top: 26px; }
+        .index { position: static; padding-top: 0; margin-bottom: 40px; }
+        .index-title, .index-caption { display: none; }
+        .project-list { flex-direction: row; gap: 26px; }
+        .project-link { font-size: 14px; }
+        .cover { aspect-ratio: 1.5; }
+        .project-copy { margin-top: 34px; }
+        h1 { font-size: 27px; }
+        .subtitle { font-size: 13px; line-height: 1.9; margin-top: 12px; }
+        .description { font-size: 14px; letter-spacing: .035em; line-height: 2; margin-top: 28px; }
+        .gallery-section { margin-top: 60px; }
+        .gallery-title { margin-bottom: 24px; font-size: 17px; }
+        .gallery { gap: 16px; }
+        .project-end { margin-top: 50px; font-size: 12px; }
+        .footer { padding-top: 90px; font-size: 11px; flex-wrap: wrap; }
+        dialog { padding: 16px; width: calc(100% - 24px); }
+        .font-tools { left: 0; right: 0; bottom: 0; max-width: none; padding: 12px 24px 16px; border-top: 1px solid #f0f0f0; }
+        .font-tools fieldset { display: flex; align-items: center; gap: 24px; }
+        .font-tools legend { float: left; margin-right: 24px; line-height: 30px; }
+        .font-options { margin-top: 0; }
+        .title-options { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; margin-top: 8px; }
+        .title-options label { gap: 6px; min-width: 0; white-space: nowrap; }
+        .title-options select { width: 0; flex: 1; }
+        .all-fonts { grid-column: 1 / -1; justify-self: end; }
+        .footer { padding-bottom: 180px; }
+        .display-selected h1 { font-size: 35px; }
+        .display-selected .gallery-title { font-size: 25px; }
+        :root[data-display-zh="original"]:lang(zh) .gallery-title { font-size: 17px; }
+      }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="header">
+        <a class="wordmark" href="#" aria-label="Young，回到顶部">young</a>
+        <nav class="navigation" aria-label="主导航">
+          <a href="#work" id="work-link" aria-current="page">作品</a>
+          <a href="mailto:1445531071@qq.com" id="contact-link">联系</a>
+          <button class="language" id="language" type="button" aria-label="切换为英文">EN</button>
+        </nav>
+      </header>
+      <main class="layout" id="work">
+        <aside class="index" aria-label="作品目录">
+          <h2 class="index-title" id="index-title">作品</h2>
+          <p class="index-caption" id="category">交互设计</p>
+          <nav class="project-list" aria-label="选择作品">
+            <button class="project-link" data-project="ux2" type="button" aria-current="true">Ruralit</button>
+            <button class="project-link" data-project="ux1" type="button" aria-current="false">Quality</button>
+          </nav>
+        </aside>
+        <article class="content" aria-labelledby="project-title">
+          <img class="cover" id="cover" referrerpolicy="no-referrer" alt="" />
+          <div class="project-copy" aria-live="polite">
+            <h1 id="project-title">Ruralit</h1>
+            <p class="subtitle" id="subtitle"></p>
+            <p class="description" id="description"></p>
+          </div>
+          <section class="gallery-section" aria-labelledby="gallery-title">
+            <h2 class="gallery-title" id="gallery-title">卡牌展示</h2>
+            <div class="gallery" id="gallery"></div>
+          </section>
+          <div class="project-end"><span id="end-category">交互设计</span><button class="next-project" id="next-project" type="button">下一个作品　Quality →</button></div>
+        </article>
+      </main>
+      <footer class="footer"><span>© 2026 Young</span><a href="mailto:1445531071@qq.com">1445531071@qq.com</a><span class="type-credit" id="type-credit">英文标题字体：JaaamForHeytea · 来源：<a href="https://www.heytea.com/brand" target="_blank" rel="noopener noreferrer">HEYTEA 喜茶官网</a> · 本地设计稿</span></footer>
+    </div>
+    <aside class="font-tools" aria-label="实验页字体对照">
+      <fieldset>
+        <legend>正文</legend>
+        <div class="font-options">
+          <button class="font-option" data-typeface="heytea" type="button" aria-pressed="true">喜茶原站</button>
+          <button class="font-option" data-typeface="system" type="button" aria-pressed="false">系统字体</button>
+        </div>
+      </fieldset>
+      <div class="title-options">
+        <label for="english-heading">英文标题<select id="english-heading"><option value="jaaam">JaaamForHeytea</option><option value="original">原站正文字体</option><option value="gaegu">Gaegu Light</option><option value="yomogi">Yomogi</option><option value="himelody">Hi Melody</option></select></label>
+        <label for="chinese-heading">中文标题<select id="chinese-heading"><option value="original">原站字体</option><option value="xiaolai">小赖字体</option><option value="yozai">悠哉字体</option><option value="maiyuan">荆南麦圆体</option></select></label>
+        <a class="all-fonts" id="all-fonts" href="/font-preview.html">看全部字样 ↗</a>
+      </div>
+    </aside>
+    <dialog id="image-dialog" aria-label="作品图片预览"><button class="close-image" id="close-image" type="button">关闭</button><img id="large-image" alt="" /></dialog>
+    <script type="module">
+      import { PROJECTS } from './constants.ts';
+
+      let language = 'zh';
+      let selected = 'ux2';
+      const byId = id => document.getElementById(id);
+      const projectButtons = [...document.querySelectorAll('[data-project]')];
+      const dialog = byId('image-dialog');
+      const copy = {
+        zh: { work: '作品', contact: '联系', category: '交互设计', next: '下一个作品', close: '关闭', image: '查看图片', language: '切换为英文' },
+        en: { work: 'Work', contact: 'Contact', category: 'Interface design', next: 'Next project', close: 'Close', image: 'View image', language: 'Switch to Chinese' },
+      };
+
+      function render() {
+        const project = PROJECTS[language].find(p => p.id === selected);
+        const text = copy[language];
+        const section = project.sections.find(s => s.type === 'gallery');
+        document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+        byId('work-link').textContent = text.work;
+        byId('contact-link').textContent = text.contact;
+        byId('index-title').textContent = text.work;
+        byId('category').textContent = text.category;
+        byId('end-category').textContent = text.category;
+        byId('language').textContent = language === 'zh' ? 'EN' : '中';
+        byId('language').setAttribute('aria-label', text.language);
+        byId('project-title').textContent = project.title;
+        byId('subtitle').textContent = project.subtitle;
+        byId('description').textContent = project.description;
+        byId('cover').src = project.image;
+        byId('cover').alt = project.title;
+        byId('gallery-title').textContent = section.title;
+        byId('close-image').textContent = text.close;
+        byId('next-project').textContent = `${text.next}　${selected === 'ux2' ? 'Quality' : 'Ruralit'} →`;
+        projectButtons.forEach(button => button.setAttribute('aria-current', String(button.dataset.project === selected)));
+        const images = section.images.slice(0, 4).map((src, i) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.setAttribute('aria-label', `${text.image} ${i + 1}`);
+          const image = document.createElement('img');
+          image.src = src;
+          image.alt = `${project.title} — ${section.title} ${i + 1}`;
+          image.referrerPolicy = 'no-referrer';
+          image.loading = 'lazy';
+          button.append(image);
+          button.addEventListener('click', () => {
+            byId('large-image').src = src;
+            byId('large-image').alt = image.alt;
+            dialog.showModal();
+          });
+          return button;
+        });
+        byId('gallery').replaceChildren(...images);
+      }
+      function selectProject(id) {
+        selected = id;
+        render();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+      projectButtons.forEach(button => button.addEventListener('click', () => selectProject(button.dataset.project)));
+      byId('next-project').addEventListener('click', () => selectProject(selected === 'ux2' ? 'ux1' : 'ux2'));
+      byId('language').addEventListener('click', () => { language = language === 'zh' ? 'en' : 'zh'; render(); });
+      byId('close-image').addEventListener('click', () => dialog.close());
+      dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+      const fontButtons = [...document.querySelectorAll('button[data-typeface]')];
+      function setTypeface(typeface) {
+        document.documentElement.dataset.typeface = typeface;
+        fontButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.typeface === typeface)));
+        const url = new URL(location.href);
+        url.searchParams.set('font', typeface);
+        history.replaceState(null, '', url);
+      }
+      fontButtons.forEach(button => button.addEventListener('click', () => setTypeface(button.dataset.typeface)));
+      setTypeface(new URLSearchParams(location.search).get('font') === 'system' ? 'system' : 'heytea');
+      const enHeading = byId('english-heading');
+      const zhHeading = byId('chinese-heading');
+      const headingParams = new URLSearchParams(location.search);
+      enHeading.value = ['jaaam', 'original', 'gaegu', 'yomogi', 'himelody'].includes(headingParams.get('heading')) ? headingParams.get('heading') : 'jaaam';
+      zhHeading.value = ['xiaolai', 'yozai', 'maiyuan'].includes(headingParams.get('chinese')) ? headingParams.get('chinese') : 'original';
+      function setHeadings() {
+        document.documentElement.dataset.displayEn = enHeading.value;
+        document.documentElement.dataset.displayZh = zhHeading.value;
+        document.documentElement.classList.toggle('display-selected', enHeading.value !== 'original' || zhHeading.value !== 'original');
+        byId('type-credit').hidden = enHeading.value !== 'jaaam';
+        const url = new URL(location.href);
+        url.searchParams.set('heading', enHeading.value);
+        url.searchParams.set('chinese', zhHeading.value);
+        history.replaceState(null, '', url);
+        byId('all-fonts').href = `/font-preview.html?heading=${enHeading.value}&chinese=${zhHeading.value}`;
+      }
+      enHeading.addEventListener('change', setHeadings);
+      zhHeading.addEventListener('change', setHeadings);
+      setHeadings();
+      render();
+    </script>
+  </body>
+</html>

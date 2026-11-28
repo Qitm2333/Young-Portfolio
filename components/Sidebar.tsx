@@ -2,6 +2,7 @@ import React from 'react';
 import { Language } from '../types';
 import { Home, Briefcase, FileText, GraduationCap, Mail, Plus, Bot } from 'lucide-react';
 import { TranslateIcon } from './icons/TranslateIcon';
+import { NAV_ITEMS } from '../src/data/navigation';
 
 
 interface SidebarProps {
@@ -12,16 +13,16 @@ interface SidebarProps {
   onNewProject?: () => void;
   onOpenAiChat?: () => void;
   editorMode?: boolean;
-  onLogoClick?: () => void;
+  onLogoClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }
 
 // 导航项配置
 const NAV_ICONS = [
-  { id: 'dashboard', icon: Home, labelZh: '主页', labelEn: 'Home' },
-  { id: 'portfolio', icon: Briefcase, labelZh: '作品', labelEn: 'Work' },
-  { id: 'articles', icon: FileText, labelZh: '文章', labelEn: 'Blog' },
-  { id: 'about', icon: GraduationCap, labelZh: '教育', labelEn: 'About' },
-  { id: 'contact', icon: Mail, labelZh: '联系', labelEn: 'Contact' },
+  { id: 'dashboard', icon: Home },
+  { id: 'portfolio', icon: Briefcase },
+  { id: 'articles', icon: FileText },
+  { id: 'about', icon: GraduationCap },
+  { id: 'contact', icon: Mail },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -39,17 +40,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Desktop Sidebar - Narrow Icon Bar */}
       <aside className="hidden md:flex fixed left-0 top-0 bottom-0 w-14 bg-cream border-r border-primary/10 flex-col items-center py-6 z-50">
         
-        {/* Logo - 连续点击4次激活编辑模式 */}
-        <div
+        {/* Click switches style; Alt/Option + click opens the editor. */}
+        <button
+          type="button"
+          data-style-toggle
           className={`cursor-pointer mb-8 transition-all select-none ${editorMode ? 'text-accent' : ''}`}
-          onClick={() => onLogoClick?.()}
-          title={editorMode ? (language === 'zh' ? '编辑模式已开启' : 'Editor Mode ON') : 'YOUNG'}
+          onClick={onLogoClick}
+          title={language === 'zh' ? '点击切换新风格；Option / Alt + 点击编辑' : 'Switch style; Alt + click to edit'}
+          aria-label={language === 'zh' ? 'Young，切换到新风格' : 'Young, switch to handwritten style'}
         >
           <span className={`text-sm font-black tracking-tighter leading-none select-none ${editorMode ? 'text-accent' : 'text-primary'}`}
                 style={{ writingMode: 'vertical-rl', textOrientation: 'mixed' }}>
             YOUNG
           </span>
-        </div>
+        </button>
 
         {/* Divider */}
         <div className="w-6 h-[1px] bg-primary/20 mb-6"></div>
@@ -69,7 +73,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     ? 'bg-primary text-cream' 
                     : 'text-primary/40 hover:text-primary hover:bg-primary/5'}
                 `}
-                title={language === 'zh' ? item.labelZh : item.labelEn}
+                title={NAV_ITEMS[language].find(link => link.id === item.id)?.label}
+                aria-label={NAV_ITEMS[language].find(link => link.id === item.id)?.label}
+                aria-current={isActive ? 'page' : undefined}
               >
                 <Icon size={18} strokeWidth={isActive ? 2.5 : 2} />
               </button>
@@ -111,6 +117,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       </aside>
 
+      <div className="original-mobile-style-bar">
+        <button type="button" data-style-toggle onClick={onLogoClick} aria-label={language === 'zh' ? 'Young，切换到新风格' : 'Young, switch to handwritten style'}>YOUNG</button>
+        <span>{language === 'zh' ? '点击 Young 切换风格' : 'Click Young to switch style'}</span>
+      </div>
+
       {/* Mobile Tab Bar - 底部固定，类似 App */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-cream border-t border-primary/10 px-2 py-2 flex items-center justify-around">
         {NAV_ICONS.map((item) => {
@@ -126,7 +137,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <Icon size={20} strokeWidth={isActive ? 2.5 : 2} />
               <span className={`text-micro truncate ${isActive ? 'font-bold' : ''}`}>
-                {language === 'zh' ? item.labelZh : item.labelEn}
+                {NAV_ITEMS[language].find(link => link.id === item.id)?.label}
               </span>
             </button>
           );

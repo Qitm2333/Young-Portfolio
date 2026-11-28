@@ -1,37 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { EDUCATION_DATA } from '../src/data/education';
 import { Language } from '../types';
-import { decryptData } from '../src/utils/decrypt';
-import encryptedData from '../src/data/education.encrypted.json';
+import { useEducation } from '../src/hooks/useEducation';
 import { MobileHeaderActions } from './layout/MobileHeaderActions';
 
 
-
-interface SecretData {
-  education: {
-    school_zh: string;
-    school_en: string;
-    major_zh: string;
-    major_en: string;
-    period: string;
-  };
-  workExperiences: Array<{
-    period: string;
-    type_zh: string;
-    type_en: string;
-    company_zh: string;
-    company_en: string;
-    role_zh: string;
-    role_en: string;
-  }>;
-  academicExperiences: Array<{
-    period: string;
-    institution_zh: string;
-    institution_en: string;
-    course_zh: string;
-    course_en: string;
-  }>;
-}
 
 interface TimelineSectionProps {
   language: Language;
@@ -46,66 +19,7 @@ export const TimelineSection: React.FC<TimelineSectionProps> = ({
 }) => {
   const content = EDUCATION_DATA[language];
   
-  // 验证状态
-  const [verified, setVerified] = useState(() => {
-    return sessionStorage.getItem('timelineVerified') === 'true';
-  });
-  const [verifyInput, setVerifyInput] = useState('');
-  const [verifyError, setVerifyError] = useState(false);
-  
-  // 解密后的数据
-  const [secretData, setSecretData] = useState<SecretData | null>(null);
-  const [decrypting, setDecrypting] = useState(false);
-
-  const handleVerify = async () => {
-    const input = verifyInput.trim();
-    const inputLower = input.toLowerCase();
-    if (input === '李阳' || inputLower === 'ly') {
-      setVerified(true);
-      sessionStorage.setItem('timelineVerified', 'true');
-      setVerifyError(false);
-      
-      // 验证通过后解密数据
-      setDecrypting(true);
-      try {
-        const data = await decryptData<SecretData>(encryptedData);
-        setSecretData(data);
-      } catch (e) {
-        console.error('解密失败:', e);
-      }
-      setDecrypting(false);
-    } else {
-      setVerifyError(true);
-      setTimeout(() => setVerifyError(false), 1500);
-    }
-  };
-
-  // 如果已验证，自动解密
-  useEffect(() => {
-    if (verified && !secretData) {
-      decryptData<SecretData>(encryptedData)
-        .then(setSecretData)
-        .catch(e => console.error('解密失败:', e));
-    }
-  }, [verified, secretData]);
-
-  // 从解密数据生成显示用的数据
-  const workExperiences = secretData?.workExperiences.map(exp => ({
-    period: exp.period,
-    type: language === 'zh' ? exp.type_zh : exp.type_en,
-    company: language === 'zh' ? exp.company_zh : exp.company_en,
-    role: language === 'zh' ? exp.role_zh : exp.role_en
-  })) || [];
-
-  const academicExperiences = secretData?.academicExperiences.map(exp => ({
-    period: exp.period,
-    institution: language === 'zh' ? exp.institution_zh : exp.institution_en,
-    course: language === 'zh' ? exp.course_zh : exp.course_en
-  })) || [];
-
-  const education = secretData?.education;
-
-
+  const { verified, verifyInput, setVerifyInput, verifyError, decrypting, handleVerify, workExperiences, academicExperiences, education } = useEducation(language);
 
   return (
     <div className="w-full h-[100dvh] bg-cream flex flex-col overflow-hidden">

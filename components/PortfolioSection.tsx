@@ -10,6 +10,7 @@ import { ProjectEditor, EditableProject, createEmptyProject } from './ProjectEdi
 import { toJsDelivr } from '../src/utils/cdn';
 import { PRACTICE_ITEMS, PRACTICE_LAYOUT } from '../src/data/practice';
 import { MobileHeaderActions } from './layout/MobileHeaderActions';
+import { FILTER_ITEMS, URL_TO_CATEGORY, CATEGORY_TO_URL } from '../src/data/portfolioNavigation';
 
 // 带骨架屏的图片组件
 interface SkeletonImageProps {
@@ -123,37 +124,6 @@ interface PortfolioSectionProps {
   onOpenAiChat?: () => void;
   onToggleLanguage?: () => void;
 }
-
-const FILTER_ITEMS = [
-  { id: 'All', labelZh: '全部', labelEn: 'All', urlPath: 'all' },
-  { id: Category.VIDEO, labelZh: '动态影像', labelEn: 'Media', urlPath: 'motion' },
-  { id: Category.UI, labelZh: '交互设计', labelEn: 'UI/UX', urlPath: 'uiux' },
-  { id: Category.GRAPHIC, labelZh: '平面设计', labelEn: 'Graphic', urlPath: 'graphic' },
-  { id: Category.DEV, labelZh: '应用开发', labelEn: 'Dev', urlPath: 'dev' },
-  { id: Category.PHOTO, labelZh: '静态摄影', labelEn: 'Photo', urlPath: 'photo' },
-];
-
-// URL 路径到分类的映射
-const URL_TO_CATEGORY: Record<string, string> = {
-  'all': 'All',
-  'motion': Category.VIDEO,
-  'uiux': Category.UI,
-  'graphic': Category.GRAPHIC,
-  'dev': Category.DEV,
-  'photo': Category.PHOTO,
-  'practice': Category.PRACTICE,
-};
-
-// 分类到 URL 路径的映射
-const CATEGORY_TO_URL: Record<string, string> = {
-  'All': 'all',
-  [Category.VIDEO]: 'motion',
-  [Category.UI]: 'uiux',
-  [Category.GRAPHIC]: 'graphic',
-  [Category.DEV]: 'dev',
-  [Category.PHOTO]: 'photo',
-  [Category.PRACTICE]: 'practice',
-};
 
 // 日常练习数据类型
 interface PracticeItem {
@@ -477,7 +447,7 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
   }, [initialProjectId, language, onProjectOpened]);
 
   useEffect(() => {
-    if (externalFilter) setFilter(externalFilter);
+    if (externalFilter && location.pathname === '/portfolio') setFilter(externalFilter);
   }, [externalFilter]);
 
   // 响应外部触发新建项目

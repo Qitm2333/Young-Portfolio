@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { HashRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { Sidebar } from './components/Sidebar';
 import { HeroSection } from './components/HeroSection';
@@ -9,7 +9,11 @@ import { TimelineSection } from './components/TimelineSection';
 import { AiChat } from './components/AiChat';
 import { Mail, Github } from 'lucide-react';
 
-import { CONTACT_DATA } from './src/data/contact';
+import { CONTACT_DATA, CONTACT_LINKS } from './src/data/contact';
+import { TAB_PATHS } from './src/data/navigation';
+import { projectPath } from './src/data/portfolioNavigation';
+import { useVisualStyle } from './src/hooks/useVisualStyle';
+import { HandwrittenSite } from './components/handwritten/HandwrittenSite';
 import { PROJECTS } from './constants';
 import { toJsDelivr } from './src/utils/cdn';
 
@@ -33,44 +37,35 @@ function AppContent() {
   const activeTab = getTabFromPath(location.pathname);
   
   const setActiveTab = (tab: string) => {
-    const pathMap: Record<string, string> = {
-      'dashboard': '/home',
-      'portfolio': '/portfolio',
-      'articles': '/articles',
-      'about': '/about',
-      'contact': '/contact'
-    };
-    navigate(pathMap[tab] || '/home');
+    navigate(TAB_PATHS[tab] || '/home');
   };
   
   const [language, setLanguage] = useState<Language>('en');
   
-  // 编辑模式：连续点击4次 YOUNG logo 激活
+  const { visualStyle, toggleVisualStyle } = useVisualStyle();
   const [editorMode, setEditorMode] = useState(false);
-  const logoClickCountRef = useRef(0);
-  const logoClickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  
-  const handleLogoClick = () => {
-    logoClickCountRef.current += 1;
-    
-    // 清除之前的计时器
-    if (logoClickTimerRef.current) {
-      clearTimeout(logoClickTimerRef.current);
-    }
-    
-    // 如果达到4次点击，切换编辑模式
-    if (logoClickCountRef.current >= 4) {
-      setEditorMode(prev => !prev);
-      logoClickCountRef.current = 0;
+  const shouldFocusLogo = useRef(false);
+  const handleLogoClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    if (event.altKey) {
+      setEditorMode(previous => !previous);
       return;
     }
-    
-    // 1.5秒内没有继续点击则重置计数
-    logoClickTimerRef.current = setTimeout(() => {
-      logoClickCountRef.current = 0;
-    }, 1500);
+    shouldFocusLogo.current = true;
+    toggleVisualStyle();
   };
-  
+
+  useEffect(() => {
+    if (shouldFocusLogo.current) {
+      const toggles = [...document.querySelectorAll<HTMLButtonElement>('[data-style-toggle]')];
+      toggles.find(button => button.getClientRects().length > 0)?.focus({ preventScroll: true });
+      shouldFocusLogo.current = false;
+    }
+  }, [visualStyle]);
+
+  useEffect(() => {
+    document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+  }, [language]);
+
   const [portfolioCategory, setPortfolioCategory] = useState<string>('All');
   const [triggerNewProject, setTriggerNewProject] = useState(false);
   const [initialProjectId, setInitialProjectId] = useState<string | null>(null);
@@ -103,13 +98,13 @@ function AppContent() {
   // 复制邮箱并显示反馈
   const handleCopyEmail = async () => {
     try {
-      await navigator.clipboard.writeText('1445531071@qq.com');
+      await navigator.clipboard.writeText(CONTACT_DATA[language].email);
       setCopySuccess(true);
       setTimeout(() => setCopySuccess(false), 2000);
     } catch (err) {
       // 降级方案：使用传统方式复制
       const textArea = document.createElement('textarea');
-      textArea.value = '1445531071@qq.com';
+      textArea.value = CONTACT_DATA[language].email;
       document.body.appendChild(textArea);
       textArea.select();
       document.execCommand('copy');
@@ -175,8 +170,8 @@ function AppContent() {
             onNavigate={handleNavigateToPortfolio} 
             onCategorySelect={handleHeroNavigation}
             onProjectSelect={(projectId) => {
-              setInitialProjectId(projectId);
-              setActiveTab('portfolio');
+              const project = PROJECTS[language].find(item => item.id === projectId);
+              if (project) navigate(projectPath(project));
             }}
             language={language}
             onOpenAiChat={() => setIsAiChatOpen(true)}
@@ -253,7 +248,7 @@ function AppContent() {
                       <Mail size={16} className={copySuccess ? 'text-signal' : 'text-primary/50'} />
                       <div>
                         <p className={`text-xs font-bold ${copySuccess ? 'text-signal' : 'text-primary'}`}>{language === 'zh' ? '邮箱' : 'Email'}</p>
-                        <p className="font-mono text-micro text-primary/40">1445531071@qq.com</p>
+                        <p className="font-mono text-micro text-primary/40">{content.email}</p>
                       </div>
                     </div>
                     <span className={`font-mono text-micro ${copySuccess ? 'text-signal' : 'text-primary/30'}`}>
@@ -264,7 +259,7 @@ function AppContent() {
                   {/* GitHub */}
                   <div 
                     className="flex items-center justify-between px-4 py-3 border-b border-primary/20 cursor-pointer active:bg-primary/5 transition-colors"
-                    onClick={() => window.open('https://github.com/Qitm2333', '_blank')}
+                    onClick={() => window.open(CONTACT_LINKS.find(item => item.id === 'github')!.url, '_blank', 'noopener,noreferrer')}
                   >
                     <div className="flex items-center gap-3">
                       <span className="font-mono text-micro text-primary/30 w-4">02</span>
@@ -280,7 +275,7 @@ function AppContent() {
                   {/* 小红书 */}
                   <div 
                     className="flex items-center justify-between px-4 py-3 border-b border-primary/20 cursor-pointer active:bg-primary/5 transition-colors"
-                    onClick={() => window.open('https://www.xiaohongshu.com/user/profile/60d4557f00000000010083bc', '_blank')}
+                    onClick={() => window.open(CONTACT_LINKS.find(item => item.id === 'xiaohongshu')!.url, '_blank', 'noopener,noreferrer')}
                   >
                     <div className="flex items-center gap-3">
                       <span className="font-mono text-micro text-primary/30 w-4">03</span>
@@ -298,7 +293,7 @@ function AppContent() {
                   {/* 网易云 */}
                   <div 
                     className="flex items-center justify-between px-4 py-3 cursor-pointer active:bg-primary/5 transition-colors"
-                    onClick={() => window.open('https://y.music.163.com/m/user?id=95054416', '_blank')}
+                    onClick={() => window.open(CONTACT_LINKS.find(item => item.id === 'music')!.url, '_blank', 'noopener,noreferrer')}
                   >
                     <div className="flex items-center gap-3">
                       <span className="font-mono text-micro text-primary/30 w-4">04</span>
@@ -417,7 +412,7 @@ function AppContent() {
                       <Mail size={18} className={`transition-colors ${copySuccess ? 'text-signal' : 'text-primary/40 group-hover:text-accent'}`} />
                       <div>
                         <h3 className={`font-bold transition-colors ${copySuccess ? 'text-signal' : 'text-primary group-hover:text-accent'}`}>{language === 'zh' ? '邮箱' : 'Email'}</h3>
-                        <p className="font-mono text-xs text-primary/40">1445531071@qq.com</p>
+                        <p className="font-mono text-xs text-primary/40">{content.email}</p>
                       </div>
                     </div>
                     <span className={`font-mono text-micro transition-colors ${copySuccess ? 'text-signal' : 'text-primary/30 group-hover:text-accent'}`}>
@@ -429,7 +424,7 @@ function AppContent() {
                   <div 
                     className="group border-b border-primary/10 py-5 px-8 flex items-center justify-between cursor-pointer hover:bg-[#EC4048]/5 transition-all duration-300 animate-fade-in"
                     style={{ animationDelay: '0.3s' }}
-                    onClick={() => window.open('https://www.xiaohongshu.com/user/profile/60d4557f00000000010083bc', '_blank')}
+                    onClick={() => window.open(CONTACT_LINKS.find(item => item.id === 'xiaohongshu')!.url, '_blank', 'noopener,noreferrer')}
                   >
                     <div className="flex items-center gap-4">
                       <span className="font-mono text-micro text-primary/30">02</span>
@@ -448,7 +443,7 @@ function AppContent() {
                   <div 
                     className="group border-b border-primary/10 py-5 px-8 flex items-center justify-between cursor-pointer hover:bg-accent/5 transition-all duration-300 animate-fade-in"
                     style={{ animationDelay: '0.4s' }}
-                    onClick={() => window.open('https://github.com/Qitm2333', '_blank')}
+                    onClick={() => window.open(CONTACT_LINKS.find(item => item.id === 'github')!.url, '_blank', 'noopener,noreferrer')}
                   >
                     <div className="flex items-center gap-4">
                       <span className="font-mono text-micro text-primary/30">03</span>
@@ -465,7 +460,7 @@ function AppContent() {
                   <div 
                     className="group border-b border-primary/10 py-5 px-8 flex items-center justify-between cursor-pointer hover:bg-[#C20C0C]/5 transition-all duration-300 animate-fade-in"
                     style={{ animationDelay: '0.5s' }}
-                    onClick={() => window.open('https://y.music.163.com/m/user?id=95054416', '_blank')}
+                    onClick={() => window.open(CONTACT_LINKS.find(item => item.id === 'music')!.url, '_blank', 'noopener,noreferrer')}
                   >
                     <div className="flex items-center gap-4">
                       <span className="font-mono text-micro text-primary/30">04</span>
@@ -484,7 +479,7 @@ function AppContent() {
                   <div 
                     className="group py-5 px-8 flex items-center justify-between cursor-pointer hover:bg-accent/5 transition-all duration-300 animate-fade-in"
                     style={{ animationDelay: '0.6s' }}
-                    onClick={() => window.open('https://www.liblib.art/userpage/4b7bd42292f840e2a3aca5a90c8fbf8f/publish', '_blank')}
+                    onClick={() => window.open(CONTACT_LINKS.find(item => item.id === 'liblib')!.url, '_blank', 'noopener,noreferrer')}
                   >
                     <div className="flex items-center gap-4">
                       <span className="font-mono text-micro text-primary/30">05</span>
@@ -526,7 +521,7 @@ function AppContent() {
                   </span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="text-micro font-mono text-cream/40 hidden md:block">1445531071@qq.com</span>
+                  <span className="text-micro font-mono text-cream/40 hidden md:block">{content.email}</span>
                   <Mail size={20} className="group-hover:scale-110 transition-transform" />
                 </div>
               </div>
@@ -557,6 +552,39 @@ function AppContent() {
     }
   };
 
+  const aiChat = (
+    <AiChat
+        isOpen={isAiChatOpen}
+        onClose={() => setIsAiChatOpen(false)}
+        language={language}
+        onNavigateToPortfolio={() => {
+          setPortfolioCategory('All');
+          setActiveTab('portfolio');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onNavigateToProject={(projectId) => {
+          setPortfolioCategory('All');
+          const project = PROJECTS[language].find(item => item.id === projectId);
+          if (project) navigate(projectPath(project));
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
+  );
+
+  if (visualStyle === 'handwritten') {
+    return <>
+      <HandwrittenSite
+        language={language}
+        activeTab={activeTab}
+        onLogoClick={handleLogoClick}
+        onToggleLanguage={toggleLanguage}
+        onOpenAiChat={() => setIsAiChatOpen(true)}
+        editorMode={editorMode}
+      />
+      {aiChat}
+    </>;
+  }
+
   return (
     <div className="min-h-full bg-cream text-primary font-sans selection:bg-primary selection:text-cream">
       
@@ -572,23 +600,7 @@ function AppContent() {
         onLogoClick={handleLogoClick}
       />
 
-      {/* AI Chat Modal */}
-      <AiChat 
-        isOpen={isAiChatOpen} 
-        onClose={() => setIsAiChatOpen(false)} 
-        language={language}
-        onNavigateToPortfolio={() => {
-          setPortfolioCategory('All');
-          setActiveTab('portfolio');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-        onNavigateToProject={(projectId) => {
-          setInitialProjectId(projectId);
-          setPortfolioCategory('All');
-          setActiveTab('portfolio');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
+      {aiChat}
 
       {/* 固定背景层 - 防止Portal渲染时闪烁 */}
       {(activeTab === 'portfolio' || activeTab === 'articles') && (
