@@ -555,6 +555,7 @@ function AppContent() {
   const aiChat = (
     <AiChat
         isOpen={isAiChatOpen}
+        visualStyle={visualStyle}
         onClose={() => setIsAiChatOpen(false)}
         language={language}
         onNavigateToPortfolio={() => {

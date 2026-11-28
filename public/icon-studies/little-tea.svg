@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" color="#292925" role="img" aria-labelledby="title">
+  <title id="title">歇一杯茶</title>
+  <g stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M44 26 C59 21 58 39 43 40" stroke-width="2.4"/>
+    <path d="M12 23 C21 25 37 24 46 22 L43 44 C41 52 19 52 16 44Z" fill="#fff"/>
+    <path d="M18 28 C24 30 34 29 40 28" stroke="currentColor"/>
+    <path d="M12 55 C23 57 39 56 49 54 M24 17 C17 13 29 10 24 6 M36 16 C31 13 39 10 37 7"/>
+  </g>
+</svg>

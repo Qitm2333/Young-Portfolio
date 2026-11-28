@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Young · SVG 插画小样</title>
+    <link rel="stylesheet" href="/.local-font-lab/heytea.css" />
+    <style>
+      @font-face { font-family: ChillZhuo; src: url('/.local-font-lab/chillzhuo/ChillZhuo.woff2') format('woff2'); font-display: swap; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #fff; color: #30302e; font: 14px/1.9 HeyteaSans, FZFWZhuZiHei-L, 'PingFang SC', sans-serif; -webkit-font-smoothing: antialiased; }
+      main { max-width: 1180px; margin: auto; padding: 45px 55px 40px; }
+      header { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; }
+      h1 { font: 400 30px/1.5 JaaamForHeytea, ChillZhuo, sans-serif; margin: 0; }
+      header p { font-size: 11px; color: #96968b; margin: 0; }
+      .studies { display: grid; grid-template-columns: 1.1fr 1fr; gap: 58px; margin-top: 80px; }
+      figure { margin: 0; min-width: 0; }
+      .stage { height: 350px; display: flex; justify-content: center; align-items: center; }
+      .stage img { display: block; width: 100%; max-height: 100%; object-fit: contain; }
+      figcaption { padding-top: 30px; }
+      h2 { font: 400 27px/1.5 ChillZhuo, sans-serif; margin: 0; }
+      figcaption p { font-size: 12px; color: #929287; margin: 9px 0 0; }
+      a { color: inherit; text-decoration-color: #cfcebf; text-underline-offset: 5px; }
+      .small-study { margin-top: 74px; display: flex; align-items: center; gap: 50px; border-top: 1px solid #efefe8; padding-top: 32px; }
+      .small-study img { display: block; width: 150px; }
+      .small-study p { margin: 0; color: #96968b; font-size: 12px; }
+      .small-study span { display: block; margin-top: 4px; color: #b1b1a5; font-size: 11px; }
+      .comparison { border-top: 1px solid #efefe8; margin-top: 48px; padding-top: 28px; }
+      .comparison > p { color: #929287; font-size: 12px; margin: 8px 0 25px; }
+      .comparison-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
+      .comparison-grid img { width: 100%; height: 200px; object-fit: contain; display: block; }
+      .comparison-grid figcaption { padding-top: 12px; font-size: 12px; color: #929287; text-align: center; }
+      footer { margin-top: 47px; color: #aaa99d; font-size: 11px; display: flex; justify-content: space-between; gap: 24px; }
+      @media (max-width: 700px) { main { padding: 28px 25px; } header { align-items: start; flex-direction: column; gap: 8px; }.studies { grid-template-columns: 1fr; gap: 56px; margin-top: 38px; }.stage { height: auto; } figcaption { padding-top: 16px; }.small-study { gap: 20px; }.small-study img { width: 120px; }.comparison-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }.comparison-grid img { height: 150px; } footer { flex-direction: column; gap: 10px; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header><h1>Young / 插画小样</h1><p>人物第二稿 · 小头、宽身体、少几笔</p></header>
+      <div class="studies">
+        <figure><div class="stage"><img src="/illustration-studies/closer-look.svg" alt="一个无五官的小头人物，松松地坐着，用放大镜观察小植物" /></div><figcaption><h2>凑近看看</h2><p>人物第二稿 · <a href="/illustration-studies/closer-look.svg" target="_blank" rel="noopener">打开 SVG ↗</a></p></figcaption></figure>
+        <figure><div class="stage"><img src="/illustration-studies/a-little-letter.svg" alt="一个无五官的小头人物窝在大信封里，托着脑袋等一封信" /></div><figcaption><h2>留个口信</h2><p>人物第二稿 · <a href="/illustration-studies/a-little-letter.svg" target="_blank" rel="noopener">打开 SVG ↗</a></p></figcaption></figure>
+      </div>
+      <div class="small-study"><img src="/illustration-studies/a-little-letter.svg" alt="留个口信的小尺寸效果" /><p>缩到 150 px，看看作为页面小插画的分量。<span>黑色轮廓与一小处绿色，保留周围的空白。</span></p></div>
+      <section class="comparison" aria-label="人物改稿前后对比"><h2>人物，少画一点</h2><p>场景保留，收掉五官、手指、衣褶和鞋底。第一稿留在旁边，直接比较比例。</p><div class="comparison-grid">
+        <figure><img src="/illustration-studies/closer-look-v1.svg" alt="凑近看看，第一稿人物" /><figcaption>观察植物 · 第一稿</figcaption></figure>
+        <figure><img src="/illustration-studies/closer-look.svg" alt="凑近看看，第二稿人物" /><figcaption>观察植物 · 现在</figcaption></figure>
+        <figure><img src="/illustration-studies/a-little-letter-v1.svg" alt="留个口信，第一稿人物" /><figcaption>留个口信 · 第一稿</figcaption></figure>
+        <figure><img src="/illustration-studies/a-little-letter.svg" alt="留个口信，第二稿人物" /><figcaption>留个口信 · 现在</figcaption></figure>
+      </div></section>
+      <footer><span>Young · illustration studies</span><a href="/icon-preview.html">看小图标试画 ↗</a><a href="/">回到网站 ↗</a></footer>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" color="#292925" role="img" aria-labelledby="title">
+  <title id="title">一摞作品</title>
+  <g stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M17 11 C25 12 42 9 48 12 L53 43 C44 46 27 46 20 45Z"/>
+    <path d="M11 20 C22 18 35 18 43 20 L45 52 C36 55 20 54 10 51 C9 43 11 29 11 20Z" fill="#fff"/>
+    <path d="M18 42 C22 39 25 34 28 33 C31 34 33 38 35 39 L39 36" stroke="currentColor"/>
+    <path d="M20 27 L21 27" stroke="currentColor" stroke-width="2.4"/>
+  </g>
+</svg>

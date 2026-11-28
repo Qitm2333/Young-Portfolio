@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" color="#292925" role="img" aria-labelledby="title">
+  <title id="title">随手拍</title>
+  <g stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 24 L20 23 L24 15 L39 14 L44 22 L54 23 C57 29 55 41 54 49 C42 51 20 51 9 48 C8 40 7 30 9 24Z" fill="#fff"/>
+    <path d="M27 28 C35 24 43 30 42 37 C42 44 31 47 26 41 C21 37 22 31 27 28Z" fill="#fff" stroke="currentColor"/>
+    <path d="M29 31 C26 34 27 38 30 40"/>
+    <path d="M46 28 L49 28" stroke="currentColor"/>
+    <path d="M12 18 L17 18" stroke-width="2.4"/>
+  </g>
+</svg>

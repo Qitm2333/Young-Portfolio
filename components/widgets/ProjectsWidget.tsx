@@ -30,9 +30,9 @@ export const ProjectsWidget: React.FC<ProjectsWidgetProps> = ({
   const t = content[language];
 
   return (
-    <div className="border-2 border-primary bg-cream my-2 animate-fade-in">
+    <div className="ai-widget-card border-2 border-primary bg-cream my-2 animate-fade-in">
       {/* Header */}
-      <div className="px-3 py-2 border-b-2 border-primary bg-primary/5 flex items-center justify-between">
+      <div className="ai-widget-header px-3 py-2 border-b-2 border-primary bg-primary/5 flex items-center justify-between">
         <span className="text-micro font-mono text-primary/60 uppercase tracking-wider">{t.title}</span>
         <div className="w-4 h-4 bg-[#1E40AF]" />
       </div>
@@ -87,7 +87,7 @@ export const ProjectsWidget: React.FC<ProjectsWidgetProps> = ({
       {/* Footer - View All */}
       {onViewAll && (
         <div 
-          className="px-3 py-2 border-t-2 border-primary bg-primary text-cream cursor-pointer hover:bg-accent transition-colors flex items-center justify-between group"
+          className="ai-widget-footer px-3 py-2 border-t-2 border-primary bg-primary text-cream cursor-pointer hover:bg-accent transition-colors flex items-center justify-between group"
           onClick={onViewAll}
         >
           <span className="text-xs font-bold uppercase tracking-wide">{t.viewAll}</span>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" color="#292925" role="img" aria-labelledby="title">
+  <title id="title">一棵新芽</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M30 49 C34 39 30 29 36 19" stroke="currentColor" stroke-width="2.4"/>
+    <path d="M32 35 C22 36 13 28 14 19 C24 17 33 25 32 35Z" fill="#fff"/>
+    <path d="M34 26 C34 15 43 10 52 12 C52 21 43 28 34 26Z" fill="#fff" stroke="#89b541" stroke-width="2.4"/>
+    <path d="M13 51 C24 48 40 49 50 51" stroke="currentColor" stroke-width="2.4"/>
+    <path d="M19 44 L20 44 M44 43 L45 42" stroke="currentColor" stroke-width="2.4"/>
+  </g>
+</svg>

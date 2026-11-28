@@ -117,11 +117,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       </aside>
 
-      <div className="original-mobile-style-bar">
-        <button type="button" data-style-toggle onClick={onLogoClick} aria-label={language === 'zh' ? 'Young，切换到新风格' : 'Young, switch to handwritten style'}>YOUNG</button>
-        <span>{language === 'zh' ? '点击 Young 切换风格' : 'Click Young to switch style'}</span>
-      </div>
-
       {/* Mobile Tab Bar - 底部固定，类似 App */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-cream border-t border-primary/10 px-2 py-2 flex items-center justify-around">
         {NAV_ICONS.map((item) => {

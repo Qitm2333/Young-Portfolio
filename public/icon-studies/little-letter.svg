@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" color="#292925" role="img" aria-labelledby="title">
+  <title id="title">一封信</title>
+  <g stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 18 C19 16 43 17 55 15 C57 24 55 40 56 48 C44 50 22 48 9 50 C7 40 9 28 8 18Z"/>
+    <path d="M9 18 L29 35 C31 37 33 36 35 34 L55 16Z" fill="#fff"/>
+    <path d="M9 49 L23 34 M55 48 L41 33"/>
+  </g>
+</svg>

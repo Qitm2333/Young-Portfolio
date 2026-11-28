@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" color="#292925" role="img" aria-labelledby="title">
+  <title id="title">到处看看</title>
+  <g stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M25 11 C37 6 51 15 54 27 C59 40 47 54 34 55 C19 57 8 44 9 31 C8 22 15 14 25 11Z"/>
+    <path d="M21 44 L28 28 L44 19 L37 36Z"/>
+    <path d="M28 28 L44 19 L37 36Z" fill="#fff"/>
+    <path d="M30 15 L30 17 M48 31 L46 31 M33 48 L33 46 M15 33 L17 33"/>
+  </g>
+</svg>

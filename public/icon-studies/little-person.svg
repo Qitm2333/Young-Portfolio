@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" color="#292925" role="img" aria-labelledby="title">
+  <title id="title">坐一会儿</title>
+  <g stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M28 12 C32 9 37 11 38 15 C40 20 36 23 31 22 C26 23 24 15 28 12Z"/>
+    <path d="M28 23 C19 23 13 27 11 35 C17 38 24 37 31 38 C39 38 48 39 53 35 C52 28 43 23 36 23Z" fill="#fff"/>
+    <path d="M16 38 L12 46 L6 43 C3 45 5 50 8 52 C17 52 25 46 31 45 C37 48 46 49 56 50 C59 47 59 42 56 41 L50 44 L46 38"/>
+  </g>
+</svg>

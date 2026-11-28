@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" color="#292925" role="img" aria-labelledby="title">
+  <title id="title">小屋</title>
+  <g stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 29 C16 23 24 14 31 10 C34 9 37 13 40 15 L55 28 C56 30 54 32 52 32 L14 33 C10 34 7 32 9 29Z" fill="#fff"/>
+    <path d="M16 34 L15 52 C24 54 42 53 50 51 L49 32"/>
+    <path d="M26 52 L27 38 C30 36 35 37 37 39 L38 52" fill="#fff"/>
+    <path d="M43 16 L43 9 L49 10 L49 22"/>
+  </g>
+</svg>
