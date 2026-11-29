@@ -137,11 +137,18 @@ export function motionAt(time: number, settings: MotionSettings) {
   const orbit = closing ? 1 + gesture : openingOrbit;
   const end = orbit + .5 - frontTrim * .5;
   const originalStart = orbit + tailTrim * .5;
-  // Keep the original contour-relative motion. At larger widths, reduce only
-  // the trailing proportion during the stretch; both endpoint poses stay intact.
+  // A retains its original contour-relative tail proportions.
   const widthFactor = clamp((settings.spread - 70) / 330);
   const tailReduction = closing ? .3 * widthFactor : .45 * widthFactor;
-  const tailRatio = 1 - tailReduction * Math.sin(Math.PI * openness);
+  // D/E compensate for actual horizontal stretch instead of releasing the tail
+  // when openness reaches one. Keep the leading tip and its momentum unchanged;
+  // shorten only the interval behind it, then release as the turn completes.
+  const orbitTravel = closing ? gesture : openingOrbit;
+  const tailEnvelope = Math.sin(Math.PI * orbitTravel) ** 2;
+  const stretchRatio = Math.max(0, extension) / 69;
+  const tailRatio = sharedStrain
+    ? 1 / (1 + .35 * stretchRatio * tailEnvelope)
+    : 1 - tailReduction * Math.sin(Math.PI * openness);
   const start = end - (end - originalStart) * tailRatio;
   const points = Array.from({ length: SAMPLES + 1 }, (_, i) => routePoint(mix(start, end, i / SAMPLES), extension, contour));
   return {
