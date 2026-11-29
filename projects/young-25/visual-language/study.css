@@ -2,6 +2,20 @@
 /* A study has no scrollable viewport; the parent owns vertical scrolling. */
 html { margin: 0; padding: 0; overflow: hidden; overscroll-behavior-x: none; scrollbar-gutter: auto; }
 body { margin: 0; padding: 0; background: transparent; overflow: hidden; overscroll-behavior-x: none; }
+html.standalone-study-page { overflow-y: auto; }
+.standalone-study-page body { overflow: visible; background: #fff; }
+.standalone-study-page #study-root { max-width: 1120px; margin: auto; padding: 32px 24px 64px; }
+.study-directory { margin-bottom: 28px; }
+.study-case-back { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; color: #75776d; }
+.study-directory nav { display: flex; gap: 4px 24px; flex-wrap: wrap; margin-top: 12px; padding-block: 12px; border-block: 1px solid #e8e8df; }
+.study-directory nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; color: #77776e; }
+.study-directory nav a[aria-current='page'] { color: #292c27; text-decoration: underline; text-underline-offset: 6px; }
+.study-directory a:focus-visible { outline: 2px solid #839867; outline-offset: 4px; }
+@media (max-width: 600px) {
+  .standalone-study-page #study-root { padding: 16px 16px 40px; }
+  .study-directory nav { flex-wrap: nowrap; overflow-x: auto; gap: 24px; }
+  .study-directory nav a { flex: 0 0 auto; }
+}
 img, svg { display: block; max-width: 100%; }
 a { color: inherit; }
 button { font: inherit; }

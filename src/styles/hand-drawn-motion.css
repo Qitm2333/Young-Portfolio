@@ -1,11 +1,17 @@
 /* Six held drawings per second: small redraws give the ink a handmade boil.
    Individual actions use longer loops and deliberately hold their poses. */
-.hand-motion-art { display: block; flex-shrink: 0; color: #292925; pointer-events: none; user-select: none; }
+/* One inherited clock selects all three drawings atomically. Separate child
+   clocks can drift after a style reload or leave gaps at capture boundaries. */
+.hand-motion-art { --hand-ink-0: 1; --hand-ink-1: 0; --hand-ink-2: 0; display: block; flex-shrink: 0; color: #292925; pointer-events: none; user-select: none; animation: hand-ink-clock var(--hand-icon-ink-duration, 480ms) steps(1, end) infinite; }
 .hand-motion-art > svg { display: block; width: 100%; height: auto; overflow: visible; }
-.hand-motion-art .hand-ink-frame { opacity: 0; animation: hand-ink-redraw var(--hand-icon-ink-duration, 480ms) steps(1, end) infinite; }
-.hand-motion-art .hand-ink-frame-1 { animation-delay: calc(var(--hand-icon-ink-duration, 480ms) * -.6666667); }
-.hand-motion-art .hand-ink-frame-2 { animation-delay: calc(var(--hand-icon-ink-duration, 480ms) * -.3333333); }
-@keyframes hand-ink-redraw { 0% { opacity: 1; } 33.333333%, 100% { opacity: 0; } }
+.hand-motion-art .hand-ink-frame-0 { opacity: var(--hand-ink-0); }
+.hand-motion-art .hand-ink-frame-1 { opacity: var(--hand-ink-1); }
+.hand-motion-art .hand-ink-frame-2 { opacity: var(--hand-ink-2); }
+@keyframes hand-ink-clock {
+  0%, 100% { --hand-ink-0: 1; --hand-ink-1: 0; --hand-ink-2: 0; }
+  33.333333% { --hand-ink-0: 0; --hand-ink-1: 1; --hand-ink-2: 0; }
+  66.666667% { --hand-ink-0: 0; --hand-ink-1: 0; --hand-ink-2: 1; }
+}
 .hand-motion-art .hand-motion-part { transform-box: view-box; }
 .hand-motion-art .camera-body { transform-origin: 32px 44px; animation: hand-camera-body 4.8s steps(1, end) infinite; }
 .hand-motion-art .camera-lens { transform-origin: 32px 36px; animation: hand-camera-focus 4.8s steps(1, end) infinite; }
@@ -45,8 +51,10 @@
 @keyframes hand-letter-foot { 0%, 64%, 100% { transform: rotate(0); } 12%, 36% { transform: rotate(-7deg); } 24%, 48% { transform: rotate(5deg); } }
 @keyframes hand-letter-head { 0%, 76%, 100% { transform: rotate(0); } 16% { transform: rotate(-4deg); } 32%, 48% { transform: rotate(-7deg) translateY(1px); } 64% { transform: rotate(-3deg); } }
 @keyframes hand-letter-hand { 0%, 76%, 100% { transform: rotate(0); } 16% { transform: rotate(-1deg); } 32%, 48% { transform: rotate(-2deg); } 64% { transform: rotate(-1deg); } }
+.hand-motion-art[data-motion-paused='true'],
 .hand-motion-art[data-motion-paused='true'] :is(.hand-ink-frame, .hand-motion-part) { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
+  .hand-motion-art,
   .hand-motion-art :is(.hand-ink-frame, .hand-motion-part) { animation: none !important; transform: none !important; }
   .hand-motion-art .hand-ink-frame { opacity: 0; }
   .hand-motion-art .hand-ink-frame-0 { opacity: 1; }

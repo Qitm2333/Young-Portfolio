@@ -1,0 +1,53 @@
+import type { Language } from '../../types';
+import { projectPath } from './portfolioNavigation';
+
+export const YOUNG25_PROJECT_ID = 'young-visual-refresh';
+export const YOUNG25_STUDY_ROOT = 'projects/young-25/';
+
+export interface ProjectResourceDefinition {
+  projectId: string;
+  title: Record<Language, string>;
+  entry: string;
+  legacyEntries: string[];
+}
+
+/** Standalone studies belong to a case; embeds may reuse these same entries. */
+export const PROJECT_RESOURCES: Record<string, ProjectResourceDefinition> = {
+  'young-typefaces': {
+    projectId: YOUNG25_PROJECT_ID,
+    title: { zh: '字体试样', en: 'Typeface trials' },
+    entry: `${YOUNG25_STUDY_ROOT}typefaces/index.html`,
+    legacyEntries: ['font-study/index.html'],
+  },
+  'young-type-calibration': {
+    projectId: YOUNG25_PROJECT_ID,
+    title: { zh: '字重校准', en: 'Glyph calibration' },
+    entry: `${YOUNG25_STUDY_ROOT}typefaces/weight.html`,
+    legacyEntries: ['font-study/weight.html'],
+  },
+  'young-visual-language': {
+    projectId: YOUNG25_PROJECT_ID,
+    title: { zh: '视觉与动效实验', en: 'Visual & motion studies' },
+    entry: `${YOUNG25_STUDY_ROOT}visual-language/index.html`,
+    legacyEntries: ['project-embeds/young-visual-language/index.html'],
+  },
+  'young-vibe-design': {
+    projectId: YOUNG25_PROJECT_ID,
+    title: { zh: 'VibeDesign · Day 01', en: 'VibeDesign · Day 01' },
+    entry: `${YOUNG25_STUDY_ROOT}vibe-design/index.html`,
+    legacyEntries: ['social-studies/vibe-design/index.html'],
+  },
+};
+
+export function getProjectResource(id: string) {
+  return Object.hasOwn(PROJECT_RESOURCES, id) ? PROJECT_RESOURCES[id] : undefined;
+}
+
+export function projectResourceUrl(id: string, language: Language) {
+  const resource = getProjectResource(id);
+  return resource ? `${import.meta.env.BASE_URL}${resource.entry}?${new URLSearchParams({ lang: language })}` : null;
+}
+
+export function projectCaseUrl(projectId: string) {
+  return `${import.meta.env.BASE_URL}#${projectPath({ id: projectId })}`;
+}

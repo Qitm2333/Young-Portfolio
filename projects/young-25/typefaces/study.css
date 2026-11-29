@@ -1,5 +1,5 @@
-@import '../src/styles/handwritten-fonts.css';
-@import '../src/styles/chill-zhuo-subsets.css';
+@import '../../../src/styles/handwritten-fonts.css';
+@import '../../../src/styles/chill-zhuo-subsets.css';
 @import './fonts.css';
 
 :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; color: #292c27; background: #f8f8f5; font-synthesis: none; }

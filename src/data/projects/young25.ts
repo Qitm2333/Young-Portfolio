@@ -92,7 +92,7 @@ function sections(language: Language): ContentSection[] {
 
 export const YOUNG_VISUAL_REFRESH: ProjectRecord = {
   id: 'young-visual-refresh',
-  common: { tagIds: ['uiux', 'graphic', 'motion', 'dev', 'visual-language', 'typography', 'svg'], image: 'project-assets/young-visual-refresh/cover.webp', date: '2026-11', websiteUrl: '#/home' },
+  common: { tagIds: ['uiux', 'graphic', 'motion', 'dev', 'visual-language', 'typography', 'svg'], image: 'project-assets/young-visual-refresh/cover.webp', date: '2026-11', resourceIds: ['young-typefaces', 'young-type-calibration', 'young-visual-language', 'young-vibe-design'] },
   zh: { title: copy.zh.title, subtitle: copy.zh.subtitle, description: copy.zh.description, role: copy.zh.role, sections: sections('zh') },
   en: { title: copy.en.title, subtitle: copy.en.subtitle, description: copy.en.description, role: copy.en.role, sections: sections('en') },
 };

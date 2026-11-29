@@ -1,0 +1,13 @@
+.project-resources { margin: 20px 0 30px; font-family: var(--hand-body, -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif); font-size: 14px; font-weight: 400; line-height: 1.6; }
+.project-resources > p { margin: 0 0 8px; color: #77776e; font-size: 13px; }
+.project-resources ul { display: flex; flex-wrap: wrap; gap: 4px 24px; list-style: none; margin: 0; padding: 0; }
+.project-resources li { margin: 0; padding: 0; }
+.project-resources a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #42463b; text-decoration: underline; text-decoration-color: #d4d6c9; text-underline-offset: 5px; }
+.project-resources a:hover { text-decoration-color: currentColor; }
+.project-resources a:focus-visible { outline: 2px solid #839867; outline-offset: 4px; }
+.project-resources a span { font-size: 13px; }
+.project-resources[data-theme='original'] { padding-top: 20px; border-top: 1px solid currentColor; }
+@media (max-width: 600px) {
+  .project-resources ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+  .project-resources a { font-size: 13px; overflow-wrap: anywhere; }
+}

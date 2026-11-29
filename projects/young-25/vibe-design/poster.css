@@ -1,0 +1,120 @@
+:root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif; background: #f3f3ee; color: #35372f; font-synthesis: none; -webkit-font-smoothing: antialiased; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { color: inherit; font: inherit; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+button:focus-visible, a:focus-visible { outline: 2px solid #839867; outline-offset: 5px; }
+.vibe-edition { max-width: 1408px; margin: auto; padding: 42px 48px 28px; }
+.edition-header { display: flex; align-items: end; justify-content: space-between; gap: 24px; }
+.edition-brand { font: 400 32px/1.2 var(--hand-display); }
+.edition-header h1 { font-size: 19px; font-weight: 500; margin: 18px 0 10px; }
+.edition-header p { color: #929287; font-size: 12px; margin: 0; }
+.edition-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.edition-actions button { background: transparent; border: 1px solid #d9dacd; border-radius: 4px; font-size: 12px; padding: 9px 13px; }
+.edition-actions button[aria-pressed=true] { background: #e7eadf; }
+.edition-nav { display: flex; overflow-x: auto; gap: 24px; padding: 26px 0 12px; margin: 14px 0 22px; scrollbar-width: thin; }
+.edition-nav button { flex: 0 0 auto; border: 0; padding: 0 0 9px; background: transparent; font-size: 11px; color: #8b8c7e; }
+.edition-nav button span { margin-left: 6px; }
+.edition-nav button[aria-current=page] { color: #3d4e2d; box-shadow: 0 2px #839867; }
+.edition-sheets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 32px; }
+.edition-sheet { min-width: 0; scroll-margin-top: 20px; }
+.sheet-meta, .sheet-meta > div { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.sheet-meta { font-size: 11px; color: #8c8d7e; margin-bottom: 11px; }
+.sheet-meta button { background: none; border: 0; padding: 0; font-size: 11px; }
+.poster-frame { position: relative; width: 100%; overflow: hidden; background: #fff; box-shadow: 0 2px 10px #272d2110; }
+.poster-scale { position: absolute; top: 0; left: 0; width: 1080px; height: 1440px; transform-origin: left top; }
+.poster { position: relative; width: 1080px; height: 1440px; background: var(--hand-paper); color: var(--hand-ink); overflow: hidden; isolation: isolate; --poster-loop: 3s; --hand-icon-ink-duration: 500ms; --hand-panorama-ink-duration: 500ms; }
+.poster-words { position: absolute; font-family: var(--hand-display); font-weight: 400; line-height: 1.35; white-space: pre; letter-spacing: .012em; z-index: 3; }
+.poster-eyebrow { position: absolute; font: 22px/1.4 var(--hand-body); letter-spacing: .12em; color: #77786c; }
+.poster-figure, .poster-raw, .poster-spark { position: absolute; }
+.poster-figure { z-index: 5; }
+.poster-raw > svg { width: 100%; height: auto; display: block; overflow: visible; }
+.poster-lines, .garden-art { position: absolute; inset: 0; width: 1080px; height: 1440px; pointer-events: none; }
+.poster-spark { animation: sparkle-ink var(--poster-loop) steps(1, end) infinite; z-index: 5; }
+.poster-folio { position: absolute; left: 92px; right: 92px; bottom: 48px; display: flex; justify-content: space-between; font: 24px/1.2 var(--hand-display); letter-spacing: .035em; color: #808274; z-index: 9; }
+.poster .hand-motion-art { width: 100%; }
+.poster .hand-motion-art .hand-motion-part { animation-duration: var(--poster-loop); }
+.poster [class*='pan-'] { transform-box: fill-box; transform-origin: center; animation-duration: var(--poster-loop); }
+.poster .pan-action-detail { opacity: 0; }
+.poster .draw-loop { stroke-dasharray: 1; animation: growing-line var(--poster-loop) steps(10, end) infinite; }
+.poster .widget-person-feet { transform-box: fill-box; transform-origin: center top; animation: character-feet var(--poster-loop) steps(3, end) infinite; }
+.poster .widget-person-head { transform-box: fill-box; transform-origin: center bottom; animation: character-look var(--poster-loop) steps(3, end) infinite; }
+.poster .widget-person-arm { transform-box: fill-box; transform-origin: right center; animation: character-arm var(--poster-loop) steps(3, end) infinite; }
+.poster .widget-fishing-line { stroke-dasharray: 180; animation: fishing-thread var(--poster-loop) steps(5, end) infinite; }
+.poster .widget-fished-shape { animation: fished-shape var(--poster-loop) steps(5, end) infinite; }
+.poster .widget-needle { transform-box: fill-box; transform-origin: right top; animation: character-needle var(--poster-loop) steps(4, end) infinite; }
+.poster .widget-person-glint { animation: sparkle-ink var(--poster-loop) steps(1, end) infinite; }
+.poster .widget-thread { animation: thread-ink var(--poster-loop) steps(3, end) infinite; }
+.poster .widget-tether { stroke-dasharray: 180; animation: fishing-thread var(--poster-loop) steps(5, end) infinite; }
+.cover-day { position: absolute; right: 92px; top: 1240px; font: 88px/1 var(--hand-display); }
+.cover-map { position: absolute; z-index: 2; border: 0; padding: 0; background: transparent; line-height: 0; }
+.cover-map-art, .cover-map-art > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.cover-map .pan-trail-bird { animation-duration: 3s; }
+.cover-trail { animation-delay: -.3s !important; }
+.paper-wash { animation: paper-wash var(--poster-loop) steps(4, end) infinite; }
+.giant-glyph { line-height: 1.05; }
+.language-icons { position: absolute; top: 1048px; left: 104px; right: 106px; display: flex; justify-content: space-between; }
+.language-icon .hand-icon { display: block; width: 108px; height: 108px; }
+.language-icon { animation: icon-ink var(--poster-loop) steps(1, end) infinite; }
+.language-icon-1 { animation-delay: -.5s; }.language-icon-2 { animation-delay: -1s; }.language-icon-3 { animation-delay: -1.5s; }
+.language-palette { position: absolute; right: 106px; top: 1245px; display: flex; gap: 15px; }
+.language-palette svg { width: 49px; height: 49px; }
+.type-underline { animation-delay: -.3s !important; }
+.type-dot { animation: sparkle-ink var(--poster-loop) steps(1, end) infinite; }
+.poster-type .poster-figure { z-index: 6; }
+.leaf-lamp-flower { transform-box: fill-box; transform-origin: center bottom; animation: leaf-flower-nod var(--poster-loop) steps(3, end) infinite; }
+.leaf-dreamer { animation: leaf-dreamer-breathe var(--poster-loop) steps(3, end) infinite; }
+.leaf-vein { animation-delay: -.3s !important; }
+.dream-line { animation-delay: -.8s !important; }
+.iteration-number { position: absolute; font: 30px/1 var(--hand-display); color: #a7a79c; }
+.iteration-origin { font-size: 24px; }
+.iteration-final { color: #809956; }
+.earlier-drawing { opacity: .42; }
+.iteration-arrow { animation-delay: -.5s !important; }
+.garden-art { z-index: 1; }
+.leaf-wash { animation: leaf-reveal var(--poster-loop) steps(5, end) infinite; }
+.flower-wash { animation: bloom-reveal var(--poster-loop) steps(5, end) infinite; }
+.little-flower-wash { animation: bloom-reveal var(--poster-loop) steps(5, end) -.25s infinite; }
+.poster .garden-stems .stem-two { animation-delay: -.2s; }.poster .garden-stems .stem-three { animation-delay: -.4s; }
+.motion-orbit { animation-delay: -.8s !important; }
+.letter-swing { transform-origin: 50% 0; animation: letter-swing var(--poster-loop) steps(6, end) infinite; }
+.playground-sun { animation: paper-wash var(--poster-loop) steps(4, end) infinite; }
+.playground-orbit { animation-delay: -.5s !important; }
+.pool-young { position: absolute; top: 787px; right: 180px; font: 27px/1 var(--hand-display); }
+.pool-hello { position: absolute; top: 857px; left: 205px; font: 104px/1 var(--hand-display); color: #8da4a0; }
+.screen-diver { animation: diver-hover var(--poster-loop) steps(5, end) infinite; }
+.pool-water { animation: pool-water-breathe var(--poster-loop) steps(4, end) infinite; }
+.pool-ripple { animation: pool-ripple var(--poster-loop) steps(4, end) infinite; }
+.pool-ripple-two { animation-delay: -.4s; }
+.pool-splash { animation: pool-splash var(--poster-loop) steps(4, end) infinite; }
+.dive-arc { animation-delay: -.35s !important; }
+.edition-footer { display: flex; justify-content: space-between; gap: 20px; padding-top: 35px; font-size: 10px; color: #8e9081; }
+.single-edition .edition-sheets { display: block; max-width: 720px; margin: auto; }
+.capture-edition { padding: 0; width: min(100vw, 75dvh); max-width: none; }
+.capture-edition .edition-sheets { max-width: none; }
+.capture-edition .poster-frame { box-shadow: none; }
+body:has(.capture-edition) { background: #fff; }
+.is-paused .poster *, .poster-frame[data-visible=false] .poster * { animation-play-state: paused !important; }
+@keyframes leaf-flower-nod { 0%, 100% { rotate: -1deg; } 45%, 65% { rotate: 1.2deg; } }
+@keyframes leaf-dreamer-breathe { 0%, 100% { translate: 0 0; } 35%, 65% { translate: 0 -2px; } }
+@keyframes letter-swing { 0%, 100% { rotate: -2deg; } 50% { rotate: 2deg; } }
+@keyframes diver-hover { 0%, 100% { translate: 0 0; } 45%, 65% { translate: 5px 12px; } }
+@keyframes pool-water-breathe { 0%, 100% { opacity: .8; } 45%, 70% { opacity: 1; } }
+@keyframes pool-ripple { 0%, 100% { translate: 0 0; opacity: .65; } 35%, 70% { translate: 3px -2px; opacity: 1; } }
+@keyframes pool-splash { 0%, 15%, 100% { opacity: .25; translate: 0 3px; } 45%, 70% { opacity: 1; translate: 0 -4px; } }
+@keyframes growing-line { 0%, 7% { stroke-dashoffset: 1; opacity: 0; } 10% { opacity: 1; stroke-dashoffset: 1; } 58%, 84% { opacity: 1; stroke-dashoffset: 0; } 97%, 100% { opacity: 0; stroke-dashoffset: 0; } }
+@keyframes sparkle-ink { 0%, 100% { opacity: 1; } 16%, 40% { opacity: .45; } 24%, 52%, 80% { opacity: 1; } }
+@keyframes character-feet { 0%, 80%, 100% { transform: rotate(0); } 22% { transform: rotate(-6deg); } 44% { transform: rotate(5deg); } 63% { transform: rotate(-3deg); } }
+@keyframes character-look { 0%, 85%, 100% { transform: translate(0, 0); } 28%, 48% { transform: translate(1px, -.7px); } 65% { transform: translate(-.7px, .2px); } }
+@keyframes character-arm { 0%, 85%, 100% { transform: rotate(0); } 24%, 50% { transform: rotate(-3deg); } 68% { transform: rotate(1deg); } }
+@keyframes character-needle { 0%, 88%, 100% { transform: rotate(0); } 22%, 50% { transform: rotate(-13deg); } 36%, 66% { transform: rotate(6deg); } }
+@keyframes fishing-thread { 0%, 100% { stroke-dashoffset: 0; } 28%, 54% { stroke-dashoffset: 12; } 78% { stroke-dashoffset: 4; } }
+@keyframes fished-shape { 0%, 100% { translate: 0 0; } 28%, 54% { translate: 0 -7px; } 78% { translate: 0 -2px; } }
+@keyframes thread-ink { 0%, 100% { opacity: .7; } 30%, 64% { opacity: 1; } }
+@keyframes paper-wash { 0%, 100% { opacity: .45; } 35%, 70% { opacity: 1; } }
+@keyframes icon-ink { 0%, 100% { translate: 0 0; } 25% { translate: .7px -.6px; } 50% { translate: -.6px .4px; } 75% { translate: .4px .7px; } }
+@keyframes leaf-reveal { 0%, 15%, 100% { opacity: 0; } 40%, 87% { opacity: 1; } 95% { opacity: 0; } }
+@keyframes bloom-reveal { 0%, 36%, 100% { opacity: 0; } 60%, 87% { opacity: 1; } 95% { opacity: 0; } }
+@media (max-width: 850px) { .vibe-edition { padding: 28px 20px 20px; }.edition-header { align-items: flex-start; flex-direction: column; gap: 20px; }.edition-sheets { grid-template-columns: 1fr; gap: 30px; }.edition-nav { gap: 22px; }.edition-footer { flex-direction: column; line-height: 1.8; }.capture-edition { padding: 0; } }
+@media (prefers-reduced-motion: reduce) { .poster * { animation: none !important; }.poster .hand-ink-frame { opacity: 0; }.poster .hand-ink-frame-0 { opacity: 1; }.poster .draw-loop { stroke-dashoffset: 0; opacity: 1; }.poster .leaf-wash,.poster .flower-wash,.poster .little-flower-wash { opacity: 1; }.cover-map .pan-action-detail { opacity: 1; stroke-dashoffset: 0; } }

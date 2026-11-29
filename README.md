@@ -33,6 +33,12 @@ npm run dev
 npm run build
 ```
 
+## 社交发布图版
+
+`projects/young-25/vibe-design/` 是“VibeDesign 的第一天”的独立动态画册，包含 8 张 1080 × 1440（3:4）图版。开发时访问 `/projects/young-25/vibe-design/`；构建后使用同一相对路径，叠加部署的基础路径。`?page=1&capture=1` 打开隐藏工具栏的单张录制画面。
+
+本期顺序和元信息在 `src/data/vibeDesign.ts`，构图和动效位于本期目录，复用共享字体、光学校正与 SVG 人物。未来新一期按所属项目独立组织，通过资源表进入构建；Mac 可逐帧导出并验证 JPG / MOV 配对的 Live Photo，再导入照片相册；生成媒体保存在仓库外。详细维护与导出方式见 [图版说明](projects/young-25/vibe-design/README.md)。
+
 ## 信息架构与作品维护
 
 继续采用“先把项目放上来，再逐步整理内容”的工作方式。一个作品是一条项目记录，详情由有序的 `sections` 内容块组成；介绍、图片、视频和交互演示都挂在这条记录下面。资料还没整理完整时，可以先发布已有内容，之后补充或调整内容块，不要求每个作品都有完整的案例分析，也不要求所有作品采用相同章节。
@@ -45,6 +51,8 @@ src/data/projects/index.ts       显式登记与归档顺序
 src/data/projectCuration.ts      默认 Work 的精选顺序
 src/data/explorations.ts         探索编排，仅引用已有项目和模块
 src/data/projectTags.ts          标签 ID、方向/内容分组、中英文名称
+src/data/projectResources.ts     项目实验、独立入口与兼容旧地址
+projects/<project>/             归属于案例的独立研究和视觉延展源文件
              ↓
 constants.ts                    合并 common 与 zh / en，派生显示标签
              ↓
@@ -58,6 +66,7 @@ constants.ts                    合并 common 与 zh / en，派生显示标签
 ├─ id                   稳定标识，不随标题、标签或页面风格改变
 ├─ common
 │  ├─ tagIds            共享标签 ID 数组，可包含多个设计方向
+│  ├─ resourceIds       项目实验与延展的登记 ID，决定入口顺序
 │  └─ image / date…     封面、日期、媒体及链接
 ├─ zh                   中文标题、介绍、角色、内容块
 └─ en                   英文标题、介绍、角色、内容块
@@ -139,16 +148,24 @@ HTML 模块的边界：
 - 高度消息为 `{ type: 'young:embed-size', embedId, height }`，父容器可发送 `{ type: 'young:embed-measure' }` 请求重新测量。根元素应按内容自然排版，不用 `100vh` 撑高，避免循环增高。页面不嵌套整个网站。
 - 入口加载失败时提供静态预览；每个样张保留“单独查看”入口。动画适配触屏与系统减少动态效果设置，主要作品信息不能只存在于演示里。
 - 容器用 `import.meta.env.BASE_URL` 解析入口及预览路径，模块经 Vite 处理源码、CSS 与资源导入；`toJsDelivr` 也支持本地公共资源路径。开发根路径和生产 `/Young-Portfolio/` 都需验证。
-- `vite.config.ts` 从登记表收集所有独立 HTML 入口；只需登记模块，不再手工维护第二份构建入口清单。同一入口可以登记多个面板。
+- `vite.config.ts` 从 `PROJECT_EMBEDS` 与 `PROJECT_RESOURCES` 收集所有独立 HTML 入口；只需登记模块，不再手工维护第二份构建入口清单。同一入口可以登记多个面板。
 - 引用现役素材时保持同源；需要保留迭代时保存有版本说明的归档。静态封面与截图是采集时的快照，动态样张跟随当前源码。来源信息随案例和模块保留。
+
+### 项目实验与延展的归属
+
+独立研究页通过 `src/data/projectResources.ts` 登记 `projectId`、双语名称、HTML 入口和旧地址；项目在 `common.resourceIds` 中声明入口顺序。两套作品详情共用 `ProjectResources`，在项目资料后展示“实验与延展”。正文演示继续通过 `PROJECT_EMBEDS` 登记；同一个页面的独立入口与嵌入入口共享资源路径，不复制内容或实现。
+
+Young 25 的字体试样、字重校准、视觉与动效样张、VibeDesign 动态画册统一存放并发布在 `projects/young-25/`。独立页面提供返回 Young 25 的入口；视觉实验独立查看时可切换全部面板，嵌入案例时只显示目标面板。字体试样与候选字体也进入生产构建，预览 iframe 和素材 URL 使用部署基础路径。
+
+旧地址 `font-study/`、`font-study/weight.html`、`project-embeds/young-visual-language/`、`social-studies/vibe-design/` 由 `server/projectStudyRedirects.ts` 根据同一资源表保留跳转，开发和静态部署均兼容。查询参数（例如 `panel`、`page`、`capture`、`embedId`）保留。新增实验时登记资源、在所属项目引用即可；构建入口与旧地址跳转自动生成。后续其他项目的研究也按 `projects/<project>/` 组织。
 
 ### 本次视觉更新案例
 
 “Young 25 · A personal visual refresh”的稳定 ID 为 `young-visual-refresh`，路径为 `/portfolio/project/young-visual-refresh`；旧的 `/portfolio/graphic/young-visual-refresh` 继续兼容。双语文案、章节顺序与素材引用位于 `src/data/projects/young25.ts`，由 `projects/index.ts` 登记，通过方向标签出现在多个作品列表中。
 
-案例依次展示设计出发点、字体、色彩、线形图标与项目小插画、五页场景、人物造型、循环动效、首页拼贴、桌面与手机应用，以及参考来源。主要内容是文字与图库，七个独立样张使用 HTML 内容块。登记表另保留 `young-overview` 封面样张，供独立查看及封面采集使用。
+案例依次展示设计出发点、字体、色彩、线形图标与项目小插画、五页场景、人物造型、循环动效、首页拼贴、桌面与手机应用，以及参考来源。主要内容是文字与图库，八个独立样张使用 HTML 内容块。登记表另保留 `young-overview` 封面样张，供独立查看及封面采集使用。
 
-HTML 入口为 `project-embeds/young-visual-language/index.html`，`main.tsx` 按 `panel` 渲染样张，`study.css` 负责内部排版。动态图标、人物、场景以及项目小图形，分别复用 `HandDrawnMotion`、`HandDrawnPanorama`、`HandProjectDoodle` 与现役 SVG。项目图形由 `HandProjectDoodle.tsx` 的 `PROJECT_DOODLE_IDS` 登记表与共享项目数据关联，自动展示全部已绘制且有项目记录的图形，不另写抽样清单。样张使用 `interactive={false}`，静态呈现，不生成跳转链接。基础参数与网站同源，插画中各自绘制的局部色彩仍由对应 SVG 管理。
+HTML 入口为 `projects/young-25/visual-language/index.html`，`main.tsx` 按 `panel` 渲染样张，`study.css` 负责内部排版。动态图标、人物、场景以及项目小图形，分别复用 `HandDrawnMotion`、`HandDrawnPanorama`、`HandProjectDoodle` 与现役 SVG。项目图形由 `HandProjectDoodle.tsx` 的 `PROJECT_DOODLE_IDS` 登记表与共享项目数据关联，自动展示全部已绘制且有项目记录的图形，不另写抽样清单。样张使用 `interactive={false}`，静态呈现，不生成跳转链接。基础参数与网站同源，插画中各自绘制的局部色彩仍由对应 SVG 管理。
 
 图标样张中的 `IconGuidelines.tsx` 展示尺寸及等比缩放的实际线宽、64 × 64 绘制网格、视觉校准原则、触控范围建议与静态导航状态。尺寸/线宽从 `handwrittenDesign.ts` 计算；用途文案及 24px 图形配 44px 触控范围的建议放在 `youngVisualStudy.ts` 的 `ICON_UI_STUDY`，不冒充全站已统一的控件标准。状态图示沿用现有导航的文字、黄色标记和焦点框，不注册交互。项目小图形桌面每行四个，460px 及以下每行两个。
 
@@ -230,11 +247,11 @@ Explore 的双语编排放在 `src/data/explorations.ts`，每条由稳定 `id`�
 手拙版 Home 的 TORRAS 产品照片在 `src/data/handwrittenHome.ts` 中按产品 ID 编排，中英文共用素材路径与人物配置，仅替代文本本地化。原图在 `design-sources/torras-products/`；`scripts/prepare-home-products.mjs` 导出 `public/project-assets/torras-products/` 下的透明抠图与 SVG 轮廓，处理方式见该目录 README。牙刷图使用单支去背景构图，原图缺失处只作拼贴末端修整，非商品底部结构复原。原国际主义 Home 的数据与组件继续独立。
 
 
-### 独立字体实验
+### Young 25 字体实验
 
-`font-study/` 保留历史中文展示字体对照：开发服务下访问 `/font-study/`，比较寒蝉手拙体、851 手写杂书、寒蝉拙楷、站酷快乐体及上一轮候选，可在真实首页的临时 iframe 中切换字体与预览宽度。候选字体仅用于试样，未接入生产组件和 Vite 构建入口；原始来源、授权、试样字集和生成方式见 `font-study/README.md`。正式字体继续由 `src/styles/handwritten-fonts.css` 统一管理。
+`projects/young-25/typefaces/` 保留历史中文展示字体对照：开发服务下访问 `/projects/young-25/typefaces/`，比较寒蝉手拙体、851 手写杂书、寒蝉拙楷、站酷快乐体及上一轮候选，可在真实首页的临时 iframe 中切换字体与预览宽度。候选字体仅用于试样，不改变生产组件；实验页由项目资源登记表纳入构建，原始来源、授权、试样字集和生成方式见 `projects/young-25/typefaces/README.md`。正式字体继续由 `src/styles/handwritten-fonts.css` 统一管理。
 
-逐字粗细校准位于 `/font-study/weight.html`：以「你好」为固定参照，对 11 个目标字独立设置视觉粗细，提供滑块、数值输入、标题/导航语境、本机保存及 JSON 导出。基准值读取 `HANDWRITTEN_DESIGN.displayStrokeTrim`，试验参数不自动应用到正式网站；用户确认的 11 个字 `-0.006 em` 维护在 `HANDWRITTEN_DESIGN.displayGlyphStrokeEm`，由 `HandDisplayText` 统一用于标题、导航和手机页名。此校准页以 `young-type-calibration` 注册并进入 Young 25 字体章节，随多页面构建发布，保留研究过程与后续实验入口，详见 `font-study/README.md`。
+逐字粗细校准位于 `/projects/young-25/typefaces/weight.html`：以「你好」为固定参照，对 11 个目标字独立设置视觉粗细，提供滑块、数值输入、标题/导航语境、本机保存及 JSON 导出。基准值读取 `HANDWRITTEN_DESIGN.displayStrokeTrim`，试验参数不自动应用到正式网站；用户确认的 11 个字 `-0.006 em` 维护在 `HANDWRITTEN_DESIGN.displayGlyphStrokeEm`，由 `HandDisplayText` 统一用于标题、导航和手机页名。此校准页以 `young-type-calibration` 注册并进入 Young 25 字体章节，随多页面构建发布，保留研究过程与后续实验入口，详见 `projects/young-25/typefaces/README.md`。
 
 ### 智能硬件产品案例
 

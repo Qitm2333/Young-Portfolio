@@ -24,6 +24,7 @@ import { MobilePageTitle } from '../layout/MobilePageTitle';
 import { ProjectContents } from '../project-content/ProjectContents';
 import { projectSectionId } from '../../src/data/projectChapters';
 import { ProjectSection } from '../project-content/ProjectSection';
+import { ProjectResources } from '../project-content/ProjectResources';
 import { HANDWRITTEN_VARIABLES } from '../../src/data/handwrittenDesign';
 import { HandDrawnPanorama } from './HandDrawnPanorama';
 import { HomeStoryWidgets } from './HomeStoryWidgets';
@@ -71,6 +72,11 @@ function ProjectDetail({ project, language }: { project: Project; language: Lang
   const [largeImage, setLargeImage] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const zh = language === 'zh';
+  const externalLinks = [
+    [project.websiteUrl, zh ? '访问项目' : 'Visit website'], [project.githubUrl, 'GitHub'],
+    [project.figmaUrl, 'Figma'], [project.videoLinkUrl, zh ? '观看视频' : 'Watch video'],
+    [project.externalLink, zh ? '更多' : 'More'],
+  ].filter(([url]) => url);
   useEffect(() => {
     if (largeImage) dialog.current?.showModal();
   }, [largeImage]);
@@ -88,14 +94,11 @@ function ProjectDetail({ project, language }: { project: Project; language: Lang
       {!!project.tags?.length && <div><dt>{zh ? '标签' : 'Tags'}</dt><dd>{project.tags.join(' / ')}</dd></div>}
     </dl>
     {!!project.awards?.length && <ul className="hand-awards">{project.awards.map(award => <li key={award}>{award}</li>)}</ul>}
-    <div className="hand-external-links">
-      {[
-        [project.websiteUrl, zh ? '访问项目' : 'Visit website'], [project.githubUrl, 'GitHub'],
-        [project.figmaUrl, 'Figma'], [project.videoLinkUrl, zh ? '观看视频' : 'Watch video'],
-        [project.externalLink, zh ? '更多' : 'More'],
-      ].filter(([url]) => url).map(([url, label]) => <a key={url} href={url} target="_blank" rel="noreferrer">{label}<HandIcon name="arrow" /></a>)}
+    {(externalLinks.length > 0 || project.articleCategory) && <div className="hand-external-links">
+      {externalLinks.map(([url, label]) => <a key={url} href={url} target="_blank" rel="noreferrer">{label}<HandIcon name="arrow" /></a>)}
       {project.articleCategory && <Link to={`/articles/${project.articleCategory.toLowerCase()}`}>{zh ? '开发日志' : 'Development journal'}<HandIcon name="arrow" /></Link>}
-    </div>
+    </div>}
+    <ProjectResources project={project} language={language} theme="handwritten" />
     {project.concept && <section className="hand-section"><h2>{zh ? '设计理念' : 'Concept'}</h2><p>{project.concept}</p></section>}
     {(project.videoUrl || project.youtubeId || project.bilibiliId) && <section className="hand-section"><h2>{zh ? '作品视频' : 'Video'}</h2><Media media={project} title={project.title} /></section>}
     <ProjectContents projectId={project.id} sections={project.sections} language={language} />

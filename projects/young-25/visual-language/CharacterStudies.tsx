@@ -1,9 +1,9 @@
 import React from 'react';
-import type { Language } from '../../types';
-import { HomeStoryWidgets } from '../../components/handwritten/HomeStoryWidgets';
-import { HANDWRITTEN_HOME_DATA } from '../../src/data/handwrittenHome';
-import { STUDY_CHARACTER_LABELS, STUDY_CHARACTER_POSES, STUDY_STANDALONE_ILLUSTRATIONS, STUDY_WIDGET_EXAMPLES } from '../../src/data/youngVisualStudy';
-import { toJsDelivr } from '../../src/utils/cdn';
+import type { Language } from '../../../types';
+import { HomeStoryWidgets } from '../../../components/handwritten/HomeStoryWidgets';
+import { HANDWRITTEN_HOME_DATA } from '../../../src/data/handwrittenHome';
+import { STUDY_CHARACTER_LABELS, STUDY_CHARACTER_POSES, STUDY_STANDALONE_ILLUSTRATIONS, STUDY_WIDGET_EXAMPLES } from '../../../src/data/youngVisualStudy';
+import { toJsDelivr } from '../../../src/utils/cdn';
 import './character-studies.css';
 
 export function CharacterSheet({ language }: { language: Language }) {

@@ -9,6 +9,7 @@ after(() => server.close());
 const { PROJECT_DATA } = await server.ssrLoadModule('/src/data/projects/index.ts');
 const { PROJECTS } = await server.ssrLoadModule('/constants.ts');
 const { PROJECT_EMBEDS, getProjectEmbed, projectEmbedUrl } = await server.ssrLoadModule('/src/data/projectEmbeds.ts');
+const { PROJECT_RESOURCES, getProjectResource, projectResourceUrl, projectCaseUrl } = await server.ssrLoadModule('/src/data/projectResources.ts');
 const { PROJECT_TAGS, PROJECT_DIRECTION_TAGS, isProjectTagId, matchesProjectFilter, projectTagLabels } = await server.ssrLoadModule('/src/data/projectTags.ts');
 const { projectPath, portfolioListPath, parsePortfolioLocation } = await server.ssrLoadModule('/src/data/portfolioNavigation.ts');
 const { toJsDelivr } = await server.ssrLoadModule('/src/utils/cdn.ts');
@@ -179,6 +180,44 @@ test('embed registry resolves only its own IDs and every production entry and pr
   for (const id of ['missing-study', '__proto__', 'constructor', 'toString']) {
     assert.equal(getProjectEmbed(id), undefined);
     assert.equal(projectEmbedUrl(id, 'en'), null);
+  }
+});
+
+test('standalone studies belong to one case and share canonical entries with embedded studies', () => {
+  const referenced = new Set();
+  const legacyPaths = new Set();
+  for (const project of PROJECT_DATA) {
+    const ids = project.common.resourceIds ?? [];
+    assert.equal(new Set(ids).size, ids.length, `${project.id} repeats a study`);
+    for (const id of ids) {
+      const resource = getProjectResource(id);
+      assert.ok(resource, `${project.id}: ${id}`);
+      assert.equal(resource.projectId, project.id);
+      assert.ok(!referenced.has(id), `${id} belongs to two projects`);
+      referenced.add(id);
+      assert.ok(existsSync(resource.entry), resource.entry);
+      assert.match(resource.entry, /^projects\/[^/]+\//);
+      for (const language of ['zh', 'en']) {
+        assert.ok(resource.title[language]);
+        const url = new URL(projectResourceUrl(id, language), 'https://example.test');
+        assert.equal(url.pathname, `/Young-Portfolio/${resource.entry}`);
+        assert.equal(url.searchParams.get('lang'), language);
+        assert.deepEqual(PROJECTS[language].find(item => item.id === project.id).resourceIds, ids);
+      }
+      for (const legacyPath of resource.legacyEntries) {
+        assert.ok(!legacyPaths.has(legacyPath), legacyPath);
+        assert.notEqual(legacyPath, resource.entry);
+        legacyPaths.add(legacyPath);
+      }
+    }
+  }
+  assert.deepEqual([...referenced].sort(), Object.keys(PROJECT_RESOURCES).sort(), 'orphaned studies');
+  assert.equal(PROJECT_EMBEDS['young-type-calibration'].entry, PROJECT_RESOURCES['young-type-calibration'].entry);
+  assert.equal(PROJECT_EMBEDS['young-motion'].entry, PROJECT_RESOURCES['young-visual-language'].entry);
+  assert.equal(projectCaseUrl('young-visual-refresh'), '/Young-Portfolio/#/portfolio/project/young-visual-refresh');
+  for (const id of ['missing-study', '__proto__', 'constructor']) {
+    assert.equal(getProjectResource(id), undefined);
+    assert.equal(projectResourceUrl(id, 'en'), null);
   }
 });
 

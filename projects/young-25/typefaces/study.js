@@ -1,6 +1,16 @@
+import sources from './sources.json';
+import candidateFontStyles from './fonts.css?inline';
+import baselineFontStyles from '../../../src/styles/chill-zhuo-subsets.css?inline';
+import { projectCaseUrl, YOUNG25_PROJECT_ID } from '../../../src/data/projectResources';
+
+document.querySelector('[data-project-back]').href = projectCaseUrl(YOUNG25_PROJECT_ID);
+const preview = document.querySelector('[data-site-preview]');
+// Start after the load handler is installed; include the production base path.
+const previewUrl = `${import.meta.env.BASE_URL}#/home`;
+
 const candidates = [
-  { id: 'current', name: '寒蝉手拙体 · 当前', family: 'ChillZhuo', note: '原样留作对照。所有试样使用相同字号，没有逐词放大或缩小。', source: 'https://github.com/Warren2060/ChillShouZhuo', missing: '' },
-  ...await fetch('./sources.json').then(response => response.json()),
+  { id: 'current', name: '寒蝉手拙体 · 早期基准', family: 'ChillZhuo', note: '原样留作对照。所有试样使用相同字号，没有逐词放大或缩小。', source: 'https://github.com/Warren2060/ChillShouZhuo', missing: '' },
+  ...sources,
 ];
 const comparison = document.getElementById('comparison');
 const previousComparison = document.getElementById('previous-comparison');
@@ -10,7 +20,7 @@ const status = document.getElementById('preview-status');
 let selected = 'zatsu851';
 let siteReady = false;
 let preparing = false;
-let studyStylesReady;
+
 
 for (const item of candidates) {
   const card = document.createElement('article');
@@ -70,16 +80,13 @@ async function applyToSite() {
   const doc = frame.contentDocument;
   let style = doc.getElementById('young-font-study');
   if (!style) {
-    const link = doc.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = new URL('./fonts.css', location.href).href;
+    const faces = doc.createElement('style');
+    faces.textContent = candidateFontStyles + baselineFontStyles;
+    doc.head.append(faces);
     style = doc.createElement('style');
     style.id = 'young-font-study';
-    studyStylesReady = new Promise((resolve, reject) => { link.onload = resolve; link.onerror = reject; });
-    doc.head.append(link);
     doc.head.append(style);
   }
-  await studyStylesReady;
   const item = candidates.find(candidate => candidate.id === selected);
   style.textContent = `.hand-site { --hand-display: 'JaaamForHeytea', '${item.family}', 'ChillZhuo', sans-serif !important; }`;
   status.textContent = `正在加载 ${item.name}…`;
@@ -126,6 +133,7 @@ for (const button of document.querySelectorAll('button[data-device]')) {
   });
 }
 frame.addEventListener('load', () => { siteReady = false; prepareSite().catch(() => { status.textContent = '预览暂未就绪，请刷新重试。'; }); });
+preview.src = previewUrl;
 choose(selected);
 // The iframe may have loaded while the candidate metadata was being fetched.
 if (frame.contentDocument?.readyState === 'complete') prepareSite().catch(() => {});

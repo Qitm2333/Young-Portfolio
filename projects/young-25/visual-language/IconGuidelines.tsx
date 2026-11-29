@@ -1,8 +1,8 @@
 import React, { type CSSProperties } from 'react';
-import { HandIcon } from '../../components/handwritten/HandDrawnArt';
-import { HANDWRITTEN_DESIGN as design } from '../../src/data/handwrittenDesign';
-import { ICON_UI_STUDY as study } from '../../src/data/youngVisualStudy';
-import type { Language } from '../../types';
+import { HandIcon } from '../../../components/handwritten/HandDrawnArt';
+import { HANDWRITTEN_DESIGN as design } from '../../../src/data/handwrittenDesign';
+import { ICON_UI_STUDY as study } from '../../../src/data/youngVisualStudy';
+import type { Language } from '../../../types';
 
 /** Static diagrams: the specimen must never acquire navigation or hover behavior. */
 export function IconGuidelines({ language }: { language: Language }) {

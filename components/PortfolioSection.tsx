@@ -10,6 +10,7 @@ import { WorkCollection } from './WorkCollection';
 import { ProjectContents } from './project-content/ProjectContents';
 import { projectSectionId } from '../src/data/projectChapters';
 import { ProjectSection } from './project-content/ProjectSection';
+import { ProjectResources } from './project-content/ProjectResources';
 import { Pencil } from 'lucide-react';
 
 import { ProjectEditor, EditableProject, createEmptyProject } from './ProjectEditor';
@@ -510,6 +511,8 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
             </div>
           )}
         </div>
+
+        <ProjectResources project={project} language={language} theme="original" />
 
         {/* 设计理念（兼容旧数据） */}
         {project.concept && (

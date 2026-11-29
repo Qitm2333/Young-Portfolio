@@ -1,25 +1,30 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { PROJECTS } from '../../constants';
-import { PROJECT_DOODLE_IDS, WorkDoodle } from '../../components/handwritten/HandProjectDoodle';
-import { HandIcon } from '../../components/handwritten/HandDrawnArt';
-import { HandDisplayText } from '../../components/handwritten/HandDisplayText';
-import { HandDrawnMotion } from '../../components/handwritten/HandDrawnMotion';
-import { HandDrawnPanorama } from '../../components/handwritten/HandDrawnPanorama';
-import { HANDWRITTEN_DESIGN as design, HANDWRITTEN_VARIABLES } from '../../src/data/handwrittenDesign';
-import { ICON_UI_STUDY, STUDY_ICONS, STUDY_SCENES, VISUAL_STUDY_COPY } from '../../src/data/youngVisualStudy';
+import { PROJECTS } from '../../../constants';
+import { PROJECT_DOODLE_IDS, WorkDoodle } from '../../../components/handwritten/HandProjectDoodle';
+import { HandIcon } from '../../../components/handwritten/HandDrawnArt';
+import { HandDisplayText } from '../../../components/handwritten/HandDisplayText';
+import { HandDrawnMotion } from '../../../components/handwritten/HandDrawnMotion';
+import { HandDrawnPanorama } from '../../../components/handwritten/HandDrawnPanorama';
+import { HANDWRITTEN_DESIGN as design, HANDWRITTEN_VARIABLES } from '../../../src/data/handwrittenDesign';
+import { ICON_UI_STUDY, STUDY_ICONS, STUDY_SCENES, VISUAL_STUDY_COPY } from '../../../src/data/youngVisualStudy';
 import { IconGuidelines } from './IconGuidelines';
 import { CharacterSheet, WidgetSheet } from './CharacterStudies';
 import { MotionStudy } from './MotionStudy';
-import '../../src/styles/hand-drawn-base.css';
+import '../../../src/styles/hand-drawn-base.css';
 import './study.css';
-import { useEmbedSize } from '../shared/useEmbedSize';
+import { useEmbedSize } from '../../../project-embeds/shared/useEmbedSize';
+import { PROJECT_EMBEDS } from '../../../src/data/projectEmbeds';
+import { PROJECT_RESOURCES, projectCaseUrl, YOUNG25_PROJECT_ID } from '../../../src/data/projectResources';
 
 const params = new URLSearchParams(location.search);
 const language = params.get('lang') === 'zh' ? 'zh' : 'en';
 const panel = params.get('panel') || 'overview';
 const copy = VISUAL_STUDY_COPY[language];
+const standalone = window.parent === window;
+const panels = Object.values(PROJECT_EMBEDS).filter(study => study.entry === PROJECT_RESOURCES['young-visual-language'].entry);
 document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+document.documentElement.classList.toggle('standalone-study-page', standalone);
 
 function Study() {
   const root = useRef<HTMLDivElement>(null);
@@ -33,6 +38,12 @@ function Study() {
   useEmbedSize(root);
 
   return <div ref={root} className={`design-study study-${panel}`} style={HANDWRITTEN_VARIABLES} data-host-theme={params.get('theme')}>
+    {standalone && <header className="study-directory">
+      <a className="study-case-back" href={projectCaseUrl(YOUNG25_PROJECT_ID)}>← Young 25</a>
+      <nav aria-label={language === 'zh' ? '视觉实验分类' : 'Visual studies'}>{panels.map(study =>
+        <a key={study.panel} href={`?${new URLSearchParams({ panel: study.panel, lang: language })}`} aria-current={panel === study.panel ? 'page' : undefined}>{study.title[language]}</a>
+      )}</nav>
+    </header>}
     {panel === 'overview' && <div className="study-poster">
       <div className="study-poster-copy"><div className="study-wordmark">Young 25</div><p className="study-poster-line">{copy.overview}</p></div>
       <HandDrawnMotion name="closer-look" className="study-poster-illustration" />

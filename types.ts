@@ -96,6 +96,7 @@ export interface Project {
   };
 
   websiteUrl?: string; // Online preview URL
+  resourceIds?: string[]; // Standalone studies registered under this project
   githubUrl?: string; // GitHub repository URL
   icon?: string; // Icon name for Dev projects
   

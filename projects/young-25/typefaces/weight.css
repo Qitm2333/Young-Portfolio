@@ -1,4 +1,4 @@
-@import '../src/styles/handwritten-fonts.css';
+@import '../../../src/styles/handwritten-fonts.css';
 
 :root { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; color: #30302e; background: #fff; color-scheme: light; font-synthesis: none; -webkit-font-smoothing: antialiased; --hand-paper: #fff; --sample-size: 48px; }
 * { box-sizing: border-box; }

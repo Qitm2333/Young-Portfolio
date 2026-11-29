@@ -1,4 +1,6 @@
-import { HANDWRITTEN_DESIGN } from '../src/data/handwrittenDesign.ts';
+import { projectCaseUrl, YOUNG25_PROJECT_ID } from '../../../src/data/projectResources';
+document.querySelector('[data-project-back]').href = projectCaseUrl(YOUNG25_PROJECT_ID);
+import { HANDWRITTEN_DESIGN } from '../../../src/data/handwrittenDesign.ts';
 
 const targets = Object.keys(HANDWRITTEN_DESIGN.displayGlyphStrokeEm);
 const references = [...'你好'];

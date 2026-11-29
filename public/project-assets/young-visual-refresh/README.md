@@ -11,7 +11,7 @@
 采集时开启系统减少动态效果，冻结为清晰的静态帧。此目录不复制图标、插画、动画源码；交互样张始终使用现役组件。更新快照时从对应页面重新采集，并更新本说明的日期与内容。
 
 案例编排：`src/data/projects/young25.ts`。
-HTML 演示：`project-embeds/young-visual-language/`。
+HTML 演示：`projects/young-25/visual-language/`。
 人物与拼贴样张的数据编排：`src/data/youngVisualStudy.ts`；实际 SVG、图片与布局引用网站共用来源。
 字体及视觉参考出处见根 README 与案例“参考与素材”章节。
 
