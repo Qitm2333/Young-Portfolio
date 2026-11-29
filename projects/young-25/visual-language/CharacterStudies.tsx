@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Language } from '../../../types';
 import { HomeStoryWidgets } from '../../../components/handwritten/HomeStoryWidgets';
+import { HandDisplayText } from '../../../components/handwritten/HandDisplayText';
 import { HANDWRITTEN_HOME_DATA } from '../../../src/data/handwrittenHome';
 import { STUDY_CHARACTER_LABELS, STUDY_CHARACTER_POSES, STUDY_STANDALONE_ILLUSTRATIONS, STUDY_WIDGET_EXAMPLES } from '../../../src/data/youngVisualStudy';
 import { toJsDelivr } from '../../../src/utils/cdn';
@@ -29,7 +30,7 @@ export function WidgetSheet({ language }: { language: Language }) {
       const chapter = HANDWRITTEN_HOME_DATA[language].chapters.find(chapter => chapter.id === example.chapterId);
       if (!chapter?.widgets) return null;
       return <section className="study-widget-example" key={example.chapterId} aria-label={example.title[language]}>
-        <h2>{example.title[language]}</h2>
+        <h2><HandDisplayText text={example.title[language]} /></h2>
         {chapter.widgets.map((widget, index) => <HomeStoryWidgets key={index} widget={widget} language={language} title={example.title[language]} cast={example.cast} interactive={false} />)}
       </section>;
     })}

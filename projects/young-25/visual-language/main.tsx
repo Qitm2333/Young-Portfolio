@@ -11,6 +11,7 @@ import { ICON_UI_STUDY, STUDY_ICONS, STUDY_SCENES, VISUAL_STUDY_COPY } from '../
 import { IconGuidelines } from './IconGuidelines';
 import { CharacterSheet, WidgetSheet } from './CharacterStudies';
 import { MotionStudy } from './MotionStudy';
+import { TypographyStudy } from './TypographyStudy';
 import '../../../src/styles/hand-drawn-base.css';
 import './study.css';
 import { useEmbedSize } from '../../../project-embeds/shared/useEmbedSize';
@@ -45,15 +46,10 @@ function Study() {
       )}</nav>
     </header>}
     {panel === 'overview' && <div className="study-poster">
-      <div className="study-poster-copy"><div className="study-wordmark">Young 25</div><p className="study-poster-line">{copy.overview}</p></div>
+      <div className="study-poster-copy"><div className="study-wordmark">Young 25</div><p className="study-poster-line"><HandDisplayText text={copy.overview} /></p></div>
       <HandDrawnMotion name="closer-look" className="study-poster-illustration" />
     </div>}
-    {panel === 'typography' && <div className="study-type-sheet">
-      <div className="study-type-row"><span className="study-label">{copy.typeLabels[0]}</span><p className="study-type-en">Hello, I'm Young.</p></div>
-      <div className="study-type-row"><span className="study-label">{copy.typeLabels[1]}</span><p className="study-type-zh"><HandDisplayText text="对世界，保持好奇。" /></p></div>
-      <div className="study-type-row study-type-body"><span className="study-label">{copy.typeLabels[2]}</span><p>{copy.lead}</p><p>{copy.body}</p></div>
-      <div className="study-measure"><span>{design.heading.desktop} / {design.heading.mobile} px</span><span>{language === 'zh' ? '标题 / 桌面与手机' : 'Headings / desktop & mobile'}</span><span>{design.heading.lineHeight} {language === 'zh' ? '行高' : 'line height'}</span></div>
-    </div>}
+    {panel === 'typography' && <TypographyStudy language={language} />}
     {panel === 'palette' && <div className="study-palette-sheet">
       <div className="study-color-band">{Object.entries(design.colors).map(([name, value]) => <div key={name} style={{ background: value }} title={`${copy.paletteLabels[name]} ${value}`} />)}</div>
       <div className="study-color-key">{Object.entries(design.colors).map(([name, value]) => <div key={name}><span className="study-color-dot" style={{ background: value }} /><span>{copy.paletteLabels[name]}</span><code>{value.toUpperCase()}</code></div>)}</div>

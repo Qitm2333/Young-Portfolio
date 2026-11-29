@@ -16,4 +16,4 @@
 
 页面提供 24–80px 试样、标题和导航语境、统一减薄基准对照、本机自动保存、复制与 JSON 下载。保存键为 `young-fulu-glyph-weights-v2`，仅供此校准页面使用；导出结构为 `{ font, baselineStrokeEm, glyphStrokeEm }`。正式确认的 11 个字均为 `-0.006 em`，维护在 `HANDWRITTEN_DESIGN.displayGlyphStrokeEm`，校准页面默认读取该表；「你好」仍使用全局 `-0.016 em`。后续临时调整不会自动改写正式参数。
 
-此页已作为 `young-type-calibration` 注册到 `PROJECT_EMBEDS`，放入 Young 25 的字体章节。注册表自动将该入口纳入 Vite 多页面构建；嵌入时使用同源 `young:embed-size` / `young:embed-measure` 协议报告高度，宿主负责纵向滚动；单独查看仍保留完整页面。历史字体候选页同样进入生产构建，试样与来源随页面保留。
+此页已作为 `young-type-calibration` 注册到 `PROJECT_EMBEDS`，并通过 Young 25 的「实验与延展 → 字重校准」保留完整工具。案例字体章节用 `TypographyStudy.tsx` 展示最终字形与校准参数，不再重复嵌入整页工具。注册表自动将该入口纳入 Vite 多页面构建；嵌入时使用同源 `young:embed-size` / `young:embed-measure` 协议报告高度，宿主负责纵向滚动；单独查看仍保留完整页面。历史字体候选页同样进入生产构建，试样与来源随页面保留。

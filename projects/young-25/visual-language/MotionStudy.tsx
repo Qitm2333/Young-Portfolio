@@ -26,7 +26,6 @@ export function MotionStudy({ language, reduced }: { language: Language; reduced
     <section className="study-motion-idle" data-paused={paused} aria-label={copy.idleTitle}>
       <h2>{copy.idleTitle}</h2>
       <div className="study-motion-grid">{(['camera', 'tea', 'person', 'envelope'] as const).map((name, index) => <div key={name}><HandDrawnMotion name={name} /><span>{copy.motionNames[index]}</span></div>)}</div>
-      <div className="study-motion-character"><HandDrawnMotion name="closer-look" /><span>{copy.motionNote}</span></div>
       <div className="study-motion-control"><button type="button" onClick={() => setPaused(value => !value)} aria-pressed={paused} disabled={reduced}>{paused ? copy.play : copy.pause}</button><span>{reduced ? copy.static : `${motion.frames} ${language === 'zh' ? '幅轮廓' : 'held drawings'} / ${motion.iconFrameDuration} ms`}</span></div>
     </section>
   </div>;

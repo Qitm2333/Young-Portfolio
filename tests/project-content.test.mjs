@@ -152,7 +152,7 @@ test('project addresses ignore tags while legacy routes retain their list contex
 });
 
 test('case studies have matching bilingual modules and complete local assets', () => {
-  for (const [id, count] of [['young-24', 3], ['young-visual-refresh', 8], ['ux1', 1], ['ux2', 2], ['motion-workbench', 2], ['op-embedded-studio', 1], ['torras-big-eye', 3], ['torras-little-ice', 3], ['ranvoo-bubble', 3]]) {
+  for (const [id, count] of [['young-24', 3], ['young-visual-refresh', 6], ['ux1', 1], ['ux2', 2], ['motion-workbench', 2], ['op-embedded-studio', 1], ['torras-big-eye', 3], ['torras-little-ice', 3], ['ranvoo-bubble', 3]]) {
     const project = PROJECT_DATA.find(item => item.id === id);
     const ids = language => project[language].sections.filter(section => section.type === 'embed').map(section => section.embedId);
     assert.deepEqual(ids('zh'), ids('en'));

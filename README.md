@@ -163,15 +163,15 @@ Young 25 的字体试样、字重校准、视觉与动效样张、VibeDesign 动
 
 “Young 25 · A personal visual refresh”的稳定 ID 为 `young-visual-refresh`，路径为 `/portfolio/project/young-visual-refresh`；旧的 `/portfolio/graphic/young-visual-refresh` 继续兼容。双语文案、章节顺序与素材引用位于 `src/data/projects/young25.ts`，由 `projects/index.ts` 登记，通过方向标签出现在多个作品列表中。
 
-案例依次展示设计出发点、字体、色彩、线形图标与项目小插画、五页场景、人物造型、循环动效、首页拼贴、桌面与手机应用，以及参考来源。主要内容是文字与图库，八个独立样张使用 HTML 内容块。登记表另保留 `young-overview` 封面样张，供独立查看及封面采集使用。
+案例正文按七个章节组织：字体、色彩、图标、人物、场景动效、首页拼贴、桌面与手机应用，开篇与参考各一段。六个 HTML 内容块各承担一种展示任务；场景集中在动效章，不再在正文重复陈列静态横幅，人物动效不再重复展示独立插画。完整五幅场景和逐字校准工具仍通过项目资源入口保留，`young-overview` 用于独立封面查看和采集。
 
-HTML 入口为 `projects/young-25/visual-language/index.html`，`main.tsx` 按 `panel` 渲染样张，`study.css` 负责内部排版。动态图标、人物、场景以及项目小图形，分别复用 `HandDrawnMotion`、`HandDrawnPanorama`、`HandProjectDoodle` 与现役 SVG。项目图形由 `HandProjectDoodle.tsx` 的 `PROJECT_DOODLE_IDS` 登记表与共享项目数据关联，自动展示全部已绘制且有项目记录的图形，不另写抽样清单。样张使用 `interactive={false}`，静态呈现，不生成跳转链接。基础参数与网站同源，插画中各自绘制的局部色彩仍由对应 SVG 管理。
+HTML 入口为 `projects/young-25/visual-language/index.html`，`main.tsx` 按 `panel` 渲染样张，`study.css` 负责内部排版。`TypographyStudy.tsx` 使用正式 `--hand-display` 字体栈与 `HandDisplayText` 绘制中文，不能在样张中另写旧字体；字号、全局减薄与逐字校准表均读取 `handwrittenDesign.ts`，正文只展示最终参数，完整校准工具从项目资源入口打开。动态图标、人物、场景以及项目小图形，分别复用 `HandDrawnMotion`、`HandDrawnPanorama`、`HandProjectDoodle` 与现役 SVG。项目图形由 `HandProjectDoodle.tsx` 的 `PROJECT_DOODLE_IDS` 登记表与共享项目数据关联，自动展示全部已绘制且有项目记录的图形，不另写抽样清单。样张使用 `interactive={false}`，静态呈现，不生成跳转链接。基础参数与网站同源，插画中各自绘制的局部色彩仍由对应 SVG 管理。
 
 图标样张中的 `IconGuidelines.tsx` 展示尺寸及等比缩放的实际线宽、64 × 64 绘制网格、视觉校准原则、触控范围建议与静态导航状态。尺寸/线宽从 `handwrittenDesign.ts` 计算；用途文案及 24px 图形配 44px 触控范围的建议放在 `youngVisualStudy.ts` 的 `ICON_UI_STUDY`，不冒充全站已统一的控件标准。状态图示沿用现有导航的文字、黄色标记和焦点框，不注册交互。项目小图形桌面每行四个，460px 及以下每行两个。
 
 `young-characters` 与 `young-widgets` 两个样张由 `CharacterStudies.tsx` 渲染，内部排版放在 `character-studies.css`。人物图版先通过 `STUDY_STANDALONE_ILLUSTRATIONS` 展示三幅独立插画，随后从 `HAND_CHARACTER_POSES` 派生 widget 姿态完整清单，双语名称与四个优先展示的姿态在 `youngVisualStudy.ts` 中维护；直接引用现役 `widget-*.svg`，桌面每行四个，手机每行两个。拼贴样张通过 `chapterId` 引用手拙首页的 widget 编排，再从共享项目记录读取图片，固定展示倒立、垂钓、缝边与漂浮等姿态。复用 `HomeStoryWidgets` 的 `interactive={false}` 模式，不复制拼贴实现，不读取或改写首页的随机组合，不生成链接、悬停动作或可聚焦入口。首页继续使用默认交互模式。作品文案单独说明造型原则、动作含义、锚点关系、每次进入时的组合规则和移动端适配。
 
-静态封面与应用截图存放在 `public/project-assets/young-visual-refresh/`，采集时间与方式见该目录的 README。截图后续可更新，或继续在 `sections` 中补充更多图库。网站外层改变视觉风格时，截图作为设计记录保留原样。
+静态封面、字体样张与应用截图存放在 `public/project-assets/young-visual-refresh/`，采集时间与方式见该目录的 README。手动运行 `node scripts/capture-young25.mjs --url=http://127.0.0.1:4173/Young-Portfolio/` 从当前页面重新采集，等待字体和可见图片加载完成后再截图；不参与构建或 CI。字体或视觉方案更新时同步更新本案例快照，归档 Young 24 的截图保持原样。
 
 封面只保留 Young 25、开场文字与右侧人物插画，不再放版本小字和底部分类小字。桌面封面左右排布，窄屏上下排布；封面采集后更新 `cover.webp`，保证页面用到的静态图与样张一致。
 
