@@ -1,4 +1,7 @@
 import type { ProjectRecord } from '../../../types';
+import torrasBigEye from './torrasBigEye';
+import torrasLittleIce from './torrasLittleIce';
+import ranvooBubble from './ranvooBubble';
 import young25 from './young25';
 import young24 from './young24';
 import motionWorkbench from './motionWorkbench';
@@ -27,6 +30,9 @@ import dev2 from './speaking-practice';
 
 /** One record per project. This list owns editorial order, never classification. */
 export const PROJECT_DATA: ProjectRecord[] = [
+  torrasBigEye,
+  torrasLittleIce,
+  ranvooBubble,
   young25,
   young24,
   motionWorkbench,

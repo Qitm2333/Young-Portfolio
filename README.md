@@ -228,3 +228,12 @@ Explore 的双语编排放在 `src/data/explorations.ts`，每条由稳定 `id`�
 首页不再后台预加载全部作品封面；精选与探索图片沿用浏览器懒加载。图标、人物和历史场景原稿继续保留在 Young 25 研究中。
 
 手拙版 Home 的 TORRAS 产品照片在 `src/data/handwrittenHome.ts` 中按产品 ID 编排，中英文共用素材路径与人物配置，仅替代文本本地化。原图在 `design-sources/torras-products/`；`scripts/prepare-home-products.mjs` 导出 `public/project-assets/torras-products/` 下的透明抠图与 SVG 轮廓，处理方式见该目录 README。牙刷图使用单支去背景构图，原图缺失处只作拼贴末端修整，非商品底部结构复原。原国际主义 Home 的数据与组件继续独立。
+
+
+### 智能硬件产品案例
+
+大眼仔、小冰块 Vision、锐舞泡泡仔分别由 `src/data/projects/torrasBigEye.ts`、`torrasLittleIce.ts`、`ranvooBubble.ts` 独立组织，稳定 ID 为 `torras-big-eye`、`torras-little-ice`、`ranvoo-bubble`。三者进入 Work 精选前排，也可由交互/动态影像方向进入；原有作品继续保留在各自方向。手拙版 Home 产品数据通过 `projectId` 链接同一记录，图片位置与人物互动不变；国际主义 Home 不新增叙事内容。
+
+案例继续使用现有 text / gallery / embed 内容块。新增 `project-embeds/hardware-products/` 作为共享 HTML 模块，仅渲染 `src/data/hardwareProducts.ts` 中的结构化资料：market 展示产品/市场数据与竞品分析，interaction 展示公开行为与设计关注点，sources 展示来源链接和适用范围。九个面板统一登记在 `projectEmbeds.ts`，自然高度沿用 `useEmbedSize`，随两套视觉与中英文自适应。后续补充方案、调研与视频应继续插入各项目 sections，不复制整页组件或新建分类项目数组。
+
+公开来源核对日期为 2026-11-29。产品图、价格、行业数据与设计分析分别标明来源和口径；未核验的单款销量保持未披露，不用其他 SKU 或品牌数据代填。用户调研、设计过程与成果指标在取得真实材料后补充；当前验证方向不代表已完成研究。媒体素材清单见 `public/project-assets/torras-products/CASE-STUDIES.md` 与 `case-image-sources.json`。`node scripts/prepare-hardware-projects.mjs` 从已提交的本地素材重建封面，不引入构建时下载依赖。

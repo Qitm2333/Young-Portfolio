@@ -31,8 +31,8 @@ export interface HandwrittenHomeContent {
   headline: string;
   subheadline: string;
   introduction: string;
-  /** Real product media is shared across languages, exclusive to this Home edition. */
-  products: { id: HomeProductId; media: HomeStoryMedia; figures?: HandCharacterPlacement[] }[];
+  /** Shared Work identities; this collage belongs to the handwritten Home only. */
+  products: { id: HomeProductId; projectId: string; media: HomeStoryMedia; figures?: HandCharacterPlacement[] }[];
   chapters: HomeStoryChapter[];
   closing: string;
 }
@@ -81,9 +81,9 @@ export const HANDWRITTEN_HOME_DATA: Record<Language, HandwrittenHomeContent> = {
     subheadline: '现在在 TORRAS 做智能硬件的屏显交互。',
     introduction: '负责 UI、动效，以及它们如何在真实产品中被体验到。',
     products: [
-      { id: 'big-eye', media: productImage('big-eye', '蓝色大眼仔充电器，圆形屏幕显示一双眼睛'), figures: productFigures['big-eye'] },
-      { id: 'little-ice', media: productImage('little-ice', '透明蓝色小冰块充电器') },
-      { id: 'bubble', media: productImage('bubble', '白色气泡牙刷的刷头、表情屏与手柄近景'), figures: productFigures.bubble },
+      { id: 'big-eye', projectId: 'torras-big-eye', media: productImage('big-eye', '蓝色大眼仔充电器，圆形屏幕显示一双眼睛'), figures: productFigures['big-eye'] },
+      { id: 'little-ice', projectId: 'torras-little-ice', media: productImage('little-ice', '透明蓝色小冰块充电器') },
+      { id: 'bubble', projectId: 'ranvoo-bubble', media: productImage('bubble', '白色气泡牙刷的刷头、表情屏与手柄近景'), figures: productFigures.bubble },
     ],
     chapters: [
       {
@@ -138,9 +138,9 @@ export const HANDWRITTEN_HOME_DATA: Record<Language, HandwrittenHomeContent> = {
     subheadline: 'I design screen-based interactions for smart devices at TORRAS.',
     introduction: 'UI, motion, and how they feel on a real product.',
     products: [
-      { id: 'big-eye', media: productImage('big-eye', 'Blue Big Eye charger with two eyes on its round screen'), figures: productFigures['big-eye'] },
-      { id: 'little-ice', media: productImage('little-ice', 'Translucent blue Little Ice charger') },
-      { id: 'bubble', media: productImage('bubble', 'Close-up of the white Bubble toothbrush head, expressive display, and handle'), figures: productFigures.bubble },
+      { id: 'big-eye', projectId: 'torras-big-eye', media: productImage('big-eye', 'Blue Big Eye charger with two eyes on its round screen'), figures: productFigures['big-eye'] },
+      { id: 'little-ice', projectId: 'torras-little-ice', media: productImage('little-ice', 'Translucent blue Little Ice charger') },
+      { id: 'bubble', projectId: 'ranvoo-bubble', media: productImage('bubble', 'Close-up of the white Bubble toothbrush head, expressive display, and handle'), figures: productFigures.bubble },
     ],
     chapters: [
       {

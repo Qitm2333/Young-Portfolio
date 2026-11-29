@@ -1,4 +1,6 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
+import { projectPath } from '../../src/data/portfolioNavigation';
 import type { HandwrittenHomeContent } from '../../src/data/handwrittenHome';
 import { homeProductCastId } from '../../src/data/handwrittenHome';
 import type { HandCharacterCast } from '../../src/data/handwrittenCharacters';
@@ -20,14 +22,14 @@ export function HomeProductCollage({ products, cast, label }: {
 }) {
   return <div className="hand-home-products hand-home-collage" role="group" aria-label={label}>
     {products.map(product => <figure key={product.id} className="hand-home-collage-piece" data-product={product.id}>
-      <div className="hand-home-product-scene">
+      <Link className="hand-home-product-scene" to={projectPath({ id: product.projectId })} aria-label={product.media.alt}>
         <div className="hand-home-product-art">
           <img className="hand-home-product-photo" src={toJsDelivr(product.media.src)} alt={product.media.alt} loading="lazy" decoding="async" />
           <HandDrawnMotion className="hand-home-product-edge" name={`product-${product.id}`} />
         </div>
         {product.id === 'little-ice' && <ProductSparkles />}
         <HandCollageFigures castId={homeProductCastId(product.id)} figures={product.figures} cast={cast} />
-      </div>
+      </Link>
     </figure>)}
   </div>;
 }

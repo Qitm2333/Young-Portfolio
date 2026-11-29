@@ -151,7 +151,7 @@ test('project addresses ignore tags while legacy routes retain their list contex
 });
 
 test('case studies have matching bilingual modules and complete local assets', () => {
-  for (const [id, count] of [['young-24', 3], ['young-visual-refresh', 7], ['ux1', 1], ['ux2', 2], ['motion-workbench', 2], ['op-embedded-studio', 1]]) {
+  for (const [id, count] of [['young-24', 3], ['young-visual-refresh', 7], ['ux1', 1], ['ux2', 2], ['motion-workbench', 2], ['op-embedded-studio', 1], ['torras-big-eye', 3], ['torras-little-ice', 3], ['ranvoo-bubble', 3]]) {
     const project = PROJECT_DATA.find(item => item.id === id);
     const ids = language => project[language].sections.filter(section => section.type === 'embed').map(section => section.embedId);
     assert.deepEqual(ids('zh'), ids('en'));
@@ -233,9 +233,31 @@ test('handwritten Home uses the same three local product images in both language
   assert.deepEqual(zh.map(item => item.id), ['big-eye', 'little-ice', 'bubble']);
   assert.deepEqual(homeCharacterTargets(HANDWRITTEN_HOME_DATA.zh), homeCharacterTargets(HANDWRITTEN_HOME_DATA.en));
   for (const language of ['zh', 'en']) for (const product of HANDWRITTEN_HOME_DATA[language].products) {
+    assert.ok(PROJECTS[language].some(project => project.id === product.projectId), product.projectId);
     assert.ok(product.media.alt);
     assert.ok(existsSync(path.join('public', product.media.src)), product.media.src);
     assert.ok(existsSync(path.join('public', product.media.outlineSrc)), product.media.outlineSrc);
+  }
+});
+
+test('hardware cases preserve evidence scope and resolve their sources, panels and media', async () => {
+  const { HARDWARE_PRODUCTS } = await server.ssrLoadModule('/src/data/hardwareProducts.ts');
+  for (const [id, study] of Object.entries(HARDWARE_PRODUCTS)) {
+    const project = PROJECT_DATA.find(item => item.id === id);
+    assert.ok(project, id);
+    const sourceIds = study.sources.map(source => source.id);
+    assert.equal(new Set(sourceIds).size, sourceIds.length, id);
+    for (const item of [...study.metrics, ...study.comparisons]) assert.ok(sourceIds.includes(item.sourceId), `${id}: ${item.sourceId}`);
+    for (const source of study.sources) {
+      assert.equal(new URL(source.url).protocol, 'https:');
+      assert.ok(source.title.zh && source.title.en && source.scope.zh && source.scope.en);
+    }
+    for (const panel of ['market', 'interaction', 'sources']) {
+      const embedId = `${id}-${panel}`;
+      assert.equal(getProjectEmbed(embedId).panel, embedId);
+      for (const language of ['zh', 'en']) assert.ok(project[language].sections.some(section => section.type === 'embed' && section.embedId === embedId));
+    }
+    assert.deepEqual(project.zh.sections.map(section => [section.type, section.hideTitle]), project.en.sections.map(section => [section.type, section.hideTitle]));
   }
 });
 

@@ -1,0 +1,86 @@
+[
+  {
+    "file": "torras-big-eye/construction.webp",
+    "source": "https://img.ithome.com/newsuploadfiles/2026/5/4aad634c-eccd-42e8-8a6e-07c59988515a.jpg?x-bce-process=image/format,f_auto",
+    "captured": "2026-11-29",
+    "processing": "Converted to WebP; full composition and existing attribution retained."
+  },
+  {
+    "file": "torras-little-ice/display.webp",
+    "source": "https://img.ithome.com/newsuploadfiles/2026/10/7ed43784-19d3-4290-a9bd-5e342d1526ad.png?x-bce-process=image/format,f_auto",
+    "captured": "2026-11-29",
+    "processing": "Converted to WebP; full composition and existing attribution retained."
+  },
+  {
+    "file": "ranvoo-bubble/scene.webp",
+    "source": "https://cn.ranvoo.com/uploads/1_1795169473.png",
+    "captured": "2026-11-29",
+    "processing": "Converted to WebP; full composition and existing attribution retained."
+  },
+  {
+    "file": "ranvoo-bubble/timer.webp",
+    "source": "https://cn.ranvoo.com/uploads/5_1795169515.png",
+    "captured": "2026-11-29",
+    "processing": "Converted to WebP; full composition and existing attribution retained."
+  },
+  {
+    "file": "ranvoo-bubble/character.webp",
+    "source": "https://cn.ranvoo.com/uploads/6_1795169526.png",
+    "captured": "2026-11-29",
+    "processing": "Converted to WebP; full composition and existing attribution retained."
+  },
+  {
+    "file": "ranvoo-bubble/collection.webp",
+    "source": "https://cn.ranvoo.com/uploads/banner_1795169537.png",
+    "captured": "2026-11-29",
+    "processing": "Converted to WebP; full composition and existing attribution retained."
+  },
+  {
+    "file": "torras-big-eye/recognition.webp",
+    "source": "https://static.chongdiantou.com/uploads/2026/11/03/dml6gjkt70eejtgubk",
+    "captured": "2026-11-29",
+    "processing": "ChargerLAB review photograph of the purple variant. Converted to WebP without altering the screen or composition."
+  },
+  {
+    "file": "torras-big-eye/charging.webp",
+    "source": "https://static.chongdiantou.com/uploads/2026/11/03/dml6gm2jxgg969ay4r",
+    "captured": "2026-11-29",
+    "processing": "ChargerLAB review photograph of the purple variant. Converted to WebP without altering the screen or composition."
+  },
+  {
+    "file": "torras-big-eye/parameters.webp",
+    "source": "https://static.chongdiantou.com/uploads/2026/11/03/dml6gjxukcntymkcql",
+    "captured": "2026-11-29",
+    "processing": "ChargerLAB review photograph of the purple variant. Converted to WebP without altering the screen or composition."
+  },
+  {
+    "file": "torras-big-eye/expression.webp",
+    "source": "https://static.chongdiantou.com/uploads/2026/11/03/dml6gkbpegxnxfvyru",
+    "captured": "2026-11-29",
+    "processing": "ChargerLAB review photograph of the purple variant. Converted to WebP without altering the screen or composition."
+  },
+  {
+    "file": "torras-little-ice/recognition.webp",
+    "source": "https://img.ithome.com/newsuploadfiles/2026/10/abc4cff8-5cbf-48ac-b464-7670066a4769.png?x-bce-process=image/format,f_auto",
+    "captured": "2026-11-29",
+    "processing": "Detail crop of brand product render, showing original display content. Not an on-device photograph.",
+    "extract": {
+      "left": 410,
+      "top": 110,
+      "width": 290,
+      "height": 250
+    }
+  },
+  {
+    "file": "torras-little-ice/readout.webp",
+    "source": "https://img.ithome.com/newsuploadfiles/2026/10/abc4cff8-5cbf-48ac-b464-7670066a4769.png?x-bce-process=image/format,f_auto",
+    "captured": "2026-11-29",
+    "processing": "Detail crop of brand product render, showing original display content. Not an on-device photograph.",
+    "extract": {
+      "left": 100,
+      "top": 650,
+      "width": 285,
+      "height": 245
+    }
+  }
+]

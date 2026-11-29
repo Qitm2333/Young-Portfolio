@@ -1,5 +1,6 @@
 import type { Language } from '../../types';
 import { PROJECT_STUDY_PANELS } from './projectStudyPanels';
+import { HARDWARE_PRODUCTS } from './hardwareProducts';
 
 export interface ProjectEmbedDefinition {
   title: Record<Language, string>;
@@ -23,6 +24,13 @@ const studyPreviews: Record<keyof typeof PROJECT_STUDY_PANELS, string> = {
   'embedded-workflow': 'project-assets/op-embedded-studio/workflow.webp',
 };
 export const PROJECT_EMBEDS: Record<string, ProjectEmbedDefinition> = {
+  ...Object.fromEntries(Object.values(HARDWARE_PRODUCTS).flatMap(product =>
+    ['market', 'interaction', 'sources'].map(panel => [`${product.projectId}-${panel}`, {
+      title: { zh: `${product.name} · ${panel === 'market' ? '市场与竞品' : panel === 'interaction' ? '交互分析' : '资料来源'}`, en: `${product.name} · ${panel}` },
+      entry: 'project-embeds/hardware-products/index.html', panel: `${product.projectId}-${panel}`,
+      height: { desktop: 640, mobile: 1020 }, preview: `project-assets/${product.projectId}/cover.webp`,
+    } satisfies ProjectEmbedDefinition]),
+  )),
   ...Object.fromEntries(Object.entries(PROJECT_STUDY_PANELS).map(([id, study]) => [id, {
     title: { zh: `${study.project} · 流程与机制`, en: `${study.project} · ${study.title}` },
     entry: 'project-embeds/project-studies/index.html', language: 'en', panel: id,
