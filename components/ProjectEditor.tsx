@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ContentSection, Language, ProjectCopy, ProjectRecord, SectionType } from '../types';
 import { PROJECT_EMBEDS } from '../src/data/projectEmbeds';
+import { PROJECT_TAGS, PROJECT_TAG_IDS, type ProjectTagId } from '../src/data/projectTags';
 import { X, Plus, ChevronUp, ChevronDown, Trash2, Copy, Check } from 'lucide-react';
 
 // 编辑器使用的项目数据结构（双语）
@@ -15,19 +16,11 @@ interface ProjectEditorProps {
   isNew?: boolean;
 }
 
-const CATEGORY_OPTIONS = [
-  { value: 'Motion', labelZh: '动态影像', labelEn: 'Media' },
-  { value: 'UI Design', labelZh: '交互设计', labelEn: 'UI Design' },
-  { value: 'Graphic Design', labelZh: '平面设计', labelEn: 'Graphic Design' },
-  { value: 'Development', labelZh: '应用开发', labelEn: 'Development' },
-  { value: 'Photography', labelZh: '静态摄影', labelEn: 'Photography' },
-];
-
 // 创建空白项目模板
 export const createEmptyProject = (id: string): EditableProject => ({
   id,
   common: {
-    category: 'Motion',
+    tagIds: ['uiux'],
     image: '[封面图占位符]',
     date: new Date().toISOString().slice(0, 7),
   },
@@ -36,7 +29,6 @@ export const createEmptyProject = (id: string): EditableProject => ({
     subtitle: '副标题',
     description: '作品描述...',
     role: '角色',
-    tags: [],
     awards: [],
     sections: [],
   },
@@ -45,7 +37,6 @@ export const createEmptyProject = (id: string): EditableProject => ({
     subtitle: 'Subtitle',
     description: 'Project description...',
     role: 'Role',
-    tags: [],
     awards: [],
     sections: [],
   },
@@ -80,22 +71,14 @@ export const ProjectEditor: React.FC<ProjectEditorProps> = ({
     }));
   };
 
-  // 添加标签
-  const addTag = (lang: 'zh' | 'en') => {
-    const newTag = lang === 'zh' ? '新标签' : 'New Tag';
-    updateLang(lang, 'tags', [...project[lang].tags, newTag]);
-  };
-
-  // 删除标签
-  const removeTag = (lang: 'zh' | 'en', index: number) => {
-    updateLang(lang, 'tags', project[lang].tags.filter((_, i) => i !== index));
-  };
-
-  // 更新标签
-  const updateTag = (lang: 'zh' | 'en', index: number, value: string) => {
-    const newTags = [...project[lang].tags];
-    newTags[index] = value;
-    updateLang(lang, 'tags', newTags);
+  const toggleTag = (id: ProjectTagId) => {
+    setProject(prev => {
+      const ids = prev.common.tagIds;
+      const isLastDirection = PROJECT_TAGS[id].group === 'direction'
+        && ids.filter(tag => PROJECT_TAGS[tag].group === 'direction').length === 1;
+      if (ids.includes(id) && isLastDirection) return prev;
+      return { ...prev, common: { ...prev.common, tagIds: ids.includes(id) ? ids.filter(tag => tag !== id) : [...ids, id] } };
+    });
   };
 
   // 添加奖项
@@ -165,7 +148,7 @@ export const ProjectEditor: React.FC<ProjectEditorProps> = ({
       : `Are you sure you want to delete "${project.en.title}"?\n\nDelete instruction will be copied to clipboard.`;
     
     if (confirm(confirmMsg)) {
-      const deleteInstruction = `【删除作品请求】\nID: ${project.id}\n中文标题: ${project.zh.title}\n英文标题: ${project.en.title}\n分类: ${project.common.category}`;
+      const deleteInstruction = `【删除作品请求】\nID: ${project.id}\n中文标题: ${project.zh.title}\n英文标题: ${project.en.title}\n标签: ${project.common.tagIds.join(", ")}`;
       navigator.clipboard.writeText(deleteInstruction);
       alert(language === 'zh' ? '删除指令已复制，请发给开发者处理！' : 'Delete instruction copied! Please send to developer.');
       onCancel();
@@ -220,19 +203,20 @@ export const ProjectEditor: React.FC<ProjectEditorProps> = ({
         <div className="bg-white border border-primary/10 p-4">
           <h3 className="font-bold text-primary mb-4">{language === 'zh' ? '通用信息' : 'Common Info'}</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs text-primary/60 mb-1">{language === 'zh' ? '分类' : 'Category'}</label>
-              <select
-                value={project.common.category}
-                onChange={(e) => updateCommon('category', e.target.value)}
-                className="w-full px-3 py-2 border border-primary/20 bg-cream text-sm"
-              >
-                {CATEGORY_OPTIONS.map(opt => (
-                  <option key={opt.value} value={opt.value}>
-                    {language === 'zh' ? opt.labelZh : opt.labelEn}
-                  </option>
-                ))}
-              </select>
+            <div className="md:col-span-2 space-y-4">
+              {(['direction', 'topic'] as const).map(group => <fieldset key={group} data-project-tags={group}>
+                <legend className="block text-xs text-primary/60 mb-2">{group === 'direction'
+                  ? (language === 'zh' ? '设计方向（可多选，至少一项）' : 'Disciplines (choose one or more)')
+                  : (language === 'zh' ? '内容标签（中英文共用）' : 'Topics (shared across languages)')}</legend>
+                <div className="flex flex-wrap gap-2">
+                  {PROJECT_TAG_IDS.filter(id => PROJECT_TAGS[id].group === group).map(id => <label key={id} className="inline-flex items-center gap-2 border border-primary/20 px-3 py-2 text-sm">
+                    <input type="checkbox" value={id} checked={project.common.tagIds.includes(id)}
+                      disabled={group === 'direction' && project.common.tagIds.includes(id) && project.common.tagIds.filter(tag => PROJECT_TAGS[tag].group === 'direction').length === 1}
+                      onChange={() => toggleTag(id)} />
+                    {PROJECT_TAGS[id][language]}
+                  </label>)}
+                </div>
+              </fieldset>)}
             </div>
             <div>
               <label className="block text-xs text-primary/60 mb-1">{language === 'zh' ? '日期' : 'Date'}</label>
@@ -387,29 +371,6 @@ export const ProjectEditor: React.FC<ProjectEditorProps> = ({
                 onChange={(e) => updateLang(activeTab, 'role', e.target.value)}
                 className="w-full px-3 py-2 border border-primary/20 bg-cream text-sm"
               />
-            </div>
-
-            {/* 标签 */}
-            <div>
-              <label className="block text-xs text-primary/60 mb-1">{language === 'zh' ? '标签' : 'Tags'}</label>
-              <div className="flex flex-wrap gap-2">
-                {currentLang.tags.map((tag, i) => (
-                  <div key={i} className="flex items-center gap-1 bg-primary/5 px-2 py-1">
-                    <input
-                      type="text"
-                      value={tag}
-                      onChange={(e) => updateTag(activeTab, i, e.target.value)}
-                      className="bg-transparent text-sm w-20 outline-none"
-                    />
-                    <button onClick={() => removeTag(activeTab, i)} className="text-primary/40 hover:text-red-500">
-                      <X size={12} />
-                    </button>
-                  </div>
-                ))}
-                <button onClick={() => addTag(activeTab)} className="px-2 py-1 text-xs text-primary/60 border border-dashed border-primary/30 hover:border-primary">
-                  <Plus size={12} />
-                </button>
-              </div>
             </div>
 
             {/* 奖项 */}

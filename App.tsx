@@ -11,7 +11,7 @@ import { Mail, Github } from 'lucide-react';
 
 import { CONTACT_DATA, CONTACT_LINKS } from './src/data/contact';
 import { TAB_PATHS } from './src/data/navigation';
-import { projectPath } from './src/data/portfolioNavigation';
+import { parsePortfolioLocation, portfolioListPath, projectPath } from './src/data/portfolioNavigation';
 import { useVisualStyle } from './src/hooks/useVisualStyle';
 import { HandwrittenSite } from './components/handwritten/HandwrittenSite';
 import { PROJECTS } from './constants';
@@ -23,6 +23,14 @@ import { MobileHeaderActions } from './components/layout/MobileHeaderActions';
 function AppContent() {
   const navigate = useNavigate();
   const location = useLocation();
+
+  // Saved category URLs resolve to one stable project address in either edition.
+  useEffect(() => {
+    const route = parsePortfolioLocation(location.pathname, location.state);
+    if (route.legacy && PROJECTS.en.some(project => project.id === route.projectId)) {
+      navigate(projectPath({ id: route.projectId! }), { replace: true, state: { portfolioFilter: route.filter } });
+    }
+  }, [location.pathname, location.state, navigate]);
   
   // 根据路由路径获取当前 tab
   const getTabFromPath = (pathname: string) => {
@@ -147,7 +155,7 @@ function AppContent() {
   const handleHeroNavigation = (category: Category) => {
     startViewTransition(() => {
       setPortfolioCategory(category);
-      setActiveTab('portfolio');
+      navigate(portfolioListPath(category));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   };

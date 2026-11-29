@@ -1,8 +1,3 @@
-import { ProjectRecord } from '../../types';
-
-// 日常练习作品（用于作品集列表，目前为空）
-export const PRACTICE_DATA: ProjectRecord[] = [];
-
 // 日常练习展示数据（用于瀑布流展示）
 export const PRACTICE_ITEMS = [
   { id: 'practice_1', type: 'video', url: 'github.com/Qitm2333/MyDesignAssets/blob/main/practice/1月8日.mp4' },

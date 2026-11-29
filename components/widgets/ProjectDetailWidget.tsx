@@ -2,6 +2,7 @@ import React from 'react';
 import { Calendar, Award, ArrowRight } from 'lucide-react';
 import { Language, Project } from '../../types';
 import { toJsDelivr } from '../../src/utils/cdn';
+import { projectTagLabels } from '../../src/data/projectTags';
 
 interface ProjectDetailWidgetProps {
   language: Language;
@@ -102,7 +103,7 @@ export const ProjectDetailWidget: React.FC<ProjectDetailWidgetProps> = ({
 
               {/* Category */}
               <div className="px-1.5 py-0.5 bg-primary/10 text-nano text-primary/60 font-mono">
-                {project.category}
+                {projectTagLabels(project, language, 'direction').join(' / ')}
               </div>
             </div>
           </div>

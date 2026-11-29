@@ -1,10 +1,13 @@
 import React from 'react';
 import '../../src/styles/hand-project-doodle.css';
-import { Category, type Project } from '../../types';
+import type { Project } from '../../types';
+import { projectHasTag } from '../../src/data/projectTags';
 import { HandIcon, type HandIconName } from './HandDrawnArt';
 import { toJsDelivr } from '../../src/utils/cdn';
 
 const PROJECT_DOODLES: Record<string, React.ReactNode> = {
+    'motion-workbench': <><path d="M18 20 L78 20 L78 57 L18 57Z M18 29 L78 29 M26 24 L27 24 M33 24 L34 24 M29 48 C38 48 38 35 48 35 C58 35 58 48 68 39 M39 57 L39 66 M57 57 L57 66 M31 66 L65 66"/><circle cx="48" cy="35" r="3" fill="#89b541"/><path d="M25 37 L25 45 M72 32 L72 50"/></>,
+    'op-embedded-studio': <><path d="M17 22 L42 22 L42 49 L17 49Z M23 29 L35 29 M23 35 L33 35 M29 49 L29 60 L57 60 L57 46"/><circle cx="65" cy="32" r="18"/><circle cx="65" cy="32" r="13"/><path d="M59 31 L64 36 L72 26 M65 14 L65 8 M65 50 L65 57"/><path d="M23 41 L32 41" stroke="#89b541"/></>,
     v1: <><path d="M17 27 L42 19 L53 25 L78 20 L79 50 L56 56 L43 50 L18 57Z"/><path d="M17 27 L43 34 L53 25 M43 34 L43 50 M53 25 L56 56 M25 23 L31 29 M34 21 L40 27"/><path d="M59 32 L59 43 L69 37Z" fill="#89b541" stroke="#89b541"/></>,
     v2: <><circle cx="48" cy="38" r="22"/><circle cx="48" cy="38" r="11"/><path d="M48 16 C58 20 68 30 70 40 M26 45 C30 56 39 61 48 60"/><circle cx="48" cy="38" r="3" fill="#89b541"/><path d="M18 16 L22 12 M76 58 L80 54"/></>,
     v3: <><circle cx="48" cy="37" r="23"/><path d="M30 39 C39 33 45 42 53 36 C59 31 64 33 68 30 M35 49 C42 43 49 52 61 45"/><path d="M48 14 C44 7 49 5 52 11 M75 27 L82 25 M18 48 L12 51"/><path d="M48 59 L48 68 M39 68 L57 68"/></>,
@@ -31,10 +34,10 @@ const PROJECT_DOODLES: Record<string, React.ReactNode> = {
 export const PROJECT_DOODLE_IDS = Object.keys(PROJECT_DOODLES);
 
 export function WorkDoodle({ project, showCover = true, interactive = true }: { project: Project; showCover?: boolean; interactive?: boolean }) {
-  const icon: HandIconName = project.category === Category.VIDEO ? 'camera'
-    : project.category === Category.UI ? 'notebook'
-    : project.category === Category.GRAPHIC ? 'flower'
-    : project.category === Category.PHOTO ? 'compass'
+  const icon: HandIconName = projectHasTag(project, 'uiux') ? 'notebook'
+    : projectHasTag(project, 'motion') ? 'camera'
+    : projectHasTag(project, 'graphic') ? 'flower'
+    : projectHasTag(project, 'photo') ? 'compass'
     : 'work';
   return <span className="hand-work-doodle" data-static={!interactive || undefined} aria-hidden="true">
     {PROJECT_DOODLES[project.id] ? <svg className="hand-project-drawing" viewBox="0 0 96 76" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{PROJECT_DOODLES[project.id]}</svg> : <HandIcon name={icon} />}

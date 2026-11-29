@@ -13,7 +13,8 @@ import { ProjectEditor, EditableProject, createEmptyProject } from './ProjectEdi
 import { toJsDelivr } from '../src/utils/cdn';
 import { PRACTICE_ITEMS, PRACTICE_LAYOUT } from '../src/data/practice';
 import { MobileHeaderActions } from './layout/MobileHeaderActions';
-import { FILTER_ITEMS, URL_TO_CATEGORY, CATEGORY_TO_URL } from '../src/data/portfolioNavigation';
+import { FILTER_ITEMS, PRACTICE_FILTER, parsePortfolioLocation, portfolioListPath, projectPath } from '../src/data/portfolioNavigation';
+import { matchesProjectFilter, projectHasTag, projectTagLabels } from '../src/data/projectTags';
 
 // 带骨架屏的图片组件
 interface SkeletonImageProps {
@@ -346,39 +347,8 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
   const navigate = useNavigate();
   const location = useLocation();
   
-  // 从 URL 解析分类和项目 ID
-  const parseUrlParams = () => {
-    const pathParts = location.pathname.split('/').filter(Boolean);
-    // 格式: /portfolio 或 /portfolio/:category 或 /portfolio/:category/:id
-    if (pathParts[0] === 'portfolio') {
-      const urlCategory = pathParts[1];
-      const urlProjectId = pathParts[2];
-      return {
-        category: urlCategory ? (URL_TO_CATEGORY[urlCategory] || 'All') : 'All',
-        projectId: urlProjectId || null
-      };
-    }
-    return { category: 'All', projectId: null };
-  };
-  
-  const urlParams = parseUrlParams();
-  
-  const [filter, setFilter] = useState<string>(() => {
-    // 优先从 URL 获取分类
-    if (urlParams.projectId) {
-      const project = PROJECTS[language].find(p => p.id === urlParams.projectId);
-      return project?.category || urlParams.category;
-    }
-    if (urlParams.category !== 'All') {
-      return urlParams.category;
-    }
-    // 如果有初始项目ID，直接设置对应的分类
-    if (initialProjectId) {
-      const project = PROJECTS[language].find(p => p.id === initialProjectId);
-      return project?.category || 'All';
-    }
-    return 'All';
-  });
+  const urlParams = parsePortfolioLocation(location.pathname, location.state);
+  const [filter, setFilter] = useState<string>(urlParams.filter);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(urlParams.projectId || initialProjectId || null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [lightboxImages, setLightboxImages] = useState<string[]>([]);
@@ -388,22 +358,10 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
 
   // 监听 URL 变化，更新状态
   useEffect(() => {
-    const { category, projectId } = parseUrlParams();
-    if (projectId) {
-      const project = PROJECTS[language].find(p => p.id === projectId);
-      if (project) {
-        setSelectedProjectId(projectId);
-        setFilter(project.category);
-      }
-    } else if (category !== 'All') {
-      setFilter(category);
-      setSelectedProjectId(null);
-    } else {
-      // URL 是 /portfolio，重置为全部
-      setFilter('All');
-      setSelectedProjectId(null);
-    }
-  }, [location.pathname, language]);
+    const route = parsePortfolioLocation(location.pathname, location.state);
+    setSelectedProjectId(route.projectId);
+    setFilter(route.filter);
+  }, [location.pathname, location.state]);
 
   // 选择项目时更新 URL
   const handleSelectProject = (projectId: string | null) => {
@@ -411,17 +369,10 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
     if (projectId) {
       const project = PROJECTS[language].find(p => p.id === projectId);
       if (project) {
-        const categoryUrl = CATEGORY_TO_URL[project.category] || 'all';
-        navigate(`/portfolio/${categoryUrl}/${projectId}`);
+        navigate(projectPath(project), { state: { portfolioFilter: filter } });
       }
     } else {
-      // 返回分类列表
-      const categoryUrl = CATEGORY_TO_URL[filter] || 'all';
-      if (filter === 'All') {
-        navigate('/portfolio');
-      } else {
-        navigate(`/portfolio/${categoryUrl}`);
-      }
+      navigate(portfolioListPath(filter));
     }
   };
 
@@ -429,12 +380,7 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
   const handleFilterChange = (newFilter: string) => {
     setFilter(newFilter);
     setSelectedProjectId(null);
-    if (newFilter === 'All') {
-      navigate('/portfolio');
-    } else {
-      const categoryUrl = CATEGORY_TO_URL[newFilter] || 'all';
-      navigate(`/portfolio/${categoryUrl}`);
-    }
+    navigate(portfolioListPath(newFilter));
   };
 
   // 处理初始项目ID
@@ -443,7 +389,7 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
       const project = PROJECTS[language].find(p => p.id === initialProjectId);
       if (project) {
         setSelectedProjectId(initialProjectId);
-        setFilter(project.category);
+        navigate(projectPath(project), { state: { portfolioFilter: filter } });
       }
       onProjectOpened?.();
     }
@@ -485,6 +431,7 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
     setIsNewProject(true);
     setIsEditing(true);
     setSelectedProjectId(null);
+    navigate(portfolioListPath(filter));
   };
 
   // 保存项目（只是关闭编辑器，实际保存需要导出JSON）
@@ -502,7 +449,8 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
   };
 
   const currentProjects = PROJECTS[language];
-  const filteredProjects = filter === 'All' ? currentProjects : currentProjects.filter(p => p.category === filter);
+  const filteredProjects = currentProjects.filter(project => matchesProjectFilter(project, filter));
+  const directionLabel = (project: Project) => projectTagLabels(project, language, 'direction').join(' / ');
   
   // 根据 ID 从当前语言的项目列表中获取选中的项目（这样切换语言时会自动更新）
   const selectedProject = selectedProjectId ? currentProjects.find(p => p.id === selectedProjectId) || null : null;
@@ -522,7 +470,7 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
       <div className="flex-1 min-w-0">
         {/* 分类标签 */}
         <div className="text-xs text-primary/40 uppercase tracking-widest mb-3 animate-fade-in" style={{ animationDelay: '0.05s' }}>
-          {CATEGORY_LABELS[language][project.category]}
+          {directionLabel(project)}
         </div>
 
         {/* 标题 - 国际主义风格大字 */}
@@ -659,7 +607,7 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
         </div>
 
         {/* 摄影作品图库（兼容旧数据） */}
-        {project.category === Category.PHOTO && currentGallery.length > 0 && (
+        {projectHasTag(project, 'photo') && currentGallery.length > 0 && (
           <div className="border-t border-primary/10 pt-6 mt-6 animate-fade-in" style={{ animationDelay: '0.3s' }}>
             <h3 className="text-lg font-bold text-primary mb-4">
               {language === 'zh' ? '作品图库' : 'Gallery'}
@@ -702,7 +650,7 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
           {/* 国际主义风格标题 - 高度与面包屑对齐 */}
           <div className="px-4 pt-6 pb-4 border-b border-primary/10">
             <h2 className="text-sm font-black text-primary tracking-tight">
-              {language === 'zh' ? '作品分类' : 'Categories'}
+              {language === 'zh' ? '设计方向' : 'Disciplines'}
             </h2>
           </div>
           
@@ -710,11 +658,13 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
           <nav className="flex-1 px-4 py-2 overflow-y-auto">
             {FILTER_ITEMS.map((item, index) => {
               const isActive = filter === item.id;
-              const categoryProjects = item.id === 'All' ? currentProjects : currentProjects.filter(p => p.category === item.id);
+              const categoryProjects = currentProjects.filter(project => matchesProjectFilter(project, item.id));
               const count = categoryProjects.length;
               return (
                 <div key={item.id}>
                   <button 
+                    data-portfolio-filter={item.id}
+                    aria-pressed={isActive}
                     onClick={() => { handleFilterChange(filter === item.id && item.id !== 'All' ? 'All' : item.id); }}
                     className="w-full flex items-center gap-2 py-2.5 text-left transition-colors group"
                   >
@@ -764,7 +714,7 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
                 {filter === Category.PRACTICE ? '●' : '○'}
               </span>
               <span className={`flex-1 text-sm tracking-tight transition-colors ${filter === Category.PRACTICE ? 'font-bold text-primary' : 'text-primary/60 group-hover:text-primary'}`}>
-                {language === 'zh' ? '日常练习' : 'Practice'}
+                {language === 'zh' ? PRACTICE_FILTER.labelZh : PRACTICE_FILTER.labelEn}
               </span>
               <span className={`text-xs tabular-nums transition-colors ${filter === Category.PRACTICE ? 'text-primary' : 'text-primary/30'}`}>
                 {PRACTICE_ITEMS.length}
@@ -774,7 +724,7 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
           
           {/* 底部统计 */}
           <div className="px-4 py-3 border-t border-primary/10 text-xs text-primary/40 font-medium tracking-wide">
-            {currentProjects.filter(p => p.category !== Category.PRACTICE).length} {language === 'zh' ? '个作品' : 'Works'}
+            {currentProjects.length} {language === 'zh' ? '个作品' : 'Works'}
           </div>
         </aside>,
         document.body
@@ -801,7 +751,7 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
                     onClick={() => handleSelectProject(null)}
                     className="text-primary/50 hover:text-primary transition-colors"
                   >
-                    {FILTER_ITEMS.find(f => f.id === selectedProject.category)?.[language === 'zh' ? 'labelZh' : 'labelEn'] || CATEGORY_LABELS[language][selectedProject.category]}
+                    {CATEGORY_LABELS[language][filter]}
                   </button>
                   <span className="text-primary/30">/</span>
                   <span className="text-primary font-bold truncate max-w-[300px]">
@@ -860,8 +810,8 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
           {/* 信息行 */}
           <div className="space-y-2 text-sm p-4 flex-shrink-0">
             <div className="flex justify-between">
-              <span className="text-primary/40">{language === 'zh' ? '分类' : 'Category'}</span>
-              <span className="text-primary">{CATEGORY_LABELS[language][selectedProject.category]}</span>
+              <span className="text-primary/40">{language === 'zh' ? '方向' : 'Disciplines'}</span>
+              <span className="text-primary text-right ml-2">{directionLabel(selectedProject)}</span>
             </div>
             {selectedProject.role && (
               <div className="flex justify-between">
@@ -971,7 +921,7 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
                     className="flex items-center gap-1 text-sm text-primary/60"
                   >
                     <span>←</span>
-                    <span>{FILTER_ITEMS.find(f => f.id === selectedProject.category)?.[language === 'zh' ? 'labelZh' : 'labelEn']}</span>
+                    <span>{CATEGORY_LABELS[language][filter]}</span>
                   </button>
                   <div className="flex items-center gap-1 -mr-2">
                     <span className="text-sm font-bold text-primary truncate max-w-[140px] mr-1">
@@ -1007,15 +957,17 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
           {!selectedProject && (
             <div className="border-b-2 border-primary overflow-x-auto no-scrollbar">
               <div className="flex">
-                {[...FILTER_ITEMS, { id: Category.PRACTICE, labelZh: '日常练习', labelEn: 'Practice', urlPath: 'practice' }].map((item) => {
+                {[...FILTER_ITEMS, PRACTICE_FILTER].map((item) => {
                   const isActive = filter === item.id;
                   const count = item.id === 'All' 
                     ? currentProjects.length 
                     : item.id === Category.PRACTICE 
                       ? PRACTICE_ITEMS.length 
-                      : currentProjects.filter(p => p.category === item.id).length;
+                      : currentProjects.filter(project => matchesProjectFilter(project, item.id)).length;
                   return (
                     <button 
+                      data-portfolio-filter={item.id}
+                      aria-pressed={isActive}
                       key={item.id} 
                       onClick={() => handleFilterChange(item.id)}
                       className={`flex-shrink-0 px-4 py-2.5 text-xs font-medium transition-colors relative ${
@@ -1050,6 +1002,10 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
             />
           ) : selectedProject ? (
             <ProjectDetail project={selectedProject} />
+          ) : urlParams.projectId ? (
+            <div className="py-16"><h1 className="text-2xl font-bold">{language === 'zh' ? '没有找到这个作品' : 'Project not found'}</h1>
+              <button className="mt-6 underline" onClick={() => handleSelectProject(null)}>{language === 'zh' ? '回到作品' : 'Back to work'}</button>
+            </div>
           ) : filter === Category.PRACTICE ? (
             /* 日常练习展示区 */
             <PracticeGallery language={language} editorMode={editorMode} />
@@ -1058,6 +1014,7 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
               {filteredProjects.map((project, index) => (
                 <div 
                   key={project.id} 
+                  data-project-id={project.id}
                   className="group cursor-pointer bg-cream border-2 border-primary/10 hover:border-primary transition-all duration-300 relative overflow-hidden animate-fade-in" 
                   style={{ animationDelay: `${index * 0.05}s` }}
                   onClick={() => handleSelectProject(project.id)}
@@ -1090,7 +1047,7 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
                   <div className="p-4 border-t-2 border-primary/10 group-hover:border-primary transition-colors">
                     {/* 分类标签 */}
                     <div className="text-micro text-primary/40 uppercase tracking-widest mb-2 font-mono">
-                      {CATEGORY_LABELS[language][project.category]}
+                      {directionLabel(project)}
                     </div>
                     {/* 标题 */}
                     <h3 className="font-black text-primary text-lg leading-tight tracking-tight group-hover:text-accent transition-colors">
@@ -1117,7 +1074,7 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
       {/* 浮动导航按钮 - 详情页显示 */}
       {selectedProject && !isEditing && createPortal(
         (() => {
-          const sameCategory = currentProjects.filter(p => p.category === selectedProject.category);
+          const sameCategory = filteredProjects;
           const currentIndex = sameCategory.findIndex(p => p.id === selectedProject.id);
           const prevProj = currentIndex > 0 ? sameCategory[currentIndex - 1] : null;
           const nextProj = currentIndex < sameCategory.length - 1 ? sameCategory[currentIndex + 1] : null;

@@ -26,38 +26,56 @@ npm run build
 
 继续采用“先把项目放上来，再逐步整理内容”的工作方式。一个作品是一条项目记录，详情由有序的 `sections` 内容块组成；介绍、图片、视频和交互演示都挂在这条记录下面。资料还没整理完整时，可以先发布已有内容，之后补充或调整内容块，不要求每个作品都有完整的案例分析，也不要求所有作品采用相同章节。
 
-### 已实现的数据流
+### 项目独立存放，标签组织展示
 
 ```text
-src/data/motion.ts       动态影像
-src/data/graph.ts        平面设计
-src/data/uiux.ts         交互设计
-src/data/photograph.ts   摄影
-src/data/dev.ts          应用开发
-src/data/practice.ts     日常练习
-         ↓
-src/data/projects.ts    汇总 PROJECT_DATA
-         ↓
-constants.ts            将 common 与 zh / en 合并为 PROJECTS[language]
-         ↓
-两套作品列表与详情页，共用项目 ID、分类、内容和路由
+src/data/projects/<project>.ts   每个作品的一份完整源记录
+src/data/projects/index.ts       显式登记与默认展示顺序
+src/data/projectTags.ts          标签 ID、方向/内容分组、中英文名称
+             ↓
+constants.ts                    合并 common 与 zh / en，派生显示标签
+             ↓
+两套作品列表与详情页             共用记录、筛选逻辑、内容与稳定项目地址
 ```
 
-源数据按下面的结构组织；`Project` 是合并后供页面使用的结构，两者不要混用。
+源数据仍采用 `ProjectRecord`，语言合并后的页面数据是 `Project`：
 
 ```text
 作品记录
-├─ id           稳定的作品标识，修改标题时不更换
-├─ common       分类、封面、媒体与外部链接等共用信息
-├─ zh           中文标题、介绍、角色、标签、内容块
-└─ en           英文标题、介绍、角色、标签、内容块
+├─ id                   稳定标识，不随标题、标签或页面风格改变
+├─ common
+│  ├─ tagIds            共享标签 ID 数组，可包含多个设计方向
+│  └─ image / date…     封面、日期、媒体及链接
+├─ zh                   中文标题、介绍、角色、内容块
+└─ en                   英文标题、介绍、角色、内容块
 ```
 
-- 内容块定义在 `types.ts` 的 `ContentSection`；支持 `text`、`gallery`、`video`、`embed`。`sections` 的数组顺序就是详情页顺序。
-- 分类与作品路径由 `src/data/portfolioNavigation.ts` 统一生成。新增平面作品放入 `graph.ts`，不在页面中另写一份作品列表。
-- 国际主义版详情位于 `components/PortfolioSection.tsx`，手拙版详情位于 `components/handwritten/HandwrittenSite.tsx`。视觉外壳可以不同，作品内容保持同源。
-- `components/ProjectEditor.tsx` 支持编辑、排序和导出 JSON；当前不会直接保存到源文件，导出后仍需更新对应分类数据。
-- 首页是例外：两套首页分别维护自己的叙述，不从新增的作品案例反向覆盖首页文案，具体位置见下文。
+- 不再按 `motion.ts`、`graph.ts`、`uiux.ts` 等分类文件存放作品，也不再保存项目的单一 `category`。所有既有项目已拆成独立文件，原 ID、媒体及双语正文保留。
+- `projects/index.ts` 只负责登记和排序，不决定作品归属。较长案例仍可在同一项目目录内拆分辅助数据，不另建作品记录。
+- `projectTags.ts` 将标签分成 `direction` 与 `topic`：方向用于 Work 的主要筛选，内容标签用于详情说明。筛选、计数、详情导航都使用 `matchesProjectFilter`，不能再写单一分类相等判断。
+- 标签用稳定 ID 引用，例如 `uiux / graphic / motion / typography`，中英文名称只在登记表维护一次。`common.tagIds` 至少包含一个方向，不重复。源文案不再分别保存 `zh.tags / en.tags`；页面的 `Project.tags` 是派生的内容标签文本。
+- 一个项目可出现在多个方向列表里，全部列表仍只有一条。Young 25 同时属于交互、平面、动态和开发；Young 24 同时属于交互、平面和开发。方向数量无需相加等于作品总数。
+- `src/data/portfolioNavigation.ts` 从方向标签生成筛选入口。`Category` 枚举保留为旧筛选值及首页方向跳转的兼容接口，不再是项目归属字段。
+- 项目唯一地址为 `/portfolio/project/<id>`（实际通过 hash 路由访问）。原 `/portfolio/<category>/<id>` 链接仍可使用，由共享入口替换为稳定地址；不复制案例，也不因改标签改变链接。
+- 从列表进入详情时，`location.state.portfolioFilter` 保存浏览方向。返回按钮、前后项目及风格切换沿用这一上下文；直接打开详情默认从全部作品浏览。
+- `components/ProjectEditor.tsx` 在通用信息中选择方向和内容标签，双语共用；保留至少一个方向。导出 JSON 使用 `ProjectRecord`，包含完整双语与内容块；当前不会直接写回源文件。
+- 内容块定义在 `types.ts` 的 `ContentSection`，支持 `text / gallery / video / embed`。顺序就是阅读顺序，两套详情页共用 `ProjectSection` 与 `ProjectEmbed`。
+- `src/data/practice.ts` 仅保留日常练习瀑布流素材和排版参数，不是第二个作品库；Practice 是独立素材入口，不作为项目方向标签提供。
+- 两套首页分别维护叙述，新增案例不会反向覆盖首页文案。
+
+### 新项目的最小结构
+
+```ts
+const project: ProjectRecord = {
+  id: 'stable-project-id',
+  common: {
+    tagIds: ['uiux', 'graphic', 'typography'],
+    image: 'project-assets/stable-project-id/cover.webp',
+  },
+  zh: { title: '作品名', subtitle: '', description: '', role: '', sections: [] },
+  en: { title: 'Project', subtitle: '', description: '', role: '', sections: [] },
+};
+```
 
 ### 内容块与独立 HTML 演示
 
@@ -75,9 +93,10 @@ constants.ts            将 common 与 zh / en 合并为 PROJECTS[language]
 | 位置 | 职责 |
 | --- | --- |
 | `types.ts` | `ProjectRecord` 是 `common / zh / en` 源记录，`Project` 是语言合并后的展示数据；`ContentSection` 定义全部内容块 |
-| `src/data/graph.ts` 等分类文件 | 作品归属、顺序及源记录；较长案例可拆分到 `src/data/cases/` 再由分类文件引入 |
+| `src/data/projects/` | 独立项目源记录；`index.ts` 登记与排序；归属来自共享 `tagIds` |
+| `src/data/projectTags.ts` | 方向/内容标签的稳定 ID、双语名称与筛选入口参数 |
 | `src/data/projectEmbeds.ts` | 模块登记：稳定 ID、HTML 入口、面板参数、双语名称、初始高度、预览路径 |
-| `project-embeds/<module-id>/` | 模块自己的 `index.html`、入口源码与样式；作为 Vite 的多页面入口参与构建 |
+| `project-embeds/<module-id>/` | 模块自己的 `index.html`、入口源码与样式；作为 Vite 的多页面入口参与构建；`shared/useEmbedSize.ts` 统一自然高度通信 |
 | `components/project-content/` | `ProjectSection` 统一章节框架；`ProjectEmbed` 统一 HTML 容器；`project-content.css` 管理两套外壳的章节、字体与行距参数 |
 | `public/project-assets/<project-id>/` | 案例封面、页面截图等静态产物 |
 | `src/styles/hand-drawn-base.css`、`hand-project-doodle.css` | 字体与绘图基础、作品小插画样式；样张只引用这些基础，不引入整站页面 CSS |
@@ -112,7 +131,7 @@ HTML 模块的边界：
 
 ### 本次视觉更新案例
 
-平面设计中已加入“Young 25 · A personal visual refresh”，ID 为 `young-visual-refresh`，路径为 `/portfolio/graphic/young-visual-refresh`。双语文案、章节顺序和素材引用位于 `src/data/cases/youngVisualRefresh.ts`，由 `graph.ts` 引入。
+“Young 25 · A personal visual refresh”的稳定 ID 为 `young-visual-refresh`，路径为 `/portfolio/project/young-visual-refresh`；旧的 `/portfolio/graphic/young-visual-refresh` 继续兼容。双语文案、章节顺序与素材引用位于 `src/data/projects/young25.ts`，由 `projects/index.ts` 登记，通过方向标签出现在多个作品列表中。
 
 案例依次展示设计出发点、字体、色彩、线形图标与项目小插画、五页场景、循环动效、桌面与手机应用，以及参考来源。主要内容是文字与图库，五个交互样张使用 HTML 内容块。登记表另保留 `young-overview` 封面样张，供独立查看及封面采集使用。
 
@@ -128,12 +147,30 @@ HTML 入口为 `project-embeds/young-visual-language/index.html`，`main.tsx` �
 
 规范从实际实现中提炼，区分已经落地的参数和仍在试验的造型方向。重复使用的参数与实现共用来源；未抽取的数值不另抄一份并当作已统一规范。
 
-### 新增作品或模块时
+### Young 24 国际主义版本归档
 
-1. 在分类源文件添加 `ProjectRecord`，需要时将长案例拆分到 `src/data/cases/`。复用现有分类与 `projectPath`，保持 ID 稳定。
+“Young 24 · A place for the work”记录 24 岁时开始搭建的个人网站，仓库初始提交为 `f4921a8`（2025-12-15）。稳定 ID 为 `young-24`，路径为 `/portfolio/project/young-24`；源记录在 `src/data/projects/young24.ts`。它是独立作品，不复制整个旧版应用，也不改变两套首页。
+
+案例依次组织信息架构、网格与响应式、字体色彩与状态、桌面应用、手机应用、持续维护与反思。三份英文 HTML 样张由 `project-embeds/young24/` 提供，登记 ID 为 `young24-structure / young24-grid / young24-foundations`；`young24-overview` 用于独立封面查看和采集。
+
+`src/data/young24Study.ts` 保存归档版本的样张参数与英文编排，参考提交 `08195d9`，不随全站主题参数自动改变。截图从该提交的临时只读归档启动后采集，保留当前国际主义版本及后续修复的状态，不声称所有功能都在最初版本完成。素材存放在 `public/project-assets/young-24/`，来源与采集方式见其 README。案例不补写未开展的用户研究或效果数据。
+
+### 产品案例的资料补全
+
+Quality（`ux1`）和 Ruralit（`ux2`）保留原 ID 与既有图片、视频，按任务链补入双语说明；新增 MotionWorkbench（`motion-workbench`）与 OP-Embedded-Studio（`op-embedded-studio`）两条独立记录，这两个工具项目的展示方向只归入应用开发（`dev`），保留各自的内容标签。项目支持多个方向，具体归属由各自的 `common.tagIds` 决定，不复制数据。现有两个首页继续各自组织内容，手拙版中两处原有工具名称接入项目详情链接。
+
+本轮六份英文说明图使用 `project-embeds/project-studies/` 同一个入口，通过 `src/data/projectStudyPanels.ts` 编排并登记到 `projectEmbeds.ts`。它们是静态流程与机制图，沿用共享的尺寸通信，不引入另一套内容块。项目正文、图像、视频仍保留在项目的 `sections` 中，不把整份案例塞进 iframe。
+
+这六份说明图统一使用纯白底、黑色字与少量强调色，只保留标题、步骤插图及一句必要说明；实现状态、来源和边界写在案例正文及资料记录中，不重复塞进图内的小字。新增产品封面采用项目名、线条与实际产品画面，源稿为各素材目录的 `cover.svg`。运行 `node scripts/render-project-covers.mjs` 可从仓库内素材重建 MotionWorkbench 与 OP-Embedded-Studio 的 SVG / WebP 封面；OP 的作者原封面保存在其素材目录中，便于追溯裁图来源。
+
+`docs/project-case-sources.md` 记录四个仓库的参考提交、已核对文件、实现边界与后续补调研的位置；各素材目录的 README 记录图片来源。Quality 的 AI 整理、对话与报告按已实现呈现，会议功能单独作为原型；Ruralit 的服务概念与技术储备、MotionWorkbench 尚未接入的 Agent、OP 的实验 Wi-Fi 都与实际能力分开。暂不补写未提供的调研和成效数字。
+
+### 新增作品或模块的步骤
+
+1. 在 `src/data/projects/` 新建独立 `ProjectRecord`，加入 `index.ts`。使用稳定 ID 与 `common.tagIds`；新标签先登记到 `projectTags.ts`，不要复制另一份项目来增加分类入口。
 2. 按阅读顺序组合 `sections`。先放已有内容，再逐步补齐，不复制页面组件来维护文案。
 3. 需要独立演示时，在 `project-embeds/` 建 HTML 入口并登记到 `projectEmbeds.ts`；已有模块的新面板可以共用入口。
-4. 用 `embedId` 引用模块，在两套风格、中英文、手机及桌面上检查尺寸、素材与返回路径。类型、渲染器、编辑器和 JSON 导出使用同一套定义。
+4. 用 `embedId` 引用模块，在两套风格、中英文、手机及桌面上检查尺寸、素材、标签筛选与计数、旧链接兼容、详情返回上下文。类型、渲染器、编辑器和 JSON 导出使用同一套定义。
 5. 运行 `npm run build`、`npx tsc --noEmit`、`npm run test:content`、`git diff --check`，并验证生产子路径能加载 HTML、脚本、字体及图片。同步更新本 README 中的结构说明。
 
 编辑器基于 `ProjectRecord` 衍生字段，可添加、选择、排序和导出 HTML 块，保留双语内容、说明及 `hideTitle`。编辑既有项目从原始记录复制，避免语言合并后遗漏字段。图库在两套界面中遵循相同的列数配置，窄屏按各自排版收敛到一列或两列。

@@ -60,7 +60,7 @@ export const HANDWRITTEN_HOME_DATA: Record<Language, HandwrittenHomeContent> = {
         title: '让设计早点出现在真实设备上',
         paragraphs: [
           [text('现在在 TORRAS，我主要做屏显产品的交互、UI 和动效。从大眼仔、小冰块到最近上市的气泡牙刷，方案跟着 3C 产品的节奏一轮轮往前走。')],
-          [text('硬件产品从设计稿走到设备上，常常要等很久，交互也就很晚才能真正被看见。我基于 OpenPencil 做了 OP-Embedded-Studio，想把设计师验证屏显方案的等待和准备成本降下来。')],
+          [text('硬件产品从设计稿走到设备上，常常要等很久，交互也就很晚才能真正被看见。我基于 OpenPencil 做了 '), project('op-embedded-studio', 'OP-Embedded-Studio'), text('，想把设计师验证屏显方案的等待和准备成本降下来。')],
         ],
         illustration: 'workbench',
       },
@@ -68,7 +68,7 @@ export const HANDWRITTEN_HOME_DATA: Record<Language, HandwrittenHomeContent> = {
         id: 'motion-as-a-system',
         title: '动效生成之后，还要能继续做下去',
         paragraphs: [
-          [text('最近我在做 MotionWorkbench。AI 做动效会越来越强，但一个项目要长期维护，就不能只停在“生成出效果”。我想让代码和曲线都能被看见、理解和调整，让动效更容易接进真实的工程流程。')],
+          [text('最近我在做 '), project('motion-workbench', 'MotionWorkbench'), text('。AI 做动效会越来越强，但一个项目要长期维护，就不能只停在“生成出效果”。我想让代码和曲线都能被看见、理解和调整，让动效更容易接进真实的工程流程。')],
         ],
       },
       {
@@ -113,7 +113,7 @@ export const HANDWRITTEN_HOME_DATA: Record<Language, HandwrittenHomeContent> = {
         title: 'Getting design onto real devices sooner',
         paragraphs: [
           [text('At TORRAS, I work on interaction, UI, and motion for screen-based products. From Big Eye and Little Ice to the recently launched Bubble toothbrush, the work moves at the pace of consumer electronics.')],
-          [text('Hardware can take a long time to move from a design file to a working device, so interactions are often seen very late. Built on OpenPencil, OP-Embedded-Studio is my attempt to make screen concepts easier and faster for designers to try on-device.')],
+          [text('Hardware can take a long time to move from a design file to a working device, so interactions are often seen very late. Built on OpenPencil, '), project('op-embedded-studio', 'OP-Embedded-Studio'), text(' is my attempt to make screen concepts easier and faster for designers to try on-device.')],
         ],
         illustration: 'workbench',
       },
@@ -121,7 +121,7 @@ export const HANDWRITTEN_HOME_DATA: Record<Language, HandwrittenHomeContent> = {
         id: 'motion-as-a-system',
         title: 'Motion should stay editable after it is generated',
         paragraphs: [
-          [text('I’m now building MotionWorkbench. AI will get better at making motion, but a project that lasts needs more than a finished-looking output. I want the code and curves to stay visible and adjustable, so motion can become part of a maintainable engineering workflow.')],
+          [text('I’m now building '), project('motion-workbench', 'MotionWorkbench'), text('. AI will get better at making motion, but a project that lasts needs more than a finished-looking output. I want the code and curves to stay visible and adjustable, so motion can become part of a maintainable engineering workflow.')],
         ],
       },
       {

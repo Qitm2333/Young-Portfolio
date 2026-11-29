@@ -1,4 +1,4 @@
-import { Category, type ContentSection, type Language, type ProjectRecord } from '../../../types';
+import { type ContentSection, type Language, type ProjectRecord } from '../../../types';
 
 /** The case is ordinary project data; the HTML studies remain reusable content blocks. */
 const copy = {
@@ -7,7 +7,6 @@ const copy = {
     subtitle: '字体、插画与动效组成的一次拙趣实验。',
     description: '从规整的国际主义排版，走向更轻松、有好奇心的个人表达。以字体建立性格，用线形图标、人物插画和一点循环动作，让这个网站更像我。',
     role: '视觉方向、交互与动效设计 · 与 Codex 协作实现',
-    tags: ['视觉语言', '字体与版式', 'SVG 插画', '动态设计'],
     opening: '保留秩序，也允许一点不规整',
     openingText: '25 岁这年，这次更新从视觉开始。我希望网站干净、容易阅读，也能留下个人的性格。参考喜茶对字体与人物的处理，逐步探索适合自己的线条、比例和节奏。原来的国际主义版本继续保留，新版本与它共用作品数据。',
     typeTitle: '01 / 字体先建立性格',
@@ -33,7 +32,6 @@ const copy = {
     subtitle: 'A playful study in type, drawing, and motion.',
     description: 'Moving from a precise international style toward a quieter, more personal expression of curiosity. Handwritten type sets the character; line icons, small figures, and looping gestures bring it to life.',
     role: 'Visual direction, interaction & motion · Built with Codex',
-    tags: ['Visual language', 'Typography', 'SVG illustration', 'Motion'],
     opening: 'Keep the order. Make room for the imperfect.',
     openingText: 'At 25, the refresh started with a visual question: how could a clean, readable portfolio feel more personal? HEYTEA’s type and figures informed the research, followed by experiments in line, proportion, and rhythm. The original international edition remains available, sharing the same project data.',
     typeTitle: '01 / Let type set the character',
@@ -79,7 +77,9 @@ function sections(language: Language): ContentSection[] {
 
 export const YOUNG_VISUAL_REFRESH: ProjectRecord = {
   id: 'young-visual-refresh',
-  common: { category: Category.GRAPHIC, image: 'project-assets/young-visual-refresh/cover.webp', date: '2026-11', websiteUrl: '#/home' },
-  zh: { title: copy.zh.title, subtitle: copy.zh.subtitle, description: copy.zh.description, role: copy.zh.role, tags: copy.zh.tags, sections: sections('zh') },
-  en: { title: copy.en.title, subtitle: copy.en.subtitle, description: copy.en.description, role: copy.en.role, tags: copy.en.tags, sections: sections('en') },
+  common: { tagIds: ['uiux', 'graphic', 'motion', 'dev', 'visual-language', 'typography', 'svg'], image: 'project-assets/young-visual-refresh/cover.webp', date: '2026-11', websiteUrl: '#/home' },
+  zh: { title: copy.zh.title, subtitle: copy.zh.subtitle, description: copy.zh.description, role: copy.zh.role, sections: sections('zh') },
+  en: { title: copy.en.title, subtitle: copy.en.subtitle, description: copy.en.description, role: copy.en.role, sections: sections('en') },
 };
+
+export default YOUNG_VISUAL_REFRESH;

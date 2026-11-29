@@ -1,14 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
-import { CATEGORY_LABELS, PROJECTS } from '../../constants';
+import { PROJECTS } from '../../constants';
 import { Category, Language, Project, VideoSection } from '../../types';
 import { NAV_ITEMS, TAB_PATHS } from '../../src/data/navigation';
 import { HANDWRITTEN_HOME_DATA, type HomeStoryPart } from '../../src/data/handwrittenHome';
 import { CONTACT_DATA, CONTACT_LINKS } from '../../src/data/contact';
 import { EDUCATION_DATA } from '../../src/data/education';
 import { PORTFOLIO_PAGE_DATA } from '../../src/data/portfolioPage';
-import { FILTER_ITEMS, URL_TO_CATEGORY, projectPath } from '../../src/data/portfolioNavigation';
+import { FILTER_ITEMS, PRACTICE_FILTER, parsePortfolioLocation, portfolioListPath, projectPath } from '../../src/data/portfolioNavigation';
+import { matchesProjectFilter, projectTagLabels } from '../../src/data/projectTags';
 import { PRACTICE_ITEMS } from '../../src/data/practice';
 import { getArticles, getCategories } from '../../src/utils/articleLoader';
 import { toJsDelivr } from '../../src/utils/cdn';
@@ -56,6 +57,9 @@ function Picture({ src, alt = '', onOpen }: { src: string; alt?: string; onOpen?
 
 
 function ProjectDetail({ project, language }: { project: Project; language: Language }) {
+  const location = useLocation();
+  const { filter } = parsePortfolioLocation(location.pathname, location.state);
+  const backPath = portfolioListPath(filter);
   const [largeImage, setLargeImage] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const zh = language === 'zh';
@@ -64,9 +68,9 @@ function ProjectDetail({ project, language }: { project: Project; language: Lang
   }, [largeImage]);
   const closeImage = () => { dialog.current?.close(); setLargeImage(null); };
   return <>
-    <Link className="hand-back" to="/portfolio">← {PORTFOLIO_PAGE_DATA[language].title}</Link>
+    <Link className="hand-back" to={backPath}>← {PORTFOLIO_PAGE_DATA[language].title}</Link>
     <header className="hand-page-heading">
-      <p className="hand-eyebrow">{CATEGORY_LABELS[language][project.category]}</p>
+      <p className="hand-eyebrow">{projectTagLabels(project, language, 'direction').join(' / ')}</p>
       <h1>{project.title}</h1>
       {project.subtitle && <p className="hand-subtitle">{project.subtitle}</p>}
     </header>
@@ -102,7 +106,7 @@ function ProjectDetail({ project, language }: { project: Project; language: Lang
       {project.gallery.map((src, index) => <Picture key={`${src}-${index}`} src={src} alt={`${project.title} ${index + 1}`} onOpen={() => setLargeImage(src)} />)}
     </div></section>}
     {project.notes && <p className="hand-notes">{project.notes}</p>}
-    <Link className="hand-back hand-bottom-back" to="/portfolio">← {zh ? '回到作品' : 'Back to work'}</Link>
+    <Link className="hand-back hand-bottom-back" to={backPath}>← {zh ? '回到作品' : 'Back to work'}</Link>
     <dialog ref={dialog} className="hand-image-dialog" onClose={() => setLargeImage(null)} onClick={event => { if (event.target === event.currentTarget) closeImage(); }} aria-label={zh ? '图片预览' : 'Image preview'}>
       <button type="button" onClick={closeImage}>{zh ? '关闭' : 'Close'} ×</button>
       {largeImage && <img src={toJsDelivr(largeImage)} alt={project.title} referrerPolicy="no-referrer" />}
@@ -111,28 +115,27 @@ function ProjectDetail({ project, language }: { project: Project; language: Lang
 }
 
 function Work({ language }: { language: Language }) {
-  const { pathname } = useLocation();
-  const [, categorySlug, projectId] = pathname.split('/').filter(Boolean);
-  const category = URL_TO_CATEGORY[categorySlug] || 'All';
+  const { pathname, state } = useLocation();
+  const { filter: category, projectId } = parsePortfolioLocation(pathname, state);
   const projects = PROJECTS[language];
   const selected = projects.find(project => project.id === projectId);
   if (selected) return <ProjectDetail key={selected.id} project={selected} language={language} />;
   if (projectId) return <><h1>{language === 'zh' ? '没有找到这个作品' : 'Project not found'}</h1><Link to="/portfolio">← {PORTFOLIO_PAGE_DATA[language].title}</Link></>;
   return <>
     <PageHeading title={PORTFOLIO_PAGE_DATA[language].title} icon="camera" />
-    <nav className="hand-filters" aria-label={language === 'zh' ? '作品分类' : 'Work categories'}>
-      {[...FILTER_ITEMS, { id: Category.PRACTICE, labelZh: '日常练习', labelEn: 'Practice', urlPath: 'practice' }].map(item =>
-        <Link key={item.id} to={item.id === 'All' ? '/portfolio' : `/portfolio/${item.urlPath}`} aria-current={category === item.id ? 'page' : undefined}>{language === 'zh' ? item.labelZh : item.labelEn}</Link>)}
+    <nav className="hand-filters" aria-label={language === 'zh' ? '设计方向' : 'Disciplines'}>
+      {[...FILTER_ITEMS, PRACTICE_FILTER].map(item =>
+        <Link key={item.id} data-portfolio-filter={item.id} to={item.id === 'All' ? '/portfolio' : `/portfolio/${item.urlPath}`} aria-current={category === item.id ? 'page' : undefined}>{language === 'zh' ? item.labelZh : item.labelEn}</Link>)}
     </nav>
     {category === Category.PRACTICE ? <div className="hand-practice">
       {PRACTICE_ITEMS.map(item => item.type === 'video'
         ? <video key={item.id} src={toJsDelivr(item.url)} controls preload="none" />
         : <Picture key={item.id} src={item.url} />)}
-    </div> : <div className="hand-work-list">{projects.filter(project => category === 'All' || project.category === category).map(project =>
-      <Link key={project.id} to={projectPath(project)} className="hand-work-item">
+    </div> : <div className="hand-work-list">{projects.filter(project => matchesProjectFilter(project, category)).map(project =>
+      <Link key={project.id} data-project-id={project.id} to={projectPath(project)} state={{ portfolioFilter: category }} className="hand-work-item">
         <span className="hand-work-copy"><h2>{project.title}<HandIcon name="arrow" /></h2>
           <p>{project.subtitle || project.description}</p>
-          <span className="hand-item-category">{CATEGORY_LABELS[language][project.category]}</span></span>
+          <span className="hand-item-category">{projectTagLabels(project, language, 'direction').join(' / ')}</span></span>
         <WorkDoodle project={project} />
       </Link>)}
     </div>}

@@ -10,6 +10,7 @@ import { ICON_UI_STUDY, STUDY_ICONS, STUDY_SCENES, VISUAL_STUDY_COPY } from '../
 import { IconGuidelines } from './IconGuidelines';
 import '../../src/styles/hand-drawn-base.css';
 import './study.css';
+import { useEmbedSize } from '../shared/useEmbedSize';
 
 const params = new URLSearchParams(location.search);
 const language = params.get('lang') === 'zh' ? 'zh' : 'en';
@@ -27,28 +28,7 @@ function Study() {
     query.addEventListener('change', change);
     return () => query.removeEventListener('change', change);
   }, []);
-  useEffect(() => {
-    const element = root.current;
-    if (!element) return;
-    let task = 0;
-    const measure = () => {
-      cancelAnimationFrame(task);
-      task = requestAnimationFrame(() => {
-        if (window.parent !== window) window.parent.postMessage({
-          type: 'young:embed-size', embedId: params.get('embedId'), height: Math.ceil(element.getBoundingClientRect().height),
-        }, window.location.origin);
-      });
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    const request = (event: MessageEvent) => {
-      if (event.source === window.parent && event.origin === location.origin && event.data?.type === 'young:embed-measure') measure();
-    };
-    window.addEventListener('message', request);
-    void document.fonts.ready.then(measure);
-    measure();
-    return () => { observer.disconnect(); cancelAnimationFrame(task); window.removeEventListener('message', request); };
-  }, []);
+  useEmbedSize(root);
 
   return <div ref={root} className={`design-study study-${panel}`} style={HANDWRITTEN_VARIABLES} data-paused={paused} data-host-theme={params.get('theme')}>
     {panel === 'overview' && <div className="study-poster">

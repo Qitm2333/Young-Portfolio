@@ -1,4 +1,5 @@
 import type { Language } from '../../types';
+import { PROJECT_STUDY_PANELS } from './projectStudyPanels';
 
 export interface ProjectEmbedDefinition {
   title: Record<Language, string>;
@@ -11,7 +12,26 @@ export interface ProjectEmbedDefinition {
 
 const entry = 'project-embeds/young-visual-language/index.html';
 const preview = 'project-assets/young-visual-refresh/cover.webp';
+const archiveEntry = 'project-embeds/young24/index.html';
+const archivePreview = 'project-assets/young-24/cover.webp';
+const studyPreviews: Record<keyof typeof PROJECT_STUDY_PANELS, string> = {
+  'quality-flow': 'project-assets/quality/workflow.webp',
+  'ruralit-service': 'project-assets/ruralit/workflow.webp',
+  'ruralit-recognition': 'project-assets/ruralit/recognition.webp',
+  'motion-workflow': 'project-assets/motion-workbench/workflow.webp',
+  'motion-boundaries': 'project-assets/motion-workbench/boundaries.webp',
+  'embedded-workflow': 'project-assets/op-embedded-studio/workflow.webp',
+};
 export const PROJECT_EMBEDS: Record<string, ProjectEmbedDefinition> = {
+  ...Object.fromEntries(Object.entries(PROJECT_STUDY_PANELS).map(([id, study]) => [id, {
+    title: { zh: `${study.project} · 流程与机制`, en: `${study.project} · ${study.title}` },
+    entry: 'project-embeds/project-studies/index.html', language: 'en', panel: id,
+    height: { desktop: 400, mobile: 650 }, preview: studyPreviews[id as keyof typeof PROJECT_STUDY_PANELS],
+  } satisfies ProjectEmbedDefinition])),
+  'young24-overview': { title: { zh: 'Young 24 视觉概览', en: 'Young 24 overview' }, entry: archiveEntry, language: 'en', panel: 'overview', height: { desktop: 460, mobile: 350 }, preview: archivePreview },
+  'young24-structure': { title: { zh: 'Young 24 信息架构', en: 'Young 24 information architecture' }, entry: archiveEntry, language: 'en', panel: 'structure', height: { desktop: 630, mobile: 780 }, preview: archivePreview },
+  'young24-grid': { title: { zh: 'Young 24 网格与响应式', en: 'Young 24 grid and responsive layout' }, entry: archiveEntry, language: 'en', panel: 'grid', height: { desktop: 520, mobile: 920 }, preview: archivePreview },
+  'young24-foundations': { title: { zh: 'Young 24 字体、色彩与状态', en: 'Young 24 type, color and states' }, entry: archiveEntry, language: 'en', panel: 'foundations', height: { desktop: 840, mobile: 1100 }, preview: archivePreview },
   'young-overview': { title: { zh: 'Young 视觉概览', en: 'Young visual overview' }, entry, language: 'en', panel: 'overview', height: { desktop: 420, mobile: 340 }, preview },
   'young-typography': { title: { zh: '字体与阅读层级', en: 'Type and reading hierarchy' }, entry, language: 'en', panel: 'typography', height: { desktop: 430, mobile: 500 }, preview },
   'young-palette': { title: { zh: '色彩与留白', en: 'Color and space' }, entry, language: 'en', panel: 'palette', height: { desktop: 290, mobile: 390 }, preview },

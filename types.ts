@@ -1,4 +1,6 @@
 
+import type { ProjectTagId } from './src/data/projectTags';
+
 export type Language = 'zh' | 'en';
 
 export enum Category {
@@ -70,7 +72,7 @@ export interface Project {
   id: string;
   title: string;
   subtitle: string;
-  category: Category;
+  tagIds: ProjectTagId[];
   description: string;
   role: string;
   image: string; // URL placeholder (Cover/Thumbnail)
@@ -105,13 +107,13 @@ export interface Project {
 }
 
 /** Source records keep shared fields separate from localized project content. */
-export type ProjectCopy = Pick<Project, 'title' | 'subtitle' | 'description' | 'role' | 'tags'> &
+export type ProjectCopy = Pick<Project, 'title' | 'subtitle' | 'description' | 'role'> &
   Partial<Pick<Project, 'awards' | 'sections' | 'concept' | 'roleDetail' | 'notes' | 'gallery'>>;
 
 export interface ProjectRecord {
   id: string;
-  common: Omit<Partial<Project>, keyof ProjectCopy | 'id' | 'bilingualTitle' | 'category' | 'image'> & {
-    category: `${Category}`;
+  common: Omit<Partial<Project>, keyof ProjectCopy | 'id' | 'bilingualTitle' | 'tagIds' | 'tags' | 'image'> & {
+    tagIds: ProjectTagId[];
     image: string;
     notes?: string;
   };
