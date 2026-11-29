@@ -7,6 +7,7 @@
     <path d="M-39 93 L-50 115 M48 95 L58 117 M-53 116 L-43 116 M53 117 L64 117"/>
     <g class="pan-painted-shape"><path d="M-24 69 C-36 44 -3 32 10 45 C20 58 9 78 -8 76Z" fill="#adc1c8" stroke="none"/><path d="M15 34 L37 38 L30 60 L10 56Z" fill="#cc907a" stroke="none"/></g>
     <path d="M-23 69 C-7 57 8 67 30 69" stroke="#fff" stroke-width="2.5"/>
+    <path class="pan-creation-marks pan-action-detail" opacity="0" d="M-22 77 Q-8 52 0 70 T27 65" stroke="#9d6e54" stroke-width="2" stroke-dasharray="90" stroke-dashoffset="90"/>
     <path d="M-97 65 L-117 115 M-71 66 L-84 115 M-105 86 L-78 87 M-111 102 L-82 103" stroke="#a29d8c" stroke-width="1.8"/>
     <g class="pan-ladder-maker">
       <path d="M-92 74 C-95 79 -98 83 -103 86 L-107 88 C-109 90 -108 93 -104 93 L-96 92 C-92 91 -87 87 -83 83 L-77 92 L-74 99 C-73 102 -68 103 -64 101 C-62 99 -65 97 -67 96 L-67 78Z" fill="#fff"/>
@@ -25,6 +26,10 @@
       <g class="pan-pencil"><path d="M88 88 L31 40 L26 31 L37 35 L94 82Z" fill="#d8bd78" stroke-width="1.6"/><path d="M26 31 L31 40 L37 35Z" fill="#35372f"/></g>
       <path d="M102 84 C96 86 89 84 84 81 L75 75 C74 71 70 69 68 72 C66 75 69 78 72 80 L78 87 C83 92 90 94 96 93" fill="#fff"/>
     </g>
+    <g class="pan-paint-flight" data-paint-flight="blue"><g class="pan-sketch-blue pan-action-detail" transform="translate(-10 53)" opacity="0"><path d="M-18-10 C-5-26 23-15 21 4 C19 22 -9 26 -21 9 C-25 3 -25-3 -18-10Z" fill="#adc1c8" stroke-width="1.5"/><path d="M-13 5 Q-1-4 12 5" stroke="#fffdf6"/></g></g>
+    <g class="pan-paint-flight" data-paint-flight="red"><g class="pan-sketch-red pan-action-detail" transform="translate(25 45) scale(.7)" opacity="0"><path d="M-14-16 L18-9 L10 18 L-20 9Z" fill="#cc907a" stroke-width="1.5"/></g></g>
+    <g class="pan-paint-flight" data-paint-flight="gold"><g class="pan-sketch-gold pan-action-detail" transform="translate(5 74) scale(.65)" opacity="0"><path d="M0-20 L7-7 L22-3 L10 7 L7 22 L-4 12 L-20 15 L-15 0 L-20-13 L-5-11Z" fill="#d8bd78" stroke-width="1.5"/></g></g>
+    <g class="pan-paint-sparks pan-action-detail" opacity="0" stroke="#9d6e54" stroke-width="1.6"><path d="M-54 33 L-64 27 M56 41 L67 35 M54 99 L65 106 M-46 83 L-59 87"/></g>
     <path d="M-132 119 L-100 119 M88 120 L132 120" stroke="#b4ae9b" stroke-width="1.2"/>
   </g>
   <g class="hand-panorama-edge" data-anchor="left" transform="translate(34 0)" stroke-width="1.4"><path d="M-22 91 L-7 82 L16 91 L3 100Z M3 100 L3 112 L-22 103 L-22 91 M16 91 L16 104 L3 112"/><path d="M-14 92 L-7 88 L3 92 L-4 96Z" fill="#adc1c8" stroke="none"/></g>

@@ -6,6 +6,7 @@ import { HOME_DATA } from '../src/data/home';
 import { PROJECTS } from '../constants';
 import { toJsDelivr } from '../src/utils/cdn';
 import { MobileHeaderActions } from './layout/MobileHeaderActions';
+import { MobilePageTitle } from './layout/MobilePageTitle';
 
 interface HeroSectionProps {
   onNavigate: () => void;
@@ -103,9 +104,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       <div className="flex md:grid md:grid-cols-12 border-b-2 border-primary relative z-10 flex-shrink-0">
         {/* 左侧 - 主页标题 */}
         <div className="flex-1 md:col-span-7 lg:col-span-8 pt-4 pb-3 md:pt-6 md:pb-4 px-4 md:px-6 flex items-center justify-between">
-          <span className="text-sm font-black text-primary tracking-tight uppercase">
+          <MobilePageTitle className="text-sm font-black text-primary tracking-tight uppercase">
             {language === 'zh' ? '主页' : 'Home'}
-          </span>
+          </MobilePageTitle>
           {/* 移动端右侧图标 */}
           <div className="md:hidden flex items-center gap-1 -mr-2">
             <MobileHeaderActions onOpenAiChat={onOpenAiChat} onToggleLanguage={onToggleLanguage} translateSize={18} />

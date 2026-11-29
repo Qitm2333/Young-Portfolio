@@ -12,7 +12,7 @@ export const HANDWRITTEN_DESIGN = {
   },
   heading: { desktop: 39, mobile: 35, lineHeight: 1.45 },
   icons: { viewBox: 64, stroke: 2.4, sizes: [24, 28, 40] },
-  motion: { iconFrameDuration: 480, panoramaFrameDuration: 600, frames: 3 },
+  motion: { iconFrameDuration: 480, panoramaFrameDuration: 600, performanceDuration: 3000, frames: 3 },
 } as const;
 
 export const HANDWRITTEN_VARIABLES = {

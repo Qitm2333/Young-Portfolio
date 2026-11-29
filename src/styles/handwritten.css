@@ -158,6 +158,8 @@ html[data-visual-style='handwritten'] body { background: #fff; overflow-x: clip;
   .hand-content { padding-top: 12px; padding-bottom: 24px; max-width: none; }.hand-site { font-size: 14px; }.hand-page-heading { margin-bottom: 33px; }.hand-page-heading h1 { font-size: var(--hand-heading-mobile); }.hand-page-heading > p { font-size: 13px; }.hand-filters { gap: 12px 20px; margin-bottom: 38px; }.hand-work-list { gap: 34px; }.hand-content .hand-work-item h2 { font-size: 20px; }.hand-work-item p { font-size: 13px; }.hand-item-category { font-size: 13px; }.hand-gallery, .hand-practice { gap: 13px; }.hand-section { margin-top: 47px; }.hand-content h2 { font-size: 26px; }.hand-article-item h2 { font-size: 24px; }.hand-project-meta { gap: 18px 30px; }.hand-description { margin-top: 29px; }.hand-home-intro p + p { font-size: 13px; }.hand-interests span { font-size: 25px; }
   .hand-heading-with-doodle { gap: 20px; }
   .hand-heading-with-doodle .hand-heading-doodle { width: 55px; height: 55px; margin-right: 0; }
+  .hand-page-heading.hand-page-heading--compact { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .hand-page-heading--compact .hand-heading-doodle { display: none; }
   .hand-home-exploration { display: flex; flex-direction: column; align-items: stretch; gap: 21px; margin-top: 28px; }
   .hand-home-exploration > .hand-illustration { width: min(100%, 300px); align-self: flex-end; margin-bottom: 0; }
   .hand-home-work { margin-top: 28px; min-height: 44px; font-size: 25px; }
@@ -274,8 +276,9 @@ html[data-visual-style='handwritten'] .ai-widget-card [class~='bg-primary/10'] {
 .hand-home-story { max-width: 720px; }
 .hand-home-lead { padding: 0 0 26px; }
 .hand-home-lead-copy { min-width: 0; }
-.hand-home-subheadline { margin-top: 12px; font-size: 16px; line-height: 1.9; }
-.hand-home-introduction { max-width: 450px; margin-top: 15px; color: #68685f; font-size: 14px; line-height: 1.95; }
+.hand-home-subheadline, .hand-home-introduction { max-width: 530px; color: #53534c; font-size: 16px; line-height: 1.95; }
+.hand-home-subheadline { margin-top: 12px; }
+.hand-home-introduction { margin-top: 8px; }
 .hand-home-chapters { display: flex; flex-direction: column; }
 .hand-home-chapter { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); padding: 30px 0 28px; }
 .hand-home-chapter-copy { min-width: 0; max-width: 590px; }
@@ -288,7 +291,7 @@ html[data-visual-style='handwritten'] .ai-widget-card [class~='bg-primary/10'] {
   .hand-home-story { max-width: none; }
   .hand-home-lead { padding: 0 0 31px; }
   .hand-home-lead-copy h1 { font-size: var(--hand-heading-mobile); }
-  .hand-home-subheadline { font-size: 15px; }
+  .hand-home-subheadline, .hand-home-introduction { font-size: 15px; }
   .hand-home-chapter { padding: 29px 0 31px; }
   .hand-home-chapter h2 { font-size: 24px; }
   .hand-home-chapter-copy > p { font-size: 14px; line-height: 1.95; }

@@ -19,6 +19,8 @@ import { HandDrawnMotion } from './HandDrawnMotion';
 import { ProjectEmbed } from '../project-content/ProjectEmbed';
 import { WorkCollection } from '../WorkCollection';
 import { ExplorationCollection } from '../ExplorationSection';
+import { CollectionFilters } from '../CollectionFilters';
+import { MobilePageTitle } from '../layout/MobilePageTitle';
 import { ProjectContents } from '../project-content/ProjectContents';
 import { projectSectionId } from '../../src/data/projectChapters';
 import { ProjectSection } from '../project-content/ProjectSection';
@@ -37,8 +39,8 @@ interface Props {
   editorMode: boolean;
 }
 
-function PageHeading({ title, icon }: { title: string; icon: React.ComponentProps<typeof HandDrawnMotion>['name'] }) {
-  return <header className="hand-page-heading hand-heading-with-doodle">
+function PageHeading({ title, icon, compactOnMobile = false }: { title: string; icon: React.ComponentProps<typeof HandDrawnMotion>['name']; compactOnMobile?: boolean }) {
+  return <header className={`hand-page-heading hand-heading-with-doodle${compactOnMobile ? ' hand-page-heading--compact' : ''}`}>
     <h1>{title}</h1><HandDrawnMotion name={icon} className="hand-heading-doodle" />
   </header>;
 }
@@ -126,11 +128,11 @@ function Work({ language }: { language: Language }) {
   if (selected) return <ProjectDetail key={selected.id} project={selected} language={language} />;
   if (projectId) return <><h1>{language === 'zh' ? '没有找到这个作品' : 'Project not found'}</h1><Link to="/portfolio">← {PORTFOLIO_PAGE_DATA[language].title}</Link></>;
   return <>
-    <PageHeading title={PORTFOLIO_PAGE_DATA[language].title} icon="camera" />
-    <nav className="hand-filters" aria-label={language === 'zh' ? '设计方向' : 'Disciplines'}>
+    <PageHeading title={PORTFOLIO_PAGE_DATA[language].title} icon="camera" compactOnMobile />
+    <CollectionFilters label={language === 'zh' ? '设计方向' : 'Disciplines'}>
       {FILTER_ITEMS.map(item =>
         <Link key={item.id} data-portfolio-filter={item.id} to={item.id === 'All' ? '/portfolio' : `/portfolio/${item.urlPath}`} aria-current={category === item.id ? 'page' : undefined}>{language === 'zh' ? item.labelZh : item.labelEn}</Link>)}
-    </nav>
+    </CollectionFilters>
     {category === Category.PRACTICE ? <div className="hand-practice">
       {PRACTICE_ITEMS.map(item => item.type === 'video'
         ? <video key={item.id} src={toJsDelivr(item.url)} controls preload="none" />
@@ -175,7 +177,7 @@ function Articles({ language }: { language: Language }) {
 function Contact({ language }: { language: Language }) {
   const content = CONTACT_DATA[language];
   return <div className="hand-contact">
-    <PageHeading title={content.contactLabel} icon="envelope" />
+    <PageHeading title={content.contactLabel} icon="envelope" compactOnMobile />
     <div className="hand-socials">
       <a href={`mailto:${content.email}`}><span>{language === 'zh' ? '邮箱' : 'Email'}</span><span>{content.email}<HandIcon name="arrow" /></span></a>
       {CONTACT_LINKS.map(item => <a key={item.id} href={item.url} target="_blank" rel="noreferrer"><span>{language === 'zh' ? item.labelZh : item.labelEn}</span><span>{item.handle}<HandIcon name="arrow" /></span></a>)}
@@ -257,13 +259,13 @@ export function HandwrittenSite({ language, activeTab, onLogoClick, onToggleLang
     <div className="hand-shell">
       <aside className="hand-sidebar">
         <button className="hand-wordmark" type="button" data-style-toggle onClick={onLogoClick} title={language === 'zh' ? '点击切换原风格；Option / Alt + 点击编辑' : 'Switch to original style; Alt + click to edit'} aria-label={language === 'zh' ? 'Young，切换到原风格' : 'Young, switch to original style'}>Young</button>
-        <span className="hand-mobile-page-label">{NAV_ITEMS[language].find(item => item.id === activeTab)?.label}</span>
+        <MobilePageTitle key={activeTab} className="hand-mobile-page-label">{NAV_ITEMS[language].find(item => item.id === activeTab)?.label}</MobilePageTitle>
         <nav className="hand-nav" aria-label={language === 'zh' ? '主导航' : 'Main navigation'}>{NAV_ITEMS[language].map(item => <Link key={item.id} to={TAB_PATHS[item.id]} aria-current={activeTab === item.id ? 'page' : undefined}><HandIcon name={NAV_ICONS[item.id]} /><span>{item.label}</span></Link>)}</nav>
         <div className="hand-controls"><button type="button" onClick={onToggleLanguage} aria-label={language === 'zh' ? 'Switch to English' : '切换为中文'}>{language === 'zh' ? 'EN / 中' : '中 / EN'}</button><button type="button" onClick={onOpenAiChat}><HandIcon name="chat" />{language === 'zh' ? '聊聊' : 'Ask AI'}</button>{editorMode && <span>{language === 'zh' ? '编辑已开启' : 'Editor enabled'}</span>}</div>
       </aside>
       <main className={`hand-content hand-page-${activeTab}`} id="hand-main" key={activeTab}>
-        <HandDrawnPanorama page={activeTab} />
-        {activeTab === 'portfolio' ? <Work language={language} /> : activeTab === 'explore' ? pathname.startsWith('/articles') ? <Articles language={language} /> : <><PageHeading title={language === 'zh' ? '探索' : 'Explore'} icon="flower" /><ExplorationCollection language={language} /></> : activeTab === 'contact' ? <Contact language={language} /> : <Home language={language} />}
+        <HandDrawnPanorama page={activeTab} language={language} />
+        {activeTab === 'portfolio' ? <Work language={language} /> : activeTab === 'explore' ? pathname.startsWith('/articles') ? <Articles language={language} /> : <><PageHeading title={language === 'zh' ? '探索' : 'Explore'} icon="flower" compactOnMobile /><ExplorationCollection language={language} /></> : activeTab === 'contact' ? <Contact language={language} /> : <Home language={language} />}
       </main>
     </div>
     <BackToTop language={language} />

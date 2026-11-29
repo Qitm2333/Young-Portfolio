@@ -16,6 +16,7 @@ import { ProjectEditor, EditableProject, createEmptyProject } from './ProjectEdi
 import { toJsDelivr } from '../src/utils/cdn';
 import { PRACTICE_ITEMS, PRACTICE_LAYOUT } from '../src/data/practice';
 import { MobileHeaderActions } from './layout/MobileHeaderActions';
+import { MobilePageTitle } from './layout/MobilePageTitle';
 import { FILTER_ITEMS, parsePortfolioLocation, portfolioListPath, projectPath } from '../src/data/portfolioNavigation';
 import { matchesProjectFilter, projectHasTag, projectTagLabels } from '../src/data/projectTags';
 
@@ -920,13 +921,13 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
               ) : (
                 /* 列表页：显示标题和数量 */
                 <>
-                  <span className="text-sm font-black text-primary tracking-tight uppercase">
+                  <MobilePageTitle className="text-sm font-black text-primary tracking-tight uppercase">
                     {filter === Category.PRACTICE 
                       ? (language === 'zh' ? '日常练习' : 'Practice')
                       : filter === 'All' 
                         ? (language === 'zh' ? '作品' : 'Work')
                         : FILTER_ITEMS.find(f => f.id === filter)?.[language === 'zh' ? 'labelZh' : 'labelEn']}
-                  </span>
+                  </MobilePageTitle>
                   <div className="flex items-center gap-1 -mr-2">
                     <span className="text-xs text-primary/40 mr-1">
                       {filter === Category.PRACTICE ? PRACTICE_ITEMS.length : filteredProjects.length} {language === 'zh' ? '个' : ''}

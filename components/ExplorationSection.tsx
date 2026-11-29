@@ -6,7 +6,9 @@ import { EXPLORATIONS, EXPLORATION_KINDS, type ExplorationKind } from '../src/da
 import { projectPath } from '../src/data/portfolioNavigation';
 import { ProjectCover } from './ProjectCover';
 import { PracticeMasonry } from './PracticeMasonry';
+import { CollectionFilters } from './CollectionFilters';
 import { MobileHeaderActions } from './layout/MobileHeaderActions';
+import { MobilePageTitle } from './layout/MobilePageTitle';
 import './exploration.css';
 
 const FRAGMENTS_LABEL = { zh: '片段', en: 'Fragments' };
@@ -17,11 +19,11 @@ export function ExplorationCollection({ language }: { language: Language }) {
   const zh = language === 'zh';
   const items = EXPLORATIONS.filter(item => kind === 'all' || item.kind === kind);
   return <div className="exploration-collection">
-    <div className="explore-filters" role="group" aria-label={zh ? '探索方向' : 'Filter experiments'}>
+    <CollectionFilters className="explore-filters" label={zh ? '探索方向' : 'Filter experiments'}>
       <button type="button" aria-pressed={kind === 'all'} onClick={() => setKind('all')}>{zh ? '全部' : 'All'}</button>
       {Object.entries(EXPLORATION_KINDS).map(([id, label]) => <button type="button" key={id} aria-pressed={kind === id} onClick={() => setKind(id as ExplorationKind)}>{label[language]}</button>)}
       <button type="button" aria-pressed={kind === 'fragments'} onClick={() => setKind('fragments')}>{FRAGMENTS_LABEL[language]}</button>
-    </div>
+    </CollectionFilters>
     {kind === 'fragments' ? <PracticeMasonry language={language} /> : <div className="explore-grid">{items.map(item => {
       const copy = item.copy[language];
       const project = PROJECTS[language].find(project => project.id === item.source.projectId);
@@ -38,7 +40,7 @@ export function ExplorationCollection({ language }: { language: Language }) {
 /** The original edition supplies its own page shell, with the same experiments underneath. */
 export function ExplorationSection({ language, onOpenAiChat, onToggleLanguage }: { language: Language; onOpenAiChat?: () => void; onToggleLanguage?: () => void }) {
   return <div className="explore-original">
-    <header><h1>{language === 'zh' ? '探索' : 'Explore'}</h1><div className="md:hidden"><MobileHeaderActions onOpenAiChat={onOpenAiChat} onToggleLanguage={onToggleLanguage} /></div></header>
+    <header><h1><MobilePageTitle>{language === 'zh' ? '探索' : 'Explore'}</MobilePageTitle></h1><div className="md:hidden"><MobileHeaderActions onOpenAiChat={onOpenAiChat} onToggleLanguage={onToggleLanguage} /></div></header>
     <div className="explore-original-content"><ExplorationCollection language={language} /></div>
   </div>;
 }

@@ -14,7 +14,7 @@ const { projectPath, portfolioListPath, parsePortfolioLocation } = await server.
 const { toJsDelivr } = await server.ssrLoadModule('/src/utils/cdn.ts');
 const { HANDWRITTEN_HOME_DATA, homeCharacterTargets } = await server.ssrLoadModule('/src/data/handwrittenHome.ts');
 const { HAND_CHARACTER_POSES, characterSlot, createCharacterCast } = await server.ssrLoadModule('/src/data/handwrittenCharacters.ts');
-const { STUDY_CHARACTER_POSES, STUDY_CHARACTER_LABELS, STUDY_STANDALONE_ILLUSTRATIONS, STUDY_WIDGET_EXAMPLES } = await server.ssrLoadModule('/src/data/youngVisualStudy.ts');
+const { STUDY_CHARACTER_POSES, STUDY_CHARACTER_LABELS, STUDY_STANDALONE_ILLUSTRATIONS, STUDY_WIDGET_EXAMPLES, STUDY_INTERACTIONS } = await server.ssrLoadModule('/src/data/youngVisualStudy.ts');
 
 const previousIds = ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'ux1', 'ux2', 'g1', 'g2', 'dev1', 'dev2', 'young-visual-refresh'];
 
@@ -123,6 +123,15 @@ test('Young 25 documents every current pose and uses compatible live collage ref
       assert.deepEqual(Object.keys(example.cast).sort(), slots.map(slot => slot.key).sort());
       for (const slot of slots) assert.ok(slot.poses.includes(example.cast[slot.key]), slot.key);
     }
+  }
+});
+
+test('Young 25 interaction studies cover the current destinations in both languages', async () => {
+  const { NAV_ITEMS } = await server.ssrLoadModule('/src/data/navigation.ts');
+  assert.deepEqual(STUDY_INTERACTIONS.map(scene => scene.page), NAV_ITEMS.en.map(item => item.id));
+  for (const scene of STUDY_INTERACTIONS) {
+    assert.ok(scene.label);
+    assert.ok(scene.action.zh && scene.action.en);
   }
 });
 

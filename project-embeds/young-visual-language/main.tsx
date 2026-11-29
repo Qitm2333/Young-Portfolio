@@ -9,6 +9,7 @@ import { HANDWRITTEN_DESIGN as design, HANDWRITTEN_VARIABLES } from '../../src/d
 import { ICON_UI_STUDY, STUDY_ICONS, STUDY_SCENES, VISUAL_STUDY_COPY } from '../../src/data/youngVisualStudy';
 import { IconGuidelines } from './IconGuidelines';
 import { CharacterSheet, WidgetSheet } from './CharacterStudies';
+import { MotionStudy } from './MotionStudy';
 import '../../src/styles/hand-drawn-base.css';
 import './study.css';
 import { useEmbedSize } from '../shared/useEmbedSize';
@@ -21,7 +22,6 @@ document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
 
 function Study() {
   const root = useRef<HTMLDivElement>(null);
-  const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(matchMedia('(prefers-reduced-motion: reduce)').matches);
   useEffect(() => {
     const query = matchMedia('(prefers-reduced-motion: reduce)');
@@ -31,7 +31,7 @@ function Study() {
   }, []);
   useEmbedSize(root);
 
-  return <div ref={root} className={`design-study study-${panel}`} style={HANDWRITTEN_VARIABLES} data-paused={paused} data-host-theme={params.get('theme')}>
+  return <div ref={root} className={`design-study study-${panel}`} style={HANDWRITTEN_VARIABLES} data-host-theme={params.get('theme')}>
     {panel === 'overview' && <div className="study-poster">
       <div className="study-poster-copy"><div className="study-wordmark">Young 25</div><p className="study-poster-line">{copy.overview}</p></div>
       <HandDrawnMotion name="closer-look" className="study-poster-illustration" />
@@ -56,14 +56,10 @@ function Study() {
       })}</div>
       <p className="study-note">{design.icons.viewBox} × {design.icons.viewBox} · {design.icons.stroke} {language === 'zh' ? '单位线宽' : 'unit stroke'}<br />{copy.stroke}</p>
     </div>}
-    {panel === 'illustrations' && <div className="study-scenes">{STUDY_SCENES.map(scene => <div className="study-scene-row" key={scene.page}><span className="study-label">{scene[language]}</span><HandDrawnPanorama page={scene.page} /></div>)}<p className="study-note">{copy.sceneNote}</p></div>}
+    {panel === 'illustrations' && <div className="study-scenes">{STUDY_SCENES.map(scene => <div className="study-scene-row" key={scene.page}><span className="study-label">{scene[language]}</span><HandDrawnPanorama page={scene.page} language={language} /></div>)}<p className="study-note">{copy.sceneNote}</p></div>}
     {panel === 'characters' && <CharacterSheet language={language} />}
     {panel === 'widgets' && <WidgetSheet language={language} />}
-    {panel === 'motion' && <div className="study-motion-sheet">
-      <div className="study-motion-grid">{(['camera', 'tea', 'person', 'envelope'] as const).map((name, index) => <div key={name}><HandDrawnMotion name={name} /><span>{copy.motionNames[index]}</span></div>)}</div>
-      <div className="study-motion-character"><HandDrawnMotion name="closer-look" /><span>{copy.motionNote}</span></div>
-      <div className="study-motion-control"><button type="button" onClick={() => setPaused(value => !value)} aria-pressed={paused} disabled={reduced}>{paused ? copy.play : copy.pause}</button><span>{reduced ? copy.static : `${design.motion.frames} ${language === 'zh' ? '幅轮廓' : 'held drawings'} / ${design.motion.iconFrameDuration} ms`}</span></div>
-    </div>}
+    {panel === 'motion' && <MotionStudy language={language} reduced={reduced} />}
   </div>;
 }
 

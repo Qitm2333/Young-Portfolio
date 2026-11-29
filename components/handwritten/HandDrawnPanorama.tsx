@@ -1,4 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import type { Language } from '../../types';
+import { performPanorama, type PanoramaPerformance } from './panoramaActions';
 import explore from '../../public/illustration-studies/panorama-explore.svg?raw';
 import make from '../../public/illustration-studies/panorama-make.svg?raw';
 import read from '../../public/illustration-studies/panorama-read.svg?raw';
@@ -30,12 +32,20 @@ function positionScene(markup: string, width: number) {
 }
 
 /** Shared spacing, independently drawn scenes, and a composition that follows its container. */
-export function HandDrawnPanorama({ page }: { page: string }) {
-  const ref = useRef<HTMLDivElement>(null);
+export function HandDrawnPanorama({ page, language = 'en' }: { page: string; language?: Language }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const playing = useRef<Animation[]>([]);
+  const performance = useRef<PanoramaPerformance | null>(null);
+  const [performing, setPerforming] = useState(false);
   const [viewport, setViewport] = useState({ width: 650, height: 100, mobile: false });
   // A shallower mobile banner reveals more scenery without stretching the figures.
   const width = viewport.mobile ? Math.round(viewport.width * 128 / viewport.height) : viewport.width;
   const frames = drawings[page] ?? drawings.dashboard;
+  // Keep the SVG DOM intact when the performance state changes. Replacing the
+  // raw markup would detach animated actors and restart their idle animations.
+  const drawing = useMemo(() => <svg viewBox={`0 0 ${width} 128`} fill="none" stroke="#35372f" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" focusable="false" aria-hidden="true">
+    {frames.map((markup, index) => <g key={index} className={`hand-panorama-frame hand-panorama-frame-${index}`} dangerouslySetInnerHTML={{ __html: positionScene(markup, width) }} />)}
+  </svg>, [frames, width]);
 
   useEffect(() => {
     const element = ref.current;
@@ -52,17 +62,44 @@ export function HandDrawnPanorama({ page }: { page: string }) {
     const resize = new ResizeObserver(measure);
     resize.observe(element);
     let visible = true;
-    const pause = () => { element.dataset.motionPaused = String(!visible || document.hidden); };
+    const pause = () => {
+      element.dataset.motionPaused = String(!visible || document.hidden);
+      if (!visible || document.hidden) playing.current.forEach(animation => animation.finish());
+    };
     const visibility = new IntersectionObserver(entries => { visible = entries[0].isIntersecting; pause(); });
     visibility.observe(element);
     document.addEventListener('visibilitychange', pause);
     pause();
-    return () => { resize.disconnect(); visibility.disconnect(); document.removeEventListener('visibilitychange', pause); };
+    return () => {
+      resize.disconnect(); visibility.disconnect(); document.removeEventListener('visibilitychange', pause);
+      const previous = playing.current;
+      playing.current = [];
+      performance.current?.release();
+      performance.current = null;
+      previous.forEach(animation => animation.cancel());
+    };
   }, []);
 
-  return <div ref={ref} className="hand-panorama" data-compact={width < (viewport.mobile ? 440 : 540)} data-scene={page} aria-hidden="true">
-    <svg viewBox={`0 0 ${width} 128`} fill="none" stroke="#35372f" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" focusable="false">
-      {frames.map((markup, index) => <g key={index} className={`hand-panorama-frame hand-panorama-frame-${index}`} dangerouslySetInnerHTML={{ __html: positionScene(markup, width) }} />)}
-    </svg>
-  </div>;
+  const play = () => {
+    if (!ref.current || playing.current.length) return;
+    const scene = performPanorama(ref.current, page);
+    const { animations } = scene;
+    performance.current = scene;
+    playing.current = animations;
+    setPerforming(true);
+    void Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
+      if (playing.current !== animations) return;
+      scene.release();
+      performance.current = null;
+      playing.current = [];
+      setPerforming(false);
+    });
+  };
+  const names: Record<string, string> = language === 'zh'
+    ? { dashboard: '地图探索', portfolio: '一起画画', explore: '好奇心发芽', contact: '传话与回应', articles: '翻一页书' }
+    : { dashboard: 'Explore the map', portfolio: 'Make a picture', explore: 'Grow an idea', contact: 'A message and a reply', articles: 'Turn a page' };
+  return <button type="button" ref={ref} className="hand-panorama" data-compact={width < (viewport.mobile ? 440 : 540)} data-scene={page}
+    data-performing={performing} onClick={play} aria-label={`${language === 'zh' ? '播放插画' : 'Play illustration'}: ${names[page] ?? names.dashboard}`}>
+    {drawing}
+  </button>;
 }

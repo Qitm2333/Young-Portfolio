@@ -1,11 +1,24 @@
-.hand-panorama { width: 100%; height: 100px; margin-bottom: calc(var(--hand-header-space) - 100px); pointer-events: none; user-select: none; }
+.hand-panorama { display: block; width: 100%; height: 100px; padding: 0; border: 0; background: transparent; color: inherit; margin-bottom: calc(var(--hand-header-space) - 100px); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent; }
+.hand-panorama:focus-visible { outline: 1px solid #8b8061; outline-offset: 5px; }
+.hand-panorama .pan-action-detail { opacity: 0; }
 .hand-panorama > svg { display: block; width: 100%; height: 100%; overflow: hidden; }
 .hand-panorama[data-compact='true'] .hand-panorama-edge { display: none; }
 .hand-panorama-frame { opacity: 0; animation: panorama-ink var(--hand-panorama-ink-duration, 600ms) steps(1, end) infinite; }
 .hand-panorama-frame-1 { animation-delay: calc(var(--hand-panorama-ink-duration, 600ms) * -.6666667); }
 .hand-panorama-frame-2 { animation-delay: calc(var(--hand-panorama-ink-duration, 600ms) * -.3333333); }
+.hand-panorama-frame-1 .pan-action-detail { translate: .45px -.35px; }
+.hand-panorama-frame-2 .pan-action-detail { translate: -.35px .3px; }
 @keyframes panorama-ink { 0% { opacity: 1; } 33.333333%, 100% { opacity: 0; } }
 .hand-panorama [class^='pan-'] { transform-box: fill-box; transform-origin: center; }
+.hand-panorama .pan-new-sprout,
+.hand-panorama .pan-ladder-maker,
+.hand-panorama .pan-pencil-maker,
+.hand-panorama .pan-map-sheet,
+.hand-panorama .pan-map-mountains,
+.hand-panorama .pan-secret-garden,
+.hand-panorama .pan-seed { transform-origin: center bottom; }
+.hand-panorama .pan-pushing-arms { transform-origin: left center; }
+.hand-panorama .pan-caller-hand { transform-origin: left top; }
 
 /* Exploration: feet stay planted while the reader leans over the map. */
 .pan-explorer { transform-origin: center bottom !important; animation: panorama-map-study 6s steps(3, end) infinite; }
@@ -56,6 +69,7 @@
 @media (max-width: 700px) { .hand-panorama { height: clamp(68px, 18vw, 80px); margin-bottom: 14px; } }
 @media (prefers-reduced-motion: reduce) {
   .hand-panorama * { animation: none !important; }
+  .hand-panorama .pan-action-detail { translate: none; }
   .hand-panorama .hand-panorama-frame { opacity: 0; }
   .hand-panorama .hand-panorama-frame-0 { opacity: 1; }
 }

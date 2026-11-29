@@ -1,0 +1,5 @@
+.mobile-page-title-button { display: none; }
+@media (max-width: 700px) {
+  .mobile-page-title-button { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .desktop-page-title-text { display: none; }
+}

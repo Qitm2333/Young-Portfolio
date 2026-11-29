@@ -39,7 +39,7 @@ export const PROJECT_EMBEDS: Record<string, ProjectEmbedDefinition> = {
   'young-illustrations': { title: { zh: '五个场景的横向插画', en: 'Five illustrated scenes' }, entry, language: 'en', panel: 'illustrations', height: { desktop: 560, mobile: 540 }, preview },
   'young-characters': { title: { zh: '人物造型与十六种姿态', en: 'Character drawing and sixteen poses' }, entry, language: 'en', panel: 'characters', height: { desktop: 1100, mobile: 1850 }, preview: 'project-assets/young-visual-refresh/characters.webp' },
   'young-widgets': { title: { zh: '人物与首页图片拼贴', en: 'Characters and homepage collages' }, entry, language: 'en', panel: 'widgets', height: { desktop: 1000, mobile: 850 }, preview: 'project-assets/young-visual-refresh/widgets.webp' },
-  'young-motion': { title: { zh: '抽帧与循环动作', en: 'Held frames and looping gestures' }, entry, language: 'en', panel: 'motion', height: { desktop: 390, mobile: 530 }, preview },
+  'young-motion': { title: { zh: '微循环与三秒点击演绎', en: 'Quiet loops and three-second interactions' }, entry, language: 'en', panel: 'motion', height: { desktop: 1100, mobile: 1300 }, preview },
 };
 
 export function getProjectEmbed(id: string) {

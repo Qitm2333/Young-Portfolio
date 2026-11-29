@@ -58,6 +58,14 @@ export const STUDY_SCENES = [
   { page: 'contact', zh: '交谈', en: 'Connect' },
 ];
 
+/** Current destinations only; the reading scene stays in the illustration archive. */
+export const STUDY_INTERACTIONS = [
+  { page: 'dashboard', label: 'Home', action: { zh: '沿路线，画出一片山景。', en: 'Follow a route. Draw a landscape.' } },
+  { page: 'portfolio', label: 'Work', action: { zh: '描线、填色，图形飞出又归位。', en: 'Draw, colour, drift, return.' } },
+  { page: 'explore', label: 'Explore', action: { zh: '从一根茎，长成一片小花园。', en: 'A stem becomes a small garden.' } },
+  { page: 'contact', label: 'Contact', action: { zh: '传出一句话，等到一个回应。', en: 'A message travels. An answer returns.' } },
+];
+
 /** Case-study guidance, separate from the site's implemented design tokens. */
 export const ICON_UI_STUDY = {
   target: { glyph: 24, touchArea: 44 },
@@ -116,6 +124,10 @@ export const VISUAL_STUDY_COPY = {
     play: '播放动作', pause: '暂停动作', static: '系统已开启减少动态效果。',
     motionNote: '先有一个清楚的动作，再加一点轮廓的抖动。',
     motionNames: ['快门', '热气', '招呼', '来信'],
+    interactionTitle: '轻微循环，三秒演绎',
+    interactionHint: '点击任意场景播放，结束后可以再次播放。',
+    interactionStages: ['微循环', '点击演绎', '回到微循环'],
+    idleTitle: '轮廓与局部循环',
   },
   en: {
     overview: 'Stay curious. Leave a little room for the imperfect.',
@@ -129,5 +141,9 @@ export const VISUAL_STUDY_COPY = {
     play: 'Play motion', pause: 'Pause motion', static: 'Reduced motion is enabled on this device.',
     motionNote: 'A clear gesture first. A little movement in the ink second.',
     motionNames: ['Shutter', 'Steam', 'A hello', 'A letter'],
+    interactionTitle: 'Quiet loops. A three-second story.',
+    interactionHint: 'Tap a scene to play. Tap again after it settles.',
+    interactionStages: ['Idle', 'Tap to play', 'Back to idle'],
+    idleTitle: 'Contours and small gestures',
   },
 };

@@ -18,6 +18,7 @@ import { PROJECTS } from './constants';
 
 import { Language, Category } from './types';
 import { MobileHeaderActions } from './components/layout/MobileHeaderActions';
+import { MobilePageTitle, MobileStyleContext } from './components/layout/MobilePageTitle';
 
 function AppContent() {
   const navigate = useNavigate();
@@ -209,9 +210,9 @@ function AppContent() {
             {/* Top Bar */}
             <div className="flex border-b-2 border-primary relative z-10 flex-shrink-0">
               <div className="flex-1 pt-4 pb-3 md:pt-6 md:pb-4 px-4 md:px-6 flex items-center justify-between">
-                <span className="text-sm font-black text-primary tracking-tight uppercase">
+                <MobilePageTitle className="text-sm font-black text-primary tracking-tight uppercase">
                   {language === 'zh' ? '联系' : 'Contact'}
-                </span>
+                </MobilePageTitle>
                 {/* 移动端右侧图标 */}
                 <div className="md:hidden flex items-center gap-1 -mr-2">
                   <MobileHeaderActions onOpenAiChat={() => setIsAiChatOpen(true)} onToggleLanguage={toggleLanguage} />
@@ -561,7 +562,7 @@ function AppContent() {
   );
 
   if (visualStyle === 'handwritten') {
-    return <>
+    return <MobileStyleContext.Provider value={{ language, onSwitch: handleLogoClick }}>
       <HandwrittenSite
         language={language}
         activeTab={activeTab}
@@ -571,10 +572,11 @@ function AppContent() {
         editorMode={editorMode}
       />
       {aiChat}
-    </>;
+    </MobileStyleContext.Provider>;
   }
 
   return (
+    <MobileStyleContext.Provider value={{ language, onSwitch: handleLogoClick }}>
     <div className="min-h-full bg-cream text-primary font-sans selection:bg-primary selection:text-cream">
       
       {/* Dynamic Navigation */}
@@ -632,6 +634,7 @@ function AppContent() {
         </button>
       )}
     </div>
+    </MobileStyleContext.Provider>
   );
 }
 

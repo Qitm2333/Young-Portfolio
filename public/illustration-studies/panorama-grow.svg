@@ -2,14 +2,27 @@
   <title>一点一点，把好奇心种下去</title>
   <g data-anchor="center" transform="translate(320 0)">
     <path d="M-143 116 C-98 103 -56 119 -21 111 S81 113 141 110" stroke="#bebaa7" stroke-width="1.4"/>
+    <g class="pan-seed">
     <path d="M-31 105 C-49 77 -23 62 2 65 C23 60 42 82 31 105 C18 121 -14 124 -31 105Z" fill="#b9c9c8" stroke="none"/>
     <path d="M-18 108 C-23 94 -15 82 -4 76 M-4 106 C-8 97 -2 85 3 82" stroke="#91aba9" stroke-width="1.4"/>
+    </g>
     <g class="pan-growing-leaf">
       <path d="M11 84 C20 68 30 48 36 24"/>
       <path d="M28 50 C8 53 -4 40 -3 24 C14 18 30 29 28 50Z" fill="#b9c39c"/>
       <path d="M34 34 C30 14 49 5 67 12 C63 29 50 38 34 34Z" fill="#d4d9b9"/>
       <path d="M27 46 L6 29 M37 30 L58 16" stroke="#879575" stroke-width="1.3"/>
     </g>
+    <g class="pan-secret-garden pan-action-detail" opacity="0" stroke-width="1.7">
+      <path d="M5 109 C11 82 27 65 32 35 M22 65 C36 59 44 48 45 31 M21 66 C6 61 -3 49 -5 34" stroke="#879575"/>
+      <path d="M16 80 C-14 84 -24 66 -20 57 C-3 53 12 64 16 80Z" fill="#b9c39c"/>
+      <path d="M26 63 C33 42 55 43 63 51 C56 67 40 73 26 63Z" fill="#d4d9b9"/>
+      <path d="M31 33 C18 34 17 22 24 18 C17 8 29 2 36 9 C43-1 55 8 49 16 C62 20 56 34 46 31 C46 42 34 43 31 33Z" fill="#cc907a"/>
+      <path d="M33 22 C32 14 44 13 45 21 C47 29 34 32 33 22Z" fill="#e6d6ac"/>
+      <path d="M45 34 Q62 27 77 37 M-5 34 Q-24 22 -36 34" stroke="#879575"/>
+      <path d="M77 37 C68 31 73 20 81 24 C84 14 96 21 90 28 C102 31 95 43 87 38 C84 48 73 46 77 37Z" fill="#d8bd78"/>
+      <path d="M-37 33 C-48 34 -49 24 -43 21 C-44 11 -33 10 -30 18 C-19 15 -16 28 -27 30 C-29 39 -37 41 -37 33Z" fill="#adc1c8"/>
+    </g>
+    <g class="pan-garden-pollen pan-action-detail" opacity="0" stroke="#b39b63" stroke-width="1.5"><path d="M-12 12 L-12 20 M-16 16 L-8 16 M76 9 L76 15 M73 12 L79 12 M109 48 L109 54 M106 51 L112 51"/></g>
     <g class="pan-gardener">
       <path d="M-84 84 C-87 92 -92 99 -97 103 L-101 105 C-104 108 -102 111 -98 111 L-90 110 C-84 108 -78 103 -73 98 L-66 106 C-63 111 -58 113 -52 112 C-48 111 -48 108 -52 106 L-57 103 L-61 87Z" fill="#fff"/>
       <path d="M-65 58 C-74 60 -83 69 -87 78 C-89 82 -89 87 -85 90 C-75 96 -58 94 -48 87 C-46 80 -47 71 -51 65 C-55 60 -60 58 -65 58Z" fill="#fff"/>
@@ -19,6 +32,7 @@
     </g>
     <g class="pan-watering-can" transform="translate(98 98)" stroke-width="1.7"><path d="M-14-6 L8-7 L10 10 L-13 10Z" fill="#d5af8d"/><path d="M8-2 L19-13 L23-10 L10 5 M-14-4 C-28-10 -28 9 -13 6"/><path d="M-9-6 L-9-13 L4-13 L4-7"/></g>
     <path d="M-27 122 L-24 121 M39 116 L43 117 M65 111 L67 110" stroke="#a5a18f" stroke-width="1.5"/>
+    <g class="pan-new-sprout pan-action-detail" opacity="0" stroke-width="1.4"><path d="M52 112 Q48 98 55 88"/><path d="M52 101 Q37 102 39 90 Q51 89 52 101Z" fill="#d4d9b9"/><path d="M54 92 Q53 78 67 81 Q66 92 54 92Z" fill="#b9c39c"/></g>
   </g>
   <g class="hand-panorama-edge pan-loose-leaf" data-anchor="left" transform="translate(34 0)" stroke-width="1.5"><path d="M-17 70 C-17 53 0 46 13 50 C14 65 2 75 -17 70Z" fill="#d4d9b9"/><path d="M-23 78 L4 57"/></g>
   <g class="hand-panorama-edge" data-anchor="right" transform="translate(606 0)" stroke-width="1.5"><path d="M-20 112 C-25 100 -11 94 -4 102 C7 96 20 106 14 113Z" fill="#e5dcc4" stroke="none"/><path d="M-4 103 C-6 92 -1 86 4 84 M2 87 L-6 84" stroke="#a0ad86"/></g>

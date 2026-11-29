@@ -1,0 +1,7 @@
+.collection-filters { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: -9px 0 38px; color: #64645b; font-size: 14px; }
+.collection-filters > :is(a, button) { display: inline-flex; align-items: center; flex-shrink: 0; min-height: 44px; font: inherit; }
+.collection-filters > :is([aria-current='page'], [aria-pressed='true']) { color: #30302e; text-decoration: underline; text-decoration-color: #d9c87c; text-underline-offset: 7px; text-decoration-thickness: 2px; }
+@media (max-width: 700px) {
+  .collection-filters { flex-wrap: nowrap; gap: 20px; overflow-x: auto; white-space: nowrap; padding: 3px 2px 8px; margin: -9px -4px 38px -2px; scrollbar-width: none; }
+  .collection-filters::-webkit-scrollbar { display: none; }
+}

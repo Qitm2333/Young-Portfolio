@@ -1,7 +1,4 @@
 .exploration-collection { color: #30302e; }
-.explore-filters { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: -9px 0 38px; }
-.explore-filters button { min-height: 44px; color: #64645b; font-size: 14px; }
-.explore-filters button[aria-pressed='true'] { color: #30302e; text-decoration: underline; text-decoration-color: #d9c87c; text-underline-offset: 7px; text-decoration-thickness: 2px; }
 .exploration-collection :is(a, button):focus-visible { outline: 2px solid #64645b; outline-offset: 5px; }
 .explore-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 30px; align-items: start; }
 .explore-item { min-width: 0; }
