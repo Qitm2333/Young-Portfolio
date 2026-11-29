@@ -406,7 +406,7 @@ export const ArticleSection: React.FC<ArticleSectionProps> = ({
                   <span className="text-sm font-black text-primary tracking-tight uppercase">
                     {filter 
                       ? categories.find(c => c.id === filter)?.label || filter
-                      : (language === 'zh' ? '文章' : 'Blog')}
+                      : (language === 'zh' ? '项目日志' : 'Project journal')}
                   </span>
                   <div className="flex items-center gap-1 -mr-2">
                     <span className="text-xs text-primary/40 mr-1">
@@ -462,6 +462,7 @@ export const ArticleSection: React.FC<ArticleSectionProps> = ({
         
         {/* 内容区 */}
         <div className="p-6">
+          <button type="button" className="text-sm underline mb-6" onClick={() => navigate('/explore')}>{language === 'zh' ? '← 探索' : '← Explore'}</button>
           {isEditing && editingArticle ? (
             <ArticleEditor
               article={editingArticle}

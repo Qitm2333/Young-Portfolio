@@ -14,7 +14,8 @@ body {
   color: #0a0a0a;
   margin: 0;
   padding: 0;
-  overflow: hidden; /* body 不滚动，只有 html 滚动 */
+  overflow-x: clip; /* 不建立额外滚动容器，保留目录 sticky 定位 */
+  overflow-y: visible;
 }
 
 #root {

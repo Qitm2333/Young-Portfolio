@@ -23,12 +23,19 @@ import handstand from '../../public/illustration-studies/widget-handstand.svg?ra
 import fish from '../../public/illustration-studies/widget-fish.svg?raw';
 import stitch from '../../public/illustration-studies/widget-stitch.svg?raw';
 import float from '../../public/illustration-studies/widget-float.svg?raw';
+import bigEyeEdge from '../../public/project-assets/torras-products/big-eye-edge.svg?raw';
+import littleIceEdge from '../../public/project-assets/torras-products/little-ice-edge.svg?raw';
+import bubbleEdge from '../../public/project-assets/torras-products/bubble-edge.svg?raw';
 import type { HandCharacterPose } from '../../src/data/handwrittenCharacters';
+import type { HomeProductId } from '../../src/data/handwrittenHome';
 import '../../src/styles/hand-drawn-motion.css';
 
-type MotionName = 'camera' | 'tea' | 'person' | 'flower' | 'envelope' | 'closer-look' | 'a-little-letter' | `widget-${HandCharacterPose}`;
+type MotionName = 'camera' | 'tea' | 'person' | 'flower' | 'envelope' | 'closer-look' | 'a-little-letter' | `widget-${HandCharacterPose}` | `product-${HomeProductId}`;
 
-const drawings: Record<MotionName, { source: string; parts: Record<number, string> }> = {
+const drawings: Record<MotionName, { source: string; parts: Record<number, string>; authoredFrames?: boolean }> = {
+  'product-big-eye': { source: bigEyeEdge, parts: {}, authoredFrames: true },
+  'product-little-ice': { source: littleIceEdge, parts: {}, authoredFrames: true },
+  'product-bubble': { source: bubbleEdge, parts: {}, authoredFrames: true },
   envelope: { source: envelope, parts: { 1: 'envelope-fold', 4: 'envelope-marks' } },
   camera: { source: camera, parts: { 0: 'camera-body', 1: 'camera-lens', 2: 'camera-lens', 3: 'camera-shutter', 4: 'camera-click' } },
   tea: {
@@ -81,7 +88,9 @@ const artwork = Object.fromEntries(Object.entries(drawings).map(([name, drawing]
     .replace(/<(title|desc)\b[^>]*>[\s\S]*?<\/\1>/g, '').replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<path /g, () => `<path class="hand-motion-part ${drawing.parts[pathIndex++] ?? ''}" `);
   const illustration = name === 'closer-look' || name === 'a-little-letter';
-  const frames = [0, 1, 2].map(frame => redraw(markup, frame, illustration ? .42 : .26));
+  const frames = drawing.authoredFrames
+    ? [...markup.matchAll(/<g data-ink-frame="\d">([\s\S]*?)<\/g>/g)].map(match => match[1])
+    : [0, 1, 2].map(frame => redraw(markup, frame, illustration ? .42 : .26));
   return [name, { viewBox, strokeWidth, frames }];
 })) as Record<MotionName, { viewBox: string; strokeWidth: number; frames: string[] }>;
 

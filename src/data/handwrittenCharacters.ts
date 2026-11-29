@@ -9,14 +9,14 @@ export interface HandCharacterPlacement {
   anchor: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 }
 
-export interface HandCharacterTarget { projectId: string; figures?: HandCharacterPlacement[]; }
+export interface HandCharacterTarget { id: string; figures?: HandCharacterPlacement[]; }
 export type HandCharacterCast = Record<string, HandCharacterPose>;
-export const characterSlot = (projectId: string, index: number) => `${projectId}:${index}`;
+export const characterSlot = (id: string, index: number) => `${id}:${index}`;
 
 /** Assign constrained poses without repeats; the caller holds the cast for this visit. */
 export function createCharacterCast(items: HandCharacterTarget[], random = Math.random, previous: HandCharacterCast = {}): HandCharacterCast {
   const slots = items.flatMap(item => (item.figures ?? []).map((figure, index) => ({
-    key: characterSlot(item.projectId, index),
+    key: characterSlot(item.id, index),
     poses: [...new Set([figure.pose, ...(figure.alternates ?? [])])],
   })));
   // Randomize candidate order, then match the most constrained slots first.

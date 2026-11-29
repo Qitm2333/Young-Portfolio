@@ -1,11 +1,11 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { HashRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
+import { HashRouter, Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { Sidebar } from './components/Sidebar';
 import { HeroSection } from './components/HeroSection';
 import { PortfolioSection } from './components/PortfolioSection';
 import { ArticleSection } from './components/ArticleSection';
-import { TimelineSection } from './components/TimelineSection';
+import { ExplorationSection } from './components/ExplorationSection';
 import { AiChat } from './components/AiChat';
 import { Mail, Github } from 'lucide-react';
 
@@ -15,7 +15,6 @@ import { parsePortfolioLocation, portfolioListPath, projectPath } from './src/da
 import { useVisualStyle } from './src/hooks/useVisualStyle';
 import { HandwrittenSite } from './components/handwritten/HandwrittenSite';
 import { PROJECTS } from './constants';
-import { toJsDelivr } from './src/utils/cdn';
 
 import { Language, Category } from './types';
 import { MobileHeaderActions } from './components/layout/MobileHeaderActions';
@@ -36,8 +35,7 @@ function AppContent() {
   const getTabFromPath = (pathname: string) => {
     if (pathname === '/home' || pathname === '/') return 'dashboard';
     if (pathname.startsWith('/portfolio')) return 'portfolio';
-    if (pathname.startsWith('/articles')) return 'articles';
-    if (pathname === '/about') return 'about';
+    if (pathname.startsWith('/articles') || pathname === '/explore') return 'explore';
     if (pathname === '/contact') return 'contact';
     return 'dashboard';
   };
@@ -127,26 +125,10 @@ function AppContent() {
     update();
   };
 
-  // Scroll to top when activeTab changes
+  // Route changes, including project journals under Explore, start at the page heading.
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [activeTab]);
-
-  // 预加载作品封面图
-  useEffect(() => {
-    const preloadImages = () => {
-      const allProjects = PROJECTS['zh'];
-      allProjects.forEach(project => {
-        if (project.image) {
-          const img = new Image();
-          img.src = toJsDelivr(project.image);
-        }
-      });
-    };
-    // 延迟执行，不阻塞首屏渲染
-    const timer = setTimeout(preloadImages, 1000);
-    return () => clearTimeout(timer);
-  }, []);
+  }, [location.pathname]);
 
   const toggleLanguage = () => {
     setLanguage(prev => prev === 'zh' ? 'en' : 'zh');
@@ -199,18 +181,16 @@ function AppContent() {
             onToggleLanguage={toggleLanguage}
           />
         );
-      case 'articles':
-        return (
+      case 'explore':
+        return location.pathname.startsWith('/articles') ? (
           <ArticleSection 
             language={language} 
             editorMode={editorMode}
             onOpenAiChat={() => setIsAiChatOpen(true)}
             onToggleLanguage={toggleLanguage}
           />
-        );
-      case 'about':
-        return (
-          <TimelineSection 
+        ) : (
+          <ExplorationSection
             language={language}
             onOpenAiChat={() => setIsAiChatOpen(true)}
             onToggleLanguage={toggleLanguage}
@@ -612,7 +592,7 @@ function AppContent() {
       {aiChat}
 
       {/* 固定背景层 - 防止Portal渲染时闪烁 */}
-      {(activeTab === 'portfolio' || activeTab === 'articles') && (
+      {(activeTab === 'portfolio' || location.pathname.startsWith('/articles')) && (
         <>
           {/* 侧边栏背景 */}
           <div 
@@ -659,6 +639,7 @@ export default function App() {
   return (
     <HashRouter>
       <Routes>
+        <Route path="/about" element={<Navigate to="/home" replace />} />
         <Route path="/*" element={<AppContent />} />
       </Routes>
     </HashRouter>

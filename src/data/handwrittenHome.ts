@@ -1,5 +1,5 @@
 import type { Language } from '../../types';
-import type { HandCharacterPlacement } from './handwrittenCharacters';
+import type { HandCharacterPlacement, HandCharacterTarget } from './handwrittenCharacters';
 
 /** The narrative and widgets belong only to the handwritten homepage. */
 export type HomeStoryPart =
@@ -7,7 +7,8 @@ export type HomeStoryPart =
   | { type: 'project'; projectId: string; label: string }
   | { type: 'contact'; contactId: 'music'; label: string };
 
-export interface HomeStoryMedia { src: string; alt: string; caption?: string; }
+export type HomeProductId = 'big-eye' | 'little-ice' | 'bubble';
+export interface HomeStoryMedia { src: string; outlineSrc: string; alt: string; }
 export interface HomeProjectPreview {
   projectId: string;
   /** Flattened gallery image index; omitted means the project's cover. */
@@ -30,8 +31,8 @@ export interface HandwrittenHomeContent {
   headline: string;
   subheadline: string;
   introduction: string;
-  /** Add real product imagery here when available; empty slots remain text. */
-  products: { id: string; label: string; media?: HomeStoryMedia }[];
+  /** Real product media is shared across languages, exclusive to this Home edition. */
+  products: { id: HomeProductId; media: HomeStoryMedia; figures?: HandCharacterPlacement[] }[];
   chapters: HomeStoryChapter[];
   closing: string;
 }
@@ -39,6 +40,18 @@ export interface HandwrittenHomeContent {
 const text = (value: string): HomeStoryPart => ({ type: 'text', text: value });
 const project = (projectId: string, label: string): HomeStoryPart => ({ type: 'project', projectId, label });
 const music = (label: string): HomeStoryPart => ({ type: 'contact', contactId: 'music', label });
+const productImage = (id: HomeProductId, alt: string): HomeStoryMedia => ({ src: `/project-assets/torras-products/${id}.webp`, outlineSrc: `/project-assets/torras-products/${id}-edge.svg`, alt });
+const productFigures: Record<string, HandCharacterPlacement[]> = {
+  'big-eye': [{ pose: 'nap', alternates: ['handstand', 'balance'], anchor: 'top-left' }],
+  bubble: [{ pose: 'climb', alternates: ['inspect', 'tinker'], anchor: 'bottom-right' }],
+};
+export const homeProductCastId = (id: string) => `product-${id}`;
+export function homeCharacterTargets(content: HandwrittenHomeContent): HandCharacterTarget[] {
+  return [
+    ...content.products.map(product => ({ id: homeProductCastId(product.id), figures: product.figures })),
+    ...content.chapters.flatMap(chapter => chapter.widgets?.flatMap(widget => widget.items.map(item => ({ id: item.projectId, figures: item.figures }))) ?? []),
+  ];
+}
 
 // Shared references resolve images and destinations from PROJECTS.
 const studentWork: HomeStoryWidget = { type: 'projects', layout: 'pair', items: [
@@ -68,9 +81,9 @@ export const HANDWRITTEN_HOME_DATA: Record<Language, HandwrittenHomeContent> = {
     subheadline: '现在在 TORRAS 做智能硬件的屏显交互。',
     introduction: '负责 UI、动效，以及它们如何在真实产品中被体验到。',
     products: [
-      { id: 'big-eye', label: '大眼仔' },
-      { id: 'little-ice', label: '小冰块' },
-      { id: 'bubble', label: '气泡牙刷' },
+      { id: 'big-eye', media: productImage('big-eye', '蓝色大眼仔充电器，圆形屏幕显示一双眼睛'), figures: productFigures['big-eye'] },
+      { id: 'little-ice', media: productImage('little-ice', '透明蓝色小冰块充电器') },
+      { id: 'bubble', media: productImage('bubble', '白色气泡牙刷的刷头、表情屏与手柄近景'), figures: productFigures.bubble },
     ],
     chapters: [
       {
@@ -125,9 +138,9 @@ export const HANDWRITTEN_HOME_DATA: Record<Language, HandwrittenHomeContent> = {
     subheadline: 'I design screen-based interactions for smart devices at TORRAS.',
     introduction: 'UI, motion, and how they feel on a real product.',
     products: [
-      { id: 'big-eye', label: 'Big Eye' },
-      { id: 'little-ice', label: 'Little Ice' },
-      { id: 'bubble', label: 'Bubble toothbrush' },
+      { id: 'big-eye', media: productImage('big-eye', 'Blue Big Eye charger with two eyes on its round screen'), figures: productFigures['big-eye'] },
+      { id: 'little-ice', media: productImage('little-ice', 'Translucent blue Little Ice charger') },
+      { id: 'bubble', media: productImage('bubble', 'Close-up of the white Bubble toothbrush head, expressive display, and handle'), figures: productFigures.bubble },
     ],
     chapters: [
       {

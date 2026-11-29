@@ -41,7 +41,9 @@ npm run build
 
 ```text
 src/data/projects/<project>.ts   每个作品的一份完整源记录
-src/data/projects/index.ts       显式登记与默认展示顺序
+src/data/projects/index.ts       显式登记与归档顺序
+src/data/projectCuration.ts      默认 Work 的精选顺序
+src/data/explorations.ts         探索编排，仅引用已有项目和模块
 src/data/projectTags.ts          标签 ID、方向/内容分组、中英文名称
              ↓
 constants.ts                    合并 common 与 zh / en，派生显示标签
@@ -71,7 +73,7 @@ constants.ts                    合并 common 与 zh / en，派生显示标签
 - 从列表进入详情时，`location.state.portfolioFilter` 保存浏览方向。返回按钮、前后项目及风格切换沿用这一上下文；直接打开详情默认从全部作品浏览。
 - `components/ProjectEditor.tsx` 在通用信息中选择方向和内容标签，双语共用；保留至少一个方向。导出 JSON 使用 `ProjectRecord`，包含完整双语与内容块；当前不会直接写回源文件。
 - 内容块定义在 `types.ts` 的 `ContentSection`，支持 `text / gallery / video / embed`。顺序就是阅读顺序，两套详情页共用 `ProjectSection` 与 `ProjectEmbed`。
-- `src/data/practice.ts` 仅保留日常练习瀑布流素材和排版参数，不是第二个作品库；Practice 是独立素材入口，不作为项目方向标签提供。
+- `src/data/practice.ts` 保留日常练习素材及旧地址的排版参数，不是第二个作品库；Explore 的独立“片段 / Fragments”筛选 Tab 复用这些素材，不作为项目方向标签提供。
 - 两套首页分别维护叙述，新增案例不会反向覆盖首页文案。
 
 ### 新项目的最小结构
@@ -156,7 +158,7 @@ HTML 入口为 `project-embeds/young-visual-language/index.html`，`main.tsx` �
 
 封面只保留 Young 25、开场文字与右侧人物插画，不再放版本小字和底部分类小字。桌面封面左右排布，窄屏上下排布；封面采集后更新 `cover.webp`，保证页面用到的静态图与样张一致。
 
-章节外壳统一使用 `ProjectSection`，`hideTitle` 只隐藏标题，保留与上一段之间的间距。两套排版的字号、行高、段间距集中在 `project-content.css` 的 edition 变量中：国际主义版正文 15px / 1.9，阅读宽度上限 780px；手机正文 14px。样张内部维持自己的视觉身份，字号跟随样张容器并设上限，避免随宽 iframe 无限制放大。
+章节外壳统一使用 `ProjectSection`，`hideTitle` 只隐藏标题，保留与上一段之间的间距。两套排版的字号、行高、段间距集中在 `project-content.css` 的 edition 变量中：国际主义版正文 15px / 1.9，阅读宽度上限 780px；手机正文 14px。手拙版项目详情由 `.hand-project-detail` 独立管理阅读排版：项目标题使用正文无衬线 27–34px / 1.4，Video、Gallery、设计理念及结构化章节标题统一为正文无衬线 24px / 1.5（手机 22px）。详情开头不渲染方向小标签及 `project.image` 列表封面，标题与简介、项目资料和内容块直接衔接；列表封面数据、正文图库与国际主义版保留各自用途。样张内部维持自己的视觉身份，字号跟随样张容器并设上限，避免随宽 iframe 无限制放大。
 
 规范从实际实现中提炼，区分已经落地的参数和仍在试验的造型方向。重复使用的参数与实现共用来源；未抽取的数值不另抄一份并当作已统一规范。
 
@@ -190,9 +192,9 @@ Quality（`ux1`）和 Ruralit（`ux2`）保留原 ID 与既有图片、视频，
 
 ## 双风格视觉实验
 
-点击左上角 Young，在原风格和手写新风格之间切换。首次访问默认显示手拙风格，选择保存在本地；切换保留当前路由、作品或文章、分类及语言。Option / Alt + 点击 Young 切换原有编辑模式。
+点击左上角 Young，在原风格和手写新风格之间切换。首次访问默认显示手拙风格，选择保存在本地；切换保留当前路由、作品或项目日志、分类及语言。Option / Alt + 点击 Young 切换原有编辑模式。
 
-两套界面共用 `PROJECTS`、文章 Markdown 加载器、`EDUCATION_DATA`、`CONTACT_DATA`、导航配置和教育数据验证逻辑。首页内容按版本独立维护：国际主义首页读取 `src/data/home.ts` 的 `HOME_DATA`，手拙版首页读取 `src/data/handwrittenHome.ts` 的 `HANDWRITTEN_HOME_DATA`，两者分别提供中英文内容。
+两套界面共用 `PROJECTS`、探索内容、项目日志 Markdown 加载器、`CONTACT_DATA` 和四项主导航配置。教育页、验证逻辑和专用加密数据已移除，旧 `/about` 链接重定向到 `/home`。首页内容按版本独立维护：国际主义首页读取 `src/data/home.ts` 的 `HOME_DATA`，手拙版首页读取 `src/data/handwrittenHome.ts` 的 `HANDWRITTEN_HOME_DATA`，两者分别提供中英文内容。
 
 手拙版首页按“现在的屏显工作 → 大学时的动效 → 比亚迪与 Quality → 持续的动效实验 → 开发工具 → 生活”组织，开场加五段叙述，不展示章节编号。文案、段落中的项目链接和 widget 的排列都维护在 `src/data/handwrittenHome.ts`，只影响手拙版首页。
 
@@ -200,10 +202,27 @@ Quality（`ux1`）和 Ruralit（`ux2`）保留原 ID 与既有图片、视频，
 
 widget 的装饰人物由 item 的 `figures` 配置：`anchor` 表示依附图片的哪个角，`pose` 和 `alternates` 限定适合该位置的姿势。姿势类型与组合逻辑在 `src/data/handwrittenCharacters.ts`，16 个原创 SVG 在 `public/illustration-studies/widget-*.svg`，由 `HandDrawnMotion.tsx` 登记渲染。人物把边框当作支点，包含倒立、缝边、垂钓、放风筝式漂浮等动作；不再使用推圆球、扶推画框的姿势。不要把人物放进项目记录或图片素材中，也不要在组件里按项目名称分支。新增姿势时同时登记类型、SVG 与渲染入口，再在内容配置中选择适合的锚点。
 
-每次进入手拙版首页，人物在候选范围内重新组合；匹配算法优先保证同页姿势不重复，并避开上一次各位置的姿势，候选不足时回退到可用组合。当前九个位置的配置通过连续 100 次组合测试。上次组合保存在 `sessionStorage` 的 `young-home-character-cast`；存储受限时仍能随机生成。当前组合保存在 Home 状态中，切换语言不会重新抽取。hover 与键盘焦点只驱动人物局部 SVG，图片、链接和正文的布局不随动作改变；触屏保留完整静态姿态，离屏暂停，系统减少动态效果时仅展示第一帧。现役人物统一为小头、宽衣身、短脚的轮廓；`*-v1.svg` 是早期归档，仅用于插画预览页的改稿比较。
+每次进入手拙版首页，人物在候选范围内重新组合；匹配算法优先保证同页姿势不重复，并避开上一次各位置的姿势，候选不足时回退到可用组合。`homeCharacterTargets` 把开场产品和下文项目映射为通用 `id` 与 `figures`，产品使用 `product-` 前缀，项目保留原 ID；目前共十一个位置，通过连续 100 次组合测试。上次组合保存在 `sessionStorage` 的 `young-home-character-cast`；存储受限时仍能随机生成。当前组合保存在 Home 状态中，切换语言不会重新抽取。hover 与键盘焦点同时驱动人物局部 SVG，以及 `.hand-home-collage-art` 内图片、边框与人物的整体轻微抬起和倾斜；外层链接的占位及正文布局保持稳定。不同位置交替使用小幅倾角，宽幅截图的角度更小；移出或失焦后归位。案例样张的 `interactive={false}` 模式保持静态；触屏保留完整静态姿态，离屏暂停，系统减少动态效果时仅展示第一帧。现役人物统一为小头、宽衣身、短脚的轮廓；`*-v1.svg` 是早期归档，仅用于插画预览页的改稿比较。
 
-开场的 `products` 维护 TORRAS 产品名称及可选的 `media: { src, alt, caption? }`。暂缺实拍时只显示产品名称，补入素材后自动展示图片，不用虚构产品图填充。开场已撤下放大镜观察植物的独立人物插画，保留顶部地图场景；原稿继续用于 Young 25 的人物研究、封面和动效样张。音乐入口通过 `HomeStoryPart` 的 `contact` 引用共享 `CONTACT_LINKS`。新界面的展示组件位于 `components/handwritten/`，首页基础排版位于 `src/styles/handwritten.css`；国际主义版继续读取原有 `HOME_DATA`。
+开场的 `products` 维护稳定 `id`（`HomeProductId`）、`media: { src, outlineSrc, alt }` 与可选人物 `figures`，不显示产品名称。`HomeProductCollage` 把真实产品抠图直接放在页面上，细墨线稍微偏出实物轮廓，保留窄小留白；人物贴合外壳、手柄等支点。轮廓资产由抠图路径等距采样生成，计算朝外法线并仅保留轻微的起伏与笔压变化，使用 `HandDrawnMotion` 的预制帧模式播放；默认整组静止在第一帧；鼠标悬停时墨线以 960 ms 一轮重画，产品与人物作为同一组轻微抬起、倾斜，移出后归位。外层占位和正文保持稳定，离屏暂停并尊重减少动态效果设置。开场使用固定宽高比的拼贴画布，以百分比维护产品位置和大小：左侧大眼仔略向左倾，中间小冰块放低并向右倾，右侧牙刷放大、向上伸展；手机同比例缩放。产品的初始倾角放在 `rotate`，悬停位移放在 `transform`，人物与实物一起运动。小冰块上方由 `ProductSparkles` 绘制三颗疏落星芒，其中一颗淡黄填色；默认静止，悬停小冰块时按 120 ms 间隔各闪动一次，移出后恢复。星芒跟随同一场景缩放和运动，不接收鼠标事件。触屏及减少动态效果时保持静态，产品展示没有假点击入口。`HandCollageArt` 负责项目截图边框，`HandCollageFigures` 是两类拼贴共用的人物渲染。开场已撤下放大镜观察植物的独立人物插画，保留顶部地图场景；原稿继续用于 Young 25 的人物研究、封面和动效样张。音乐入口通过 `HomeStoryPart` 的 `contact` 引用共享 `CONTACT_LINKS`。新界面的展示组件位于 `components/handwritten/`，首页基础排版位于 `src/styles/handwritten.css`；国际主义版继续读取原有 `HOME_DATA`。
 
-手拙版各页顶部统一使用 `HandDrawnPanorama` 横向插画，五幅独立的场景源文件位于 `public/illustration-studies/panorama-*.svg`，分别绘制人物、环境和动作。场景随容器宽高重新组合，手机端使用 68–80px 高的横幅，在保持人物比例的同时展示两侧细节；离屏或标签页隐藏时暂停动画，并遵循系统减少动态效果的设置。Work、Blog、About 和 Contact 使用同一个 `PageHeading`，标题与首页共用字号和行高，联系信息放在页头下方。桌面侧栏随滚动固定在左侧，长页面右下角提供回到顶部按钮；手机端按钮避开底部导航。手机左上角显示当前页面名称，底部保留导航，不提供风格切换。
+手拙版各页顶部统一使用 `HandDrawnPanorama` 横向插画，五幅独立的场景源文件（其中阅读场景作为研究稿保留）位于 `public/illustration-studies/panorama-*.svg`，分别绘制人物、环境和动作。场景随容器宽高重新组合，手机端使用 68–80px 高的横幅，在保持人物比例的同时展示两侧细节；离屏或标签页隐藏时暂停动画，并遵循系统减少动态效果的设置。Work、Explore 和 Contact 使用同一个 `PageHeading`，标题与首页共用字号和行高，联系信息放在页头下方。桌面侧栏随滚动固定在左侧，长页面右下角提供回到顶部按钮；手机端按钮避开底部导航。手机左上角显示当前页面名称，底部保留导航，不提供风格切换。
 
 当前字体为本地设计实验素材，位于 Git 排除的 `.local-font-lab/`：英文标题用 JaaamForHeytea，中文标题用寒蝉手拙体，正文沿用喜茶字体。CSS 构建需要本机已有的字体文件。字体来源：[喜茶官网](https://www.heytea.com/brand)、[寒蝉字型 · 寒蝉手拙体](https://github.com/Warren2060/ChillShouZhuo)。字体尚未作为项目素材分发。
+
+
+## 浏览层级与探索内容
+
+一级导航统一为 Home / Work / Explore / Contact，由 `src/data/navigation.ts` 同时提供中英文。旧项目日志地址 `/articles/:category/:id` 保留，主要通过对应作品的“开发日志”入口访问；浏览日志时主导航高亮 Explore。教育页不再作为独立内容维护，既有 Young 24 案例中的历史结构图保留。
+
+Work 的默认视图由 `components/WorkCollection.tsx` 渲染：Selected / 精选只展示六个项目，不再追加 More Work 列表。精选顺序只在 `src/data/projectCuration.ts` 的 `FEATURED_PROJECT_IDS` 中编辑，不改变项目身份、源文件顺序与标签。选择具体方向后显示该方向完整作品。筛选内部仍保留 `Category.ALL` 与旧路由，Selected 是显示名称。原“日常练习”入口移到 Explore；旧 `/portfolio/practice` 地址继续兼容。
+
+Explore 的双语编排放在 `src/data/explorations.ts`，每条由稳定 `id`、方向 `kind`、中英文标题/一句说明和 `source: { type: 'project', projectId }` 组成。作品记录是封面的唯一来源，浏览列表不从图库抽图，也不插入案例内的规范演示。Work 与 Explore 共用 `components/ProjectCover.tsx`，统一读取 `project.image`、解析部署路径、懒加载与 4:3 裁切。项目标题用正文无衬线，手写字体保留在页面标题与导航；Work 图标位于类型信息一行，长标题独占整行。`components/ExplorationSection.tsx` 为两套视觉共享展示与筛选，国际主义版另加自己的页面外壳。“片段 / Fragments”是筛选栏中的独立媒体视图，继续读取 `practice.ts`，不添加为空的项目方向；全部和动效列表底部不再追加练习集。`components/PracticeMasonry.tsx` 延续旧版 Practice 的随机编排和原始素材比例，两套视觉共用：桌面三列、手机两列，不再使用单播放器或数字选择器。素材顺序在本次页面加载内保持稳定；视频进入视口才加载并静音循环播放，离屏、页面隐藏或离开 Tab 时暂停；系统开启减少动态效果时提供手动播放控件。样式独立放在 `components/practice-masonry.css`。
+
+长作品详情共用 `ProjectContents`，从 `sections` 自动生成目录，少于三个章节不展示。`hideTitle` 的延续内容和空标题不进入目录；标题前的章节序号从目录短标题中移除。锚点由 `projectChapters.ts` 根据项目 ID 与块序号生成，两套视觉和中英文使用相同目标；通过按钮滚动，不修改 HashRouter 路由。目录滚动时固定，桌面和手机都以当前章节与可展开列表呈现；选择章节后关闭列表，考虑固定栏偏移并把键盘焦点移到内容。样张异步变高时重新计算当前章节，遵循减少动态效果设置。
+
+新增探索时优先引用已有作品或练习；交互规范与视觉研究留在所属案例内，沿用现有 HTML 登记机制。增改章节无需在页面组件里再手写一份目录。`test:content` 同时检查精选引用、所有项目的分类可达性、探索封面引用、首页产品素材、双语章节锚点和四项导航。
+
+首页不再后台预加载全部作品封面；精选与探索图片沿用浏览器懒加载。图标、人物和历史场景原稿继续保留在 Young 25 研究中。
+
+手拙版 Home 的 TORRAS 产品照片在 `src/data/handwrittenHome.ts` 中按产品 ID 编排，中英文共用素材路径与人物配置，仅替代文本本地化。原图在 `design-sources/torras-products/`；`scripts/prepare-home-products.mjs` 导出 `public/project-assets/torras-products/` 下的透明抠图与 SVG 轮廓，处理方式见该目录 README。牙刷图使用单支去背景构图，原图缺失处只作拼贴末端修整，非商品底部结构复原。原国际主义 Home 的数据与组件继续独立。

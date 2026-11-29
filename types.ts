@@ -121,15 +121,6 @@ export interface ProjectRecord {
   en: ProjectCopy;
 }
 
-export interface Experience {
-  id: string;
-  year: string;
-  title: string;
-  institution: string;
-  description: string;
-  type: 'education' | 'work';
-}
-
 export interface Skill {
   name: string;
   level: number; // 0-100

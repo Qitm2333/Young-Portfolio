@@ -4,25 +4,28 @@ import ReactMarkdown from 'react-markdown';
 import { PROJECTS } from '../../constants';
 import { Category, Language, Project, VideoSection } from '../../types';
 import { NAV_ITEMS, TAB_PATHS } from '../../src/data/navigation';
-import { HANDWRITTEN_HOME_DATA, type HomeStoryPart } from '../../src/data/handwrittenHome';
+import { HANDWRITTEN_HOME_DATA, homeCharacterTargets, type HomeStoryPart } from '../../src/data/handwrittenHome';
 import { createCharacterCast, type HandCharacterCast } from '../../src/data/handwrittenCharacters';
 import { CONTACT_DATA, CONTACT_LINKS } from '../../src/data/contact';
-import { EDUCATION_DATA } from '../../src/data/education';
 import { PORTFOLIO_PAGE_DATA } from '../../src/data/portfolioPage';
-import { FILTER_ITEMS, PRACTICE_FILTER, parsePortfolioLocation, portfolioListPath, projectPath } from '../../src/data/portfolioNavigation';
+import { FILTER_ITEMS, parsePortfolioLocation, portfolioListPath, projectPath } from '../../src/data/portfolioNavigation';
 import { matchesProjectFilter, projectTagLabels } from '../../src/data/projectTags';
 import { PRACTICE_ITEMS } from '../../src/data/practice';
 import { getArticles, getCategories } from '../../src/utils/articleLoader';
 import { toJsDelivr } from '../../src/utils/cdn';
-import { useEducation } from '../../src/hooks/useEducation';
 import { HandIcon, NAV_ICONS } from './HandDrawnArt';
 import { WorkDoodle } from './HandProjectDoodle';
 import { HandDrawnMotion } from './HandDrawnMotion';
 import { ProjectEmbed } from '../project-content/ProjectEmbed';
+import { WorkCollection } from '../WorkCollection';
+import { ExplorationCollection } from '../ExplorationSection';
+import { ProjectContents } from '../project-content/ProjectContents';
+import { projectSectionId } from '../../src/data/projectChapters';
 import { ProjectSection } from '../project-content/ProjectSection';
 import { HANDWRITTEN_VARIABLES } from '../../src/data/handwrittenDesign';
 import { HandDrawnPanorama } from './HandDrawnPanorama';
 import { HomeStoryWidgets } from './HomeStoryWidgets';
+import { HomeProductCollage } from './HomeProductCollage';
 import '../../src/styles/handwritten.css';
 
 interface Props {
@@ -69,14 +72,12 @@ function ProjectDetail({ project, language }: { project: Project; language: Lang
     if (largeImage) dialog.current?.showModal();
   }, [largeImage]);
   const closeImage = () => { dialog.current?.close(); setLargeImage(null); };
-  return <>
+  return <article className="hand-project-detail">
     <Link className="hand-back" to={backPath}>← {PORTFOLIO_PAGE_DATA[language].title}</Link>
-    <header className="hand-page-heading">
-      <p className="hand-eyebrow">{projectTagLabels(project, language, 'direction').join(' / ')}</p>
+    <header className="hand-project-heading">
       <h1>{project.title}</h1>
       {project.subtitle && <p className="hand-subtitle">{project.subtitle}</p>}
     </header>
-    {project.image && <Picture src={project.image} alt={project.title} onOpen={() => setLargeImage(project.image)} />}
     <p className="hand-description">{project.description}</p>
     <dl className="hand-project-meta">
       {project.role && <div><dt>{zh ? '参与' : 'Role'}</dt><dd>{project.role}</dd></div>}
@@ -94,8 +95,9 @@ function ProjectDetail({ project, language }: { project: Project; language: Lang
     </div>
     {project.concept && <section className="hand-section"><h2>{zh ? '设计理念' : 'Concept'}</h2><p>{project.concept}</p></section>}
     {(project.videoUrl || project.youtubeId || project.bilibiliId) && <section className="hand-section"><h2>{zh ? '作品视频' : 'Video'}</h2><Media media={project} title={project.title} /></section>}
+    <ProjectContents projectId={project.id} sections={project.sections} language={language} />
     <div className="project-sections project-sections--handwritten">
-    {project.sections?.map((section, index) => <ProjectSection section={section} key={`${project.id}-${index}`}>
+    {project.sections?.map((section, index) => <ProjectSection id={projectSectionId(project.id, index)} section={section} key={`${project.id}-${index}`}>
       {section.type === 'text' && <p className="project-content-copy">{section.content}</p>}
       {section.type === 'gallery' && <div className={`hand-gallery hand-gallery-${section.layout || 'grid-4'}`}>
         {section.images.map((src, imageIndex) => <Picture key={`${src}-${imageIndex}`} src={src} alt={`${section.title} ${imageIndex + 1}`} onOpen={() => setLargeImage(src)} />)}
@@ -113,7 +115,7 @@ function ProjectDetail({ project, language }: { project: Project; language: Lang
       <button type="button" onClick={closeImage}>{zh ? '关闭' : 'Close'} ×</button>
       {largeImage && <img src={toJsDelivr(largeImage)} alt={project.title} referrerPolicy="no-referrer" />}
     </dialog>
-  </>;
+  </article>;
 }
 
 function Work({ language }: { language: Language }) {
@@ -126,17 +128,17 @@ function Work({ language }: { language: Language }) {
   return <>
     <PageHeading title={PORTFOLIO_PAGE_DATA[language].title} icon="camera" />
     <nav className="hand-filters" aria-label={language === 'zh' ? '设计方向' : 'Disciplines'}>
-      {[...FILTER_ITEMS, PRACTICE_FILTER].map(item =>
+      {FILTER_ITEMS.map(item =>
         <Link key={item.id} data-portfolio-filter={item.id} to={item.id === 'All' ? '/portfolio' : `/portfolio/${item.urlPath}`} aria-current={category === item.id ? 'page' : undefined}>{language === 'zh' ? item.labelZh : item.labelEn}</Link>)}
     </nav>
     {category === Category.PRACTICE ? <div className="hand-practice">
       {PRACTICE_ITEMS.map(item => item.type === 'video'
         ? <video key={item.id} src={toJsDelivr(item.url)} controls preload="none" />
         : <Picture key={item.id} src={item.url} />)}
-    </div> : <div className="hand-work-list">{projects.filter(project => matchesProjectFilter(project, category)).map(project =>
+    </div> : category === Category.ALL ? <WorkCollection projects={projects} language={language} /> : <div className="hand-work-list">{projects.filter(project => matchesProjectFilter(project, category)).map(project =>
       <Link key={project.id} data-project-id={project.id} to={projectPath(project)} state={{ portfolioFilter: category }} className="hand-work-item">
         <span className="hand-work-copy"><h2>{project.title}<HandIcon name="arrow" /></h2>
-          <p>{project.subtitle || project.description}</p>
+          {project.subtitle && <p>{project.subtitle}</p>}
           <span className="hand-item-category">{projectTagLabels(project, language, 'direction').join(' / ')}</span></span>
         <WorkDoodle project={project} />
       </Link>)}
@@ -151,41 +153,22 @@ function Articles({ language }: { language: Language }) {
   const articles = getArticles();
   const categories = getCategories();
   const selected = articles.find(article => article.category === category && article.id === articleId);
-  const label = NAV_ITEMS[language].find(item => item.id === 'articles')!.label;
+  const label = language === 'zh' ? '项目日志' : 'Project journal';
   if (selected) return <>
     <Link className="hand-back" to={`/articles/${selected.category}`}>← {label}</Link>
     <header className="hand-page-heading"><p className="hand-eyebrow">{selected.date} · {categories.find(item => item.id === category)?.label}</p><h1>{selected.title}</h1></header>
     <div className="hand-markdown"><ReactMarkdown>{selected.content}</ReactMarkdown></div>
   </>;
   return <>
+    <Link className="hand-back" to="/explore">← {language === 'zh' ? '探索' : 'Explore'}</Link>
     <PageHeading title={label} icon="tea" />
     <nav className="hand-filters" aria-label={language === 'zh' ? '文章分类' : 'Article categories'}>
       <Link to="/articles" aria-current={!category ? 'page' : undefined}>{language === 'zh' ? '全部' : 'All'}</Link>
       {categories.map(item => <Link key={item.id} to={`/articles/${item.id}`} aria-current={category === item.id ? 'page' : undefined}>{item.label}</Link>)}
     </nav>
-    <div className="hand-article-list">{articles.filter(article => !category || article.category === category).slice().reverse().map(article => <Link className="hand-article-item" key={`${article.category}-${article.id}`} to={`/articles/${article.category}/${article.id}`}>
+    <div className="hand-article-list">{articles.filter(article => !category || article.category === category).map(article => <Link className="hand-article-item" key={`${article.category}-${article.id}`} to={`/articles/${article.category}/${article.id}`}>
       <time dateTime={article.date}>{article.date}</time><h2>{article.title}</h2><p>{categories.find(item => item.id === article.category)?.label}</p>
     </Link>)}</div>
-  </>;
-}
-
-function About({ language }: { language: Language }) {
-  const content = EDUCATION_DATA[language];
-  const { verified, verifyInput, setVerifyInput, verifyError, decrypting, handleVerify, education, workExperiences, academicExperiences } = useEducation(language);
-  const zh = language === 'zh';
-  return <>
-    <PageHeading title={content.title} icon="person" />
-    {!verified ? <form className="hand-verification" onSubmit={event => { event.preventDefault(); handleVerify(); }}>
-      <h2>{zh ? '我叫什么？' : "What's my name?"}</h2><p>{zh ? '请输入正确答案以查看详细经历' : 'Enter the correct answer to view details'}</p>
-      <label htmlFor="hand-name">{zh ? '你的答案' : 'Your answer'}</label>
-      <div><input id="hand-name" value={verifyInput} onChange={event => setVerifyInput(event.target.value)} autoComplete="off" aria-invalid={verifyError} aria-describedby={verifyError ? 'hand-verify-error' : undefined} /><button type="submit">{zh ? '验证' : 'Verify'} →</button></div>
-      {verifyError && <p id="hand-verify-error" role="alert">{zh ? '答案不正确，请重试' : 'Incorrect answer, try again'}</p>}
-    </form> : decrypting ? <p role="status">{zh ? '加载中…' : 'Loading…'}</p> : <>
-      {verifyError && <p role="alert">{zh ? '加载失败，请刷新重试' : 'Unable to load. Please refresh.'}</p>}
-      {education && <section className="hand-section"><h2>{zh ? '教育经历' : 'Education'}</h2><div className="hand-experience"><time>{education.period}</time><h3>{zh ? education.school_zh : education.school_en}</h3><p>{zh ? education.major_zh : education.major_en}</p></div></section>}
-      <section className="hand-section"><h2>{zh ? '工作经历' : 'All My Work'}</h2>{workExperiences.map((item, index) => <div className="hand-experience" key={index}><time>{item.period}</time><h3>{item.company}</h3><p>{item.role} · {item.type}</p></div>)}</section>
-      <section className="hand-section"><h2>{zh ? '学术与工作坊' : 'Academic & Workshop'}</h2>{academicExperiences.map((item, index) => <div className="hand-experience" key={index}><time>{item.period}</time><h3>{item.institution}</h3><p>{item.course}</p></div>)}</section>
-    </>}
   </>;
 }
 
@@ -220,7 +203,7 @@ function Home({ language }: { language: Language }) {
       const saved: unknown = JSON.parse(sessionStorage.getItem('young-home-character-cast') ?? '{}');
       if (saved && typeof saved === 'object' && !Array.isArray(saved)) previous = saved as HandCharacterCast;
     } catch { /* Storage can be unavailable; the cast still varies without it. */ }
-    return createCharacterCast(content.chapters.flatMap(chapter => chapter.widgets?.flatMap(widget => widget.items) ?? []), Math.random, previous);
+    return createCharacterCast(homeCharacterTargets(content), Math.random, previous);
   });
   useEffect(() => {
     try { sessionStorage.setItem('young-home-character-cast', JSON.stringify(cast)); }
@@ -232,12 +215,7 @@ function Home({ language }: { language: Language }) {
         <h1 id="hand-home-title">{content.headline}</h1>
         <p className="hand-home-subheadline">{content.subheadline}</p>
         <p className="hand-home-introduction">{content.introduction}</p>
-        <div className="hand-home-products">
-          {content.products.map(product => <figure key={product.id} className={product.media ? 'has-media' : undefined}>
-            {product.media && <img src={toJsDelivr(product.media.src)} alt={product.media.alt} loading="lazy" />}
-            <figcaption>{product.label}</figcaption>
-          </figure>)}
-        </div>
+        <HomeProductCollage products={content.products} cast={cast} label={language === 'zh' ? 'TORRAS 产品' : 'Products at TORRAS'} />
       </div>
     </section>
 
@@ -285,7 +263,7 @@ export function HandwrittenSite({ language, activeTab, onLogoClick, onToggleLang
       </aside>
       <main className={`hand-content hand-page-${activeTab}`} id="hand-main" key={activeTab}>
         <HandDrawnPanorama page={activeTab} />
-        {activeTab === 'portfolio' ? <Work language={language} /> : activeTab === 'articles' ? <Articles language={language} /> : activeTab === 'about' ? <About language={language} /> : activeTab === 'contact' ? <Contact language={language} /> : <Home language={language} />}
+        {activeTab === 'portfolio' ? <Work language={language} /> : activeTab === 'explore' ? pathname.startsWith('/articles') ? <Articles language={language} /> : <><PageHeading title={language === 'zh' ? '探索' : 'Explore'} icon="flower" /><ExplorationCollection language={language} /></> : activeTab === 'contact' ? <Contact language={language} /> : <Home language={language} />}
       </main>
     </div>
     <BackToTop language={language} />

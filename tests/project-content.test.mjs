@@ -12,7 +12,7 @@ const { PROJECT_EMBEDS, getProjectEmbed, projectEmbedUrl } = await server.ssrLoa
 const { PROJECT_TAGS, PROJECT_DIRECTION_TAGS, isProjectTagId, matchesProjectFilter, projectTagLabels } = await server.ssrLoadModule('/src/data/projectTags.ts');
 const { projectPath, portfolioListPath, parsePortfolioLocation } = await server.ssrLoadModule('/src/data/portfolioNavigation.ts');
 const { toJsDelivr } = await server.ssrLoadModule('/src/utils/cdn.ts');
-const { HANDWRITTEN_HOME_DATA } = await server.ssrLoadModule('/src/data/handwrittenHome.ts');
+const { HANDWRITTEN_HOME_DATA, homeCharacterTargets } = await server.ssrLoadModule('/src/data/handwrittenHome.ts');
 const { HAND_CHARACTER_POSES, characterSlot, createCharacterCast } = await server.ssrLoadModule('/src/data/handwrittenCharacters.ts');
 const { STUDY_CHARACTER_POSES, STUDY_CHARACTER_LABELS, STUDY_STANDALONE_ILLUSTRATIONS, STUDY_WIDGET_EXAMPLES } = await server.ssrLoadModule('/src/data/youngVisualStudy.ts');
 
@@ -66,8 +66,8 @@ test('every project uses registered, unique shared tags and at least one directi
 });
 
 test('homepage casts use compatible, unique poses and change at every position on return', () => {
-  const items = HANDWRITTEN_HOME_DATA.zh.chapters.flatMap(chapter => chapter.widgets?.flatMap(widget => widget.items) ?? []);
-  const slots = items.flatMap(item => (item.figures ?? []).map((figure, i) => ({ key: characterSlot(item.projectId, i), candidates: [figure.pose, ...(figure.alternates ?? [])] })));
+  const items = homeCharacterTargets(HANDWRITTEN_HOME_DATA.zh);
+  const slots = items.flatMap(item => (item.figures ?? []).map((figure, i) => ({ key: characterSlot(item.id, i), candidates: [figure.pose, ...(figure.alternates ?? [])] })));
   for (const pose of HAND_CHARACTER_POSES) assert.ok(existsSync(`public/illustration-studies/widget-${pose}.svg`), pose);
   for (const slot of slots) for (const pose of slot.candidates) assert.ok(HAND_CHARACTER_POSES.includes(pose), pose);
   let previous = {};
@@ -87,7 +87,7 @@ test('homepage casts use compatible, unique poses and change at every position o
   }
   assert.ok(combinations.size > 90);
   assert.deepEqual(createCharacterCast([]), {});
-  const fixed = [{ projectId: 'fixed', figures: [{ pose: 'peek', anchor: 'top-left' }] }];
+  const fixed = [{ id: 'fixed', figures: [{ pose: 'peek', anchor: 'top-left' }] }];
   assert.deepEqual(createCharacterCast(fixed, random, { 'fixed:0': 'peek' }), { 'fixed:0': 'peek' });
 });
 
@@ -182,4 +182,82 @@ test('local assets retain the production base and remote URLs remain unchanged',
   const remote = 'https://i0.hdslb.com/example.webp';
   assert.equal(toJsDelivr(remote), remote);
   assert.equal(toJsDelivr(''), '');
+});
+
+test('selected work preserves project identities and all projects remain reachable through disciplines', async () => {
+  const { FEATURED_PROJECT_IDS, selectFeaturedProjects } = await server.ssrLoadModule('/src/data/projectCuration.ts');
+  const { FILTER_ITEMS } = await server.ssrLoadModule('/src/data/portfolioNavigation.ts');
+  assert.equal(new Set(FEATURED_PROJECT_IDS).size, 6);
+  assert.equal(FILTER_ITEMS[0].labelEn, 'Selected');
+  assert.equal(FILTER_ITEMS[0].id, 'All');
+  for (const language of ['zh', 'en']) {
+    const featured = selectFeaturedProjects(PROJECTS[language]);
+    assert.deepEqual(featured.map(project => project.id), [...FEATURED_PROJECT_IDS]);
+    for (const project of featured) assert.ok(PROJECTS[language].includes(project));
+    for (const project of PROJECTS[language]) {
+      assert.ok(FILTER_ITEMS.slice(1).some(filter => matchesProjectFilter(project, filter.id)), project.id);
+    }
+  }
+});
+
+test('explorations reference project covers and offer no empty directions or inline studies', async () => {
+  const { EXPLORATIONS, EXPLORATION_KINDS } = await server.ssrLoadModule('/src/data/explorations.ts');
+  assert.equal(new Set(EXPLORATIONS.map(item => item.id)).size, EXPLORATIONS.length);
+  for (const kind of Object.keys(EXPLORATION_KINDS)) assert.ok(EXPLORATIONS.some(item => item.kind === kind), kind);
+  for (const item of EXPLORATIONS) {
+    assert.ok(EXPLORATION_KINDS[item.kind]);
+    assert.deepEqual(Object.keys(item.source).sort(), ['projectId', 'type']);
+    assert.equal(item.source.type, 'project');
+    for (const language of ['zh', 'en']) {
+      assert.ok(item.copy[language].title && item.copy[language].caption);
+      const project = PROJECTS[language].find(project => project.id === item.source.projectId);
+      assert.ok(project, item.id);
+      assert.ok(project.image, item.id);
+    }
+  }
+});
+
+test('handwritten Home uses the same three local product images in both languages', () => {
+  const zh = HANDWRITTEN_HOME_DATA.zh.products;
+  const en = HANDWRITTEN_HOME_DATA.en.products;
+  assert.deepEqual(zh.map(item => [item.id, item.media.src]), en.map(item => [item.id, item.media.src]));
+  assert.deepEqual(zh.map(item => item.id), ['big-eye', 'little-ice', 'bubble']);
+  assert.deepEqual(homeCharacterTargets(HANDWRITTEN_HOME_DATA.zh), homeCharacterTargets(HANDWRITTEN_HOME_DATA.en));
+  for (const language of ['zh', 'en']) for (const product of HANDWRITTEN_HOME_DATA[language].products) {
+    assert.ok(product.media.alt);
+    assert.ok(existsSync(path.join('public', product.media.src)), product.media.src);
+    assert.ok(existsSync(path.join('public', product.media.outlineSrc)), product.media.outlineSrc);
+  }
+});
+
+test('chapter anchors remain stable across editions and languages and omit continuations', async () => {
+  const { getProjectChapters, projectSectionId } = await server.ssrLoadModule('/src/data/projectChapters.ts');
+  for (const id of ['young-visual-refresh', 'young-24', 'ux1', 'ux2', 'motion-workbench', 'op-embedded-studio']) {
+    const source = PROJECT_DATA.find(project => project.id === id);
+    const zh = getProjectChapters(id, source.zh.sections);
+    const en = getProjectChapters(id, source.en.sections);
+    assert.deepEqual(zh.map(chapter => chapter.id), en.map(chapter => chapter.id));
+    assert.equal(new Set(zh.map(chapter => chapter.id)).size, zh.length);
+    for (const chapter of zh) {
+      assert.equal(chapter.id, projectSectionId(id, chapter.index));
+      assert.equal(source.zh.sections[chapter.index].hideTitle, undefined);
+    }
+  }
+  assert.deepEqual(getProjectChapters('empty'), []);
+  assert.deepEqual(getProjectChapters('test', [
+    { type: 'text', title: '01 / Start', content: '' },
+    { type: 'text', title: 'Continued', hideTitle: true, content: '' },
+    { type: 'text', title: ' ', content: '' },
+    { type: 'text', title: '02 · End', content: '' },
+  ]).map(chapter => [chapter.id, chapter.title]), [['project-test-section-0', 'Start'], ['project-test-section-3', 'End']]);
+});
+
+test('both editions share four destinations with an independent exploration address', async () => {
+  const { NAV_ITEMS, TAB_PATHS } = await server.ssrLoadModule('/src/data/navigation.ts');
+  for (const language of ['zh', 'en']) {
+    assert.deepEqual(NAV_ITEMS[language].map(item => item.id), ['dashboard', 'portfolio', 'explore', 'contact']);
+    for (const item of NAV_ITEMS[language]) assert.ok(TAB_PATHS[item.id]);
+  }
+  assert.equal(TAB_PATHS.explore, '/explore');
+  assert.equal(TAB_PATHS.articles, '/articles');
 });

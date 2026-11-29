@@ -6,6 +6,9 @@ import { Category, Language, Project, ContentSection } from '../types';
 
 import { PROJECT_DATA } from '../src/data/projects';
 import { ProjectEmbed } from './project-content/ProjectEmbed';
+import { WorkCollection } from './WorkCollection';
+import { ProjectContents } from './project-content/ProjectContents';
+import { projectSectionId } from '../src/data/projectChapters';
 import { ProjectSection } from './project-content/ProjectSection';
 import { Pencil } from 'lucide-react';
 
@@ -13,7 +16,7 @@ import { ProjectEditor, EditableProject, createEmptyProject } from './ProjectEdi
 import { toJsDelivr } from '../src/utils/cdn';
 import { PRACTICE_ITEMS, PRACTICE_LAYOUT } from '../src/data/practice';
 import { MobileHeaderActions } from './layout/MobileHeaderActions';
-import { FILTER_ITEMS, PRACTICE_FILTER, parsePortfolioLocation, portfolioListPath, projectPath } from '../src/data/portfolioNavigation';
+import { FILTER_ITEMS, parsePortfolioLocation, portfolioListPath, projectPath } from '../src/data/portfolioNavigation';
 import { matchesProjectFilter, projectHasTag, projectTagLabels } from '../src/data/projectTags';
 
 // 带骨架屏的图片组件
@@ -550,9 +553,10 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
         )}
 
         {/* 自定义内容块 */}
+        <ProjectContents projectId={project.id} sections={project.sections} language={language} />
         <div className="project-sections project-sections--original">
         {project.sections?.map((section: ContentSection, i: number) => (
-          <ProjectSection key={`${project.id}-${i}`} section={section}>
+          <ProjectSection id={projectSectionId(project.id, i)} key={`${project.id}-${i}`} section={section}>
             {section.type === 'embed' && <ProjectEmbed section={section} language={language} />}
             {section.type === 'text' && (
               <p className="project-content-copy">{section.content}</p>
@@ -704,24 +708,6 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
             })}
           </nav>
           
-          {/* 日常练习 - 置底 */}
-          <div className="px-4 py-2 border-t border-primary/10">
-            <button 
-              onClick={() => { handleFilterChange(Category.PRACTICE); }}
-              className="w-full flex items-center gap-2 py-2.5 text-left transition-colors group"
-            >
-              <span className={`text-xs transition-colors ${filter === Category.PRACTICE ? 'text-primary' : 'text-primary/30'}`}>
-                {filter === Category.PRACTICE ? '●' : '○'}
-              </span>
-              <span className={`flex-1 text-sm tracking-tight transition-colors ${filter === Category.PRACTICE ? 'font-bold text-primary' : 'text-primary/60 group-hover:text-primary'}`}>
-                {language === 'zh' ? PRACTICE_FILTER.labelZh : PRACTICE_FILTER.labelEn}
-              </span>
-              <span className={`text-xs tabular-nums transition-colors ${filter === Category.PRACTICE ? 'text-primary' : 'text-primary/30'}`}>
-                {PRACTICE_ITEMS.length}
-              </span>
-            </button>
-          </div>
-          
           {/* 底部统计 */}
           <div className="px-4 py-3 border-t border-primary/10 text-xs text-primary/40 font-medium tracking-wide">
             {currentProjects.length} {language === 'zh' ? '个作品' : 'Works'}
@@ -836,7 +822,7 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
                 <div className="flex flex-wrap gap-2">
                   {selectedProject.articleCategory && (
                     <button 
-                      onClick={() => navigate('/articles', { state: { category: selectedProject.articleCategory } })}
+                      onClick={() => navigate(`/articles/${selectedProject.articleCategory.toLowerCase()}`)}
                       className="px-3 py-1.5 text-xs border border-primary/20 text-primary/70 hover:bg-accent hover:border-accent hover:text-white transition-colors"
                     >
                       Dev Log →
@@ -957,7 +943,7 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
           {!selectedProject && (
             <div className="border-b-2 border-primary overflow-x-auto no-scrollbar">
               <div className="flex">
-                {[...FILTER_ITEMS, PRACTICE_FILTER].map((item) => {
+                {FILTER_ITEMS.map((item) => {
                   const isActive = filter === item.id;
                   const count = item.id === 'All' 
                     ? currentProjects.length 
@@ -1009,6 +995,8 @@ export const PortfolioSection = React.memo<PortfolioSectionProps>(({
           ) : filter === Category.PRACTICE ? (
             /* 日常练习展示区 */
             <PracticeGallery language={language} editorMode={editorMode} />
+          ) : filter === Category.ALL ? (
+            <WorkCollection projects={currentProjects} language={language} />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
               {filteredProjects.map((project, index) => (

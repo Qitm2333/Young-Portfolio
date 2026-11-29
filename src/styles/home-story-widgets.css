@@ -2,6 +2,12 @@
 .hand-home-collage { display: flex; align-items: center; justify-content: space-between; gap: 32px; width: 100%; max-width: 520px; min-width: 0; padding: 10px 14px; margin: 60px 0 36px; }
 .hand-home-collage:has(.hand-widget-person[data-pose='float']) { margin-top: 96px; }
 .hand-home-collage-piece { position: relative; display: block; flex: 0 1 46%; min-width: 0; color: #363630; }
+.hand-home-collage-art { position: relative; width: 100%; transform-origin: center 75%; transition: transform 260ms cubic-bezier(.2, .7, .3, 1); }
+.hand-home-widget .hand-home-collage-piece { --hand-collage-lift: -5px; --hand-collage-turn: -1.3deg; }
+.hand-home-widget .hand-home-collage-piece:nth-child(2) { --hand-collage-lift: -4px; --hand-collage-turn: 1.5deg; }
+.hand-home-widget .hand-home-collage-piece:nth-child(3) { --hand-collage-lift: -6px; --hand-collage-turn: -.9deg; }
+.hand-home-collage--feature .hand-home-collage-piece { --hand-collage-lift: -4px; --hand-collage-turn: -.6deg; }
+.hand-home-widget .hand-home-collage-piece:not([data-interactive='false']):focus-visible > .hand-home-collage-art { transform: translateY(var(--hand-collage-lift)) rotate(var(--hand-collage-turn)); }
 .hand-home-collage-image { width: 100%; aspect-ratio: 4 / 3; padding: 5px; overflow: hidden; clip-path: polygon(1% 2%, 35% 1%, 65% 2%, 99% 1%, 98.5% 53%, 99% 99%, 65% 98%, 34% 99%, 1% 98%, 2% 50%); }
 .hand-home-collage-image > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .hand-home-collage-outline { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
@@ -31,6 +37,33 @@
 .hand-home-collage--photos .hand-home-collage-piece:first-child { flex-basis: 34%; margin-top: 20px; }
 .hand-home-collage--photos .hand-home-collage-piece:first-child .hand-home-collage-image { aspect-ratio: 3 / 4; }
 .hand-home-collage--photos .hand-home-collage-piece:last-child { flex-basis: 53%; }
+
+/* Real objects stay loose on the page. Ink follows the object, never a card. */
+.hand-home-products.hand-home-collage { position: relative; display: block; max-width: 500px; aspect-ratio: 1.85; padding: 0; margin: 52px 0 10px; }
+.hand-home-products figure.hand-home-collage-piece { position: absolute; margin: 0; }
+.hand-home-products [data-product='big-eye'] { left: 2%; bottom: 9%; width: 25%; --hand-product-rest-angle: -3deg; --hand-product-turn: -1.6deg; --hand-product-lift: -3px; }
+.hand-home-products figure[data-product='little-ice'] { left: 32%; bottom: 0; width: 34%; --hand-product-rest-angle: 5deg; --hand-product-turn: 1.8deg; --hand-product-lift: -4px; }
+.hand-home-products figure[data-product='bubble'] { left: 58%; bottom: 2%; width: 33%; --hand-product-turn: 2.2deg; --hand-product-lift: -3px; }
+.hand-home-product-scene { position: relative; width: 100%; rotate: var(--hand-product-rest-angle, 0deg); transform-origin: center 92%; transition: transform 240ms cubic-bezier(.2, .7, .3, 1); }
+.hand-home-product-art { position: relative; width: 100%; }
+.hand-home-product-photo { display: block; width: 100%; height: auto; }
+.hand-home-product-edge { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; --hand-icon-ink-duration: 960ms; }
+.hand-home-product-edge > svg { height: 100%; }
+.hand-home-product-sparkles { position: absolute; left: 10%; bottom: calc(100% + 14px); display: block; width: 62%; height: auto; overflow: visible; pointer-events: none; }
+.hand-product-spark { transform-box: fill-box; transform-origin: center; }
+@keyframes hand-product-spark-wake {
+  0% { opacity: .25; transform: scale(.7) rotate(-8deg); }
+  28% { opacity: 1; transform: scale(1.12) rotate(5deg); }
+  62% { opacity: .7; transform: scale(.95); }
+  100% { opacity: 1; transform: none; }
+}
+/* Product collages rest on frame zero. Hover redraws their ink and characters. */
+.hand-home-products .hand-ink-frame { animation-name: none; opacity: 0; }
+.hand-home-products .hand-ink-frame-0 { opacity: 1; }
+.hand-home-products [data-product='big-eye'] .hand-widget-person { left: 26%; top: 4%; right: auto; bottom: auto; width: 62%; translate: -10% -83%; }
+.hand-home-products [data-product='big-eye'] .hand-widget-person[data-pose='nap'] { translate: -10% -68%; width: 74%; left: 18%; }
+.hand-home-products [data-product='bubble'] .hand-widget-person { left: 40%; top: 58%; right: auto; bottom: auto; width: 56%; translate: 0 0; }
+.hand-home-products [data-product='bubble'] .hand-widget-person[data-pose='climb'] { top: 54%; left: 38%; }
 
 /* Figures use each image as their containing block. Only their local ink moves. */
 .hand-widget-person { position: absolute; z-index: 2; width: clamp(48px, 34%, 86px); pointer-events: none; user-select: none; --hand-character-action: hand-widget-lean; --hand-character-state: paused; }
@@ -105,6 +138,12 @@
 .hand-home-collage-piece:focus-visible .widget-person-glint { animation: hand-widget-glint 1.8s steps(3, end) infinite; }
 .hand-widget-person .hand-motion-art[data-motion-paused='true'] > svg { animation-play-state: paused !important; }
 @media (hover: hover) and (pointer: fine) {
+  .hand-home-widget .hand-home-collage-piece:not([data-interactive='false']):hover > .hand-home-collage-art { transform: translateY(var(--hand-collage-lift)) rotate(var(--hand-collage-turn)); }
+  .hand-home-products [data-product='little-ice']:hover .hand-product-spark { animation: hand-product-spark-wake 900ms steps(3, end) both; }
+  .hand-home-products [data-product='little-ice']:hover .hand-product-spark:nth-child(2) { animation-delay: 120ms; }
+  .hand-home-products [data-product='little-ice']:hover .hand-product-spark:nth-child(3) { animation-delay: 240ms; }
+  .hand-home-products .hand-home-collage-piece:hover .hand-home-product-scene { transform: translateY(var(--hand-product-lift)) rotate(var(--hand-product-turn)); }
+  .hand-home-products .hand-home-collage-piece:hover .hand-ink-frame { animation-name: hand-ink-redraw; }
   .hand-home-collage-piece:where(:not([data-interactive='false'])):hover .hand-widget-person { --hand-character-state: running; }
   .hand-home-collage-piece:where(:not([data-interactive='false'])):hover { color: #719043; }
   .hand-home-collage-piece:where(:not([data-interactive='false'])):hover .hand-home-collage-image > img { filter: saturate(1.04); }
@@ -127,8 +166,12 @@
   .hand-home-collage--feature .hand-home-collage-piece { flex-basis: 100%; }
   .hand-home-collage--tools { gap: 24px; padding-inline: 8px; }
   .hand-home-collage--photos { gap: 24px; }
+  .hand-home-products.hand-home-collage { margin-top: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .hand-home-collage-art { transition: none; transform: none !important; }
+  .hand-product-spark { animation: none !important; transform: none !important; }
+  .hand-home-product-scene { transition: none; transform: none !important; }
   .hand-widget-person .hand-motion-art * { animation: none !important; transform: none !important; }
   .hand-home-collage-image > img { transition: none; }
 }

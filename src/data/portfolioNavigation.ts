@@ -7,7 +7,7 @@ const directions = PROJECT_DIRECTION_TAGS.flatMap(id => {
 });
 
 export const FILTER_ITEMS = [
-  { id: Category.ALL, labelZh: '全部', labelEn: 'All', urlPath: 'all' },
+  { id: Category.ALL, labelZh: '精选', labelEn: 'Selected', urlPath: 'all' },
   ...directions,
 ];
 /** Practice is a media collection, not a discipline assigned to project records. */

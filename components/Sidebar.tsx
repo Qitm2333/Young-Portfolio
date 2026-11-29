@@ -1,6 +1,6 @@
 import React from 'react';
 import { Language } from '../types';
-import { Home, Briefcase, FileText, GraduationCap, Mail, Plus, Bot } from 'lucide-react';
+import { Home, Briefcase, Compass, Mail, Plus, Bot } from 'lucide-react';
 import { TranslateIcon } from './icons/TranslateIcon';
 import { NAV_ITEMS } from '../src/data/navigation';
 
@@ -20,8 +20,7 @@ interface SidebarProps {
 const NAV_ICONS = [
   { id: 'dashboard', icon: Home },
   { id: 'portfolio', icon: Briefcase },
-  { id: 'articles', icon: FileText },
-  { id: 'about', icon: GraduationCap },
+  { id: 'explore', icon: Compass },
   { id: 'contact', icon: Mail },
 ];
 
@@ -59,7 +58,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="w-6 h-[1px] bg-primary/20 mb-6"></div>
 
         {/* Nav Icons */}
-        <nav className="flex-1 flex flex-col items-center gap-1">
+        <nav className="flex-1 flex flex-col items-center gap-1" aria-label={language === 'zh' ? '主导航' : 'Main navigation'}>
           {NAV_ICONS.map((item) => {
             const isActive = activeTab === item.id;
             const Icon = item.icon;
@@ -126,6 +125,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               key={item.id}
               onClick={() => setActiveTab(item.id)}
+              aria-current={isActive ? 'page' : undefined}
               className={`flex-1 flex flex-col items-center gap-1 py-1 transition-colors ${
                 isActive ? 'text-primary' : 'text-primary/40'
               }`}

@@ -15,7 +15,6 @@ export interface ContactContent {
   emailMeLabel: string;
   email: string;
   hello: string;
-  intro: string;
   socials: SocialLinks;
   tooltip?: string;
   githubLabel: string;
@@ -30,7 +29,6 @@ export const CONTACT_DATA: Record<Language, ContactContent> = {
     emailMeLabel: "邮箱",
     email: "1445531071@qq.com",
     hello: "你好 ;-)",
-    intro: "欢迎探讨与合作。",
     socials: {
       wechat: "Young的实验房",
       xiaohongshu: "Young",
@@ -48,7 +46,6 @@ export const CONTACT_DATA: Record<Language, ContactContent> = {
     emailMeLabel: "Email Me",
     email: "1445531071@qq.com",
     hello: "Hello ;-)",
-    intro: "Welcome to discuss & cooperate.",
     socials: {
       wechat: "Young's Lab",
       xiaohongshu: "Young",

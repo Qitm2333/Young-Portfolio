@@ -7,7 +7,7 @@ import connect from '../../public/illustration-studies/panorama-connect.svg?raw'
 import '../../src/styles/hand-drawn-panorama.css';
 
 const scenes: Record<string, string> = {
-  dashboard: explore, portfolio: make, articles: read, about: grow, contact: connect,
+  dashboard: explore, portfolio: make, explore: grow, articles: read, about: grow, contact: connect,
 };
 
 // Hold three slightly different ink contours; each scene has its own actors and actions.
