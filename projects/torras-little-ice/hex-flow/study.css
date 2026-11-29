@@ -241,7 +241,7 @@ input[type=range]::-moz-range-thumb {
 }
 .control-grid {
   display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-columns:repeat(2,minmax(0,1fr));
   gap:40px;
   padding:8px 0 22px;
 }
@@ -250,6 +250,16 @@ input[type=range]::-moz-range-thumb {
   grid-template-columns:1fr auto;
   gap:15px;
   font-size:12px;
+}
+.motion-control.is-disabled {
+  opacity:.5;
+}
+.control-hint {
+  grid-column:1/-1;
+  font-size:11px;
+  line-height:1.5;
+  color:#7c867e;
+  margin:-5px 0 0;
 }
 .numeric-control {
   color:#7c867e;

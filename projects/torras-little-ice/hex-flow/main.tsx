@@ -10,11 +10,13 @@ document.title = en ? 'Little Ice · Hexagon motion' : '小冰块 · 六边形�
 const labels = en ? {
   back: 'Little Ice', title: 'A shape in motion.', eyebrow: 'MOTION STUDY / 01', hint: 'Tap to unfold', closeHint: 'Tap to draw back', replay: 'Unfold', close: 'Draw back',
   adjust: 'Adjust the motion', openingDuration: 'Opening time', closingDuration: 'Return time', spread: 'Opening width',
+  tailShortening: 'Tail shortening (D/E)', tailHint: '0 = original D/E tails. Higher values make them shorter.',
   progress: 'Scrub the transition', dark: 'Dark', light: 'Light', reduce: 'Reduced motion is on. Tap to switch between the two still poses.',
   phases: { idle: 'Ready', split: 'Unfold', open: 'Unfolded', return: 'Return', preview: 'Preview' },
 } : {
   back: '返回小冰块', title: '六边形，分合之间。', eyebrow: 'MOTION STUDY / 01', hint: '点击，向两侧展开', closeHint: '再点一次，吸回六边形', replay: '展开', close: '吸回来',
   adjust: '调整节奏', openingDuration: '展开时长', closingDuration: '收回时长', spread: '展开幅度',
+  tailShortening: '拖尾缩短力度（D/E）', tailHint: '0 = 原始 D/E 拖尾；数值越大，拖尾越短。',
   progress: '拖动查看过渡', dark: '深色', light: '浅色', reduce: '已开启减少动态效果，点击切换两种静态造型。',
   phases: { idle: '待机', split: '展开', open: '停留', return: '收回', preview: '预览' },
 };
@@ -36,22 +38,24 @@ function Contour({ spread }: { spread: number }) {
   </svg>;
 }
 
-function MotionControl({ id, label, value, min, max, unit, onChange }: {
-  id: string; label: string; value: number; min: number; max: number; unit?: string; onChange: (value: number) => void;
+function MotionControl({ id, label, value, min, max, step = 1, unit, hint, disabled = false, onChange }: {
+  id: string; label: string; value: number; min: number; max: number; step?: number; unit?: string; hint?: string; disabled?: boolean; onChange: (value: number) => void;
 }) {
   const [draft, setDraft] = useState(String(value));
   useEffect(() => { setDraft(String(value)); }, [value]);
   const commit = () => {
     const parsed = Number(draft);
-    const next = draft.trim() && Number.isFinite(parsed) ? Math.min(max, Math.max(min, Math.round(parsed))) : value;
+    const next = draft.trim() && Number.isFinite(parsed)
+      ? Math.min(max, Math.max(min, Number((Math.round(parsed / step) * step).toFixed(6)))) : value;
     setDraft(String(next));
     onChange(next);
   };
-  return <div className="motion-control">
+  return <div className={`motion-control${disabled ? ' is-disabled' : ''}`}>
     <label htmlFor={id}>{label}</label>
-    <div className="numeric-control"><input id={id} type="number" inputMode="numeric" min={min} max={max} step="1" value={draft}
+    <div className="numeric-control"><input id={id} type="number" inputMode={step < 1 ? 'decimal' : 'numeric'} min={min} max={max} step={step} value={draft} disabled={disabled}
       onChange={e => setDraft(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />{unit && <span>{unit}</span>}</div>
-    <input type="range" min={min} max={max} step="1" value={value} aria-label={label} onChange={e => onChange(Number(e.target.value))} />
+    <input type="range" min={min} max={max} step={step} value={value} disabled={disabled} aria-label={label} onChange={e => onChange(Number(e.target.value))} />
+    {hint && <p className="control-hint">{hint}</p>}
   </div>;
 }
 
@@ -100,6 +104,7 @@ function Study() {
       <MotionControl id="opening-duration" label={labels.openingDuration} value={settings.openingDuration} min={300} max={6000} unit="ms" onChange={value => update('openingDuration', value)} />
       <MotionControl id="closing-duration" label={labels.closingDuration} value={settings.closingDuration} min={300} max={6000} unit="ms" onChange={value => update('closingDuration', value)} />
       <MotionControl id="opening-spread" label={labels.spread} value={settings.spread} min={70} max={400} onChange={value => update('spread', value)} />
+      <MotionControl id="tail-shortening" label={labels.tailShortening} value={settings.tailShortening} min={0} max={1} step={.01} hint={labels.tailHint} disabled={settings.variant === 'baseline'} onChange={value => update('tailShortening', value)} />
     </div></details>
   </main>;
 }

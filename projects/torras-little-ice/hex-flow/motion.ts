@@ -4,10 +4,11 @@ export interface MotionSettings {
   openingDuration: number;
   closingDuration: number;
   spread: number;
+  tailShortening: number;
   variant?: MotionVariant;
 }
 
-export const DEFAULT_SETTINGS: MotionSettings = { openingDuration: 800, closingDuration: 1200, spread: 122, variant: 'shared-pull' };
+export const DEFAULT_SETTINGS: MotionSettings = { openingDuration: 1000, closingDuration: 1200, spread: 122, tailShortening: .25, variant: 'shared-pull' };
 export const OPEN_FRAME = .5;
 const SAMPLES = 120;
 const SHOULDER_TRIM = .64 / 3;
@@ -146,9 +147,10 @@ export function motionAt(time: number, settings: MotionSettings) {
   const orbitTravel = closing ? gesture : openingOrbit;
   const tailEnvelope = Math.sin(Math.PI * orbitTravel) ** 2;
   const stretchRatio = Math.max(0, extension) / 69;
+  const originalTailRatio = 1 - tailReduction * Math.sin(Math.PI * openness);
   const tailRatio = sharedStrain
-    ? 1 / (1 + .35 * stretchRatio * tailEnvelope)
-    : 1 - tailReduction * Math.sin(Math.PI * openness);
+    ? Math.min(originalTailRatio, 1 / (1 + clamp(settings.tailShortening) * stretchRatio * tailEnvelope))
+    : originalTailRatio;
   const start = end - (end - originalStart) * tailRatio;
   const points = Array.from({ length: SAMPLES + 1 }, (_, i) => routePoint(mix(start, end, i / SAMPLES), extension, contour));
   return {
