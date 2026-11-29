@@ -108,19 +108,22 @@ export function motionAt(time: number, settings: MotionSettings) {
   const openness = closing ? 1 - gesture : openingPull;
   const extension = settings.spread * openness;
   const contour = openness === 0 ? REST_CONTOUR : restContour(mix(8, 18, openness));
-  // Shorten the opening tail earlier, while keeping the established return.
-  const tailTrim = SHOULDER_TRIM * openness ** (closing ? 2 : 1.15);
-  const frontTrim = SHOULDER_TRIM * (1 - (1 - openness) ** 1.25);
+  // Grow back continuously with the inward impulse, without a hold or a second
+  // reconnection stage. The squared travel keeps early growth restrained.
+  const returningTrim = 1 - gesture ** 2;
+  const tailTrim = SHOULDER_TRIM * (closing ? returningTrim : openness ** 1.15);
+  const frontTrim = SHOULDER_TRIM * (closing ? returningTrim : 1 - (1 - openness) ** 1.25);
   // Opening gains one full turn and leads the horizontal pull continuously.
-  // Closing keeps the previous half-turn, ease and geometry. Its phase starts
-  // one half-turn later, which is identical for the paired symmetric strokes.
-  const orbit = closing ? 1 + .5 * gesture : openingOrbit;
+  // Returning makes one full turn too, carrying the tail another half-turn
+  // into the join rather than stopping its circulation before the line closes.
+  const orbit = closing ? 1 + gesture : openingOrbit;
   const end = orbit + .5 - frontTrim * .5;
   const originalStart = orbit + tailTrim * .5;
   // Keep the original contour-relative motion. At larger widths, reduce only
   // the trailing proportion during the stretch; both endpoint poses stay intact.
   const widthFactor = clamp((settings.spread - 70) / 330);
-  const tailRatio = closing ? 1 : 1 - .45 * widthFactor * Math.sin(Math.PI * openness);
+  const tailReduction = closing ? .3 * widthFactor : .45 * widthFactor;
+  const tailRatio = 1 - tailReduction * Math.sin(Math.PI * openness);
   const start = end - (end - originalStart) * tailRatio;
   const points = Array.from({ length: SAMPLES + 1 }, (_, i) => routePoint(mix(start, end, i / SAMPLES), extension, contour));
   return {
