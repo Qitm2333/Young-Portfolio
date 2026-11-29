@@ -1,0 +1,73 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { projectCaseUrl } from '../../../src/data/projectResources';
+import { DEFAULT_SETTINGS, motionAt, mountMotion, type MotionController, type MotionSettings } from './motion';
+import './study.css';
+
+const en = new URLSearchParams(location.search).get('lang') === 'en';
+document.documentElement.lang = en ? 'en' : 'zh-CN';
+document.title = en ? 'Little Ice · Hexagon motion' : '小冰块 · 六边形分合实验';
+const labels = en ? {
+  back: 'Little Ice', title: 'A shape in motion.', eyebrow: 'MOTION STUDY / 01', hint: 'Tap to unfold', closeHint: 'Tap to draw back', replay: 'Unfold', close: 'Draw back',
+  adjust: 'Adjust the motion', duration: 'Opening time', spread: 'Opening width',
+  progress: 'Scrub the transition', dark: 'Dark', light: 'Light', reduce: 'Reduced motion is on. Tap to switch between the two still poses.',
+  phases: { idle: 'Ready', split: 'Unfold', open: 'Unfolded', return: 'Return', preview: 'Preview' },
+} : {
+  back: '返回小冰块', title: '六边形，分合之间。', eyebrow: 'MOTION STUDY / 01', hint: '点击，向两侧展开', closeHint: '再点一次，吸回六边形', replay: '展开', close: '吸回来',
+  adjust: '调整节奏', duration: '展开时长', spread: '展开幅度',
+  progress: '拖动查看过渡', dark: '深色', light: '浅色', reduce: '已开启减少动态效果，点击切换两种静态造型。',
+  phases: { idle: '待机', split: '展开', open: '停留', return: '收回', preview: '预览' },
+};
+
+function Contour() {
+  const initial = motionAt(0, DEFAULT_SETTINGS);
+  return <svg viewBox="0 0 640 420" aria-hidden="true" className="contour">
+    <defs><path id="hex-contour" data-contour d={initial.path} /></defs>
+    <g transform="translate(320 210)" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {[0, 1].map(half => <use key={half} href="#hex-contour" className="outline" transform={`rotate(${half * 180})`} />)}
+    </g>
+  </svg>;
+}
+
+function Study() {
+  const stage = useRef<HTMLButtonElement>(null);
+  const controller = useRef<MotionController | null>(null);
+  const scrub = useRef<HTMLInputElement>(null);
+  const config = useRef<MotionSettings>({ ...DEFAULT_SETTINGS });
+  const [settings, setSettings] = useState(config.current);
+  const [phase, setPhase] = useState('idle');
+  const [light, setLight] = useState(false);
+  useEffect(() => {
+    const motion = mountMotion(stage.current!, config.current, setPhase, value => {
+      if (scrub.current) scrub.current.value = String(value);
+    });
+    controller.current = motion;
+    return () => { motion.destroy(); controller.current = null; };
+  }, []);
+  const update = (key: keyof MotionSettings, value: number) => {
+    config.current = { ...config.current, [key]: value };
+    setSettings(config.current);
+    controller.current?.update(config.current);
+  };
+  const play = () => controller.current?.play();
+  const open = phase === 'open';
+  return <main className="study">
+    <header className="study-header"><a href={projectCaseUrl('torras-little-ice')}>↖ {labels.back}</a><span>LITTLE ICE / LAB</span></header>
+    <section className="intro"><p>{labels.eyebrow}</p><h1>{labels.title}</h1></section>
+    <section className={`experiment${light ? ' is-light' : ''}`} aria-label={en ? 'Interactive motion study' : '交互动效实验'}>
+      <div className="stage-top"><span>HEX / 01</span><div className="appearance" role="group" aria-label={en ? 'Canvas appearance' : '画布配色'}>
+        <button aria-pressed={!light} onClick={() => setLight(false)}>{labels.dark}</button><button aria-pressed={light} onClick={() => setLight(true)}>{labels.light}</button>
+      </div></div>
+      <button ref={stage} className="stage" onClick={play} aria-label={open ? labels.closeHint : labels.hint}><Contour /></button>
+      <div className="stage-bottom"><span className="phase" aria-live="polite">{labels.phases[phase as keyof typeof labels.phases]}</span><span className="tap-hint">{open ? labels.closeHint : labels.hint} <span aria-hidden="true">↗</span></span></div>
+    </section>
+    <div className="playback"><input ref={scrub} type="range" min="0" max="1" step=".001" defaultValue="0" aria-label={labels.progress} onChange={e => controller.current?.seek(Number(e.target.value))} /><button onClick={play}><span aria-hidden="true">{open ? '↙' : '↗'}</span> {open ? labels.close : labels.replay}</button></div>
+    <p className="reduced-notice">{labels.reduce}</p>
+    <details className="adjustments"><summary>{labels.adjust}<span aria-hidden="true">＋</span></summary><div className="control-grid">
+      <label>{labels.duration}<output>{(settings.duration / 2000).toFixed(1)}s</output><input type="range" min="1600" max="6000" step="100" value={settings.duration} onChange={e => update('duration', Number(e.target.value))} /></label>
+      <label>{labels.spread}<output>{settings.spread}</output><input type="range" min="70" max="180" step="1" value={settings.spread} onChange={e => update('spread', Number(e.target.value))} /></label>
+    </div></details>
+  </main>;
+}
+
+createRoot(document.getElementById('root')!).render(<Study />);

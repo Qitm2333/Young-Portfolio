@@ -157,6 +157,8 @@ HTML 模块的边界：
 
 Young 25 的字体试样、字重校准、视觉与动效样张、VibeDesign 动态画册统一存放并发布在 `projects/young-25/`。独立页面提供返回 Young 25 的入口；视觉实验独立查看时可切换全部面板，嵌入案例时只显示目标面板。字体试样与候选字体也进入生产构建，预览 iframe 和素材 URL 使用部署基础路径。
 
+小冰块的交互动效研究统一放在 `projects/torras-little-ice/`，由小冰块项目的 `common.resourceIds` 引用。首个 `little-ice-hex-flow` 位于 `hex-flow/`，提供六边形轮廓环绕、点击展开与逆时针收回的可调样张；它是独立概念实验，不代表量产产品效果。入口通过同一资源表参与多页面构建，两套作品风格均可访问。实现与后续迭代说明见该目录 README。
+
 旧地址 `font-study/`、`font-study/weight.html`、`project-embeds/young-visual-language/`、`social-studies/vibe-design/` 由 `server/projectStudyRedirects.ts` 根据同一资源表保留跳转，开发和静态部署均兼容。查询参数（例如 `panel`、`page`、`capture`、`embedId`）保留。新增实验时登记资源、在所属项目引用即可；构建入口与旧地址跳转自动生成。后续其他项目的研究也按 `projects/<project>/` 组织。
 
 ### 本次视觉更新案例

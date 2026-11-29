@@ -2,7 +2,7 @@ import type { ProjectRecord } from '../../../types';
 
 const project: ProjectRecord = {
   id: 'torras-little-ice',
-  common: { tagIds: ['uiux', 'motion', 'embedded'], image: 'project-assets/torras-little-ice/cover.webp' },
+  common: { tagIds: ['uiux', 'motion', 'embedded'], image: 'project-assets/torras-little-ice/cover.webp', resourceIds: ['little-ice-hex-flow'] },
   zh: {
     title: '小冰块 Vision · 隐藏屏充电器', subtitle: '让信息，从材质里浮现',
     description: '小冰块是我在 TORRAS 参与的屏显产品之一。我负责屏显交互、UI 与动效。与一个独立的黑色屏幕窗口不同，Vision 把显示藏进通透的机身里，让材质、光和信息共同构成体验。',

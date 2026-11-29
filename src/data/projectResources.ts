@@ -37,6 +37,12 @@ export const PROJECT_RESOURCES: Record<string, ProjectResourceDefinition> = {
     entry: `${YOUNG25_STUDY_ROOT}vibe-design/index.html`,
     legacyEntries: ['social-studies/vibe-design/index.html'],
   },
+  'little-ice-hex-flow': {
+    projectId: 'torras-little-ice',
+    title: { zh: '六边形 · 分合动效', en: 'Hexagon · Split & return' },
+    entry: 'projects/torras-little-ice/hex-flow/index.html',
+    legacyEntries: [],
+  },
 };
 
 export function getProjectResource(id: string) {
