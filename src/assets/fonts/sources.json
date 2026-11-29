@@ -1,0 +1,114 @@
+{
+  "heytea": {
+    "page": "https://www.heytea.com/brand",
+    "licenseStatus": "Source attribution only; no open-source license asserted.",
+    "assets": [
+      {
+        "file": "Heytea_Sans_Serif_Regular.woff2",
+        "source": "https://www-cos-cdn.heytea.com/static/fonts/Heytea_Sans_Serif_Regular.woff2",
+        "bytes": 100972,
+        "sha256": "c917021a0c3d4278aa04a339177437f97a6e3c168e7de227a0a66a2b61161d75"
+      },
+      {
+        "file": "Jaaamforheytea-Regular.woff2",
+        "source": "https://www-cos-cdn.heytea.com/static/fonts/Jaaamforheytea-Regular.woff2",
+        "bytes": 16740,
+        "sha256": "6bc7889bcb44f74fbc7d839e4e202795acc4d909d591fbcdd17d1b0b61223e2d"
+      },
+      {
+        "file": "FZFWZhuZiHei-L-01.woff2",
+        "source": "https://www-cos-cdn.heytea.com/static/fonts/FZFWZhuZiHei-L-01.woff2",
+        "bytes": 49752,
+        "sha256": "7531b01e269c51fe5041de2aae0472c9ac64c52e13c894500cd116a041d0141e"
+      },
+      {
+        "file": "FZFWZhuZiHei-L-02.woff2",
+        "source": "https://www-cos-cdn.heytea.com/static/fonts/FZFWZhuZiHei-L-02.woff2",
+        "bytes": 8000,
+        "sha256": "9243ace25dbdc3460e85d632073ff7a026fa0e968bc5f30a0acdb13e7f3185a1"
+      },
+      {
+        "file": "FZFWZhuZiHei-L-03.woff2",
+        "source": "https://www-cos-cdn.heytea.com/static/fonts/FZFWZhuZiHei-L-03.woff2",
+        "bytes": 31520,
+        "sha256": "c2ae9ab249c54dfbfb19d8fea86ef898249b807def6f66fc0fa0f6d5e0569429"
+      },
+      {
+        "file": "FZFWZhuZiHei-L-04.woff2",
+        "source": "https://www-cos-cdn.heytea.com/static/fonts/FZFWZhuZiHei-L-04.woff2",
+        "bytes": 84208,
+        "sha256": "0597654b9ae534ff5871e445fde4748b04bc2de8de24077e31406fc811e0aa43"
+      },
+      {
+        "file": "FZFWZhuZiHei-L-05.woff2",
+        "source": "https://www-cos-cdn.heytea.com/static/fonts/FZFWZhuZiHei-L-05.woff2",
+        "bytes": 95924,
+        "sha256": "a451704122370d14c2d9bc847b96434a01b3afbe600e50d32ecd529c0be73d7a"
+      },
+      {
+        "file": "FZFWZhuZiHei-L-06.woff2",
+        "source": "https://www-cos-cdn.heytea.com/static/fonts/FZFWZhuZiHei-L-06.woff2",
+        "bytes": 105676,
+        "sha256": "c54ebc858df10ece1503ca1bc80a8a89f16bc4d7aa167404251a152846d6ba33"
+      },
+      {
+        "file": "FZFWZhuZiHei-L-07.woff2",
+        "source": "https://www-cos-cdn.heytea.com/static/fonts/FZFWZhuZiHei-L-07.woff2",
+        "bytes": 114960,
+        "sha256": "ab0e22bfc12af41d18577143d44f8f31ddf69e11eacbdd305828ac06208d6066"
+      },
+      {
+        "file": "FZFWZhuZiHei-L-08.woff2",
+        "source": "https://www-cos-cdn.heytea.com/static/fonts/FZFWZhuZiHei-L-08.woff2",
+        "bytes": 114248,
+        "sha256": "6adc2206f8b091b7005d96b5f2dc24a61d7f942f9091ee45bca8a9b7e55863c8"
+      },
+      {
+        "file": "FZFWZhuZiHei-L-09.woff2",
+        "source": "https://www-cos-cdn.heytea.com/static/fonts/FZFWZhuZiHei-L-09.woff2",
+        "bytes": 116248,
+        "sha256": "3895f5012b2f857ea1767489a358eb1e5e4c27d5bdf313a4e37cfc230bc3ad60"
+      },
+      {
+        "file": "FZFWZhuZiHei-L-10.woff2",
+        "source": "https://www-cos-cdn.heytea.com/static/fonts/FZFWZhuZiHei-L-10.woff2",
+        "bytes": 117880,
+        "sha256": "80189abbe00c7fa0487d8fc374f35adc6cf30fe5c33e68dbbd068fbb98c02aeb"
+      },
+      {
+        "file": "FZFWZhuZiHei-L-11.woff2",
+        "source": "https://www-cos-cdn.heytea.com/static/fonts/FZFWZhuZiHei-L-11.woff2",
+        "bytes": 112256,
+        "sha256": "b74ac895806ccb1c310330d4a5ccff2a613503a953b3bb6bb9ce075578267038"
+      },
+      {
+        "file": "FZFWZhuZiHei-L-12.woff2",
+        "source": "https://www-cos-cdn.heytea.com/static/fonts/FZFWZhuZiHei-L-12.woff2",
+        "bytes": 117064,
+        "sha256": "efb7b3d4a068db514793a475492c20d0918e87f02c02f9c72e73572269bbf23e"
+      },
+      {
+        "file": "FZFWZhuZiHei-L-13.woff2",
+        "source": "https://www-cos-cdn.heytea.com/static/fonts/FZFWZhuZiHei-L-13.woff2",
+        "bytes": 110068,
+        "sha256": "cbc114cc8131470f65050948ce6f52bf6c311b9911a51dbc0454e47387cdb503"
+      },
+      {
+        "file": "FZFWZhuZiHei-L-14.woff2",
+        "source": "https://www-cos-cdn.heytea.com/static/fonts/FZFWZhuZiHei-L-14.woff2",
+        "bytes": 116016,
+        "sha256": "8ecf27ba3ea886f27b39d76e1f81b3ef12eed52ed34788d4ca9526117f171bdf"
+      }
+    ]
+  },
+  "chillzhuo": {
+    "font": "ChillZhuo / 寒蝉手拙体",
+    "author": "寒蝉字型 / Warren2060",
+    "authorRepository": "https://github.com/Warren2060/ChillShouZhuo",
+    "webfontSource": "https://www.tanqinghua.asia/assets/fonts/ChillZhuo.woff2",
+    "permissionSource": "ChillZhuo-AUTHOR-README.md",
+    "permissionStatement": "免费授权全社会使用（包括商用）。分享请标注作者为寒蝉字型。",
+    "bytes": 3044756,
+    "sha256": "ac7d385b8aff258a92e5312828c0ad721e638672e7b554aa427364de05a6f857"
+  }
+}

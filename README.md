@@ -208,7 +208,7 @@ widget 的装饰人物由 item 的 `figures` 配置：`anchor` 表示依附图�
 
 手拙版各页顶部统一使用 `HandDrawnPanorama` 横向插画，五幅独立的场景源文件（其中阅读场景作为研究稿保留）位于 `public/illustration-studies/panorama-*.svg`，分别绘制人物、环境和动作。场景随容器宽高重新组合，手机端使用 68–80px 高的横幅，在保持人物比例的同时展示两侧细节；离屏或标签页隐藏时暂停动画，并遵循系统减少动态效果的设置。Work、Explore 和 Contact 使用同一个 `PageHeading`，标题与首页共用字号和行高，联系信息放在页头下方。桌面侧栏随滚动固定在左侧，长页面右下角提供回到顶部按钮；手机端按钮避开底部导航。手机左上角显示当前页面名称，底部保留导航，不提供风格切换。
 
-当前字体为本地设计实验素材，位于 Git 排除的 `.local-font-lab/`：英文标题用 JaaamForHeytea，中文标题用寒蝉手拙体，正文沿用喜茶字体。CSS 构建需要本机已有的字体文件。字体来源：[喜茶官网](https://www.heytea.com/brand)、[寒蝉字型 · 寒蝉手拙体](https://github.com/Warren2060/ChillShouZhuo)。字体尚未作为项目素材分发。
+字体声明统一放在 `src/styles/handwritten-fonts.css`，构建不再依赖 Git 排除的 `.local-font-lab/`。当前设计实验实际使用的 JaaamForHeytea、HeyteaSans、FZFWZhuZiHei-L 和寒蝉字型的寒蝉手拙体统一放在 `src/assets/fonts/`，由 Vite 打包并处理 GitHub Pages 部署路径，保留分片字符范围和系统字体回退。来源、作者说明及逐文件 SHA-256 见该目录的 `README.md` 和 `sources.json`；来源标注不代表这些字体都采用开源许可。本机实验目录可以存在，但不能再作为必需构建输入。
 
 
 ## 浏览层级与探索内容
