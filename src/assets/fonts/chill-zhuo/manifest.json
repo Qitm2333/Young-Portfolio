@@ -1,0 +1,182 @@
+{
+  "source": "../ChillZhuo.woff2",
+  "sourceSha256": "ac7d385b8aff258a92e5312828c0ad721e638672e7b554aa427364de05a6f857",
+  "sourceCharacters": 7313,
+  "generator": "fonttools 4.60.2",
+  "assets": [
+    {
+      "file": "ChillZhuo-core.woff2",
+      "characters": 202,
+      "bytes": 47640,
+      "sha256": "fd4b1ed81fae55287e05ab9ef71724ee529743192cb13046f2d9b9dd03db6be3"
+    },
+    {
+      "file": "ChillZhuo-01.woff2",
+      "characters": 256,
+      "bytes": 51708,
+      "sha256": "6a91cea780442d6df77e574ee07d3c164195f3f1bf27c2815f3d83b64547986f"
+    },
+    {
+      "file": "ChillZhuo-02.woff2",
+      "characters": 256,
+      "bytes": 89480,
+      "sha256": "4cfdd8a8e2b51c27c72e3ae345b7605bf59aed5369456aab027889498410f4b7"
+    },
+    {
+      "file": "ChillZhuo-03.woff2",
+      "characters": 256,
+      "bytes": 104608,
+      "sha256": "992b7ba73941bf6d2b8c490e941e1b9038b7dad260ded5a402e0c38a8dca4827"
+    },
+    {
+      "file": "ChillZhuo-04.woff2",
+      "characters": 256,
+      "bytes": 96192,
+      "sha256": "788947b1af0ecf5de3355463722411b205df8ff4bc8c1c08a6a8ccd1c6848c66"
+    },
+    {
+      "file": "ChillZhuo-05.woff2",
+      "characters": 256,
+      "bytes": 129628,
+      "sha256": "e9d8f8045a95150f923094b39f4044eb5a75b89984e8776d2ee935a944e8dcd8"
+    },
+    {
+      "file": "ChillZhuo-06.woff2",
+      "characters": 256,
+      "bytes": 127036,
+      "sha256": "f7d5aeab694fc3213107ad23bffe7bdb5b32284d6d4c96de03168991dcd673dc"
+    },
+    {
+      "file": "ChillZhuo-07.woff2",
+      "characters": 256,
+      "bytes": 114884,
+      "sha256": "92b1f34bfaa36933c4d411ecbb1dc9d94652fc6e7cd13ad5dfcbe0c1f8ce6267"
+    },
+    {
+      "file": "ChillZhuo-08.woff2",
+      "characters": 256,
+      "bytes": 111500,
+      "sha256": "22f82bc676526a16afb9e2e6d155410e8df43b2612acd598482c95a5f5fe2b08"
+    },
+    {
+      "file": "ChillZhuo-09.woff2",
+      "characters": 256,
+      "bytes": 124596,
+      "sha256": "077d7af16f1311f82190920cb0ba1a2c43f43ae304c6e28f6b19c9e888dd1e54"
+    },
+    {
+      "file": "ChillZhuo-10.woff2",
+      "characters": 256,
+      "bytes": 138772,
+      "sha256": "339140bd262594fcd5a047f8c65e5deca99ae0ffb7bb92dfb02f0911d88d0055"
+    },
+    {
+      "file": "ChillZhuo-11.woff2",
+      "characters": 256,
+      "bytes": 117528,
+      "sha256": "912b9648fd722435c761a5259128579685110cdb54e5f24c386d1758953b9cae"
+    },
+    {
+      "file": "ChillZhuo-12.woff2",
+      "characters": 256,
+      "bytes": 130728,
+      "sha256": "60fc59db5d9bf16fce8739800eddc62b5804c5094642e26d395135b932d216de"
+    },
+    {
+      "file": "ChillZhuo-13.woff2",
+      "characters": 256,
+      "bytes": 116140,
+      "sha256": "ea5a915f8e58730b2465282bcc6cd87f413bdeee78e4eb2bc174577014d4ef3e"
+    },
+    {
+      "file": "ChillZhuo-14.woff2",
+      "characters": 256,
+      "bytes": 134044,
+      "sha256": "6655b32b7ab96d289cbbc8f910011b286251ebb3b7bf459cf83beb4d5e6e0499"
+    },
+    {
+      "file": "ChillZhuo-15.woff2",
+      "characters": 256,
+      "bytes": 127224,
+      "sha256": "7b583cfb9c0b1f516ad89c374dd51295f1b8b3b0a1e74b53a89b64a3c31526d5"
+    },
+    {
+      "file": "ChillZhuo-16.woff2",
+      "characters": 256,
+      "bytes": 136356,
+      "sha256": "b58c63cd0512a973c8f8f0f6e7a551dd2900d25a5cae1c808c4e139cd3cc500b"
+    },
+    {
+      "file": "ChillZhuo-17.woff2",
+      "characters": 256,
+      "bytes": 135132,
+      "sha256": "5e87cf66337dcc4c60b832017d19655a55c827eb046eb087ba3a1edc786912ec"
+    },
+    {
+      "file": "ChillZhuo-18.woff2",
+      "characters": 256,
+      "bytes": 139092,
+      "sha256": "35750fe78e48780fcc90bce8d13225bd8f83fea898857984b826979c9e43d94f"
+    },
+    {
+      "file": "ChillZhuo-19.woff2",
+      "characters": 256,
+      "bytes": 135272,
+      "sha256": "45c92939b3d084da05233fe3b1a9a5380a68025fd73ea7771e69feb770cdaaf5"
+    },
+    {
+      "file": "ChillZhuo-20.woff2",
+      "characters": 256,
+      "bytes": 119172,
+      "sha256": "67a82404f43f912b5eb125492725f29858d9ebbd79e062c29f3eab25470f1734"
+    },
+    {
+      "file": "ChillZhuo-21.woff2",
+      "characters": 256,
+      "bytes": 149872,
+      "sha256": "ee62e764dca2ee90f7c73ab28346f8480f2a72988c642790eda27c718c72bc36"
+    },
+    {
+      "file": "ChillZhuo-22.woff2",
+      "characters": 256,
+      "bytes": 131516,
+      "sha256": "640e2177dab2c9eeb07013345ed144082ae00b4fb26e863c52f45836deacf693"
+    },
+    {
+      "file": "ChillZhuo-23.woff2",
+      "characters": 256,
+      "bytes": 137828,
+      "sha256": "e84ea3fb3a51d284d1d8778af2cbd86adcde019877051210020496d7c84cf795"
+    },
+    {
+      "file": "ChillZhuo-24.woff2",
+      "characters": 256,
+      "bytes": 132944,
+      "sha256": "9b180c5674d52942a982133e28b36ccc485a240dc407ed40a2feaa02739f3349"
+    },
+    {
+      "file": "ChillZhuo-25.woff2",
+      "characters": 256,
+      "bytes": 140316,
+      "sha256": "2bddae54d0c41c3962c8cd513395a37273421f53d2119dfad1cdf50bcdc7e98d"
+    },
+    {
+      "file": "ChillZhuo-26.woff2",
+      "characters": 256,
+      "bytes": 142916,
+      "sha256": "82457b2e9b7d379a402deb43a2298cdb12dab63555020d5a83836a544912a7df"
+    },
+    {
+      "file": "ChillZhuo-27.woff2",
+      "characters": 256,
+      "bytes": 157336,
+      "sha256": "d900a658e17d965a4e5011c4719f3497bdb133e3fde9c881cbb3f70d60d0201b"
+    },
+    {
+      "file": "ChillZhuo-28.woff2",
+      "characters": 199,
+      "bytes": 103932,
+      "sha256": "e9985b7fc6b71131a0f18c3aa6672104885229aa84228b8ff7ead99bd4283cb5"
+    }
+  ]
+}

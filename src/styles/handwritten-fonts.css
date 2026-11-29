@@ -1,3 +1,5 @@
+@import './chill-zhuo-subsets.css';
+
 /* Fonts used by the current visual prototype, with source attribution in
  * ../assets/fonts/README.md and hashes in ../assets/fonts/sources.json.
  * Every build input is tracked; .local-font-lab is an optional experiment folder.
@@ -18,11 +20,3 @@
 @font-face{font-family:FZFWZhuZiHei-L;src:url("../assets/fonts/FZFWZhuZiHei-L-12.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+865E-8845,U+884D-8944,U+895E-8966,U+897B-8986,U+89C2,U+89C5,U+89C7-8A07,U+8A3E-8A48,U+8A79-8A93,U+8B07,U+8B26,U+8B66-8B6C,U+8BA0,U+8BA2-8BA3,U+8BA5-8BBD,U+8BBF-8BD9,U+8BDB-8BDD,U+8BDF-8BF3,U+8BF5-8C5A,U+8C62-8C98,U+8D1D-8D27,U+8D29-8D43,U+8D45-8D4A,U+8D4C-8D6D,U+8D73-8D76,U+8D81-8D85,U+8D8B-8DEC,U+8DF3-8E72}
 @font-face{font-family:FZFWZhuZiHei-L;src:url("../assets/fonts/FZFWZhuZiHei-L-13.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+8E74-8E9E,U+8EAC-8EBA,U+8ECE,U+8F66-8F7A,U+8F7C-8F87,U+8F89-8FB6,U+8FBD,U+8FC1-8FC4,U+8FC8-8FD5,U+8FDC-9006,U+900A-901E,U+9021-9052,U+9057-9074,U+907D-907F,U+9082-90F8,U+90FE-9104,U+9119-9176,U+9178-91CA,U+91D1-91DC,U+9274,U+928E,U+92AE,U+92C8,U+933E,U+936A,U+938F,U+93CA-93D6,U+943E,U+946B,U+9485-950A,U+950C-9576,U+95E9-95F3,U+95F5-961D,U+9621-9644,U+9646-9676}
 @font-face{font-family:FZFWZhuZiHei-L;src:url("../assets/fonts/FZFWZhuZiHei-L-14.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+9677-968D,U+9690-96BD,U+96C0-973E,U+9752-975B,U+9760-9761,U+9765-97B4,U+97E6-97ED,U+97F5-97F6,U+9875-987A,U+987C-987D,U+987F-98A7,U+98D1-98E8,U+990D-9910,U+992E,U+9954-996D,U+996F-9998,U+99A5-99A8,U+9A6C-9A70,U+9A73-9B54,U+9C7C-9CE2,U+9E1F-9ECF,U+9ED4,U+9EDB-9F51,U+9F7F-9FA0,U+FF01-FF07,U+FF0A-FF0B,U+FF0D-FF19,U+FF1B-FF1E,U+FF20-FF5E,U+FFE0-FFE5}
-
-@font-face {
-  font-family: 'ChillZhuo';
-  src: url('../assets/fonts/ChillZhuo.woff2') format('woff2');
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
