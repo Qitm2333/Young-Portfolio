@@ -1,9 +1,10 @@
 export interface MotionSettings {
-  duration: number;
+  openingDuration: number;
+  closingDuration: number;
   spread: number;
 }
 
-export const DEFAULT_SETTINGS: MotionSettings = { duration: 2400, spread: 122 };
+export const DEFAULT_SETTINGS: MotionSettings = { openingDuration: 800, closingDuration: 1200, spread: 122 };
 export const OPEN_FRAME = .5;
 const SAMPLES = 120;
 const SHOULDER_TRIM = .64 / 3;
@@ -100,16 +101,27 @@ export function motionAt(time: number, settings: MotionSettings) {
   const closing = t > OPEN_FRAME;
   const p = closing ? (t - OPEN_FRAME) / (1 - OPEN_FRAME) : t / OPEN_FRAME;
   const gesture = shapeEase(p);
-  const openness = closing ? 1 - gesture : gesture;
+  // Opening starts at full force and spends the remaining time settling.
+  // Orbit leads the pull through a stronger ease-out, with no startup delay.
+  const openingPull = 1 - (1 - p) ** 3;
+  const openingOrbit = 1 - (1 - p) ** 4;
+  const openness = closing ? 1 - gesture : openingPull;
   const extension = settings.spread * openness;
   const contour = openness === 0 ? REST_CONTOUR : restContour(mix(8, 18, openness));
-  const tailTrim = SHOULDER_TRIM * openness ** 2;
+  // Shorten the opening tail earlier, while keeping the established return.
+  const tailTrim = SHOULDER_TRIM * openness ** (closing ? 2 : 1.15);
   const frontTrim = SHOULDER_TRIM * (1 - (1 - openness) ** 1.25);
-  // One half-turn per gesture. The paired strokes exchange sides and keep
-  // circulating counterclockwise; the shape itself is never rotated or scaled.
-  const orbit = closing ? .5 + .5 * gesture : .5 * (1 - (1 - gesture) ** 2);
-  const start = orbit + tailTrim * .5;
+  // Opening gains one full turn and leads the horizontal pull continuously.
+  // Closing keeps the previous half-turn, ease and geometry. Its phase starts
+  // one half-turn later, which is identical for the paired symmetric strokes.
+  const orbit = closing ? 1 + .5 * gesture : openingOrbit;
   const end = orbit + .5 - frontTrim * .5;
+  const originalStart = orbit + tailTrim * .5;
+  // Keep the original contour-relative motion. At larger widths, reduce only
+  // the trailing proportion during the stretch; both endpoint poses stay intact.
+  const widthFactor = clamp((settings.spread - 70) / 330);
+  const tailRatio = closing ? 1 : 1 - .45 * widthFactor * Math.sin(Math.PI * openness);
+  const start = end - (end - originalStart) * tailRatio;
   const points = Array.from({ length: SAMPLES + 1 }, (_, i) => routePoint(mix(start, end, i / SAMPLES), extension, contour));
   return {
     path: tracePath(points),
@@ -152,12 +164,12 @@ export function mountMotion(root: HTMLElement, settings: MotionSettings, onPhase
     previousTime = now;
     if (mode === 'opening') {
       elapsed += delta;
-      const p = clamp(elapsed / (config.duration * .5));
+      const p = clamp(elapsed / config.openingDuration);
       progress = OPEN_FRAME * p;
       if (p === 1) mode = 'open';
     } else if (mode === 'closing') {
       elapsed += delta;
-      const p = clamp(elapsed / (config.duration * .5));
+      const p = clamp(elapsed / config.closingDuration);
       progress = mix(OPEN_FRAME, 1, p);
       if (p === 1) {
         mode = 'idle';
@@ -201,7 +213,11 @@ export function mountMotion(root: HTMLElement, settings: MotionSettings, onPhase
       mode = 'preview'; progress = clamp(value);
       cancelAnimationFrame(frame); frame = 0; previousTime = null; render();
     },
-    update(value) { elapsed = elapsed / config.duration * value.duration; config = value; render(); },
+    update(value) {
+      const key = mode === 'closing' ? 'closingDuration' : 'openingDuration';
+      elapsed = elapsed / config[key] * value[key];
+      config = value; render();
+    },
     destroy() { destroyed = true; cancelAnimationFrame(frame); observer.disconnect(); document.removeEventListener('visibilitychange', visibility); media.removeEventListener('change', reducedMotion); },
   };
 }

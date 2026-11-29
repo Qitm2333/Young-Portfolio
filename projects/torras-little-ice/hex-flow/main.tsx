@@ -9,24 +9,44 @@ document.documentElement.lang = en ? 'en' : 'zh-CN';
 document.title = en ? 'Little Ice · Hexagon motion' : '小冰块 · 六边形分合实验';
 const labels = en ? {
   back: 'Little Ice', title: 'A shape in motion.', eyebrow: 'MOTION STUDY / 01', hint: 'Tap to unfold', closeHint: 'Tap to draw back', replay: 'Unfold', close: 'Draw back',
-  adjust: 'Adjust the motion', duration: 'Opening time', spread: 'Opening width',
+  adjust: 'Adjust the motion', openingDuration: 'Opening time', closingDuration: 'Return time', spread: 'Opening width',
   progress: 'Scrub the transition', dark: 'Dark', light: 'Light', reduce: 'Reduced motion is on. Tap to switch between the two still poses.',
   phases: { idle: 'Ready', split: 'Unfold', open: 'Unfolded', return: 'Return', preview: 'Preview' },
 } : {
   back: '返回小冰块', title: '六边形，分合之间。', eyebrow: 'MOTION STUDY / 01', hint: '点击，向两侧展开', closeHint: '再点一次，吸回六边形', replay: '展开', close: '吸回来',
-  adjust: '调整节奏', duration: '展开时长', spread: '展开幅度',
+  adjust: '调整节奏', openingDuration: '展开时长', closingDuration: '收回时长', spread: '展开幅度',
   progress: '拖动查看过渡', dark: '深色', light: '浅色', reduce: '已开启减少动态效果，点击切换两种静态造型。',
   phases: { idle: '待机', split: '展开', open: '停留', return: '收回', preview: '预览' },
 };
 
-function Contour() {
+function Contour({ spread }: { spread: number }) {
   const initial = motionAt(0, DEFAULT_SETTINGS);
-  return <svg viewBox="0 0 640 420" aria-hidden="true" className="contour">
+  const frameWidth = Math.max(640, 2 * (69 + spread + 24));
+  return <svg viewBox={`${320 - frameWidth / 2} 0 ${frameWidth} 420`} aria-hidden="true" className="contour">
     <defs><path id="hex-contour" data-contour d={initial.path} /></defs>
     <g transform="translate(320 210)" fill="none" strokeLinecap="round" strokeLinejoin="round">
       {[0, 1].map(half => <use key={half} href="#hex-contour" className="outline" transform={`rotate(${half * 180})`} />)}
     </g>
   </svg>;
+}
+
+function MotionControl({ id, label, value, min, max, unit, onChange }: {
+  id: string; label: string; value: number; min: number; max: number; unit?: string; onChange: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => { setDraft(String(value)); }, [value]);
+  const commit = () => {
+    const parsed = Number(draft);
+    const next = draft.trim() && Number.isFinite(parsed) ? Math.min(max, Math.max(min, Math.round(parsed))) : value;
+    setDraft(String(next));
+    onChange(next);
+  };
+  return <div className="motion-control">
+    <label htmlFor={id}>{label}</label>
+    <div className="numeric-control"><input id={id} type="number" inputMode="numeric" min={min} max={max} step="1" value={draft}
+      onChange={e => setDraft(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />{unit && <span>{unit}</span>}</div>
+    <input type="range" min={min} max={max} step="1" value={value} aria-label={label} onChange={e => onChange(Number(e.target.value))} />
+  </div>;
 }
 
 function Study() {
@@ -36,7 +56,7 @@ function Study() {
   const config = useRef<MotionSettings>({ ...DEFAULT_SETTINGS });
   const [settings, setSettings] = useState(config.current);
   const [phase, setPhase] = useState('idle');
-  const [light, setLight] = useState(false);
+  const [light, setLight] = useState(true);
   useEffect(() => {
     const motion = mountMotion(stage.current!, config.current, setPhase, value => {
       if (scrub.current) scrub.current.value = String(value);
@@ -58,14 +78,15 @@ function Study() {
       <div className="stage-top"><span>HEX / 01</span><div className="appearance" role="group" aria-label={en ? 'Canvas appearance' : '画布配色'}>
         <button aria-pressed={!light} onClick={() => setLight(false)}>{labels.dark}</button><button aria-pressed={light} onClick={() => setLight(true)}>{labels.light}</button>
       </div></div>
-      <button ref={stage} className="stage" onClick={play} aria-label={open ? labels.closeHint : labels.hint}><Contour /></button>
+      <button ref={stage} className="stage" onClick={play} aria-label={open ? labels.closeHint : labels.hint}><Contour spread={settings.spread} /></button>
       <div className="stage-bottom"><span className="phase" aria-live="polite">{labels.phases[phase as keyof typeof labels.phases]}</span><span className="tap-hint">{open ? labels.closeHint : labels.hint} <span aria-hidden="true">↗</span></span></div>
     </section>
     <div className="playback"><input ref={scrub} type="range" min="0" max="1" step=".001" defaultValue="0" aria-label={labels.progress} onChange={e => controller.current?.seek(Number(e.target.value))} /><button onClick={play}><span aria-hidden="true">{open ? '↙' : '↗'}</span> {open ? labels.close : labels.replay}</button></div>
     <p className="reduced-notice">{labels.reduce}</p>
-    <details className="adjustments"><summary>{labels.adjust}<span aria-hidden="true">＋</span></summary><div className="control-grid">
-      <label>{labels.duration}<output>{(settings.duration / 2000).toFixed(1)}s</output><input type="range" min="1600" max="6000" step="100" value={settings.duration} onChange={e => update('duration', Number(e.target.value))} /></label>
-      <label>{labels.spread}<output>{settings.spread}</output><input type="range" min="70" max="180" step="1" value={settings.spread} onChange={e => update('spread', Number(e.target.value))} /></label>
+    <details className="adjustments" open><summary>{labels.adjust}<span aria-hidden="true">＋</span></summary><div className="control-grid">
+      <MotionControl id="opening-duration" label={labels.openingDuration} value={settings.openingDuration} min={300} max={6000} unit="ms" onChange={value => update('openingDuration', value)} />
+      <MotionControl id="closing-duration" label={labels.closingDuration} value={settings.closingDuration} min={300} max={6000} unit="ms" onChange={value => update('closingDuration', value)} />
+      <MotionControl id="opening-spread" label={labels.spread} value={settings.spread} min={70} max={400} onChange={value => update('spread', value)} />
     </div></details>
   </main>;
 }

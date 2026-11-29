@@ -139,6 +139,8 @@ a {
 .contour {
   display:block;
   width:100%;
+  max-width:500px;
+  margin-inline:auto;
   height:100%;
   overflow:visible;
 }
@@ -221,21 +223,45 @@ input[type=range]::-moz-range-thumb {
 }
 .control-grid {
   display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-columns:repeat(3,minmax(0,1fr));
   gap:40px;
   padding:8px 0 22px;
 }
-.control-grid label {
+.motion-control {
   display:grid;
   grid-template-columns:1fr auto;
   gap:15px;
   font-size:12px;
 }
-.control-grid output {
+.numeric-control {
   color:#7c867e;
   font-variant-numeric:tabular-nums;
 }
-.control-grid input {
+.numeric-control {
+  display:flex;
+  align-items:center;
+  gap:5px;
+}
+.numeric-control input {
+  width:66px;
+  min-width:0;
+  padding:4px 5px;
+  border:1px solid #d9dfd7;
+  border-radius:3px;
+  background:#fff;
+  color:#414b45;
+  font-variant-numeric:tabular-nums;
+  appearance:textfield;
+}
+.numeric-control input::-webkit-inner-spin-button,
+.numeric-control input::-webkit-outer-spin-button {
+  appearance:none;
+  margin:0;
+}
+.motion-control>label {
+  align-self:center;
+}
+.motion-control>input[type=range] {
   grid-column:1/-1;
   width:100%;
 }
