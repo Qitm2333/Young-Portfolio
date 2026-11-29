@@ -28,20 +28,20 @@
 .hand-motion-art .flower-center { transform-origin: 33px 32px; animation: hand-flower-center 6.4s steps(1, end) infinite; }
 @keyframes hand-flower-turn { 0%, 70%, 100% { transform: rotate(0) scale(1); } 10% { transform: rotate(-5deg) scale(.96); } 20% { transform: rotate(8deg) scale(1.03); } 30% { transform: rotate(17deg); } 40% { transform: rotate(10deg) scale(.98); } 50% { transform: rotate(4deg); } }
 @keyframes hand-flower-center { 0%, 70%, 100% { transform: translate(0, 0); } 20%, 40% { transform: translate(.5px, -.6px); } 30%, 50% { transform: translate(-.4px, .4px); } }
-.hand-motion-art .observer-head { transform-origin: 320px 213px; animation: hand-observer-head 6.4s steps(1, end) infinite; }
-.hand-motion-art .observer-arm { transform-origin: 307px 259px; animation: hand-observer-look 6.4s steps(1, end) infinite; }
-.hand-motion-art .observer-sprout { transform-origin: 483px 357px; animation: hand-observer-sprout 6.4s steps(1, end) infinite; }
-@keyframes hand-observer-head { 0%, 72%, 100% { transform: rotate(0); } 12% { transform: rotate(4deg) translate(1px, 0); } 24%, 36% { transform: rotate(9deg) translate(2px, 1px); } 48% { transform: rotate(5deg); } 60% { transform: rotate(-2deg); } }
+.hand-motion-art .observer-head { transform-origin: 205px 73px; animation: hand-observer-head 6.4s steps(1, end) infinite; }
+.hand-motion-art .observer-arm { transform-origin: 211px 125px; animation: hand-observer-look 6.4s steps(1, end) infinite; }
+.hand-motion-art .observer-sprout { transform-origin: 354px 235px; animation: hand-observer-sprout 6.4s steps(1, end) infinite; }
+@keyframes hand-observer-head { 0%, 72%, 100% { transform: rotate(0); } 12% { transform: rotate(2deg); } 24%, 36% { transform: rotate(5deg) translate(1px, .5px); } 48% { transform: rotate(3deg); } 60% { transform: rotate(-1deg); } }
 @keyframes hand-observer-look { 0%, 72%, 100% { transform: rotate(0); } 12% { transform: rotate(-2deg); } 24% { transform: rotate(-5deg); } 36% { transform: rotate(-4deg) translate(1px, 0); } 48% { transform: rotate(-2deg); } 60% { transform: rotate(1deg); } }
 @keyframes hand-observer-sprout { 0%, 72%, 100% { transform: rotate(0); } 12%, 48% { transform: rotate(-2deg); } 24%, 60% { transform: rotate(2deg); } 36% { transform: rotate(1deg); } }
-.hand-motion-art .letter-foot-left { transform-origin: 231px 332px; animation: hand-letter-foot 5.6s steps(1, end) infinite; }
+.hand-motion-art .letter-foot-left { transform-origin: 88px 232px; animation: hand-letter-foot 5.6s steps(1, end) infinite; }
 .hand-motion-art .envelope-fold { transform-origin: 32px 20px; animation: hand-envelope-fold 6.4s steps(4, end) infinite; }
 .hand-motion-art .envelope-marks { animation: hand-envelope-marks 6.4s steps(1, end) infinite; }
 @keyframes hand-envelope-fold { 0%, 70%, 100% { transform: scaleY(1); } 20%, 45% { transform: scaleY(.65); } }
 @keyframes hand-envelope-marks { 0%, 70%, 100% { opacity: 0; } 20%, 45% { opacity: 1; } }
-.hand-motion-art .letter-foot-right { transform-origin: 319px 334px; animation: hand-letter-foot 5.6s steps(1, end) -2.8s infinite reverse; }
-.hand-motion-art .letter-head { transform-origin: 269px 185px; animation: hand-letter-head 5.6s steps(1, end) infinite; }
-.hand-motion-art .letter-hand { transform-origin: 313px 220px; animation: hand-letter-hand 5.6s steps(1, end) infinite; }
+.hand-motion-art .letter-foot-right { transform-origin: 155px 234px; animation: hand-letter-foot 5.6s steps(1, end) -2.8s infinite reverse; }
+.hand-motion-art .letter-head { transform-origin: 120px 74px; animation: hand-letter-head 5.6s steps(1, end) infinite; }
+.hand-motion-art .letter-hand { transform-origin: 149px 98px; animation: hand-letter-hand 5.6s steps(1, end) infinite; }
 @keyframes hand-letter-foot { 0%, 64%, 100% { transform: rotate(0); } 12%, 36% { transform: rotate(-7deg); } 24%, 48% { transform: rotate(5deg); } }
 @keyframes hand-letter-head { 0%, 76%, 100% { transform: rotate(0); } 16% { transform: rotate(-4deg); } 32%, 48% { transform: rotate(-7deg) translateY(1px); } 64% { transform: rotate(-3deg); } }
 @keyframes hand-letter-hand { 0%, 76%, 100% { transform: rotate(0); } 16% { transform: rotate(-1deg); } 32%, 48% { transform: rotate(-2deg); } 64% { transform: rotate(-1deg); } }

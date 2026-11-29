@@ -1,5 +1,39 @@
 import type { Language } from '../../types';
 import type { HandIconName } from '../../components/handwritten/HandDrawnArt';
+import { HAND_CHARACTER_POSES, type HandCharacterPose, type HandCharacterCast } from './handwrittenCharacters';
+
+const featuredPoses: HandCharacterPose[] = ['handstand', 'fish', 'stitch', 'float'];
+/** Standalone drawings stay in the study even after a page stops using them. */
+export const STUDY_STANDALONE_ILLUSTRATIONS = [
+  { id: 'closer-look', labels: { zh: '凑近看看', en: 'A closer look' } },
+  { id: 'little-workbench', labels: { zh: '小小工作台', en: 'A little workbench' } },
+  { id: 'a-little-letter', labels: { zh: '留个口信', en: 'A little letter' } },
+];
+export const STUDY_CHARACTER_POSES = [...featuredPoses, ...HAND_CHARACTER_POSES.filter(pose => !featuredPoses.includes(pose))];
+export const STUDY_CHARACTER_LABELS: Record<HandCharacterPose, Record<Language, string>> = {
+  handstand: { zh: '倒过来看', en: 'A different perspective' },
+  fish: { zh: '钓一点灵感', en: 'Fishing for an idea' },
+  stitch: { zh: '缝起边框', en: 'Mending the frame' },
+  float: { zh: '把自己放成风筝', en: 'Be the kite' },
+  peek: { zh: '探头看看', en: 'A quick peek' },
+  perch: { zh: '晃晃腿', en: 'Feet over the edge' },
+  inspect: { zh: '凑近一点', en: 'A closer look' },
+  tinker: { zh: '再添一笔', en: 'One more stroke' },
+  camera: { zh: '留住这一刻', en: 'Keep this moment' },
+  hang: { zh: '倒挂看世界', en: 'Upside down' },
+  hoist: { zh: '拉住画面', en: 'Hold that thought' },
+  balance: { zh: '沿着边框走', en: 'Walking the line' },
+  nap: { zh: '偷一会儿懒', en: 'A little daydream' },
+  climb: { zh: '爬出画面', en: 'Out of the picture' },
+  swing: { zh: '从画角荡出去', en: 'Swing into it' },
+  dive: { zh: '一头钻进去', en: 'Dive right in' },
+};
+
+/** Stable case-study compositions reference live homepage widgets and project records. */
+export const STUDY_WIDGET_EXAMPLES: { chapterId: string; title: Record<Language, string>; cast: HandCharacterCast }[] = [
+  { chapterId: 'motion-from-the-start', title: { zh: '动效，从这里开始', en: 'Motion, from the start' }, cast: { 'v1:0': 'handstand', 'v1:1': 'hoist', 'g2:0': 'fish' } },
+  { chapterId: 'tools-for-going-further', title: { zh: '让工具也有一点性格', en: 'Tools with a little character' }, cast: { 'op-embedded-studio:0': 'stitch', 'motion-workbench:0': 'float' } },
+];
 
 export const STUDY_ICONS: { name: HandIconName; labels: Record<Language, string> }[] = [
   { name: 'home', labels: { zh: '主页', en: 'Home' } },

@@ -7,9 +7,26 @@ import flower from '../../public/icon-studies/little-flower.svg?raw';
 import observer from '../../public/illustration-studies/closer-look.svg?raw';
 import letter from '../../public/illustration-studies/a-little-letter.svg?raw';
 import envelope from '../../public/icon-studies/little-envelope.svg?raw';
+import peek from '../../public/illustration-studies/widget-peek.svg?raw';
+import perch from '../../public/illustration-studies/widget-perch.svg?raw';
+import inspect from '../../public/illustration-studies/widget-inspect.svg?raw';
+import tinker from '../../public/illustration-studies/widget-tinker.svg?raw';
+import photographer from '../../public/illustration-studies/widget-camera.svg?raw';
+import hang from '../../public/illustration-studies/widget-hang.svg?raw';
+import hoist from '../../public/illustration-studies/widget-hoist.svg?raw';
+import balance from '../../public/illustration-studies/widget-balance.svg?raw';
+import nap from '../../public/illustration-studies/widget-nap.svg?raw';
+import climb from '../../public/illustration-studies/widget-climb.svg?raw';
+import swing from '../../public/illustration-studies/widget-swing.svg?raw';
+import dive from '../../public/illustration-studies/widget-dive.svg?raw';
+import handstand from '../../public/illustration-studies/widget-handstand.svg?raw';
+import fish from '../../public/illustration-studies/widget-fish.svg?raw';
+import stitch from '../../public/illustration-studies/widget-stitch.svg?raw';
+import float from '../../public/illustration-studies/widget-float.svg?raw';
+import type { HandCharacterPose } from '../../src/data/handwrittenCharacters';
 import '../../src/styles/hand-drawn-motion.css';
 
-type MotionName = 'camera' | 'tea' | 'person' | 'flower' | 'envelope' | 'closer-look' | 'a-little-letter';
+type MotionName = 'camera' | 'tea' | 'person' | 'flower' | 'envelope' | 'closer-look' | 'a-little-letter' | `widget-${HandCharacterPose}`;
 
 const drawings: Record<MotionName, { source: string; parts: Record<number, string> }> = {
   envelope: { source: envelope, parts: { 1: 'envelope-fold', 4: 'envelope-marks' } },
@@ -21,11 +38,25 @@ const drawings: Record<MotionName, { source: string; parts: Record<number, strin
   },
   person: { source: person, parts: { 0: 'person-head', 1: 'person-body', 2: 'person-feet' } },
   flower: { source: flower, parts: { 0: 'flower-petals', 1: 'flower-center' } },
-  'closer-look': { source: observer, parts: {
-    2: 'observer-head', 3: 'observer-arm', 4: 'observer-arm', 5: 'observer-arm', 6: 'observer-arm', 7: 'observer-arm',
-    11: 'observer-sprout', 12: 'observer-sprout', 13: 'observer-sprout', 14: 'observer-sprout',
-  } },
-  'a-little-letter': { source: letter, parts: { 0: 'letter-foot-left', 1: 'letter-foot-right', 3: 'letter-head', 4: 'letter-hand' } },
+  // Character SVGs name their moving groups so contour edits cannot reassign an action.
+  'closer-look': { source: observer, parts: {} },
+  'a-little-letter': { source: letter, parts: {} },
+  'widget-peek': { source: peek, parts: {} },
+  'widget-perch': { source: perch, parts: {} },
+  'widget-inspect': { source: inspect, parts: {} },
+  'widget-tinker': { source: tinker, parts: {} },
+  'widget-camera': { source: photographer, parts: {} },
+  'widget-hang': { source: hang, parts: {} },
+  'widget-hoist': { source: hoist, parts: {} },
+  'widget-balance': { source: balance, parts: {} },
+  'widget-nap': { source: nap, parts: {} },
+  'widget-climb': { source: climb, parts: {} },
+  'widget-swing': { source: swing, parts: {} },
+  'widget-dive': { source: dive, parts: {} },
+  'widget-handstand': { source: handstand, parts: {} },
+  'widget-fish': { source: fish, parts: {} },
+  'widget-stitch': { source: stitch, parts: {} },
+  'widget-float': { source: float, parts: {} },
 };
 
 // Three fixed redraws, rather than random changes during rendering. Each control
@@ -43,15 +74,16 @@ function redraw(markup: string, frame: number, scale: number) {
 
 const artwork = Object.fromEntries(Object.entries(drawings).map(([name, drawing]) => {
   const viewBox = drawing.source.match(/viewBox="([^"]+)"/)![1];
+  const strokeWidth = Number(drawing.source.match(/stroke-width="([\d.]+)"/)?.[1] ?? HANDWRITTEN_DESIGN.icons.stroke);
   let pathIndex = 0;
   const markup = drawing.source
     .replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '')
     .replace(/<(title|desc)\b[^>]*>[\s\S]*?<\/\1>/g, '').replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<path /g, () => `<path class="hand-motion-part ${drawing.parts[pathIndex++] ?? ''}" `);
   const illustration = name === 'closer-look' || name === 'a-little-letter';
-  const frames = [0, 1, 2].map(frame => redraw(markup, frame, illustration ? 1.05 : .26));
-  return [name, { viewBox, frames }];
-})) as Record<MotionName, { viewBox: string; frames: string[] }>;
+  const frames = [0, 1, 2].map(frame => redraw(markup, frame, illustration ? .42 : .26));
+  return [name, { viewBox, strokeWidth, frames }];
+})) as Record<MotionName, { viewBox: string; strokeWidth: number; frames: string[] }>;
 
 /** Decorative, local SVG animation. Text and navigation icons stay still. */
 export function HandDrawnMotion({ name, className = '' }: { name: MotionName; className?: string }) {
@@ -72,7 +104,7 @@ export function HandDrawnMotion({ name, className = '' }: { name: MotionName; cl
     return () => { observer.disconnect(); document.removeEventListener('visibilitychange', update); };
   }, []);
   return <span ref={ref} className={`hand-motion-art hand-motion-${name} ${className}`} aria-hidden="true">
-    <svg viewBox={drawing.viewBox} fill="none" stroke="currentColor" strokeWidth={HANDWRITTEN_DESIGN.icons.stroke} strokeLinecap="round" strokeLinejoin="round" focusable="false">
+    <svg viewBox={drawing.viewBox} fill="none" stroke="currentColor" strokeWidth={drawing.strokeWidth} strokeLinecap="round" strokeLinejoin="round" focusable="false">
       {drawing.frames.map((markup, index) => <g key={index} className={`hand-ink-frame hand-ink-frame-${index}`} dangerouslySetInnerHTML={{ __html: markup }} />)}
     </svg>
   </span>;

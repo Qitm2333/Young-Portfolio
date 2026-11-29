@@ -1,0 +1,134 @@
+/* Image fragments sit directly in the page; project names already live in the prose. */
+.hand-home-collage { display: flex; align-items: center; justify-content: space-between; gap: 32px; width: 100%; max-width: 520px; min-width: 0; padding: 10px 14px; margin: 60px 0 36px; }
+.hand-home-collage:has(.hand-widget-person[data-pose='float']) { margin-top: 96px; }
+.hand-home-collage-piece { position: relative; display: block; flex: 0 1 46%; min-width: 0; color: #363630; }
+.hand-home-collage-image { width: 100%; aspect-ratio: 4 / 3; padding: 5px; overflow: hidden; clip-path: polygon(1% 2%, 35% 1%, 65% 2%, 99% 1%, 98.5% 53%, 99% 99%, 65% 98%, 34% 99%, 1% 98%, 2% 50%); }
+.hand-home-collage-image > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hand-home-collage-outline { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.hand-home-collage-outline path { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.hand-home-collage-piece:focus-visible { outline-offset: 6px; }
+.hand-home-collage-fallback { display: flex; align-items: center; justify-content: center; gap: 10px; height: 100%; padding: 16px; font: 400 22px/1.5 var(--hand-display); }
+.hand-home-collage-fallback .hand-icon { width: 22px; height: 22px; }
+.hand-home-collage--pair { max-width: 460px; padding: 14px 20px; gap: 44px; }
+.hand-home-collage--pair .hand-home-collage-piece:first-child { flex-basis: 51%; margin-top: 20px; }
+.hand-home-collage--pair .hand-home-collage-piece:last-child { flex-basis: 34%; margin-top: -14px; }
+.hand-home-collage--pair .hand-home-collage-piece:last-child .hand-home-collage-image { aspect-ratio: 3 / 4; }
+.hand-home-collage--feature { max-width: 490px; justify-content: flex-start; padding: 8px 14px; }
+.hand-home-collage--feature .hand-home-collage-piece { flex-basis: 100%; }
+.hand-home-collage--feature .hand-home-collage-image { aspect-ratio: 16 / 9; }
+.hand-home-collage--reel { max-width: 490px; gap: 28px; padding: 16px 8px 24px; }
+.hand-home-collage--reel .hand-home-collage-piece { flex-basis: 31%; }
+.hand-home-collage--reel .hand-home-collage-image { aspect-ratio: 1; }
+.hand-home-collage--reel .hand-home-collage-piece:nth-child(2) { margin-top: 35px; }
+.hand-home-collage--reel .hand-home-collage-piece:nth-child(3) { margin-top: -12px; }
+.hand-home-collage--tools { max-width: 500px; gap: 36px; padding-inline: 20px; }
+.hand-home-collage--tools .hand-home-collage-image { aspect-ratio: 4 / 3; }
+.hand-home-collage--tools .hand-home-collage-image > img { object-position: top; }
+.hand-home-collage--tools .hand-home-collage-piece:first-child { flex-basis: 31%; margin-top: -12px; }
+.hand-home-collage--tools .hand-home-collage-piece:first-child .hand-home-collage-image { aspect-ratio: 2 / 3; }
+.hand-home-collage--tools .hand-home-collage-piece:last-child { flex-basis: 60%; margin-top: 28px; }
+.hand-home-collage--photos { max-width: 460px; gap: 40px; padding: 16px 20px; }
+.hand-home-collage--photos .hand-home-collage-piece:first-child { flex-basis: 34%; margin-top: 20px; }
+.hand-home-collage--photos .hand-home-collage-piece:first-child .hand-home-collage-image { aspect-ratio: 3 / 4; }
+.hand-home-collage--photos .hand-home-collage-piece:last-child { flex-basis: 53%; }
+
+/* Figures use each image as their containing block. Only their local ink moves. */
+.hand-widget-person { position: absolute; z-index: 2; width: clamp(48px, 34%, 86px); pointer-events: none; user-select: none; --hand-character-action: hand-widget-lean; --hand-character-state: paused; }
+.hand-widget-person[data-anchor='top-left'] { top: 3px; left: 5%; translate: -10% -80%; }
+.hand-widget-person[data-anchor='top-right'] { top: 3px; right: 3%; translate: 20% -80%; }
+.hand-widget-person[data-anchor='bottom-left'] { bottom: 2px; left: 3%; translate: -12% 72%; }
+.hand-widget-person[data-anchor='bottom-right'] { bottom: 2px; right: 2px; translate: 15% 78%; }
+.hand-widget-person[data-pose='peek'] { --hand-character-head-tilt: 6deg; --hand-character-action: hand-widget-peek; }
+.hand-widget-person[data-pose='perch'] { translate: 20% -59%; }
+.hand-widget-person[data-pose='inspect'] { --hand-character-head-tilt: -5deg; }
+.hand-widget-person[data-pose='balance'] { width: clamp(64px, 44%, 108px); --hand-character-action: hand-widget-balance; }
+.hand-widget-person[data-pose='nap'] { width: clamp(70px, 48%, 116px); --hand-character-action: hand-widget-rest; }
+.hand-widget-person[data-pose='nap'][data-anchor^='top'] { translate: 0 -74%; }
+.hand-widget-person[data-pose='nap'][data-anchor^='bottom'] { translate: 0 22%; }
+.hand-widget-person[data-pose='hang'], .hand-widget-person[data-pose='swing'] { --hand-character-action: hand-widget-swing; }
+.hand-widget-person[data-pose='hang'][data-anchor^='top'], .hand-widget-person[data-pose='swing'][data-anchor^='top'] { translate: 12% -6%; }
+.hand-widget-person[data-pose='hang'][data-anchor^='bottom'], .hand-widget-person[data-pose='swing'][data-anchor^='bottom'] { translate: 10% 92%; }
+.hand-widget-person[data-pose='hoist'] { width: clamp(64px, 44%, 108px); --hand-character-action: hand-widget-pull; }
+.hand-widget-person[data-pose='hoist'][data-anchor^='top'] { translate: 12% -4%; }
+.hand-widget-person[data-pose='hoist'][data-anchor^='bottom'] { translate: 12% 96%; }
+.hand-widget-person[data-pose='climb'] { --hand-character-action: hand-widget-climb; }
+.hand-widget-person[data-pose='climb'][data-anchor^='top'] { translate: -8% -22%; }
+.hand-widget-person[data-pose='dive'] { width: clamp(66px, 46%, 112px); --hand-character-action: hand-widget-dive; }
+.hand-widget-person[data-pose='dive'][data-anchor='top-right'] { translate: 18% -65%; }
+.hand-widget-person[data-pose='dive'][data-anchor='top-right'] > .hand-motion-art { scale: -1 1; }
+.hand-widget-person[data-pose='handstand'] { width: clamp(58px, 40%, 100px); translate: 8% -84%; --hand-character-action: hand-widget-balance; }
+.hand-widget-person[data-pose='fish'] { width: clamp(76px, 56%, 130px); translate: 12% -66%; }
+.hand-widget-person[data-pose='stitch'] { width: clamp(72px, 52%, 120px); translate: -4% -89%; }
+.hand-widget-person[data-pose='float'] { width: clamp(66px, 46%, 112px); translate: 10% -96%; --hand-character-action: hand-widget-float; }
+.hand-widget-person .hand-motion-art > svg { transform-origin: center 82%; }
+.hand-widget-person:is([data-pose='hang'], [data-pose='swing']) .hand-motion-art > svg { transform-origin: center 5%; }
+.hand-widget-person[data-pose='hoist'] .hand-motion-art > svg { transform-origin: 7% 4%; }
+.hand-widget-person[data-pose='balance'] .hand-motion-art > svg { transform-origin: 53% 90%; }
+.hand-widget-person[data-pose='handstand'] .hand-motion-art > svg { transform-origin: center 84%; }
+.hand-widget-person[data-pose='float'] .hand-motion-art > svg { transform-origin: 8.5% 95.5%; }
+.hand-home-collage .hand-widget-person .hand-motion-part { transform-box: fill-box; }
+.hand-widget-person .widget-person-head { transform-origin: center bottom; }
+.hand-widget-person .widget-person-arm { transform-origin: center; }
+.hand-widget-person .widget-person-feet { transform-origin: center top; }
+.hand-widget-person .widget-person-tool { transform-origin: center; }
+.hand-widget-person .widget-person-glint { opacity: 0; }
+.hand-home-collage-image > img { transition: filter 180ms ease; }
+
+@keyframes hand-widget-nod { 0%, 85%, 100% { transform: rotate(0); } 30%, 60% { transform: rotate(var(--hand-character-head-tilt, 4deg)); } }
+@keyframes hand-widget-reach { 0%, 85%, 100% { transform: rotate(0); } 30%, 60% { transform: rotate(-3deg) translateY(-.7px); } }
+@keyframes hand-widget-feet { 0%, 85%, 100% { transform: rotate(0); } 30% { transform: rotate(6deg); } 60% { transform: rotate(-3deg); } }
+@keyframes hand-widget-pencil { 0%, 85%, 100% { transform: rotate(0); } 30% { transform: rotate(10deg); } 60% { transform: rotate(-12deg); } }
+@keyframes hand-widget-glint { 0%, 85%, 100% { opacity: 0; } 30%, 60% { opacity: 1; } }
+@keyframes hand-widget-lean { 0%, 85%, 100% { transform: rotate(0); } 30%, 60% { transform: rotate(-3deg); } }
+@keyframes hand-widget-peek { 0%, 85%, 100% { transform: translateY(0); } 30%, 60% { transform: translateY(-7px) rotate(5deg); } }
+@keyframes hand-widget-swing { 0%, 100% { transform: rotate(-16deg); } 50% { transform: rotate(18deg); } }
+@keyframes hand-widget-pull { 0%, 85%, 100% { transform: rotate(0); } 30%, 60% { transform: rotate(12deg); } }
+@keyframes hand-widget-balance { 0%, 100% { transform: rotate(-8deg); } 40% { transform: rotate(10deg); } 70% { transform: rotate(-4deg); } }
+@keyframes hand-widget-rest { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.04); } }
+@keyframes hand-widget-climb { 0%, 85%, 100% { transform: translateY(0); } 30%, 60% { transform: translateY(-10px) rotate(-5deg); } }
+@keyframes hand-widget-dive { 0%, 85%, 100% { transform: translate(0, 0); } 30%, 60% { transform: translate(-10px, 10px) rotate(-12deg); } }
+@keyframes hand-widget-float { 0%, 100% { transform: rotate(-12deg); } 40% { transform: rotate(14deg); } 70% { transform: rotate(3deg); } }
+@keyframes hand-widget-kick { 0%, 100% { transform: rotate(-12deg); } 40% { transform: rotate(15deg); } 70% { transform: rotate(-5deg); } }
+@keyframes hand-widget-catch { 0%, 85%, 100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-10px) rotate(-15deg); } 60% { transform: translateY(-5px) rotate(10deg); } }
+@keyframes hand-widget-reel { 0%, 85%, 100% { transform: scaleY(1); } 30% { transform: scaleY(.9); } 60% { transform: scaleY(.95); } }
+@keyframes hand-widget-stitch { 0%, 85%, 100% { transform: rotate(0); } 30% { transform: rotate(-18deg) translateY(2px); } 60% { transform: rotate(8deg); } }
+.hand-widget-person .widget-fished-shape { transform-origin: center top; animation: hand-widget-catch 1.8s steps(4, end) infinite; animation-play-state: var(--hand-character-state); }
+.hand-widget-person .widget-fishing-line { transform-origin: center top; animation: hand-widget-reel 1.8s steps(4, end) infinite; animation-play-state: var(--hand-character-state); }
+.hand-widget-person .widget-needle { transform-origin: right top; animation: hand-widget-stitch 1.8s steps(4, end) infinite; animation-play-state: var(--hand-character-state); }
+.hand-home-collage-piece .hand-widget-person[data-pose='handstand'] .widget-person-feet { transform-origin: center bottom; animation: hand-widget-kick 1.8s steps(4, end) infinite; animation-play-state: var(--hand-character-state); }
+.hand-home-collage-piece:focus-visible .hand-widget-person { --hand-character-state: running; }
+.hand-home-collage-piece:focus-visible .hand-widget-person .hand-motion-art > svg { animation: var(--hand-character-action) 1.8s steps(4, end) infinite; }
+.hand-home-collage-piece:focus-visible .widget-person-head { animation: hand-widget-nod 1.8s steps(3, end) infinite; }
+.hand-home-collage-piece:focus-visible .widget-person-arm { animation: hand-widget-reach 1.8s steps(3, end) infinite; }
+.hand-home-collage-piece:focus-visible .widget-person-feet { animation: hand-widget-feet 1.8s steps(3, end) infinite; }
+.hand-home-collage-piece:focus-visible .widget-person-tool { animation: hand-widget-pencil 1.8s steps(3, end) infinite; }
+.hand-home-collage-piece:focus-visible .widget-person-glint { animation: hand-widget-glint 1.8s steps(3, end) infinite; }
+.hand-widget-person .hand-motion-art[data-motion-paused='true'] > svg { animation-play-state: paused !important; }
+@media (hover: hover) and (pointer: fine) {
+  .hand-home-collage-piece:where(:not([data-interactive='false'])):hover .hand-widget-person { --hand-character-state: running; }
+  .hand-home-collage-piece:where(:not([data-interactive='false'])):hover { color: #719043; }
+  .hand-home-collage-piece:where(:not([data-interactive='false'])):hover .hand-home-collage-image > img { filter: saturate(1.04); }
+  .hand-home-collage-piece:where(:not([data-interactive='false'])):hover .hand-widget-person .hand-motion-art > svg { animation: var(--hand-character-action) 1.8s steps(4, end) infinite; }
+  .hand-home-collage-piece:where(:not([data-interactive='false'])):hover .widget-person-head { animation: hand-widget-nod 1.8s steps(3, end) infinite; }
+  .hand-home-collage-piece:where(:not([data-interactive='false'])):hover .widget-person-arm { animation: hand-widget-reach 1.8s steps(3, end) infinite; }
+  .hand-home-collage-piece:where(:not([data-interactive='false'])):hover .widget-person-feet { animation: hand-widget-feet 1.8s steps(3, end) infinite; }
+  .hand-home-collage-piece:where(:not([data-interactive='false'])):hover .widget-person-tool { animation: hand-widget-pencil 1.8s steps(3, end) infinite; }
+  .hand-home-collage-piece:where(:not([data-interactive='false'])):hover .widget-person-glint { animation: hand-widget-glint 1.8s steps(3, end) infinite; }
+}
+.hand-home-collage-piece[data-interactive='false'] .hand-motion-art * { animation: none !important; transform: none !important; }
+.hand-home-collage-piece[data-interactive='false'] .hand-ink-frame { opacity: 0; }
+.hand-home-collage-piece[data-interactive='false'] .hand-ink-frame-0 { opacity: 1; }
+@media (max-width: 480px) {
+  .hand-home-collage { gap: 18px; padding-inline: 4px; margin-top: 50px; }
+  .hand-home-collage:has(.hand-widget-person[data-pose='float']) { margin-top: 70px; }
+  .hand-home-collage--pair { padding-inline: 8px; gap: 24px; }
+  .hand-home-collage--reel { gap: 16px; }
+  .hand-home-collage--reel .hand-home-collage-piece:nth-child(2) { margin-top: 24px; }
+  .hand-home-collage--feature .hand-home-collage-piece { flex-basis: 100%; }
+  .hand-home-collage--tools { gap: 24px; padding-inline: 8px; }
+  .hand-home-collage--photos { gap: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hand-widget-person .hand-motion-art * { animation: none !important; transform: none !important; }
+  .hand-home-collage-image > img { transition: none; }
+}

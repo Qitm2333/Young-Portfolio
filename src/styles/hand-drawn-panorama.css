@@ -7,11 +7,11 @@
 @keyframes panorama-ink { 0% { opacity: 1; } 33.333333%, 100% { opacity: 0; } }
 .hand-panorama [class^='pan-'] { transform-box: fill-box; transform-origin: center; }
 
-/* Exploration: the weight shifts between feet, and the scarf catches the breeze. */
-.pan-explorer { transform-origin: center bottom !important; animation: panorama-walk 5.6s steps(4, end) infinite; }
-@keyframes panorama-walk { 0%, 100% { transform: rotate(-1deg); } 30% { transform: translate(2px, -2px) rotate(1deg); } 60% { transform: translate(3px, 0) rotate(2deg); } 80% { transform: translate(1px, -1px); } }
+/* Exploration: feet stay planted while the reader leans over the map. */
+.pan-explorer { transform-origin: center bottom !important; animation: panorama-map-study 6s steps(3, end) infinite; }
+@keyframes panorama-map-study { 0%, 80%, 100% { transform: rotate(-.5deg); } 30%, 55% { transform: rotate(1deg); } }
 .pan-explorer-head { transform-origin: center bottom !important; animation: panorama-map-look 5.6s steps(3, end) infinite; }
-@keyframes panorama-map-look { 0%, 100% { transform: rotate(-3deg); } 35%, 65% { transform: rotate(9deg); } }
+@keyframes panorama-map-look { 0%, 100% { transform: rotate(-2deg); } 35%, 65% { transform: rotate(5deg); } }
 .pan-scarf { transform-origin: left center !important; animation: panorama-scarf 3.2s steps(4, end) infinite; }
 @keyframes panorama-scarf { 0%, 100% { transform: skewY(-6deg); } 50% { transform: skewY(8deg) scaleX(1.08); } }
 .pan-trail-bird, .pan-distant-bird { animation: panorama-bird 8s steps(6, end) infinite; }

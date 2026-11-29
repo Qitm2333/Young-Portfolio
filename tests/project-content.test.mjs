@@ -13,6 +13,8 @@ const { PROJECT_TAGS, PROJECT_DIRECTION_TAGS, isProjectTagId, matchesProjectFilt
 const { projectPath, portfolioListPath, parsePortfolioLocation } = await server.ssrLoadModule('/src/data/portfolioNavigation.ts');
 const { toJsDelivr } = await server.ssrLoadModule('/src/utils/cdn.ts');
 const { HANDWRITTEN_HOME_DATA } = await server.ssrLoadModule('/src/data/handwrittenHome.ts');
+const { HAND_CHARACTER_POSES, characterSlot, createCharacterCast } = await server.ssrLoadModule('/src/data/handwrittenCharacters.ts');
+const { STUDY_CHARACTER_POSES, STUDY_CHARACTER_LABELS, STUDY_STANDALONE_ILLUSTRATIONS, STUDY_WIDGET_EXAMPLES } = await server.ssrLoadModule('/src/data/youngVisualStudy.ts');
 
 const previousIds = ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'ux1', 'ux2', 'g1', 'g2', 'dev1', 'dev2', 'young-visual-refresh'];
 
@@ -33,8 +35,19 @@ test('independent records retain existing identities and bilingual content throu
       for (const part of chapter.paragraphs.flat().filter(part => part.type === 'project')) {
         assert.ok(PROJECTS[language].some(project => project.id === part.projectId), part.projectId);
       }
+      for (const widget of chapter.widgets ?? []) {
+        for (const item of widget.items) {
+          const project = PROJECTS[language].find(project => project.id === item.projectId);
+          assert.ok(project, item.projectId);
+          if (item.imageIndex !== undefined) {
+            const images = project.sections.flatMap(section => section.type === 'gallery' ? section.images : []);
+            assert.ok(Number.isInteger(item.imageIndex) && item.imageIndex >= 0 && item.imageIndex < images.length, `${item.projectId} gallery selection`);
+          }
+        }
+      }
     }
   }
+  assert.deepEqual(HANDWRITTEN_HOME_DATA.zh.chapters.map(chapter => [chapter.id, chapter.widgets]), HANDWRITTEN_HOME_DATA.en.chapters.map(chapter => [chapter.id, chapter.widgets]));
 });
 
 test('every project uses registered, unique shared tags and at least one direction', () => {
@@ -50,6 +63,32 @@ test('every project uses registered, unique shared tags and at least one directi
     }
   }
   for (const id of ['missing-tag', '__proto__', 'constructor']) assert.equal(isProjectTagId(id), false);
+});
+
+test('homepage casts use compatible, unique poses and change at every position on return', () => {
+  const items = HANDWRITTEN_HOME_DATA.zh.chapters.flatMap(chapter => chapter.widgets?.flatMap(widget => widget.items) ?? []);
+  const slots = items.flatMap(item => (item.figures ?? []).map((figure, i) => ({ key: characterSlot(item.projectId, i), candidates: [figure.pose, ...(figure.alternates ?? [])] })));
+  for (const pose of HAND_CHARACTER_POSES) assert.ok(existsSync(`public/illustration-studies/widget-${pose}.svg`), pose);
+  for (const slot of slots) for (const pose of slot.candidates) assert.ok(HAND_CHARACTER_POSES.includes(pose), pose);
+  let previous = {};
+  let seed = 53;
+  const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+  const combinations = new Set();
+  for (let visit = 0; visit < 100; visit++) {
+    const cast = createCharacterCast(items, random, previous);
+    assert.equal(Object.keys(cast).length, slots.length);
+    assert.equal(new Set(Object.values(cast)).size, slots.length, `visit ${visit} repeats a pose`);
+    for (const slot of slots) {
+      assert.ok(slot.candidates.includes(cast[slot.key]), slot.key);
+      assert.notEqual(cast[slot.key], previous[slot.key], `visit ${visit} repeats ${slot.key}`);
+    }
+    combinations.add(JSON.stringify(cast));
+    previous = cast;
+  }
+  assert.ok(combinations.size > 90);
+  assert.deepEqual(createCharacterCast([]), {});
+  const fixed = [{ projectId: 'fixed', figures: [{ pose: 'peek', anchor: 'top-left' }] }];
+  assert.deepEqual(createCharacterCast(fixed, random, { 'fixed:0': 'peek' }), { 'fixed:0': 'peek' });
 });
 
 test('one project appears in multiple direction lists without duplication in All', () => {
@@ -68,6 +107,25 @@ test('one project appears in multiple direction lists without duplication in All
   assert.deepEqual(projectTagLabels(young25, 'en', 'direction'), ['UI/UX', 'Graphic', 'Motion', 'Dev']);
 });
 
+test('Young 25 documents every current pose and uses compatible live collage references', () => {
+  assert.ok(STUDY_STANDALONE_ILLUSTRATIONS.some(drawing => drawing.id === 'closer-look'));
+  for (const drawing of STUDY_STANDALONE_ILLUSTRATIONS) {
+    assert.ok(existsSync(`public/illustration-studies/${drawing.id}.svg`), drawing.id);
+    assert.ok(drawing.labels.zh && drawing.labels.en);
+  }
+  assert.deepEqual([...STUDY_CHARACTER_POSES].sort(), [...HAND_CHARACTER_POSES].sort());
+  for (const pose of STUDY_CHARACTER_POSES) assert.ok(STUDY_CHARACTER_LABELS[pose].zh && STUDY_CHARACTER_LABELS[pose].en);
+  for (const language of ['zh', 'en']) {
+    for (const example of STUDY_WIDGET_EXAMPLES) {
+      const chapter = HANDWRITTEN_HOME_DATA[language].chapters.find(chapter => chapter.id === example.chapterId);
+      assert.ok(chapter?.widgets?.length, example.chapterId);
+      const slots = chapter.widgets.flatMap(widget => widget.items.flatMap(item => (item.figures ?? []).map((figure, i) => ({ key: characterSlot(item.projectId, i), poses: [figure.pose, ...(figure.alternates ?? [])] }))));
+      assert.deepEqual(Object.keys(example.cast).sort(), slots.map(slot => slot.key).sort());
+      for (const slot of slots) assert.ok(slot.poses.includes(example.cast[slot.key]), slot.key);
+    }
+  }
+});
+
 test('project addresses ignore tags while legacy routes retain their list context', () => {
   assert.equal(projectPath({ id: 'young-visual-refresh' }), '/portfolio/project/young-visual-refresh');
   assert.equal(projectPath({ id: 'name with spaces' }), '/portfolio/project/name%20with%20spaces');
@@ -84,7 +142,7 @@ test('project addresses ignore tags while legacy routes retain their list contex
 });
 
 test('case studies have matching bilingual modules and complete local assets', () => {
-  for (const [id, count] of [['young-24', 3], ['young-visual-refresh', 5], ['ux1', 1], ['ux2', 2], ['motion-workbench', 2], ['op-embedded-studio', 1]]) {
+  for (const [id, count] of [['young-24', 3], ['young-visual-refresh', 7], ['ux1', 1], ['ux2', 2], ['motion-workbench', 2], ['op-embedded-studio', 1]]) {
     const project = PROJECT_DATA.find(item => item.id === id);
     const ids = language => project[language].sections.filter(section => section.type === 'embed').map(section => section.embedId);
     assert.deepEqual(ids('zh'), ids('en'));

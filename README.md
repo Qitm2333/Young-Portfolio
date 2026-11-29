@@ -16,6 +16,17 @@ npm install
 npm run dev
 ```
 
+## Ask AI 资料与服务
+
+- `src/data/publicProfile.ts` 维护公开身份、经历、兴趣和精选作品 ID；不复制受保护的简历内容。
+- `src/data/aiPrompt.ts` 在服务端组合公开资料、`CONTACT_DATA / CONTACT_LINKS` 和共享 `PROJECTS` 的说明与文字章节。项目的实现范围以项目记录为准，不另写一套技术成果。个人名片与联系卡片读取相同公开资料和邮箱。
+- 浏览器只向 `api/chat` 发送最近 10 条对话与语言，不携带模型密钥，也不直接访问模型厂商。
+- 本地在已忽略的 `.env.local` 中配置 `DEEPSEEK_API_KEY`，重启开发服务后生效。不要使用 `VITE_` 前缀保存密钥，也不要通过 Vite 的 `define` 注入密钥。
+- `server/aiChat.ts` 提供服务端处理函数，Vite 插件只为 `dev` 与 `preview` 挂载接口；包含同源检查、请求大小与历史长度限制、每 IP 每分钟 10 次的本地限流，以及上游超时和错误脱敏。
+- **静态构建不会包含该接口。** GitHub Pages 等静态托管需要另行部署服务端接口。生产端应复用处理逻辑并配置来源、持久限流和额度；可通过公开配置 `VITE_AI_CHAT_ENDPOINT` 指向接口地址，跨域时需在受控服务端处理允许来源。这个变量只放接口地址。未部署接口时显示联系邮箱，不退回前端直连。
+- 旧版本曾将密钥写入受版本管理的浏览器代码，因此应在提供商后台更换旧密钥；从当前文件移除不会清除 Git 历史或已发布文件。
+- `npm run test:ai` 使用模拟上游验证接口和资料组合，不消耗模型 API 额度。
+
 ## 构建 / Build
 
 ```bash
@@ -101,7 +112,7 @@ const project: ProjectRecord = {
 | `public/project-assets/<project-id>/` | 案例封面、页面截图等静态产物 |
 | `src/styles/hand-drawn-base.css`、`hand-project-doodle.css` | 字体与绘图基础、作品小插画样式；样张只引用这些基础，不引入整站页面 CSS |
 | `src/data/handwrittenDesign.ts` | 已落地的基础字体、页面色彩、标题尺度、图标与轮廓帧参数；网站和样张共同读取 |
-| `src/data/youngVisualStudy.ts` | 本次样张的双语说明、图标与场景编排、UI 图标使用建议（与已落地参数分开） |
+| `src/data/youngVisualStudy.ts` | 本次样张的双语说明、三幅独立插画与 widget 姿态、图标与场景编排、UI 图标使用建议（与已落地参数分开） |
 | `public/icon-studies/`、`public/illustration-studies/` | 现役 SVG 原稿，演示引用原稿，避免复制第二套实现 |
 
 内容块示例：
@@ -133,11 +144,13 @@ HTML 模块的边界：
 
 “Young 25 · A personal visual refresh”的稳定 ID 为 `young-visual-refresh`，路径为 `/portfolio/project/young-visual-refresh`；旧的 `/portfolio/graphic/young-visual-refresh` 继续兼容。双语文案、章节顺序与素材引用位于 `src/data/projects/young25.ts`，由 `projects/index.ts` 登记，通过方向标签出现在多个作品列表中。
 
-案例依次展示设计出发点、字体、色彩、线形图标与项目小插画、五页场景、循环动效、桌面与手机应用，以及参考来源。主要内容是文字与图库，五个交互样张使用 HTML 内容块。登记表另保留 `young-overview` 封面样张，供独立查看及封面采集使用。
+案例依次展示设计出发点、字体、色彩、线形图标与项目小插画、五页场景、人物造型、循环动效、首页拼贴、桌面与手机应用，以及参考来源。主要内容是文字与图库，七个独立样张使用 HTML 内容块。登记表另保留 `young-overview` 封面样张，供独立查看及封面采集使用。
 
 HTML 入口为 `project-embeds/young-visual-language/index.html`，`main.tsx` 按 `panel` 渲染样张，`study.css` 负责内部排版。动态图标、人物、场景以及项目小图形，分别复用 `HandDrawnMotion`、`HandDrawnPanorama`、`HandProjectDoodle` 与现役 SVG。项目图形由 `HandProjectDoodle.tsx` 的 `PROJECT_DOODLE_IDS` 登记表与共享项目数据关联，自动展示全部已绘制且有项目记录的图形，不另写抽样清单。样张使用 `interactive={false}`，静态呈现，不生成跳转链接。基础参数与网站同源，插画中各自绘制的局部色彩仍由对应 SVG 管理。
 
 图标样张中的 `IconGuidelines.tsx` 展示尺寸及等比缩放的实际线宽、64 × 64 绘制网格、视觉校准原则、触控范围建议与静态导航状态。尺寸/线宽从 `handwrittenDesign.ts` 计算；用途文案及 24px 图形配 44px 触控范围的建议放在 `youngVisualStudy.ts` 的 `ICON_UI_STUDY`，不冒充全站已统一的控件标准。状态图示沿用现有导航的文字、黄色标记和焦点框，不注册交互。项目小图形桌面每行四个，460px 及以下每行两个。
+
+`young-characters` 与 `young-widgets` 两个样张由 `CharacterStudies.tsx` 渲染，内部排版放在 `character-studies.css`。人物图版先通过 `STUDY_STANDALONE_ILLUSTRATIONS` 展示三幅独立插画，随后从 `HAND_CHARACTER_POSES` 派生 widget 姿态完整清单，双语名称与四个优先展示的姿态在 `youngVisualStudy.ts` 中维护；直接引用现役 `widget-*.svg`，桌面每行四个，手机每行两个。拼贴样张通过 `chapterId` 引用手拙首页的 widget 编排，再从共享项目记录读取图片，固定展示倒立、垂钓、缝边与漂浮等姿态。复用 `HomeStoryWidgets` 的 `interactive={false}` 模式，不复制拼贴实现，不读取或改写首页的随机组合，不生成链接、悬停动作或可聚焦入口。首页继续使用默认交互模式。作品文案单独说明造型原则、动作含义、锚点关系、每次进入时的组合规则和移动端适配。
 
 静态封面与应用截图存放在 `public/project-assets/young-visual-refresh/`，采集时间与方式见该目录的 README。截图后续可更新，或继续在 `sections` 中补充更多图库。网站外层改变视觉风格时，截图作为设计记录保留原样。
 
@@ -181,7 +194,15 @@ Quality（`ux1`）和 Ruralit（`ux2`）保留原 ID 与既有图片、视频，
 
 两套界面共用 `PROJECTS`、文章 Markdown 加载器、`EDUCATION_DATA`、`CONTACT_DATA`、导航配置和教育数据验证逻辑。首页内容按版本独立维护：国际主义首页读取 `src/data/home.ts` 的 `HOME_DATA`，手拙版首页读取 `src/data/handwrittenHome.ts` 的 `HANDWRITTEN_HOME_DATA`，两者分别提供中英文内容。
 
-手拙版首页按开场、章节和结尾组织。章节中的项目通过 `projectId` 引用共享作品数据；可选的 `media` 保存图片、替代文本和说明，`illustration` 指定装饰插画。修改手拙版的叙述、章节顺序或配图，只影响手拙版首页。新界面的展示组件位于 `components/handwritten/`，样式位于 `src/styles/handwritten.css`。
+手拙版首页按“现在的屏显工作 → 大学时的动效 → 比亚迪与 Quality → 持续的动效实验 → 开发工具 → 生活”组织，开场加五段叙述，不展示章节编号。文案、段落中的项目链接和 widget 的排列都维护在 `src/data/handwrittenHome.ts`，只影响手拙版首页。
+
+章节的 `widgets` 使用结构化的项目引用：`type: 'projects'`、`layout` 和 `items`。布局可选 `pair / feature / reel / tools / photos`；每个 item 通过 `projectId` 从共享 `PROJECTS` 解析封面、名称和稳定详情地址，`imageIndex` 可指定项目全部 gallery 图片展开后的索引，未设置则使用封面。不创建第二份项目记录。`HomeStoryWidgets.tsx` 负责图片拼贴，样式独立放在 `src/styles/home-story-widgets.css`；细 SVG 手绘边框包住图片，不加胶带、卡片底座或重复标题。图片仍可点击、键盘聚焦，名称保留在替代文本及无障碍标签中；加载失败时显示有名称的入口。手机按各组图片的比例缩放，工具截图保留一竖一横的错位组合，不依赖悬停。选图优先展示实际功能：Quality 使用车型检索界面，OP 使用部署确认面板，MotionWorkbench 使用曲线工作区。
+
+widget 的装饰人物由 item 的 `figures` 配置：`anchor` 表示依附图片的哪个角，`pose` 和 `alternates` 限定适合该位置的姿势。姿势类型与组合逻辑在 `src/data/handwrittenCharacters.ts`，16 个原创 SVG 在 `public/illustration-studies/widget-*.svg`，由 `HandDrawnMotion.tsx` 登记渲染。人物把边框当作支点，包含倒立、缝边、垂钓、放风筝式漂浮等动作；不再使用推圆球、扶推画框的姿势。不要把人物放进项目记录或图片素材中，也不要在组件里按项目名称分支。新增姿势时同时登记类型、SVG 与渲染入口，再在内容配置中选择适合的锚点。
+
+每次进入手拙版首页，人物在候选范围内重新组合；匹配算法优先保证同页姿势不重复，并避开上一次各位置的姿势，候选不足时回退到可用组合。当前九个位置的配置通过连续 100 次组合测试。上次组合保存在 `sessionStorage` 的 `young-home-character-cast`；存储受限时仍能随机生成。当前组合保存在 Home 状态中，切换语言不会重新抽取。hover 与键盘焦点只驱动人物局部 SVG，图片、链接和正文的布局不随动作改变；触屏保留完整静态姿态，离屏暂停，系统减少动态效果时仅展示第一帧。现役人物统一为小头、宽衣身、短脚的轮廓；`*-v1.svg` 是早期归档，仅用于插画预览页的改稿比较。
+
+开场的 `products` 维护 TORRAS 产品名称及可选的 `media: { src, alt, caption? }`。暂缺实拍时只显示产品名称，补入素材后自动展示图片，不用虚构产品图填充。开场已撤下放大镜观察植物的独立人物插画，保留顶部地图场景；原稿继续用于 Young 25 的人物研究、封面和动效样张。音乐入口通过 `HomeStoryPart` 的 `contact` 引用共享 `CONTACT_LINKS`。新界面的展示组件位于 `components/handwritten/`，首页基础排版位于 `src/styles/handwritten.css`；国际主义版继续读取原有 `HOME_DATA`。
 
 手拙版各页顶部统一使用 `HandDrawnPanorama` 横向插画，五幅独立的场景源文件位于 `public/illustration-studies/panorama-*.svg`，分别绘制人物、环境和动作。场景随容器宽高重新组合，手机端使用 68–80px 高的横幅，在保持人物比例的同时展示两侧细节；离屏或标签页隐藏时暂停动画，并遵循系统减少动态效果的设置。Work、Blog、About 和 Contact 使用同一个 `PageHeading`，标题与首页共用字号和行高，联系信息放在页头下方。桌面侧栏随滚动固定在左侧，长页面右下角提供回到顶部按钮；手机端按钮避开底部导航。手机左上角显示当前页面名称，底部保留导航，不提供风格切换。
 

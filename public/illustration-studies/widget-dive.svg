@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="110" viewBox="0 0 150 110" fill="none" stroke="#35372f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <title>一头钻进画面</title>
+  <path d="M62 41 C52 39 43 34 36 28 L32 20 C31 16 27 14 25 17 C23 21 26 28 29 32 L45 49 M57 51 C47 53 36 52 27 49 L18 43 C14 40 11 43 13 46 C17 52 24 56 31 58 L49 63" fill="#fff"/>
+  <path d="M76 33 C65 31 54 36 49 43 C44 52 46 64 54 72 C62 80 73 86 82 83 C92 81 101 71 104 62 C104 53 93 39 83 35 L76 33Z" fill="#fff"/>
+  <g class="hand-motion-part widget-person-head"><path d="M106 64 C110 61 117 62 120 65 L122 69 C122 75 118 80 113 81 C108 83 103 80 102 76 L102 71 C102 68 104 65 106 64Z" fill="#fff"/></g>
+  <g class="hand-motion-part widget-person-arm"><path d="M79 57 C88 67 98 77 109 81 L124 84 C128 82 132 84 130 88 C128 91 121 91 117 89 L102 87 C90 83 80 77 72 70" fill="#fff"/></g>
+  <g class="hand-motion-part widget-person-glint" stroke="#a6b5b5" stroke-width="1.5"><path d="M29 12 L19 7 M19 30 L8 25"/></g>
+</svg>

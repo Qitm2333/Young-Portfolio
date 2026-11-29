@@ -5,6 +5,7 @@ import { PROJECTS } from '../../constants';
 import { Category, Language, Project, VideoSection } from '../../types';
 import { NAV_ITEMS, TAB_PATHS } from '../../src/data/navigation';
 import { HANDWRITTEN_HOME_DATA, type HomeStoryPart } from '../../src/data/handwrittenHome';
+import { createCharacterCast, type HandCharacterCast } from '../../src/data/handwrittenCharacters';
 import { CONTACT_DATA, CONTACT_LINKS } from '../../src/data/contact';
 import { EDUCATION_DATA } from '../../src/data/education';
 import { PORTFOLIO_PAGE_DATA } from '../../src/data/portfolioPage';
@@ -21,6 +22,7 @@ import { ProjectEmbed } from '../project-content/ProjectEmbed';
 import { ProjectSection } from '../project-content/ProjectSection';
 import { HANDWRITTEN_VARIABLES } from '../../src/data/handwrittenDesign';
 import { HandDrawnPanorama } from './HandDrawnPanorama';
+import { HomeStoryWidgets } from './HomeStoryWidgets';
 import '../../src/styles/handwritten.css';
 
 interface Props {
@@ -200,6 +202,10 @@ function Contact({ language }: { language: Language }) {
 
 function renderStoryPart(part: HomeStoryPart, language: Language, key: string) {
   if (part.type === 'text') return <React.Fragment key={key}>{part.text}</React.Fragment>;
+  if (part.type === 'contact') {
+    const contact = CONTACT_LINKS.find(item => item.id === part.contactId);
+    return contact ? <a key={key} className="hand-story-project-link" href={contact.url} target="_blank" rel="noreferrer">{part.label}<HandIcon name="arrow" /></a> : <React.Fragment key={key}>{part.label}</React.Fragment>;
+  }
   const target = PROJECTS[language].find(item => item.id === part.projectId);
   return target
     ? <Link key={key} className="hand-story-project-link" to={projectPath(target)}>{part.label}<HandIcon name="arrow" /></Link>
@@ -208,35 +214,46 @@ function renderStoryPart(part: HomeStoryPart, language: Language, key: string) {
 
 function Home({ language }: { language: Language }) {
   const content = HANDWRITTEN_HOME_DATA[language];
+  const [cast] = useState(() => {
+    let previous: HandCharacterCast = {};
+    try {
+      const saved: unknown = JSON.parse(sessionStorage.getItem('young-home-character-cast') ?? '{}');
+      if (saved && typeof saved === 'object' && !Array.isArray(saved)) previous = saved as HandCharacterCast;
+    } catch { /* Storage can be unavailable; the cast still varies without it. */ }
+    return createCharacterCast(content.chapters.flatMap(chapter => chapter.widgets?.flatMap(widget => widget.items) ?? []), Math.random, previous);
+  });
+  useEffect(() => {
+    try { sessionStorage.setItem('young-home-character-cast', JSON.stringify(cast)); }
+    catch { /* The artwork works without browser storage. */ }
+  }, [cast]);
   return <div className="hand-home hand-home-story">
     <section className="hand-home-lead" aria-labelledby="hand-home-title">
       <div className="hand-home-lead-copy">
         <h1 id="hand-home-title">{content.headline}</h1>
         <p className="hand-home-subheadline">{content.subheadline}</p>
         <p className="hand-home-introduction">{content.introduction}</p>
+        <div className="hand-home-products">
+          {content.products.map(product => <figure key={product.id} className={product.media ? 'has-media' : undefined}>
+            {product.media && <img src={toJsDelivr(product.media.src)} alt={product.media.alt} loading="lazy" />}
+            <figcaption>{product.label}</figcaption>
+          </figure>)}
+        </div>
       </div>
-      <HandDrawnMotion name="closer-look" className="hand-illustration hand-home-lead-art" />
     </section>
 
     <div className="hand-home-chapters">
-      {content.chapters.map((chapter, index) => <section className={`hand-home-chapter${chapter.illustration ? ' hand-home-chapter-with-art' : ''}`} key={chapter.id}>
+      {content.chapters.map(chapter => <section className="hand-home-chapter" key={chapter.id} data-home-chapter={chapter.id} aria-labelledby={`home-${chapter.id}`}>
         <div className="hand-home-chapter-copy">
-          <p className="hand-home-chapter-index">{String(index + 1).padStart(2, '0')}</p>
-          <h2>{chapter.title}</h2>
+          <h2 id={`home-${chapter.id}`}>{chapter.title}</h2>
           {chapter.paragraphs.map((paragraph, paragraphIndex) => <p key={`${chapter.id}-${paragraphIndex}`}>
             {paragraph.map((part, partIndex) => renderStoryPart(part, language, `${chapter.id}-${paragraphIndex}-${partIndex}`))}
           </p>)}
-          {chapter.media && <figure className="hand-home-photo">
-            <img src={chapter.media.src} alt={chapter.media.alt} loading="lazy" />
-            {chapter.media.caption && <figcaption>{chapter.media.caption}</figcaption>}
-          </figure>}
         </div>
-        {chapter.illustration === 'workbench' && <img className="hand-illustration hand-home-workbench" src={`${import.meta.env.BASE_URL}illustration-studies/little-workbench.svg`} width="520" height="360" alt="" aria-hidden="true" loading="lazy" />}
+        {chapter.widgets?.map((widget, index) => <HomeStoryWidgets key={`${chapter.id}-${index}`} widget={widget} language={language} title={chapter.title} cast={cast} />)}
       </section>)}
     </div>
 
     <Link className="hand-home-work" to="/portfolio">{content.closing}<HandIcon name="arrow" /></Link>
-    <Link className="hand-home-all-work" to="/portfolio">{PORTFOLIO_PAGE_DATA[language].title}<HandIcon name="arrow" /></Link>
   </div>;
 }
 

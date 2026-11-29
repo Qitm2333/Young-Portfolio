@@ -1,142 +1,178 @@
-import { Language } from '../../types';
+import type { Language } from '../../types';
+import type { HandCharacterPlacement } from './handwrittenCharacters';
 
-/**
- * Story copy belongs only to the handwritten edition. Keep the original landing
- * page's HOME_DATA in home.ts unchanged; this narrative can evolve independently.
- */
+/** The narrative and widgets belong only to the handwritten homepage. */
 export type HomeStoryPart =
   | { type: 'text'; text: string }
-  | { type: 'project'; projectId: string; label: string };
+  | { type: 'project'; projectId: string; label: string }
+  | { type: 'contact'; contactId: 'music'; label: string };
 
-export interface HomeStoryMedia {
-  src: string;
-  alt: string;
-  caption?: string;
+export interface HomeStoryMedia { src: string; alt: string; caption?: string; }
+export interface HomeProjectPreview {
+  projectId: string;
+  /** Flattened gallery image index; omitted means the project's cover. */
+  imageIndex?: number;
+  /** Decorative figures attach to the image edges, independently of language. */
+  figures?: HandCharacterPlacement[];
 }
-
+export interface HomeStoryWidget {
+  type: 'projects';
+  layout: 'pair' | 'feature' | 'reel' | 'tools' | 'photos';
+  items: HomeProjectPreview[];
+}
 export interface HomeStoryChapter {
   id: string;
   title: string;
   paragraphs: HomeStoryPart[][];
-  illustration?: 'workbench';
-  /** Add a real image later by setting src; empty slots stay out of the page. */
-  media?: HomeStoryMedia;
+  widgets?: HomeStoryWidget[];
 }
-
 export interface HandwrittenHomeContent {
   headline: string;
   subheadline: string;
   introduction: string;
+  /** Add real product imagery here when available; empty slots remain text. */
+  products: { id: string; label: string; media?: HomeStoryMedia }[];
   chapters: HomeStoryChapter[];
   closing: string;
 }
 
 const text = (value: string): HomeStoryPart => ({ type: 'text', text: value });
 const project = (projectId: string, label: string): HomeStoryPart => ({ type: 'project', projectId, label });
+const music = (label: string): HomeStoryPart => ({ type: 'contact', contactId: 'music', label });
+
+// Shared references resolve images and destinations from PROJECTS.
+const studentWork: HomeStoryWidget = { type: 'projects', layout: 'pair', items: [
+  { projectId: 'v1', figures: [{ pose: 'handstand', alternates: ['nap', 'stitch', 'float', 'balance'], anchor: 'top-left' }, { pose: 'hoist', alternates: ['hang', 'climb', 'inspect'], anchor: 'bottom-right' }] },
+  { projectId: 'g2', figures: [{ pose: 'fish', alternates: ['dive', 'swing', 'hang'], anchor: 'top-right' }] },
+] };
+const quality: HomeStoryWidget = { type: 'projects', layout: 'feature', items: [
+  { projectId: 'ux1', imageIndex: 1, figures: [{ pose: 'inspect', alternates: ['hoist', 'hang', 'climb'], anchor: 'bottom-right' }] },
+] };
+const experiments: HomeStoryWidget = { type: 'projects', layout: 'reel', items: [
+  { projectId: 'v2', figures: [{ pose: 'balance', alternates: ['handstand', 'stitch', 'float', 'nap'], anchor: 'top-left' }] },
+  { projectId: 'v5' },
+  { projectId: 'v6', figures: [{ pose: 'swing', alternates: ['fish', 'hang', 'dive', 'perch'], anchor: 'top-right' }] },
+] };
+const tools: HomeStoryWidget = { type: 'projects', layout: 'tools', items: [
+  { projectId: 'op-embedded-studio', imageIndex: 1, figures: [{ pose: 'stitch', alternates: ['climb', 'peek', 'tinker', 'handstand'], anchor: 'top-left' }] },
+  { projectId: 'motion-workbench', imageIndex: 2, figures: [{ pose: 'float', alternates: ['fish', 'handstand', 'hoist', 'perch'], anchor: 'top-right' }] },
+] };
+const photos: HomeStoryWidget = { type: 'projects', layout: 'photos', items: [
+  { projectId: 'p1', figures: [{ pose: 'camera', alternates: ['nap', 'inspect', 'hang'], anchor: 'bottom-left' }] },
+  { projectId: 'p2' },
+] };
 
 export const HANDWRITTEN_HOME_DATA: Record<Language, HandwrittenHomeContent> = {
   zh: {
     headline: '你好，我是 Young。',
     subheadline: '现在在 TORRAS 做智能硬件的屏显交互。',
     introduction: '负责 UI、动效，以及它们如何在真实产品中被体验到。',
+    products: [
+      { id: 'big-eye', label: '大眼仔' },
+      { id: 'little-ice', label: '小冰块' },
+      { id: 'bubble', label: '气泡牙刷' },
+    ],
     chapters: [
       {
-        id: 'a-long-way-here',
-        title: '绕了一点路，才走到这里',
+        id: 'motion-from-the-start',
+        title: '动效，一直是我想做的事',
         paragraphs: [
-          [text('大学刚开始读机械，觉得工图太乏味，后来转去工业设计。那时我已经在用 AE 做动态设计，一直想进入这个行业。疫情打乱了原来的计划，我的第一份工作成了比亚迪造型设计中心的设计质量。')],
-          [text('我参与了钛 7 和 RACCO 的内饰设计质量工作。比起记住每辆车的细节，我更擅长搜集和整理资料。于是我做了 '), project('ux1', 'Quality'), text('：一个给设计质量从业者用的图片检索平台，也尝试把 AI 对话和智能报告放进工作流程里。那时候我还没法靠 vibe coding 做产品，技术流程主要用 n8n 搭建。')],
+          [text('大学最初读的是机械，后来转到了工业设计。比起工图，我更喜欢琢磨一个东西可以怎样动起来。那时候就开始用 AE 做各种尝试，慢慢确定了自己想做的方向。')],
+          [text('我做过 '), project('v1', 'Canva 的动态演绎'), text('，也把对音乐的兴趣放进了毕业设计，做了 '), project('g2', '五声音阶动态海报'), text('。从节奏、声音到画面的变化，这些尝试一直影响着我现在的工作。')],
         ],
+        widgets: [studentWork],
       },
       {
-        id: 'following-curiosity',
-        title: '离开熟悉的轨道之后',
+        id: 'byd-and-quality',
+        title: '第一份工作，走了一点弯路',
         paragraphs: [
-          [text('离开比亚迪后，我做了一段自由职业，接外包，也给自己留时间做更实验的东西。'), project('ux2', 'Ruralit'), text(' 和 '), project('v8', 'Cubtharsis'), text('，就是那段时间里对不同题材和表达方式的尝试。')],
+          [text('疫情打乱了原来的求职计划，我的第一份工作是在比亚迪造型设计中心做设计质量，参与了钛 7 和 RACCO 的内饰设计质量工作。')],
+          [text('我不太擅长记住每辆车的细节，但很会搜集和整理资料。于是做了 '), project('ux1', 'Quality'), text('，把车型图片检索、收藏、AI 对话和报告生成串起来。那时主要用 n8n 搭建工作流，也是我第一次把工作里的问题做成自己的工具。')],
         ],
+        widgets: [quality],
       },
       {
-        id: 'design-meets-device',
-        title: '让设计早点出现在真实设备上',
+        id: 'still-making-motion',
+        title: '工作会变，探索没有停',
         paragraphs: [
-          [text('现在在 TORRAS，我主要做屏显产品的交互、UI 和动效。从大眼仔、小冰块到最近上市的气泡牙刷，方案跟着 3C 产品的节奏一轮轮往前走。')],
-          [text('硬件产品从设计稿走到设备上，常常要等很久，交互也就很晚才能真正被看见。我基于 OpenPencil 做了 '), project('op-embedded-studio', 'OP-Embedded-Studio'), text('，想把设计师验证屏显方案的等待和准备成本降下来。')],
+          [text('即使工作和最初的方向有些偏离，我也一直在做自己的动效。离开比亚迪后，自由职业和实验项目又给了我一些尝试不同表达的时间。')],
+          [project('v2', '康定斯基'), text(' 补上了大学时想做抽象音乐可视化的遗憾；'), project('v5', '菲比'), text(' 让我第一次完整走过 Blender 的动画流程；后来又继续尝试 '), project('v6', '风格化渲染'), text('。有些结果和预想不一样，但每次都能多学一点。')],
         ],
-        illustration: 'workbench',
+        widgets: [experiments],
       },
       {
-        id: 'motion-as-a-system',
-        title: '动效生成之后，还要能继续做下去',
+        id: 'tools-for-going-further',
+        title: '再往前一点，就开始自己做工具',
         paragraphs: [
-          [text('最近我在做 '), project('motion-workbench', 'MotionWorkbench'), text('。AI 做动效会越来越强，但一个项目要长期维护，就不能只停在“生成出效果”。我想让代码和曲线都能被看见、理解和调整，让动效更容易接进真实的工程流程。')],
+          [text('做屏显交互后，我发现设计稿常常要等很久才能出现在真实设备上。我基于 OpenPencil 做了 '), project('op-embedded-studio', 'OP-Embedded-Studio'), text('，希望设计师可以更早地把画面和交互拿到设备上试。')],
+          [text('最近在做的 '), project('motion-workbench', 'MotionWorkbench'), text('，则延续了我对动效的兴趣：AI 可以很快做出一个效果，我还希望代码、参数和曲线都能被理解和调整，让一次实验可以继续做下去。')],
         ],
-      },
-      {
-        id: 'always-exploring',
-        title: '工作之外，也一直在试新东西',
-        paragraphs: [
-          [text('大三时我开始在 Google Colab 上玩 Disco Diffusion，后来训练 Stable Diffusion LoRA，也为 Flux 生态训练过模型。这些模型在 LibLib 上累计有超过 17.5 万次使用。最近，我也在尝试为公司的产品评审搭建渲染流程。')],
-        ],
+        widgets: [tools],
       },
       {
         id: 'life-and-making',
-        title: '还有摄影、音乐和生活',
+        title: '也喜欢镜头和吉他',
         paragraphs: [
-          [text('我喜欢摄影，也喜欢音乐。大学时做过吉他社副社长，我的音乐作品在网易云累计播放超过 18 万次。最近大把时间都给了工作和探索，留给生活的时间少了些；也希望慢慢把镜头和吉他重新拿起来。')],
+          [text('工作之外，我喜欢摄影和音乐。大学时做过吉他社副社长，自己的音乐在 '), music('网易云'), text(' 累计有超过 18 万次播放。最近留给生活的时间少了些，也希望慢慢把镜头和吉他重新拿起来。')],
         ],
+        widgets: [photos],
       },
     ],
     closing: '好奇心常常会把我带到新的地方。',
   },
   en: {
     headline: "Hello, I'm Young.",
-    subheadline: 'I work on screen-based interactions for smart devices at TORRAS.',
-    introduction: 'My work spans UI, motion, and how they feel on a real product.',
+    subheadline: 'I design screen-based interactions for smart devices at TORRAS.',
+    introduction: 'UI, motion, and how they feel on a real product.',
+    products: [
+      { id: 'big-eye', label: 'Big Eye' },
+      { id: 'little-ice', label: 'Little Ice' },
+      { id: 'bubble', label: 'Bubble toothbrush' },
+    ],
     chapters: [
       {
-        id: 'a-long-way-here',
-        title: 'A longer way around',
+        id: 'motion-from-the-start',
+        title: 'Motion has been there from the start',
         paragraphs: [
-          [text('I started college studying mechanical engineering, then switched to industrial design because I wanted to make more interesting things. I was already making motion studies in After Effects and hoped to work in that field. The pandemic changed those plans; my first job was in design quality at BYD’s styling center.')],
-          [text('I worked on interior design quality for the BYD Titanium 7 and RACCO. I was never the person who could recall every detail of every car, but I was good at finding and organizing references. That led me to build '), project('ux1', 'Quality'), text(', an image research tool for design-quality teams, with AI conversations and report generation in the workflow. Before I could vibe-code a product, I was building the workflow with n8n.')],
+          [text('I started college in mechanical engineering, then switched to industrial design. I was more interested in how things could move than in engineering drawings. Experiments in After Effects gradually helped me find the work I wanted to do.')],
+          [text('I made a '), project('v1', 'Canva motion piece'), text(' and brought my interest in music into my graduation project, a series of '), project('g2', 'pentatonic-scale animated posters'), text('. Those early experiments in rhythm, sound and movement still shape my work.')],
         ],
+        widgets: [studentWork],
       },
       {
-        id: 'following-curiosity',
-        title: 'After leaving the familiar path',
+        id: 'byd-and-quality',
+        title: 'My first job took a different route',
         paragraphs: [
-          [text('After BYD, I freelanced for a while, took on client work, and made room for more experimental projects. '), project('ux2', 'Ruralit'), text(' and '), project('v8', 'Cubtharsis'), text(' came from trying different subjects and ways of telling a story.')],
+          [text('The pandemic changed my job plans. My first role was in design quality at BYD’s styling center, working on interior design quality for the Titanium 7 and RACCO.')],
+          [text('I was better at finding and organizing references than remembering every detail of every car. That led to '), project('ux1', 'Quality'), text(': vehicle image search, collections, AI conversations and reports in one workflow. Built largely with n8n at the time, it was my first attempt to turn a problem at work into a tool of my own.')],
         ],
+        widgets: [quality],
       },
       {
-        id: 'design-meets-device',
-        title: 'Getting design onto real devices sooner',
+        id: 'still-making-motion',
+        title: 'Different jobs. Still making motion.',
         paragraphs: [
-          [text('At TORRAS, I work on interaction, UI, and motion for screen-based products. From Big Eye and Little Ice to the recently launched Bubble toothbrush, the work moves at the pace of consumer electronics.')],
-          [text('Hardware can take a long time to move from a design file to a working device, so interactions are often seen very late. Built on OpenPencil, '), project('op-embedded-studio', 'OP-Embedded-Studio'), text(' is my attempt to make screen concepts easier and faster for designers to try on-device.')],
+          [text('Even when my day job took me away from motion, I kept making personal studies. After BYD, freelance work and experimental projects gave me more room to try different approaches.')],
+          [project('v2', 'Kandinsky'), text(' revisited the abstract music visualization I had wanted to explore in college. '), project('v5', 'Phoebe'), text(' took me through a complete Blender animation workflow, followed by more '), project('v6', 'stylized rendering'), text('. The results did not always match the plan, but each experiment taught me something.')],
         ],
-        illustration: 'workbench',
+        widgets: [experiments],
       },
       {
-        id: 'motion-as-a-system',
-        title: 'Motion should stay editable after it is generated',
+        id: 'tools-for-going-further',
+        title: 'Going further meant making tools',
         paragraphs: [
-          [text('I’m now building '), project('motion-workbench', 'MotionWorkbench'), text('. AI will get better at making motion, but a project that lasts needs more than a finished-looking output. I want the code and curves to stay visible and adjustable, so motion can become part of a maintainable engineering workflow.')],
+          [text('Working on device interfaces showed me how long a design can wait before anyone experiences it on hardware. Built on OpenPencil, '), project('op-embedded-studio', 'OP-Embedded-Studio'), text(' helps designers try screens and interactions on a device earlier.')],
+          [text('My current project, '), project('motion-workbench', 'MotionWorkbench'), text(', follows the same curiosity about motion. AI can make an effect quickly; I want its code, parameters and curves to stay understandable and adjustable, so the experiment can keep going.')],
         ],
-      },
-      {
-        id: 'always-exploring',
-        title: 'Always trying something new',
-        paragraphs: [
-          [text('I started experimenting with Disco Diffusion in Google Colab during my third year of college, then trained Stable Diffusion LoRAs and models for the Flux ecosystem. Those models have now been used more than 175,000 times on LibLib. More recently, I’ve been exploring a rendering workflow for product reviews at work.')],
-        ],
+        widgets: [tools],
       },
       {
         id: 'life-and-making',
-        title: 'Photography, music, and the rest of life',
+        title: 'A camera, a guitar, and the rest of life',
         paragraphs: [
-          [text('I love photography and music. I was vice president of the campus guitar club, and my music has passed 180,000 plays on NetEase Cloud Music. Lately, work and experiments have taken most of my time. I hope to pick up my camera and guitar a little more often again.')],
+          [text('I also love photography and music. I was vice president of the campus guitar club, and my music has passed 180,000 plays on '), music('NetEase Cloud Music'), text('. Lately there has been less time for life outside work. I hope to pick up my camera and guitar a little more often again.')],
         ],
+        widgets: [photos],
       },
     ],
     closing: 'Curiosity keeps leading me somewhere new.',

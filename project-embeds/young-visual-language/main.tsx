@@ -8,6 +8,7 @@ import { HandDrawnPanorama } from '../../components/handwritten/HandDrawnPanoram
 import { HANDWRITTEN_DESIGN as design, HANDWRITTEN_VARIABLES } from '../../src/data/handwrittenDesign';
 import { ICON_UI_STUDY, STUDY_ICONS, STUDY_SCENES, VISUAL_STUDY_COPY } from '../../src/data/youngVisualStudy';
 import { IconGuidelines } from './IconGuidelines';
+import { CharacterSheet, WidgetSheet } from './CharacterStudies';
 import '../../src/styles/hand-drawn-base.css';
 import './study.css';
 import { useEmbedSize } from '../shared/useEmbedSize';
@@ -56,6 +57,8 @@ function Study() {
       <p className="study-note">{design.icons.viewBox} × {design.icons.viewBox} · {design.icons.stroke} {language === 'zh' ? '单位线宽' : 'unit stroke'}<br />{copy.stroke}</p>
     </div>}
     {panel === 'illustrations' && <div className="study-scenes">{STUDY_SCENES.map(scene => <div className="study-scene-row" key={scene.page}><span className="study-label">{scene[language]}</span><HandDrawnPanorama page={scene.page} /></div>)}<p className="study-note">{copy.sceneNote}</p></div>}
+    {panel === 'characters' && <CharacterSheet language={language} />}
+    {panel === 'widgets' && <WidgetSheet language={language} />}
     {panel === 'motion' && <div className="study-motion-sheet">
       <div className="study-motion-grid">{(['camera', 'tea', 'person', 'envelope'] as const).map((name, index) => <div key={name}><HandDrawnMotion name={name} /><span>{copy.motionNames[index]}</span></div>)}</div>
       <div className="study-motion-character"><HandDrawnMotion name="closer-look" /><span>{copy.motionNote}</span></div>

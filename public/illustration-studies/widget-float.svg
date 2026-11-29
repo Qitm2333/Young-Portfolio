@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="155" viewBox="0 0 140 155" fill="none" stroke="#35372f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <title>把自己放成一只风筝</title>
+  <g class="hand-motion-part widget-tether" stroke="#8da5a5" stroke-width="1.5"><path d="M12 148 C36 128 29 91 57 69"/><path d="M6 147 L15 147 L13 154"/></g>
+  <g class="hand-motion-part widget-person-feet"><path d="M81 83 C89 90 98 94 108 94 L116 91 C120 89 123 92 120 95 C115 100 106 102 96 99 L83 95 M76 91 C80 102 87 110 95 113 L102 112 C107 112 108 116 104 118 C96 121 88 116 82 112 L67 98" fill="#fff"/></g>
+  <path d="M77 49 C67 50 57 55 52 64 C47 73 49 83 55 89 C64 98 83 102 94 97 C101 90 99 79 95 70 C91 60 85 52 77 49Z" fill="#fff"/>
+  <g class="hand-motion-part widget-person-head"><path d="M82 29 C86 27 92 28 95 31 L96 36 C96 41 92 46 87 47 C82 48 77 45 77 41 L77 36 C77 33 79 30 82 29Z" fill="#fff"/></g>
+  <g class="hand-motion-part widget-person-arm"><path d="M68 59 C62 62 57 66 53 70 L47 72 C43 73 43 77 47 78 C53 79 59 75 62 73 L76 67 M87 60 C96 54 102 45 105 36 L105 28 C102 24 105 20 108 23 C111 26 112 31 111 36 C108 50 102 61 96 68" fill="#fff"/></g>
+  <g class="hand-motion-part widget-person-glint" stroke="#b5aa76" stroke-width="1.4"><path d="M114 18 C126 16 131 21 125 24 M119 34 C131 31 136 35 129 39"/></g>
+</svg>

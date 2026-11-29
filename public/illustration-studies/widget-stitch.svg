@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120" viewBox="0 0 160 120" fill="none" stroke="#35372f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <title>把一小段边框缝起来</title>
+  <g class="hand-motion-part widget-person-feet"><path d="M96 78 C87 84 80 91 76 98 L69 100 C65 102 66 106 71 107 L82 106 C87 103 91 98 98 94 L108 90 M115 80 C121 88 126 94 133 98 L141 100 C146 102 144 106 140 106 C129 105 119 100 112 94" fill="#fff"/></g>
+  <path d="M103 37 C93 39 85 47 82 56 C80 65 82 75 88 80 C99 87 123 89 135 81 C137 72 130 57 122 48 C116 42 109 38 103 37Z" fill="#fff"/>
+  <g class="hand-motion-part widget-person-head"><path d="M107 17 C111 15 117 16 120 19 L121 24 C121 29 117 34 112 35 C107 36 102 33 102 29 L102 24 C102 21 104 18 107 17Z" fill="#fff"/></g>
+  <g class="hand-motion-part widget-needle"><path d="M57 58 C62 53 67 56 63 62 L28 100Z" fill="#eee1b5" stroke-width="1.5"/><path d="M58 59 L61 58" stroke-width="1.2"/></g>
+  <g class="hand-motion-part widget-thread" stroke="#8da5a5" stroke-width="1.5"><path d="M60 58 C44 46 43 28 60 28 C78 29 66 54 83 56 L99 56 M28 100 C20 109 15 111 9 107"/><path d="M6 103 L12 112 M20 103 L25 111 M33 104 L37 112"/></g>
+  <g class="hand-motion-part widget-person-arm"><path d="M98 50 C90 53 82 58 76 63 L68 63 C63 60 60 63 63 67 C66 71 73 72 79 69 L101 60 M118 57 C111 61 104 63 99 61 L95 55 C90 52 87 55 90 59 C93 66 100 70 109 69 L122 65" fill="#fff"/></g>
+</svg>

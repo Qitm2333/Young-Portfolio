@@ -1,6 +1,8 @@
 import React from 'react';
 import { Mail, Briefcase } from 'lucide-react';
 import { Language } from '../../types';
+import { PUBLIC_PROFILE } from '../../src/data/publicProfile';
+import { CONTACT_DATA } from '../../src/data/contact';
 
 interface ProfileWidgetProps {
   language: Language;
@@ -11,17 +13,13 @@ export const ProfileWidget: React.FC<ProfileWidgetProps> = ({ language, onCopyEm
   const content = {
     zh: {
       title: '个人名片',
-      name: 'Young',
-      status: '自由职业设计师',
-      education: '东北林业大学 · 工业设计',
+      ...PUBLIC_PROFILE.zh,
       email: '邮箱',
       copyBtn: '复制',
     },
     en: {
       title: 'Profile Card',
-      name: 'Young',
-      status: 'Freelance Designer',
-      education: 'NEFU · Industrial Design',
+      ...PUBLIC_PROFILE.en,
       email: 'Email',
       copyBtn: 'Copy',
     },
@@ -44,13 +42,13 @@ export const ProfileWidget: React.FC<ProfileWidgetProps> = ({ language, onCopyEm
           <h3 className="text-lg font-black text-primary mb-1">{t.name}</h3>
           <div className="flex items-center gap-2">
             <Briefcase size={12} className="text-primary/40" />
-            <span className="text-xs text-primary/60">{t.status}</span>
+            <span className="text-xs text-primary/60">{t.role}</span>
           </div>
         </div>
 
-        {/* Education */}
+        {/* Current practice */}
         <div className="text-xs text-primary/50 font-mono">
-          {t.education}
+          {t.focus}
         </div>
 
         {/* Email */}
@@ -60,7 +58,7 @@ export const ProfileWidget: React.FC<ProfileWidgetProps> = ({ language, onCopyEm
         >
           <div className="flex items-center gap-2">
             <Mail size={12} className="text-primary/40 group-hover:text-primary" />
-            <span className="text-xs text-primary/60 group-hover:text-primary font-mono">leeyoung0821@163.com</span>
+            <span className="text-xs text-primary/60 group-hover:text-primary font-mono">{CONTACT_DATA[language].email}</span>
           </div>
           <span className="text-micro text-primary/30 group-hover:text-primary uppercase">{t.copyBtn}</span>
         </div>

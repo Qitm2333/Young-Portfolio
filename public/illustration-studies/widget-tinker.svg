@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110" fill="none" stroke="#35372f" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+  <title>在画面上再改一笔</title>
+  <path d="M46 70 C43 79 42 86 40 91 L36 94 C34 97 37 100 41 99 L49 97 C52 96 52 91 54 88 L58 81 L66 91 C69 96 74 98 79 97 C83 96 82 93 78 91 L74 87 L73 71Z" fill="#fff"/>
+  <path d="M60 36 C51 37 43 44 40 53 C37 60 36 68 40 73 C48 79 69 79 79 73 C81 65 77 53 72 46 C69 41 65 38 60 36Z" fill="#fff"/>
+  <g class="hand-motion-part widget-person-head"><path d="M63 18 C67 16 73 17 76 20 L78 24 C78 29 74 34 70 35 C65 36 60 34 59 30 L59 25 C59 22 61 19 63 18Z" fill="#fff"/></g>
+  <g class="hand-motion-part widget-person-tool"><path d="M33 57 L12 99 L11 106 L17 102 L39 60Z" fill="#eee1b5" stroke-width="1.6"/><path d="M12 99 L17 102 L11 106Z" fill="#35372f" stroke="none"/></g>
+  <g class="hand-motion-part widget-person-arm"><path d="M58 49 C52 53 48 58 43 60 L37 58 C34 55 31 56 31 60 C31 65 38 68 44 68 C52 67 59 63 64 59" fill="#fff"/></g>
+</svg>

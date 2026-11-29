@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom';
 import { X, Send, Bot, User, Sparkles } from 'lucide-react';
 import { Language } from '../types';
 import { HandIcon } from './handwritten/HandDrawnArt';
-import { AI_SYSTEM_PROMPT } from '../src/data/aiPrompt';
+import { CONTACT_DATA } from '../src/data/contact';
+import { AI_FEATURED_PROJECT_IDS } from '../src/data/publicProfile';
 import { PROJECTS } from '../constants';
 import { ProfileWidget } from './widgets/ProfileWidget';
 import { ProjectsWidget } from './widgets/ProjectsWidget';
@@ -30,10 +31,8 @@ interface AiChatProps {
   onNavigateToProject?: (projectId: string) => void;
 }
 
-// DeepSeek API 配置
-// 注意：API Key 会暴露在前端，请设置账户消费上限
-const DEEPSEEK_API_KEY = 'sk-a0de18121c3446079f8180a073ed880b';
-const DEEPSEEK_API_URL = 'https://api.deepseek.com/chat/completions';
+// The public endpoint never contains provider credentials.
+const AI_CHAT_ENDPOINT = import.meta.env.VITE_AI_CHAT_ENDPOINT || `${import.meta.env.BASE_URL}api/chat`;
 
 // 预设的快捷问题
 const QUICK_QUESTIONS = {
@@ -51,55 +50,32 @@ const QUICK_QUESTIONS = {
   ],
 };
 
-// 调用 DeepSeek API
-const callDeepSeekAPI = async (
+// Only conversation history is sent by the browser; the server supplies public facts.
+const callChatAPI = async (
   messages: { role: string; content: string }[],
   language: Language,
-  projectsList?: string
 ): Promise<string> => {
-  // 如果没有配置 API Key，使用模拟回复
-  if (!DEEPSEEK_API_KEY) {
-    await new Promise(resolve => setTimeout(resolve, 800));
-    return language === 'zh' 
-      ? '你好！我是 Young 的 AI 助手。目前 API 尚未配置，请联系 Young 获取更多信息。邮箱：leeyoung0821@163.com'
-      : "Hi! I'm Young's AI assistant. The API is not configured yet. Please contact Young for more info. Email: leeyoung0821@163.com";
-  }
-
+  const zh = language === 'zh';
   try {
-    // 构建增强的 system prompt，包含项目列表
-    let enhancedSystemPrompt = AI_SYSTEM_PROMPT[language];
-    if (projectsList) {
-      enhancedSystemPrompt += `\n\n## 完整作品列表\n${projectsList}`;
-    }
-
-    const response = await fetch(DEEPSEEK_API_URL, {
+    const response = await fetch(AI_CHAT_ENDPOINT, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${DEEPSEEK_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: 'deepseek-chat',
-        messages: [
-          { role: 'system', content: enhancedSystemPrompt },
-          ...messages.map(m => ({ role: m.role, content: m.content }))
-        ],
-        max_tokens: 500,
-        temperature: 0.7,
-      }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages, language }),
+      signal: AbortSignal.timeout(40_000),
     });
-
-    if (!response.ok) {
-      throw new Error(`API error: ${response.status}`);
+    if (response.status === 429) return zh ? '聊得有点快，稍等一分钟再试试。' : 'A little too fast. Please try again in a minute.';
+    const json = response.headers.get('content-type')?.includes('application/json');
+    if (response.status === 404 || response.status === 503 || (response.ok && !json)) {
+      return zh
+        ? `聊天服务暂未连接，可以直接写信给 Young：${CONTACT_DATA[language].email}`
+        : `Chat is not connected yet. Reach Young at ${CONTACT_DATA[language].email}`;
     }
-
+    if (!response.ok || !json) throw new Error('Chat is unavailable');
     const data = await response.json();
-    return data.choices[0]?.message?.content || (language === 'zh' ? '抱歉，我暂时无法回答。' : 'Sorry, I cannot answer right now.');
-  } catch (error) {
-    console.error('DeepSeek API error:', error);
-    return language === 'zh' 
-      ? '抱歉，网络出现问题，请稍后再试。'
-      : 'Sorry, there was a network issue. Please try again later.';
+    if (typeof data.content !== 'string' || !data.content.trim()) throw new Error('Empty response');
+    return data.content;
+  } catch {
+    return zh ? '暂时没有连上，稍后再试试，也可以从联系页找到 Young。' : 'Unable to connect. Please try again later or visit Contact.';
   }
 };
 
@@ -206,12 +182,7 @@ export const AiChat: React.FC<AiChatProps> = ({
         content: m.content,
       }));
       
-      // 生成项目列表（标题 + 简介）
-      const projectsList = projects.map((p, i) => 
-        `${i + 1}. **${p.title}** - ${p.subtitle}`
-      ).join('\n');
-      
-      const response = await callDeepSeekAPI(chatHistory, language, projectsList);
+      const response = await callChatAPI(chatHistory, language);
       const assistantMessage: Message = {
         id: `assistant_${Date.now()}`,
         role: 'assistant',
@@ -241,12 +212,12 @@ export const AiChat: React.FC<AiChatProps> = ({
   // 复制邮箱
   const handleCopyEmail = async () => {
     try {
-      await navigator.clipboard.writeText('leeyoung0821@163.com');
+      await navigator.clipboard.writeText(CONTACT_DATA[language].email);
       setCopySuccess(true);
       setTimeout(() => setCopySuccess(false), 2000);
     } catch (err) {
       const textArea = document.createElement('textarea');
-      textArea.value = 'leeyoung0821@163.com';
+      textArea.value = CONTACT_DATA[language].email;
       document.body.appendChild(textArea);
       textArea.select();
       document.execCommand('copy');
@@ -280,9 +251,7 @@ export const AiChat: React.FC<AiChatProps> = ({
     // 否则显示通用 widget
     if (!widgetType) return null;
 
-    const featuredProjects = projects.filter(p => 
-      ['quality', 'ruralit', 'cubtharsis'].includes(p.id)
-    );
+    const featuredProjects = AI_FEATURED_PROJECT_IDS.flatMap(id => projects.filter(project => project.id === id));
 
     switch (widgetType) {
       case 'profile':

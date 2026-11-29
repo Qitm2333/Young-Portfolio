@@ -1,6 +1,7 @@
 import React from 'react';
 import { Mail, Github, ExternalLink } from 'lucide-react';
 import { Language } from '../../types';
+import { CONTACT_DATA, CONTACT_LINKS } from '../../src/data/contact';
 
 interface ContactWidgetProps {
   language: Language;
@@ -27,19 +28,21 @@ export const ContactWidget: React.FC<ContactWidgetProps> = ({ language, onCopyEm
 
   const t = content[language];
 
+  const github = CONTACT_LINKS.find(link => link.id === 'github')!;
+  const redbook = CONTACT_LINKS.find(link => link.id === 'xiaohongshu')!;
   const contacts = [
     {
       icon: <Mail size={14} />,
       label: t.email,
-      value: 'leeyoung0821@163.com',
+      value: CONTACT_DATA[language].email,
       action: onCopyEmail,
       color: 'text-primary',
     },
     {
       icon: <Github size={14} />,
       label: t.github,
-      value: '@Qitm2333',
-      action: () => window.open('https://github.com/Qitm2333', '_blank'),
+      value: github.handle,
+      action: () => window.open(github.url, '_blank', 'noopener,noreferrer'),
       color: 'text-primary',
     },
     {
@@ -49,8 +52,8 @@ export const ContactWidget: React.FC<ContactWidgetProps> = ({ language, onCopyEm
         </svg>
       ),
       label: t.redbook,
-      value: '@off-key',
-      action: () => window.open('https://www.xiaohongshu.com/user/profile/60d4557f00000000010083bc', '_blank'),
+      value: redbook.handle,
+      action: () => window.open(redbook.url, '_blank', 'noopener,noreferrer'),
       color: 'text-[#EC4048]',
     },
   ];

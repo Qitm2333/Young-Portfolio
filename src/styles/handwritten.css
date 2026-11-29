@@ -273,42 +273,34 @@ html[data-visual-style='handwritten'] .ai-widget-card [class~='bg-primary/10'] {
 
 /* Handwritten edition only: the original homepage continues to use HOME_DATA. */
 .hand-home-story { max-width: 720px; }
-.hand-home-lead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, .72fr); align-items: start; gap: 34px; padding: 0 0 42px; border-bottom: 1px solid #efefe8; }
+.hand-home-lead { padding: 0 0 26px; }
 .hand-home-lead-copy { min-width: 0; }
 .hand-home-subheadline { margin-top: 12px; font-size: 16px; line-height: 1.9; }
-.hand-home-introduction { max-width: 450px; margin-top: 15px; color: #85857b; font-size: 13px; line-height: 1.95; }
-.hand-home-lead-art { width: 100%; max-width: 340px; justify-self: end; align-self: center; }
+.hand-home-introduction { max-width: 450px; margin-top: 15px; color: #68685f; font-size: 14px; line-height: 1.95; }
+.hand-home-products { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-top: 20px; }
+.hand-home-products figure { margin: 0; }
+.hand-home-products figcaption { font: 400 21px/1.6 var(--hand-display); }
+.hand-home-products .has-media { width: min(100%, 160px); }
+.hand-home-products img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; margin-bottom: 8px; }
 .hand-home-chapters { display: flex; flex-direction: column; }
-.hand-home-chapter { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 36px 0 38px; border-bottom: 1px solid #efefe8; }
+.hand-home-chapter { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); padding: 30px 0 28px; }
 .hand-home-chapter-copy { min-width: 0; max-width: 590px; }
-.hand-home-chapter-index { margin: 0 0 6px; color: #aaa99e; font: 11px/1.6 var(--hand-body); letter-spacing: .08em; }
 .hand-home-chapter h2 { margin-bottom: 12px; font-size: 26px; line-height: 1.55; }
-.hand-home-chapter-copy > p:not(.hand-home-chapter-index) { margin-top: 12px; color: #68685f; font-size: 13px; line-height: 2.05; }
-.hand-story-project-link { display: inline-flex; align-items: baseline; gap: 4px; color: #30302e; text-decoration: underline; text-decoration-color: #d7cc9a; text-underline-offset: 4px; white-space: nowrap; }
+.hand-home-chapter-copy > p { margin-top: 12px; color: #53534c; font-size: 15px; line-height: 1.95; }
+.hand-story-project-link { display: inline; color: #30302e; text-decoration: underline; text-decoration-color: #d7cc9a; text-underline-offset: 4px; overflow-wrap: anywhere; }
 .hand-story-project-link .hand-icon { width: 14px; height: 14px; align-self: center; }
-.hand-home-chapter-with-art { grid-template-columns: minmax(0, 1.25fr) minmax(180px, .75fr); align-items: center; gap: 24px; }
-.hand-home-workbench { width: 100%; max-width: 290px; justify-self: center; transform: rotate(1deg); }
-.hand-home-photo { margin: 22px 0 4px; }
-.hand-home-photo img { display: block; width: 100%; height: auto; border-radius: 2px 5px 3px 4px; }
-.hand-home-photo figcaption { margin-top: 7px; color: #a2a195; font-size: 11px; }
 .hand-home-story > .hand-home-work { display: flex; width: fit-content; margin: 35px 0 0; font-size: 22px; }
-.hand-home-all-work { display: inline-flex; align-items: center; gap: 6px; margin-top: 20px; color: #99998d; font-size: 12px; }
-.hand-home-all-work .hand-icon { width: 16px; height: 16px; }
 @media (max-width: 700px) {
   .hand-home-story { max-width: none; }
-  .hand-home-lead { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 0 0 31px; }
+  .hand-home-lead { padding: 0 0 31px; }
   .hand-home-lead-copy h1 { font-size: var(--hand-heading-mobile); }
   .hand-home-subheadline { font-size: 15px; }
-  .hand-home-lead-art { width: min(100%, 285px); justify-self: end; }
   .hand-home-chapter { padding: 29px 0 31px; }
   .hand-home-chapter h2 { font-size: 24px; }
-  .hand-home-chapter-copy > p:not(.hand-home-chapter-index) { font-size: 13px; line-height: 2; }
-  .hand-home-chapter-with-art { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .hand-home-workbench { width: min(100%, 255px); justify-self: end; margin-top: 8px; }
+  .hand-home-chapter-copy > p { font-size: 14px; line-height: 1.95; }
   .hand-home-story > .hand-home-work { font-size: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hand-home-lead-art, .hand-home-workbench { animation: none; }
 }
 
 @media (max-width: 700px) { .hand-gallery-grid-2, .hand-gallery-grid-3 { grid-template-columns: 1fr; }.hand-gallery-grid-4, .hand-gallery-grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

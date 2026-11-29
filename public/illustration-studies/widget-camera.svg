@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110" fill="none" stroke="#35372f" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+  <title>把这一刻拍下来</title>
+  <path d="M34 70 C29 77 26 84 26 90 C26 94 29 97 33 96 L40 94 C43 93 42 90 43 87 L49 81 L57 89 C61 93 67 95 70 92 C72 89 68 87 65 85 L61 73Z" fill="#fff"/>
+  <path d="M30 45 C24 44 20 47 19 52 L17 63 C21 66 26 66 30 64 L35 47Z" fill="#adc0c1"/>
+  <path d="M45 37 C37 39 30 45 27 54 C24 61 24 69 28 74 C37 80 57 80 68 73 C71 64 65 51 59 44 C55 40 50 38 45 37Z" fill="#fff"/>
+  <g class="hand-motion-part widget-person-head"><path d="M47 18 C51 16 57 17 60 20 L62 24 C62 29 58 34 54 35 C49 37 44 34 43 30 L43 25 C43 22 45 19 47 18Z" fill="#fff"/></g>
+  <g class="hand-motion-part widget-person-arm"><path d="M59 41 L66 36 L76 37 L78 42 L89 43 L88 61 L56 60Z" fill="#fff"/><path d="M71 44 C76 42 81 45 81 50 C82 55 77 58 73 56 C68 55 67 48 71 44Z" stroke-width="1.5"/><path d="M44 51 C48 56 54 60 61 60 L65 57 C68 55 71 57 70 60 C68 65 61 68 56 67 C48 66 42 63 38 60" fill="#fff"/></g>
+  <g class="hand-motion-part widget-person-glint" stroke="#b5aa76" stroke-width="1.5"><path d="M88 32 L92 28 M92 39 L98 39"/></g>
+</svg>

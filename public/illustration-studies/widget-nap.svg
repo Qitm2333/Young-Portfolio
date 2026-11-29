@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="90" viewBox="0 0 150 90" fill="none" stroke="#35372f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <title>在画框上偷一会儿懒</title>
+  <path d="M87 51 C97 48 106 44 113 38 L116 31 C118 26 122 28 122 32 L120 42 C114 50 104 56 93 60 M91 60 C100 62 109 61 119 60 L128 57 C132 55 136 58 133 61 C128 66 117 69 104 69 L90 67" fill="#fff"/>
+  <path d="M45 39 C58 31 75 32 88 38 C96 43 101 53 97 61 C93 67 81 70 68 68 L41 65 C34 63 31 54 34 48 C36 44 40 41 45 39Z" fill="#fff"/>
+  <g class="hand-motion-part widget-person-head"><path d="M24 42 C28 39 35 41 38 44 L39 49 C39 55 35 59 30 60 C25 62 20 59 19 55 L19 50 C19 47 21 44 24 42Z" fill="#fff"/></g>
+  <g class="hand-motion-part widget-person-arm"><path d="M53 48 C47 54 42 61 34 62 L23 62 C18 61 15 65 19 68 C24 71 35 71 43 68 L62 59" fill="#fff"/></g>
+  <g class="hand-motion-part widget-person-glint" stroke="#a6b5b5" stroke-width="1.5"><path d="M19 31 L24 28 L18 24 L24 22 M32 20 L36 18 L31 14 L37 12"/></g>
+</svg>

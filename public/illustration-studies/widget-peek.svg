@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110" fill="none" stroke="#35372f" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+  <title>从画面后面探头</title>
+  <path d="M45 37 C36 40 29 47 26 56 C23 64 23 75 26 83 C35 89 59 90 72 84 C75 73 71 60 66 51 C60 42 53 38 45 37Z" fill="#fff"/>
+  <g class="hand-motion-part widget-person-head"><path d="M49 18 C53 16 59 17 62 20 L64 24 C64 29 61 34 56 35 C51 37 46 35 44 31 L44 26 C44 22 46 20 49 18Z" fill="#fff"/></g>
+  <g class="hand-motion-part widget-person-arm"><path d="M37 57 C33 64 32 73 33 82 C36 84 40 86 38 89 C36 92 27 92 25 89 C22 85 25 79 25 73" fill="#fff"/><path d="M63 58 C68 65 69 73 68 82 C72 84 75 86 73 89 C70 92 62 91 61 88 L60 79" fill="#fff"/></g>
+  <g class="hand-motion-part widget-person-glint" stroke="#b5aa76" stroke-width="1.5"><path d="M73 30 L78 28 M76 38 L82 39"/></g>
+</svg>

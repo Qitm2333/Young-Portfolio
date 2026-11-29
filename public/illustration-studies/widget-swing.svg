@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="130" height="150" viewBox="0 0 130 150" fill="none" stroke="#35372f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M32 5 L39 99 M96 5 L89 99" stroke="#b7a16c" stroke-width="1.5"/>
+  <title>从画框上荡出去</title>
+  <g class="hand-motion-part widget-person-feet"><path d="M49 92 C49 103 54 112 61 119 L68 121 C72 122 73 126 69 128 C63 128 57 124 53 120 L43 109 M72 93 C77 102 85 107 94 109 L101 108 C105 106 109 109 106 112 C101 116 93 115 87 113 L73 106" fill="#fff"/></g>
+  <path d="M61 53 C51 54 44 62 41 71 C38 78 38 86 42 91 C52 98 75 99 86 93 C89 84 83 71 76 63 C72 57 67 54 61 53Z" fill="#fff"/>
+  <g class="hand-motion-part widget-person-head"><path d="M61 34 C65 32 72 33 75 36 L76 41 C76 46 72 50 67 51 C62 52 57 49 57 45 L57 40 C57 37 59 35 61 34Z" fill="#fff"/></g>
+  <g class="hand-motion-part widget-person-arm"><path d="M49 65 C44 59 41 53 40 46 C41 41 37 40 35 43 C33 47 36 58 37 63 L41 75 M77 65 C82 59 85 52 86 46 C85 42 88 40 91 43 C94 47 91 58 89 63 L84 76" fill="#fff"/></g>
+  <path d="M36 99 C53 102 72 102 93 99 L93 104 C73 108 54 107 36 104Z" fill="#adc0c1" stroke-width="1.5"/>
+</svg>

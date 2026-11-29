@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="120" viewBox="0 0 140 120" fill="none" stroke="#35372f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <title>把画面拉起来</title>
+  <g class="hand-motion-part widget-person-tool"><path d="M9 4 C24 20 29 38 46 52 L82 76" stroke="#b7a16c" stroke-width="1.6"/></g>
+  <path d="M87 82 C81 88 72 93 65 96 L56 96 C52 96 51 100 55 102 L66 104 C74 103 83 100 91 95 L101 101 C106 105 112 108 117 105 C120 103 117 100 113 99 L109 94 L105 83" fill="#fff"/>
+  <path d="M88 46 C80 47 73 52 70 61 C68 68 72 78 79 84 C88 90 107 92 119 86 C122 80 119 69 113 60 C107 52 97 47 88 46Z" fill="#fff"/>
+  <g class="hand-motion-part widget-person-head"><path d="M91 27 C95 25 102 26 105 30 L106 35 C106 40 102 44 97 45 C92 47 87 43 87 39 L87 34 C87 31 89 28 91 27Z" fill="#fff"/></g>
+  <g class="hand-motion-part widget-person-arm"><path d="M89 58 C80 55 70 50 62 48 L53 49 C49 46 46 49 48 52 C50 55 54 57 58 57 L76 67 L90 72" fill="#fff"/><path d="M103 65 C94 64 86 60 79 57 L68 58 C65 55 61 57 62 60 C63 64 69 66 73 66 L91 77" fill="#fff"/></g>
+  <g class="hand-motion-part widget-person-glint" stroke="#b5aa76" stroke-width="1.5"><path d="M118 43 L124 39 M124 52 L131 51"/></g>
+</svg>

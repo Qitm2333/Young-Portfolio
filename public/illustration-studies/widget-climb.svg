@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="110" height="140" viewBox="0 0 110 140" fill="none" stroke="#35372f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <title>攀到画面外面</title>
+  <path d="M48 87 C45 96 41 102 35 107 L28 109 C24 111 25 115 29 115 L39 113 C46 111 51 107 56 101 L64 94 M64 90 C71 96 72 104 72 113 L69 123 C68 127 71 130 74 127 L79 119 C82 109 80 99 77 90" fill="#fff"/>
+  <path d="M59 53 C50 56 44 64 41 73 C39 80 41 87 46 91 C56 98 74 99 83 93 C86 84 83 73 77 65 C72 58 65 54 59 53Z" fill="#fff"/>
+  <g class="hand-motion-part widget-person-head"><path d="M66 35 C70 33 76 34 79 37 L80 42 C80 47 76 51 71 52 C66 53 62 50 62 46 L62 41 C62 38 64 36 66 35Z" fill="#fff"/></g>
+  <g class="hand-motion-part widget-person-arm"><path d="M53 65 C45 60 40 51 38 43 L36 30 C33 27 34 23 37 23 C41 23 43 28 44 32 L49 45 L63 54 M76 67 C83 61 87 51 88 40 L87 26 C84 23 85 19 89 20 C93 21 95 27 95 32 L96 48 C95 59 89 71 82 77" fill="#fff"/></g>
+  <path d="M37 25 L23 26 M89 22 L103 22" stroke="#b5aa76" stroke-width="1.5"/>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="150" viewBox="0 0 160 150" fill="none" stroke="#35372f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <title>从画面里钓一点灵感</title>
+  <g class="hand-motion-part widget-fishing-line" stroke="#b7a16c" stroke-width="1.4"><path d="M29 18 C25 47 32 80 31 112"/></g>
+  <g class="hand-motion-part widget-fished-shape"><path d="M31 108 C34 117 38 119 45 121 C36 124 34 127 33 135 C29 128 26 125 18 124 C26 120 29 117 31 108Z" fill="#eee1b5" stroke-width="1.5"/></g>
+  <g class="hand-motion-part widget-person-feet"><path d="M111 94 C108 106 112 115 117 119 L123 121 C127 124 125 127 121 127 C113 125 108 121 105 115 L101 103 M126 96 C129 106 135 110 142 110 L147 108 C151 106 154 110 150 113 C143 118 133 115 126 111 L120 104" fill="#fff"/></g>
+  <path d="M114 58 C104 59 97 66 94 75 C92 81 92 92 96 96 C106 102 129 102 140 96 C142 87 136 74 130 67 C125 61 119 58 114 58Z" fill="#fff"/>
+  <g class="hand-motion-part widget-person-head"><path d="M117 38 C121 36 127 37 130 40 L131 45 C131 50 127 55 122 56 C117 57 112 54 112 50 L112 45 C112 42 114 39 117 38Z" fill="#fff"/></g>
+  <path d="M100 73 C80 55 56 30 29 18" stroke-width="2.2"/>
+  <g class="hand-motion-part widget-person-arm"><path d="M114 74 C107 77 101 77 95 74 L91 70 C86 67 83 70 86 74 C91 82 100 86 110 85 M129 80 C121 85 112 87 104 83 L100 79 C96 76 93 79 96 83 C102 90 115 93 126 89" fill="#fff"/></g>
+</svg>

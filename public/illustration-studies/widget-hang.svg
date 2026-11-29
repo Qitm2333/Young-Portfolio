@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="#35372f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <title>倒挂着看世界</title>
+  <path d="M39 52 C39 41 43 28 49 17 L52 10 C54 6 58 8 58 12 L57 21 L53 41 L69 38 L72 17 C72 12 77 10 79 14 L80 23 L80 46 C77 54 69 59 61 62" fill="#fff"/>
+  <path d="M41 47 C33 52 27 62 28 72 C28 81 34 88 45 91 L63 93 C73 91 82 85 84 78 C87 67 80 54 72 48 C63 43 49 43 41 47Z" fill="#fff"/>
+  <g class="hand-motion-part widget-person-head"><path d="M47 97 C51 94 57 95 60 98 L62 103 C62 108 58 112 54 113 C49 114 44 112 43 108 L43 103 C43 100 45 98 47 97Z" fill="#fff"/></g>
+  <g class="hand-motion-part widget-person-arm"><path d="M34 63 C29 68 23 71 18 70 L11 66 C7 64 5 68 8 71 L16 78 C24 82 32 79 39 75 M77 65 C82 71 88 74 94 72 L102 68 C106 66 109 69 105 73 L97 80 C89 84 81 80 76 76" fill="#fff"/></g>
+</svg>

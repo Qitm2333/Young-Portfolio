@@ -1,5 +1,6 @@
 import React from 'react';
 import { Language } from '../../types';
+import { PUBLIC_SKILLS } from '../../src/data/publicProfile';
 
 interface SkillsWidgetProps {
   language: Language;
@@ -23,11 +24,7 @@ export const SkillsWidget: React.FC<SkillsWidgetProps> = ({ language }) => {
 
   const t = content[language];
 
-  const skills = {
-    design: ['After Effects', 'Photoshop', 'Figma', 'ComfyUI', 'TouchDesigner'],
-    modeling: ['Cinema 4D', 'Blender'],
-    dev: ['React', 'TypeScript', 'Unity', 'C#', 'N8N'],
-  };
+  const skills = PUBLIC_SKILLS;
 
   const categories = [
     { key: 'design', label: t.design, color: 'bg-accent' },
