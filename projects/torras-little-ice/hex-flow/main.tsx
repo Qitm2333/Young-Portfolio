@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { projectCaseUrl } from '../../../src/data/projectResources';
-import { DEFAULT_SETTINGS, motionAt, mountMotion, type MotionController, type MotionSettings } from './motion';
+import { DEFAULT_SETTINGS, motionAt, mountMotion, type MotionController, type MotionSettings, type MotionVariant } from './motion';
 import './study.css';
 
 const en = new URLSearchParams(location.search).get('lang') === 'en';
@@ -18,6 +18,12 @@ const labels = en ? {
   progress: '拖动查看过渡', dark: '深色', light: '浅色', reduce: '已开启减少动态效果，点击切换两种静态造型。',
   phases: { idle: '待机', split: '展开', open: '停留', return: '收回', preview: '预览' },
 };
+
+const variants: { value: MotionVariant; zh: string; en: string }[] = [
+  { value: 'baseline', zh: 'A · 无弹性基线', en: 'A · No elasticity' },
+  { value: 'shared-pull', zh: 'D · 拉伸与收短联动（较缓）', en: 'D · Coupled pull, slower' },
+  { value: 'shared-orbit', zh: 'E · 拉伸与收短联动（较快）', en: 'E · Coupled pull, faster' },
+];
 
 function Contour({ spread }: { spread: number }) {
   const initial = motionAt(0, DEFAULT_SETTINGS);
@@ -64,7 +70,7 @@ function Study() {
     controller.current = motion;
     return () => { motion.destroy(); controller.current = null; };
   }, []);
-  const update = (key: keyof MotionSettings, value: number) => {
+  const update = <K extends keyof MotionSettings,>(key: K, value: MotionSettings[K]) => {
     config.current = { ...config.current, [key]: value };
     setSettings(config.current);
     controller.current?.update(config.current);
@@ -83,6 +89,13 @@ function Study() {
     </section>
     <div className="playback"><input ref={scrub} type="range" min="0" max="1" step=".001" defaultValue="0" aria-label={labels.progress} onChange={e => controller.current?.seek(Number(e.target.value))} /><button onClick={play}><span aria-hidden="true">{open ? '↙' : '↗'}</span> {open ? labels.close : labels.replay}</button></div>
     <p className="reduced-notice">{labels.reduce}</p>
+    <div className="version-control"><label htmlFor="motion-version">{en ? 'Compare saved studies' : '对比保存的效果'}</label>
+      <select id="motion-version" value={settings.variant} onChange={e => {
+        update('variant', e.target.value as MotionVariant);
+        controller.current?.seek(0);
+        controller.current?.play();
+      }}>{variants.map(variant => <option key={variant.value} value={variant.value}>{en ? variant.en : variant.zh}</option>)}</select>
+    </div>
     <details className="adjustments" open><summary>{labels.adjust}<span aria-hidden="true">＋</span></summary><div className="control-grid">
       <MotionControl id="opening-duration" label={labels.openingDuration} value={settings.openingDuration} min={300} max={6000} unit="ms" onChange={value => update('openingDuration', value)} />
       <MotionControl id="closing-duration" label={labels.closingDuration} value={settings.closingDuration} min={300} max={6000} unit="ms" onChange={value => update('closingDuration', value)} />

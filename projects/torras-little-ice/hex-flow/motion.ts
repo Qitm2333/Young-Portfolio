@@ -1,10 +1,13 @@
+export type MotionVariant = 'baseline' | 'shared-pull' | 'shared-orbit';
+
 export interface MotionSettings {
   openingDuration: number;
   closingDuration: number;
   spread: number;
+  variant?: MotionVariant;
 }
 
-export const DEFAULT_SETTINGS: MotionSettings = { openingDuration: 800, closingDuration: 1200, spread: 122 };
+export const DEFAULT_SETTINGS: MotionSettings = { openingDuration: 800, closingDuration: 1200, spread: 122, variant: 'shared-pull' };
 export const OPEN_FRAME = .5;
 const SAMPLES = 120;
 const SHOULDER_TRIM = .64 / 3;
@@ -92,6 +95,15 @@ function shapeEase(value: number) {
   return 1 - (1 - p) ** 6 * (1 + 6 * p + 21 * p * p);
 }
 
+/** A continuous pull and release driven by the chosen travel curve.
+ * Elastic variants share this response with shoulder rounding and trimming.
+ */
+function tensionResponse(travel: number, strength: number) {
+  if (travel <= 0 || travel >= 1) return clamp(travel);
+  const remaining = travel - 1;
+  return 1 + remaining ** 2 * ((strength + 1) * remaining + strength);
+}
+
 /** A moving interval on one closed contour. Every point stays on that
  * contour, so the line can circulate without point-to-point morphs twisting it.
  * The opposite interval is rendered by the fixed 180-degree SVG duplicate.
@@ -105,12 +117,18 @@ export function motionAt(time: number, settings: MotionSettings) {
   // Orbit leads the pull through a stronger ease-out, with no startup delay.
   const openingPull = 1 - (1 - p) ** 3;
   const openingOrbit = 1 - (1 - p) ** 4;
-  const openness = closing ? 1 - gesture : openingPull;
-  const extension = settings.spread * openness;
+  const variant = settings.variant ?? 'shared-pull';
+  const sharedStrain = variant !== 'baseline';
+  const baseOpenness = closing ? 1 - gesture : openingPull;
+  const travel = closing ? gesture : variant === 'shared-pull' ? openingPull : openingOrbit;
+  const response = tensionResponse(travel, closing ? .45 : .6);
+  const strain = closing ? 1 - response : response;
+  const openness = sharedStrain ? clamp(strain) : baseOpenness;
+  const extension = settings.spread * (sharedStrain ? strain : baseOpenness);
   const contour = openness === 0 ? REST_CONTOUR : restContour(mix(8, 18, openness));
   // Grow back continuously with the inward impulse, without a hold or a second
   // reconnection stage. The squared travel keeps early growth restrained.
-  const returningTrim = 1 - gesture ** 2;
+  const returningTrim = sharedStrain ? 1 - (1 - openness) ** 2 : 1 - gesture ** 2;
   const tailTrim = SHOULDER_TRIM * (closing ? returningTrim : openness ** 1.15);
   const frontTrim = SHOULDER_TRIM * (closing ? returningTrim : 1 - (1 - openness) ** 1.25);
   // Opening gains one full turn and leads the horizontal pull continuously.

@@ -206,6 +206,24 @@ input[type=range]::-moz-range-thumb {
   border-top:1px solid #dfe2da;
   margin-top:8px;
 }
+.version-control {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:12px 24px;
+  margin:4px 0 24px;
+  font-size:12px;
+  color:#6b736c;
+}
+.version-control select {
+  font:inherit;
+  color:#242826;
+  border:1px solid #dfe2da;
+  border-radius:4px;
+  background:#fff;
+  padding:9px 12px;
+  max-width:100%;
+}
 .adjustments summary {
   list-style:none;
   display:flex;
