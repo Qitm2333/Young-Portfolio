@@ -36,14 +36,21 @@ const PROJECT_DOODLES: Record<string, React.ReactNode> = {
 
 export const PROJECT_DOODLE_IDS = Object.keys(PROJECT_DOODLES);
 
-export function WorkDoodle({ project, showCover = true, interactive = true }: { project: Project; showCover?: boolean; interactive?: boolean }) {
+/** Shared drawing without the Work thumbnail frame; also used inside Home prose. */
+export function ProjectDoodle({ project, className, compact = false }: { project: Project; className?: string; compact?: boolean }) {
   const icon: HandIconName = projectHasTag(project, 'uiux') ? 'notebook'
     : projectHasTag(project, 'motion') ? 'camera'
     : projectHasTag(project, 'graphic') ? 'flower'
     : projectHasTag(project, 'photo') ? 'compass'
     : 'work';
+  return PROJECT_DOODLES[project.id]
+    ? <svg className={className ? `hand-project-drawing ${className}` : 'hand-project-drawing'} viewBox="0 0 96 76" fill="none" stroke="currentColor" strokeWidth={compact ? 2.8 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{PROJECT_DOODLES[project.id]}</svg>
+    : <HandIcon name={icon} className={className} />;
+}
+
+export function WorkDoodle({ project, showCover = true, interactive = true }: { project: Project; showCover?: boolean; interactive?: boolean }) {
   return <span className="hand-work-doodle" data-static={!interactive || undefined} aria-hidden="true">
-    {PROJECT_DOODLES[project.id] ? <svg className="hand-project-drawing" viewBox="0 0 96 76" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{PROJECT_DOODLES[project.id]}</svg> : <HandIcon name={icon} />}
+    <ProjectDoodle project={project} />
     {showCover && project.image && <img className="hand-work-cover" src={toJsDelivr(project.image)} alt="" loading="lazy" referrerPolicy="no-referrer" />}
     {interactive && <span className="hand-work-spark">✳</span>}
   </span>;

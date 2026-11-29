@@ -14,7 +14,7 @@ import { PRACTICE_ITEMS } from '../../src/data/practice';
 import { getArticles, getCategories } from '../../src/utils/articleLoader';
 import { toJsDelivr } from '../../src/utils/cdn';
 import { HandIcon, NAV_ICONS } from './HandDrawnArt';
-import { WorkDoodle } from './HandProjectDoodle';
+import { ProjectDoodle, WorkDoodle } from './HandProjectDoodle';
 import { HandDrawnMotion } from './HandDrawnMotion';
 import { ProjectEmbed } from '../project-content/ProjectEmbed';
 import { WorkCollection } from '../WorkCollection';
@@ -196,8 +196,10 @@ function renderStoryPart(part: HomeStoryPart, language: Language, key: string) {
     return contact ? <a key={key} className="hand-story-project-link" href={contact.url} target="_blank" rel="noreferrer">{part.label}<HandIcon name="arrow" /></a> : <React.Fragment key={key}>{part.label}</React.Fragment>;
   }
   const target = PROJECTS[language].find(item => item.id === part.projectId);
+  // Keep the drawing with the first word when a sentence wraps on narrow screens.
+  const [, firstWord, rest] = part.label.match(/^(\S+)([\s\S]*)$/) ?? ['', part.label, ''];
   return target
-    ? <Link key={key} className="hand-story-project-link" to={projectPath(target)}>{part.label}<HandIcon name="arrow" /></Link>
+    ? <Link key={key} className="hand-story-project-link" to={projectPath(target)}><span className="hand-story-project-start"><ProjectDoodle project={target} className="hand-story-project-icon" compact />{firstWord}</span>{rest}</Link>
     : <React.Fragment key={key}>{part.label}</React.Fragment>;
 }
 

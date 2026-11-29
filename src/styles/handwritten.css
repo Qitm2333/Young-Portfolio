@@ -286,6 +286,15 @@ html[data-visual-style='handwritten'] .ai-widget-card [class~='bg-primary/10'] {
 .hand-home-chapter-copy > p { margin-top: 12px; color: #53534c; font-size: 15px; line-height: 1.95; }
 .hand-story-project-link { display: inline; color: #30302e; text-decoration: underline; text-decoration-color: #d7cc9a; text-underline-offset: 4px; overflow-wrap: anywhere; }
 .hand-story-project-link .hand-icon { width: 14px; height: 14px; align-self: center; }
+.hand-story-project-start { white-space: nowrap; }
+.hand-story-project-link .hand-story-project-icon { display: inline-block; width: 1.8em; height: 1.4em; margin-inline: .05em .15em; vertical-align: -.35em; transform-origin: 50% 70%; transition: transform 180ms ease; }
+@media (hover: hover) and (pointer: fine) {
+  .hand-story-project-link:hover .hand-story-project-icon { transform: translateY(-1px) rotate(-7deg); }
+}
+.hand-story-project-link:focus-visible .hand-story-project-icon { transform: translateY(-1px) rotate(-7deg); }
+@media (prefers-reduced-motion: reduce) {
+  .hand-story-project-link .hand-story-project-icon { transition: none; transform: none; }
+}
 .hand-home-story > .hand-home-work { display: flex; width: fit-content; margin: 35px 0 0; font-size: 22px; }
 @media (max-width: 700px) {
   .hand-home-story { max-width: none; }

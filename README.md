@@ -215,6 +215,8 @@ Quality（`ux1`）和 Ruralit（`ux2`）保留原 ID 与既有图片、视频，
 
 手拙版首页按“现在的屏显工作 → 大学时的动效 → 比亚迪与 Quality → 持续的动效实验 → 开发工具 → 生活”组织，开场加五段叙述，不展示章节编号。开场两段说明共用字号、颜色、行距及宽度，只以段间距区分，不把第二段降为小字。文案、段落中的项目链接和 widget 的排列都维护在 `src/data/handwrittenHome.ts`，只影响手拙版首页。
 
+正文项目链接按 `projectId` 复用 `HandProjectDoodle.tsx` 导出的 `ProjectDoodle`，在名称前显示对应小图形，不复制图标或额外维护映射。行内模式略加线宽以适应正文尺寸，不带 Work 列表的外框、封面和星芒；图形与首个词保持同行，其余文字正常换行。默认静止，悬停或键盘聚焦时轻微抬起倾斜，不改变行高；减少动态效果时保持静止。装饰 SVG 对辅助技术隐藏，链接仍使用可读项目名称与共享详情地址。
+
 章节的 `widgets` 使用结构化的项目引用：`type: 'projects'`、`layout` 和 `items`。布局可选 `pair / feature / reel / tools / photos`；每个 item 通过 `projectId` 从共享 `PROJECTS` 解析封面、名称和稳定详情地址，`imageIndex` 可指定项目全部 gallery 图片展开后的索引，未设置则使用封面。不创建第二份项目记录。`HomeStoryWidgets.tsx` 负责图片拼贴，样式独立放在 `src/styles/home-story-widgets.css`；细 SVG 手绘边框包住图片，不加胶带、卡片底座或重复标题。图片仍可点击、键盘聚焦，名称保留在替代文本及无障碍标签中；加载失败时显示有名称的入口。手机按各组图片的比例缩放，工具截图保留一竖一横的错位组合，不依赖悬停。选图优先展示实际功能：Quality 使用车型检索界面，OP 使用部署确认面板，MotionWorkbench 使用曲线工作区。
 
 widget 的装饰人物由 item 的 `figures` 配置：`anchor` 表示依附图片的哪个角，`pose` 和 `alternates` 限定适合该位置的姿势。姿势类型与组合逻辑在 `src/data/handwrittenCharacters.ts`，16 个原创 SVG 在 `public/illustration-studies/widget-*.svg`，由 `HandDrawnMotion.tsx` 登记渲染。人物把边框当作支点，包含倒立、缝边、垂钓、放风筝式漂浮等动作；不再使用推圆球、扶推画框的姿势。不要把人物放进项目记录或图片素材中，也不要在组件里按项目名称分支。新增姿势时同时登记类型、SVG 与渲染入口，再在内容配置中选择适合的锚点。
