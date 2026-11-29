@@ -1,0 +1,176 @@
+{
+  "source": "../FuluHecha.ttf",
+  "sourceSha256": "a3c5651228403bc74e57e19ff80f3844990c32653bfc6bce71ece02f2e498cb1",
+  "sourceCharacters": 6890,
+  "generator": "fonttools 4.60.2",
+  "assets": [
+    {
+      "file": "FuluHecha-core.woff2",
+      "characters": 184,
+      "bytes": 65964,
+      "sha256": "9ec28cc7d4534474a70ce19b33ddaa9fc9edddb4e3a154a838d9f1fc3d70af9e"
+    },
+    {
+      "file": "FuluHecha-01.woff2",
+      "characters": 256,
+      "bytes": 111036,
+      "sha256": "f72e1d66641339e1a744d8ead91f4972226e9db776ca86e28a0949bc7a930ce2"
+    },
+    {
+      "file": "FuluHecha-02.woff2",
+      "characters": 256,
+      "bytes": 155408,
+      "sha256": "310a189c227ac5093a57d4ad86f649a13195aa89697c0666c5ffa334482f52fd"
+    },
+    {
+      "file": "FuluHecha-03.woff2",
+      "characters": 256,
+      "bytes": 129420,
+      "sha256": "ff22822dd2395255334d5392ea5b13b702cf88802f0919dc6d7bd9faac2941ac"
+    },
+    {
+      "file": "FuluHecha-04.woff2",
+      "characters": 256,
+      "bytes": 176864,
+      "sha256": "5f65843a4407f2105d2bbccc9466871bc61c98717cef148cac15a8561cbeda7c"
+    },
+    {
+      "file": "FuluHecha-05.woff2",
+      "characters": 256,
+      "bytes": 182044,
+      "sha256": "168815b65fbeace9b19bcc8ca25a64226c1d766a135c8c7dc1543e20154d888a"
+    },
+    {
+      "file": "FuluHecha-06.woff2",
+      "characters": 256,
+      "bytes": 156936,
+      "sha256": "0f2064534c095f4cebf2e2b731c455fd68ab28713fe19fc99d95a65155889154"
+    },
+    {
+      "file": "FuluHecha-07.woff2",
+      "characters": 256,
+      "bytes": 148564,
+      "sha256": "348d68301146831d3c314b7e2d10ab80e48a2487c643ecdd7982e8d497ab2a90"
+    },
+    {
+      "file": "FuluHecha-08.woff2",
+      "characters": 256,
+      "bytes": 164500,
+      "sha256": "c5d09958c17c7cdc0cb3b2bdc6f98e2962594015e9b0edabdd65b8c40370ad4a"
+    },
+    {
+      "file": "FuluHecha-09.woff2",
+      "characters": 256,
+      "bytes": 185160,
+      "sha256": "2b360506393def74982383485369470023c22809c0b17b407fb25bdec1046d1d"
+    },
+    {
+      "file": "FuluHecha-10.woff2",
+      "characters": 256,
+      "bytes": 147088,
+      "sha256": "51a193323d8476c6b67d9fdb919c174c2ba41316624b34eb23d20f7022abc8f5"
+    },
+    {
+      "file": "FuluHecha-11.woff2",
+      "characters": 256,
+      "bytes": 168120,
+      "sha256": "c55353658b229444fe8fd2dbb7d425660fbbd93334e082fb821534793fbc2c42"
+    },
+    {
+      "file": "FuluHecha-12.woff2",
+      "characters": 256,
+      "bytes": 154172,
+      "sha256": "8856755928c34ce6ae63a3f854a73c8eb485e4e5d7ac6a96031b7cf212f4e2a4"
+    },
+    {
+      "file": "FuluHecha-13.woff2",
+      "characters": 256,
+      "bytes": 173272,
+      "sha256": "01c1b28ce1911dcecc35b11c2de9c020aacdb2cda41531c11efa614f2da62e2a"
+    },
+    {
+      "file": "FuluHecha-14.woff2",
+      "characters": 256,
+      "bytes": 169196,
+      "sha256": "8d9649b00c32b5987d7aefc6a225ec587a68d8ab4a039e02e356e9bcb7a90eef"
+    },
+    {
+      "file": "FuluHecha-15.woff2",
+      "characters": 256,
+      "bytes": 178808,
+      "sha256": "b40fd78ff5fa5af6c69abb2505e8e20ee66f76a4e3664d458604adf29404c3fe"
+    },
+    {
+      "file": "FuluHecha-16.woff2",
+      "characters": 256,
+      "bytes": 184432,
+      "sha256": "e2d1a004a45a85bb23feca60a77037810890984c9513d39a2e7eaac96baf5c35"
+    },
+    {
+      "file": "FuluHecha-17.woff2",
+      "characters": 256,
+      "bytes": 189884,
+      "sha256": "f8efecadd6aa22614f25318cc3e9e8bda7e6ca4736bb09076f698de5ebc34c32"
+    },
+    {
+      "file": "FuluHecha-18.woff2",
+      "characters": 256,
+      "bytes": 173976,
+      "sha256": "690365e15225e5b3119b99bc54c9c5f5a00d8a3c974f0c8bc7422cc32620b15a"
+    },
+    {
+      "file": "FuluHecha-19.woff2",
+      "characters": 256,
+      "bytes": 156916,
+      "sha256": "dd1d58533261e72fc86b51ba73227825b006d150d4d6b6ccc0532bdd4717f59f"
+    },
+    {
+      "file": "FuluHecha-20.woff2",
+      "characters": 256,
+      "bytes": 200116,
+      "sha256": "f8c26017401ec2e0cf9bf554ff2ccf5c46fde1cc8c7858683b409a913f485562"
+    },
+    {
+      "file": "FuluHecha-21.woff2",
+      "characters": 256,
+      "bytes": 166088,
+      "sha256": "ba0b186a149b732816c6266ca0a2b932ea6a6e55890ded20013e30c10f3da14f"
+    },
+    {
+      "file": "FuluHecha-22.woff2",
+      "characters": 256,
+      "bytes": 187464,
+      "sha256": "36f4a198e35e433c99d0ed2a9eb3bdecb07bf58e16c17e4141f3efafbc4f6e70"
+    },
+    {
+      "file": "FuluHecha-23.woff2",
+      "characters": 256,
+      "bytes": 181932,
+      "sha256": "6292dfbbe6a2aec62869b6145a84b18a44eb1be07025f6600399ef6053ea7d33"
+    },
+    {
+      "file": "FuluHecha-24.woff2",
+      "characters": 256,
+      "bytes": 189540,
+      "sha256": "414594d2e7d4c94181b5b3d8e6aac90819bf198d3dfb36ba0f9e9e03d2541e8c"
+    },
+    {
+      "file": "FuluHecha-25.woff2",
+      "characters": 256,
+      "bytes": 190604,
+      "sha256": "1714dd1e2cb385b348f7819ba3dcc549901e3ac3cd2c04738fb3980ed281a72a"
+    },
+    {
+      "file": "FuluHecha-26.woff2",
+      "characters": 256,
+      "bytes": 222800,
+      "sha256": "cc38ad03b3cf3642a653b90d1b6e87ce8578ec0e3ed06ca329a52d9004d526d6"
+    },
+    {
+      "file": "FuluHecha-27.woff2",
+      "characters": 50,
+      "bytes": 39676,
+      "sha256": "fd78ccd0c7489c552e06b1fc2643c84da60e75efe74e31d9881cd6e4fa7f658d"
+    }
+  ]
+}

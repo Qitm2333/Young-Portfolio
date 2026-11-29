@@ -1,0 +1,6 @@
+/* Optical weight for this single-weight display face, without changing metrics. */
+.hand-cjk-display {
+  -webkit-text-stroke: var(--hand-cjk-trim, .016em) var(--hand-cjk-stroke-color, var(--hand-paper, #fff));
+  paint-order: fill stroke;
+}
+.hand-cjk-display::selection { -webkit-text-stroke-width: 0; }

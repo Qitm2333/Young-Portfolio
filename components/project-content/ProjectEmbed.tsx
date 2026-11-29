@@ -36,7 +36,7 @@ export function ProjectEmbed({ section, language }: { section: EmbedSection; lan
   return <figure className="project-embed" data-status={status} style={{ '--embed-height': `${height ?? definition.height.desktop}px`, '--embed-mobile-height': `${height ?? definition.height.mobile}px` } as React.CSSProperties}>
     {status === 'failed' ? <img className="project-embed-preview" src={`${import.meta.env.BASE_URL}${definition.preview}`} alt={definition.title[language]} /> : <iframe
       ref={frame} src={src} title={definition.title[language]} loading="lazy" scrolling="no"
-      sandbox="allow-scripts allow-same-origin" referrerPolicy="same-origin"
+      sandbox={`allow-scripts allow-same-origin${definition.allowDownloads ? ' allow-downloads' : ''}`} referrerPolicy="same-origin"
       onError={() => setStatus('failed')}
       onLoad={() => {
         frame.current?.contentWindow?.postMessage({ type: 'young:embed-measure' }, window.location.origin);

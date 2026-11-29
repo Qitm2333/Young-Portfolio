@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, Send, Bot, User, Sparkles } from 'lucide-react';
 import { Language } from '../types';
 import { HandIcon } from './handwritten/HandDrawnArt';
+import { HandDisplayText } from './handwritten/HandDisplayText';
 import { CONTACT_DATA } from '../src/data/contact';
 import { AI_FEATURED_PROJECT_IDS } from '../src/data/publicProfile';
 import { PROJECTS } from '../constants';
@@ -328,7 +329,7 @@ export const AiChat: React.FC<AiChatProps> = ({
                 {isHandwritten ? <HandIcon name="chat" /> : <Sparkles size={28} className="text-primary/60" />}
               </div>
               <h4 className="ai-chat-greeting font-bold text-primary mb-2">
-                {isHandwritten ? (language === 'zh' ? '随便聊聊？' : 'What are you curious about?') : (language === 'zh' ? '你好！有什么想问的？' : 'Hi! What would you like to know?')}
+                {isHandwritten ? <HandDisplayText text={language === 'zh' ? '随便聊聊？' : 'What are you curious about?'} /> : (language === 'zh' ? '你好！有什么想问的？' : 'Hi! What would you like to know?')}
               </h4>
               <p className="ai-chat-intro text-xs text-primary/50 mb-6">
                 {language === 'zh' 

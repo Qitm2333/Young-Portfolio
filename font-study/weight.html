@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Young · 逐字粗细校准</title>
+  <link rel="stylesheet" href="./weight.css" />
+</head>
+<body>
+  <main>
+    <header>
+      <div><p class="eyebrow">YOUNG / TYPE ADJUSTMENT</p><h1>让每个字，轻重合适。</h1></div>
+      <a href="../#/home">返回首页 ↗</a>
+    </header>
+    <p class="intro">「你好」保持网站当前粗细，放在一起作参照。每个字独立调整，滑块向右更粗。</p>
+    <div class="toolbar">
+      <label class="size-control" for="sample-size">试样字号 <input id="sample-size" type="range" min="24" max="80" value="48" /><output id="size-value" for="sample-size">48 px</output></label>
+      <button id="compare" type="button" aria-pressed="false">对照统一减薄的效果</button>
+    </div>
+    <section aria-label="逐字调整" class="glyph-stage">
+      <div class="glyph-row" id="glyph-row"></div>
+    </section>
+    <p class="hint">0 为字体原始粗细；负数减薄，正数加粗。默认减薄为 <span id="baseline"></span>。数值也可以直接输入；调整自动保存在本机。</p>
+    <section class="context" aria-labelledby="context-heading">
+      <div class="context-heading"><h2 id="context-heading">放回句子里看</h2><span id="view-label" role="status">正在查看调整后的效果</span></div>
+      <label class="text-label" for="sample-text">试写一句</label>
+      <input id="sample-text" type="text" value="你好，我是 Young。欢迎探索新的方向，走一点没有走过的路。" />
+      <div class="sentence-sample"><span class="sample-label">标题 / 39 px</span><p id="title-sample" class="font-sample title-sample"></p></div>
+      <div class="sentence-sample"><span class="sample-label">导航 / 26 px</span><p id="nav-sample" class="font-sample nav-sample"></p></div>
+      <div class="sentence-sample"><span class="sample-label">其他用字 / 29 px</span><p id="extra-sample" class="font-sample extra-sample"></p></div>
+    </section>
+    <footer>
+      <p id="save-status" role="status">调好后导出参数，保留这次实验结果。</p>
+      <div class="actions"><button id="reset" type="button">恢复当前网站数值</button><button id="copy" type="button">复制参数</button><button id="download" class="primary" type="button">下载参数 ↓</button></div>
+    </footer>
+    <details><summary>查看全部参数</summary><pre id="parameters"></pre></details>
+  </main>
+  <script type="module" src="./weight.js"></script>
+</body>
+</html>

@@ -28,6 +28,7 @@ import { HANDWRITTEN_VARIABLES } from '../../src/data/handwrittenDesign';
 import { HandDrawnPanorama } from './HandDrawnPanorama';
 import { HomeStoryWidgets } from './HomeStoryWidgets';
 import { HomeProductCollage } from './HomeProductCollage';
+import { HandDisplayText } from './HandDisplayText';
 import '../../src/styles/handwritten.css';
 
 interface Props {
@@ -41,7 +42,7 @@ interface Props {
 
 function PageHeading({ title, icon, compactOnMobile = false }: { title: string; icon: React.ComponentProps<typeof HandDrawnMotion>['name']; compactOnMobile?: boolean }) {
   return <header className={`hand-page-heading hand-heading-with-doodle${compactOnMobile ? ' hand-page-heading--compact' : ''}`}>
-    <h1>{title}</h1><HandDrawnMotion name={icon} className="hand-heading-doodle" />
+    <h1><HandDisplayText text={title} /></h1><HandDrawnMotion name={icon} className="hand-heading-doodle" />
   </header>;
 }
 
@@ -158,7 +159,7 @@ function Articles({ language }: { language: Language }) {
   const label = language === 'zh' ? '项目日志' : 'Project journal';
   if (selected) return <>
     <Link className="hand-back" to={`/articles/${selected.category}`}>← {label}</Link>
-    <header className="hand-page-heading"><p className="hand-eyebrow">{selected.date} · {categories.find(item => item.id === category)?.label}</p><h1>{selected.title}</h1></header>
+    <header className="hand-page-heading"><p className="hand-eyebrow">{selected.date} · {categories.find(item => item.id === category)?.label}</p><h1><HandDisplayText text={selected.title} /></h1></header>
     <div className="hand-markdown"><ReactMarkdown>{selected.content}</ReactMarkdown></div>
   </>;
   return <>
@@ -169,7 +170,7 @@ function Articles({ language }: { language: Language }) {
       {categories.map(item => <Link key={item.id} to={`/articles/${item.id}`} aria-current={category === item.id ? 'page' : undefined}>{item.label}</Link>)}
     </nav>
     <div className="hand-article-list">{articles.filter(article => !category || article.category === category).map(article => <Link className="hand-article-item" key={`${article.category}-${article.id}`} to={`/articles/${article.category}/${article.id}`}>
-      <time dateTime={article.date}>{article.date}</time><h2>{article.title}</h2><p>{categories.find(item => item.id === article.category)?.label}</p>
+      <time dateTime={article.date}>{article.date}</time><h2><HandDisplayText text={article.title} /></h2><p>{categories.find(item => item.id === article.category)?.label}</p>
     </Link>)}</div>
   </>;
 }
@@ -179,8 +180,8 @@ function Contact({ language }: { language: Language }) {
   return <div className="hand-contact">
     <PageHeading title={content.contactLabel} icon="envelope" compactOnMobile />
     <div className="hand-socials">
-      <a href={`mailto:${content.email}`}><span>{language === 'zh' ? '邮箱' : 'Email'}</span><span>{content.email}<HandIcon name="arrow" /></span></a>
-      {CONTACT_LINKS.map(item => <a key={item.id} href={item.url} target="_blank" rel="noreferrer"><span>{language === 'zh' ? item.labelZh : item.labelEn}</span><span>{item.handle}<HandIcon name="arrow" /></span></a>)}
+      <a href={`mailto:${content.email}`}><span><HandDisplayText text={language === 'zh' ? '邮箱' : 'Email'} /></span><span>{content.email}<HandIcon name="arrow" /></span></a>
+      {CONTACT_LINKS.map(item => <a key={item.id} href={item.url} target="_blank" rel="noreferrer"><span><HandDisplayText text={language === 'zh' ? item.labelZh : item.labelEn} /></span><span>{item.handle}<HandIcon name="arrow" /></span></a>)}
     </div>
   </div>;
 }
@@ -214,7 +215,7 @@ function Home({ language }: { language: Language }) {
   return <div className="hand-home hand-home-story">
     <section className="hand-home-lead" aria-labelledby="hand-home-title">
       <div className="hand-home-lead-copy">
-        <h1 id="hand-home-title">{content.headline}</h1>
+        <h1 id="hand-home-title"><HandDisplayText text={content.headline} /></h1>
         <p className="hand-home-subheadline">{content.subheadline}</p>
         <p className="hand-home-introduction">{content.introduction}</p>
         <HomeProductCollage products={content.products} cast={cast} label={language === 'zh' ? 'TORRAS 产品' : 'Products at TORRAS'} />
@@ -224,7 +225,7 @@ function Home({ language }: { language: Language }) {
     <div className="hand-home-chapters">
       {content.chapters.map(chapter => <section className="hand-home-chapter" key={chapter.id} data-home-chapter={chapter.id} aria-labelledby={`home-${chapter.id}`}>
         <div className="hand-home-chapter-copy">
-          <h2 id={`home-${chapter.id}`}>{chapter.title}</h2>
+          <h2 id={`home-${chapter.id}`}><HandDisplayText text={chapter.title} /></h2>
           {chapter.paragraphs.map((paragraph, paragraphIndex) => <p key={`${chapter.id}-${paragraphIndex}`}>
             {paragraph.map((part, partIndex) => renderStoryPart(part, language, `${chapter.id}-${paragraphIndex}-${partIndex}`))}
           </p>)}
@@ -233,7 +234,7 @@ function Home({ language }: { language: Language }) {
       </section>)}
     </div>
 
-    <Link className="hand-home-work" to="/portfolio">{content.closing}<HandIcon name="arrow" /></Link>
+    <Link className="hand-home-work" to="/portfolio"><HandDisplayText text={content.closing} /><HandIcon name="arrow" /></Link>
   </div>;
 }
 
@@ -249,18 +250,19 @@ function BackToTop({ language }: { language: Language }) {
   const label = language === 'zh' ? '回到顶部' : 'Back to top';
   return <button type="button" className="hand-back-to-top" aria-label={label} onClick={() => {
     window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-  }}><HandIcon name="arrow" /><span>{language === 'zh' ? '回顶部' : 'Top'}</span></button>;
+  }}><HandIcon name="arrow" /><span><HandDisplayText text={language === 'zh' ? '回顶部' : 'Top'} /></span></button>;
 }
 
 export function HandwrittenSite({ language, activeTab, onLogoClick, onToggleLanguage, onOpenAiChat, editorMode }: Props) {
   const { pathname } = useLocation();
+  const pageLabel = NAV_ITEMS[language].find(item => item.id === activeTab)?.label ?? '';
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   return <div className="hand-site" style={HANDWRITTEN_VARIABLES} lang={language === 'zh' ? 'zh-CN' : 'en'}>
     <div className="hand-shell">
       <aside className="hand-sidebar">
         <button className="hand-wordmark" type="button" data-style-toggle onClick={onLogoClick} title={language === 'zh' ? '点击切换原风格；Option / Alt + 点击编辑' : 'Switch to original style; Alt + click to edit'} aria-label={language === 'zh' ? 'Young，切换到原风格' : 'Young, switch to original style'}>Young</button>
-        <MobilePageTitle key={activeTab} className="hand-mobile-page-label">{NAV_ITEMS[language].find(item => item.id === activeTab)?.label}</MobilePageTitle>
-        <nav className="hand-nav" aria-label={language === 'zh' ? '主导航' : 'Main navigation'}>{NAV_ITEMS[language].map(item => <Link key={item.id} to={TAB_PATHS[item.id]} aria-current={activeTab === item.id ? 'page' : undefined}><HandIcon name={NAV_ICONS[item.id]} /><span>{item.label}</span></Link>)}</nav>
+        <MobilePageTitle key={activeTab} className="hand-mobile-page-label" label={pageLabel}><HandDisplayText text={pageLabel} /></MobilePageTitle>
+        <nav className="hand-nav" aria-label={language === 'zh' ? '主导航' : 'Main navigation'}>{NAV_ITEMS[language].map(item => <Link key={item.id} to={TAB_PATHS[item.id]} aria-current={activeTab === item.id ? 'page' : undefined}><HandIcon name={NAV_ICONS[item.id]} /><span><HandDisplayText text={item.label} /></span></Link>)}</nav>
         <div className="hand-controls"><button type="button" onClick={onToggleLanguage} aria-label={language === 'zh' ? 'Switch to English' : '切换为中文'}>{language === 'zh' ? 'EN / 中' : '中 / EN'}</button><button type="button" onClick={onOpenAiChat}><HandIcon name="chat" />{language === 'zh' ? '聊聊' : 'Ask AI'}</button>{editorMode && <span>{language === 'zh' ? '编辑已开启' : 'Editor enabled'}</span>}</div>
       </aside>
       <main className={`hand-content hand-page-${activeTab}`} id="hand-main" key={activeTab}>

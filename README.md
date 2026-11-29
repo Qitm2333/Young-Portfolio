@@ -208,7 +208,7 @@ widget 的装饰人物由 item 的 `figures` 配置：`anchor` 表示依附图�
 
 手拙版各页顶部统一使用 `HandDrawnPanorama` 横向插画，五幅独立的场景源文件（其中阅读场景作为研究稿保留）位于 `public/illustration-studies/panorama-*.svg`，分别绘制人物、环境和动作。Home 地图的纸张边缘、折痕、山峰及人物手持地图都使用略带弯曲和不规则起伏的路径；新添轮廓沿用这一笔触，不使用尺规直线或规则三角形山峰。场景随容器宽高重新组合，手机端使用 68–80px 高的横幅，在保持人物比例的同时展示两侧细节；离屏或标签页隐藏时暂停动画，并遵循系统减少动态效果的设置。横幅是可聚焦的原生按钮，点击、轻触或键盘激活后播放一次约 3 秒的分段演绎：Home 路线延伸后逐笔画出山峰，Work 先逐笔画出图形并填色，再让蓝、红、黄三块图形沿错开的弧线飞出画框、停顿并回到原位；飞行使用独立外层的位移，内层保留描线、填色和毛边，不旋转或缩放图形，Explore 从茎、叶到花逐笔生长，Contact 声波、暖色去程线与蓝色回程线按通话顺序逐笔出现，纸飞机只保留默认飘动；线条按实际路径长度以抽帧停顿逐笔绘制，配合原有三幅轮廓的毛边抖动，先描轮廓再淡入色块，最后约 600 ms 消隐新线稿并恢复原画面；人物的微循环和轮廓抽帧全程持续，不拉长 idle、不整体缩放或甩动人物，播放期间不叠加。演绎时长统一读取 `HANDWRITTEN_DESIGN.motion.performanceDuration`。Young 25 的 `young-motion` 模块由 `MotionStudy.tsx` 直接复用这四个场景，`STUDY_INTERACTIONS` 只维护样张顺序与中英文说明；微循环研究的暂停按钮仅控制该区域，不影响上方点击演绎。SVG 元素通过 `useMemo` 保持稳定，切换播放状态不会重写原始 SVG、卸载动作节点或打断演绎。动作集中在 `components/handwritten/panoramaActions.ts`，新增的叙事线稿保留在各 SVG 的 `pan-action-detail` 图层，默认隐藏；离屏及页面隐藏时结束演绎，减少动态效果时仅短暂显现线稿，不产生位移。Work、Explore 和 Contact 使用同一个 `PageHeading`，标题与首页共用字号和行高，联系信息放在页头下方。桌面侧栏随滚动固定在左侧，长页面右下角提供回到顶部按钮；手机端按钮避开底部导航。手机左上角显示当前页面名称，并支持连续点击两次切换风格，底部保留导航。Work、Explore、Contact 的重复页面标题和小图标在手机端视觉隐藏，保留无障碍一级标题；Home 的自我介绍及详情、日志标题正常显示。
 
-字体声明统一放在 `src/styles/handwritten-fonts.css`，构建不再依赖 Git 排除的 `.local-font-lab/`。当前设计实验实际使用的 JaaamForHeytea、HeyteaSans、FZFWZhuZiHei-L 和寒蝉字型的寒蝉手拙体统一放在 `src/assets/fonts/`，由 Vite 打包并处理 GitHub Pages 部署路径，保留分片字符范围和系统字体回退。来源、作者说明及逐文件 SHA-256 见该目录的 `README.md` 和 `sources.json`；来源标注不代表这些字体都采用开源许可。本机实验目录可以存在，但不能再作为必需构建输入。
+字体声明统一放在 `src/styles/handwritten-fonts.css`，构建不再依赖 Git 排除的 `.local-font-lab/`。当前设计实验实际使用的 JaaamForHeytea、HeyteaSans、FZFWZhuZiHei-L 和用户提供的福芦灵感喝茶体统一放在 `src/assets/fonts/`，由 Vite 打包并处理 GitHub Pages 部署路径，保留分片字符范围和系统字体回退。来源、作者说明及逐文件 SHA-256 见该目录的 `README.md` 和 `sources.json`；来源标注不代表这些字体都采用开源许可。本机实验目录可以存在，但不能再作为必需构建输入。 中文标题、导航和 Ask AI 标题统一使用 `FuluHecha`，英文和正文保留原字体。`scripts/subset-display-font.py` 从已跟踪的 `FuluHecha.ttf` 生成按需 WOFF2 分片；常用标题与导航优先小包，其余保留全字集。原寒蝉字体保留为历史研究素材，不再由正式页面加载。
 
 
 ## 浏览层级与探索内容
@@ -229,6 +229,12 @@ Explore 的双语编排放在 `src/data/explorations.ts`，每条由稳定 `id`�
 
 手拙版 Home 的 TORRAS 产品照片在 `src/data/handwrittenHome.ts` 中按产品 ID 编排，中英文共用素材路径与人物配置，仅替代文本本地化。原图在 `design-sources/torras-products/`；`scripts/prepare-home-products.mjs` 导出 `public/project-assets/torras-products/` 下的透明抠图与 SVG 轮廓，处理方式见该目录 README。牙刷图使用单支去背景构图，原图缺失处只作拼贴末端修整，非商品底部结构复原。原国际主义 Home 的数据与组件继续独立。
 
+
+### 独立字体实验
+
+`font-study/` 保留历史中文展示字体对照：开发服务下访问 `/font-study/`，比较寒蝉手拙体、851 手写杂书、寒蝉拙楷、站酷快乐体及上一轮候选，可在真实首页的临时 iframe 中切换字体与预览宽度。候选字体仅用于试样，未接入生产组件和 Vite 构建入口；原始来源、授权、试样字集和生成方式见 `font-study/README.md`。正式字体继续由 `src/styles/handwritten-fonts.css` 统一管理。
+
+逐字粗细校准位于 `/font-study/weight.html`：以「你好」为固定参照，对 11 个目标字独立设置视觉粗细，提供滑块、数值输入、标题/导航语境、本机保存及 JSON 导出。基准值读取 `HANDWRITTEN_DESIGN.displayStrokeTrim`，试验参数不自动应用到正式网站；用户确认的 11 个字 `-0.006 em` 维护在 `HANDWRITTEN_DESIGN.displayGlyphStrokeEm`，由 `HandDisplayText` 统一用于标题、导航和手机页名。此校准页以 `young-type-calibration` 注册并进入 Young 25 字体章节，随多页面构建发布，保留研究过程与后续实验入口，详见 `font-study/README.md`。
 
 ### 智能硬件产品案例
 

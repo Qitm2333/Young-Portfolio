@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { PROJECTS } from '../../constants';
 import { PROJECT_DOODLE_IDS, WorkDoodle } from '../../components/handwritten/HandProjectDoodle';
 import { HandIcon } from '../../components/handwritten/HandDrawnArt';
+import { HandDisplayText } from '../../components/handwritten/HandDisplayText';
 import { HandDrawnMotion } from '../../components/handwritten/HandDrawnMotion';
 import { HandDrawnPanorama } from '../../components/handwritten/HandDrawnPanorama';
 import { HANDWRITTEN_DESIGN as design, HANDWRITTEN_VARIABLES } from '../../src/data/handwrittenDesign';
@@ -38,7 +39,7 @@ function Study() {
     </div>}
     {panel === 'typography' && <div className="study-type-sheet">
       <div className="study-type-row"><span className="study-label">{copy.typeLabels[0]}</span><p className="study-type-en">Hello, I'm Young.</p></div>
-      <div className="study-type-row"><span className="study-label">{copy.typeLabels[1]}</span><p className="study-type-zh">对世界，保持好奇。</p></div>
+      <div className="study-type-row"><span className="study-label">{copy.typeLabels[1]}</span><p className="study-type-zh"><HandDisplayText text="对世界，保持好奇。" /></p></div>
       <div className="study-type-row study-type-body"><span className="study-label">{copy.typeLabels[2]}</span><p>{copy.lead}</p><p>{copy.body}</p></div>
       <div className="study-measure"><span>{design.heading.desktop} / {design.heading.mobile} px</span><span>{language === 'zh' ? '标题 / 桌面与手机' : 'Headings / desktop & mobile'}</span><span>{design.heading.lineHeight} {language === 'zh' ? '行高' : 'line height'}</span></div>
     </div>}

@@ -176,7 +176,7 @@ html[data-visual-style='handwritten'] body { background: #fff; overflow-x: clip;
 
 /* The chat is portaled to body, so it follows the document's visual style. */
 html[data-visual-style='handwritten'] .ai-chat-overlay {
-  --hand-display: 'JaaamForHeytea', 'ChillZhuo', sans-serif;
+  --hand-display: 'JaaamForHeytea', 'FuluHecha', 'FZFWZhuZiHei-L', sans-serif;
   --hand-body: 'HeyteaSans', 'FZFWZhuZiHei-L', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   top: var(--ai-viewport-top, 0px);
   bottom: auto;

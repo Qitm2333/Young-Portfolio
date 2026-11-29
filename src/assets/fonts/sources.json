@@ -110,5 +110,14 @@
     "permissionStatement": "免费授权全社会使用（包括商用）。分享请标注作者为寒蝉字型。",
     "bytes": 3044756,
     "sha256": "ac7d385b8aff258a92e5312828c0ad721e638672e7b554aa427364de05a6f857"
+  },
+  "fuluHecha": {
+    "font": "福芦灵感喝茶体 / fululingganhechati",
+    "author": "潍坊福芦灵感科技有限公司",
+    "source": "User-provided 福芦灵感喝茶体.ttf",
+    "file": "FuluHecha.ttf",
+    "bytes": 4618772,
+    "sha256": "a3c5651228403bc74e57e19ff80f3844990c32653bfc6bce71ece02f2e498cb1",
+    "licenseStatus": "User-provided font selected for this project. No open-source license asserted; original copyright metadata retained."
   }
 }

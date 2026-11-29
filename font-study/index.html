@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Young · 中文手写字体试样</title>
+  <link rel="stylesheet" href="./study.css" />
+</head>
+<body>
+  <main>
+    <header>
+      <div><p class="eyebrow">Young / Type study 03</p><h1>再找一点拙劲。</h1></div>
+      <a href="/#/home">返回网站 ↗</a>
+    </header>
+    <p class="intro">这次把涂写、粗笔、毛笔和手绘字标放在一起比较。先看同一组实际用字，再放进首页；不急着选定。</p>
+    <div class="comparison" id="comparison" role="group" aria-label="选择中文标题字体"></div>
+    <details class="previous-round">
+      <summary>上一轮试样 · 作为对照保留</summary>
+      <div class="comparison" id="previous-comparison" role="group" aria-label="上一轮中文标题字体"></div>
+    </details>
+    <section class="live" aria-labelledby="live-heading">
+      <div class="live-toolbar">
+        <div><h2 id="live-heading">放进首页看。</h2><p id="selection" aria-live="polite"></p></div>
+        <div class="devices" role="group" aria-label="预览宽度"><button type="button" data-device="desktop" aria-pressed="true">电脑</button><button type="button" data-device="mobile" aria-pressed="false">手机</button></div>
+      </div>
+      <p class="preview-status" id="preview-status" role="status">正在准备首页预览…</p>
+      <div class="frame-stage" data-device="desktop"><iframe id="site" src="/#/home" title="中文标题字体在真实首页中的试样"></iframe></div>
+    </section>
+    <footer>这一页是字体实验。正式网站保留原字体，英文和正文沿用当前样式。候选字体的作者、来源和许可证保存在本目录。</footer>
+  </main>
+  <script type="module" src="./study.js"></script>
+</body>
+</html>

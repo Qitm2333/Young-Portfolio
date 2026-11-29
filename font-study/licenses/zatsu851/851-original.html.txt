@@ -1,0 +1,789 @@
+<html lang="ja" style="min-width:415px">
+<title>851手書き雑フォント配布だす</title>
+<head>
+<meta http-equiv="content-type" content="text/html;charset=UTF-8">
+<script language="JavaScript" type ="text/javascript"><!--
+function showHide(targetID){if(document.getElementById(targetID)){if(document.getElementById(targetID).style.display=="none"){document.getElementById(targetID).style.display="block";}else{
+document.getElementById(targetID).style.display="none";}}}// --></script>
+</head>
+<body>
+<p><a href="index.html">トップ</a> ＞ <a href="85122font.html">フォント</a> ＞ 851手書き雑フォント</p>
+<hr>
+
+<p style="text-align: center; color: #666666; font-weight: bold; font-size: large">JIS X 0213 完全対応の手書きフリーフォントです。</p>
+<p style="text-align: center; color: #666666; font-weight: bold; font-size: large">最近一応Twitterの絵文字にも対応したんですよウフフ</p><br>
+<center><font size=7><a href="851tegaki_zatsu_normal_0883.ttf" style="color: #0066FF; background:#f0f0ff">851手書き雑フォント Ver 0.883</a></font><font color="#666666" style="font-weight: bold"> (最終更新：2016/05/24)</center></font>
+<p style="text-align: center; color: #666666; font-weight: bold; font-size: large">現在の収録文字数：34,279文字(スペース除く)</p>
+<p style="text-align:center"><font size=5 color="#085122"><strike>太字版もあります</font><b><font size=6>太字版 851手書き雑フォント Ver 0.875</strike></font></b></p>
+<p style="text-align:center; font-size: small"><b><strike>2017/05/07 太字版のリンク切れを修正しました。報告してくれた方ありがとうございます。</strike></b></p>
+<p style="text-align:center; font-size: small; color: #085122"><b>2017/12/04 不具合があるため太字版の公開を停止しました。(再配布は可能です)</b></p>
+<br>
+<p style="text-align:center"><font size=4 color="red"><b>※ダウンロードしてからでもいいんで、<a href="851fontTerm.html">利用規約的な何か</a>を読んどいてくださいませ</b></font></p>
+
+<p style="text-indent:8em">タイプ：手書き、筆画の省略あり、ある程度等幅フォント</p>
+<p style="text-indent:8em">対応言語：日本語、ラテン文字を表記体系とするとする言語(スペイン語、イタリア語,
+フランス語など)、</p>
+<p style="text-indent:12.6em">キリル文字を表記体系とする言語(ロシア語、ウクライナ語など)、ルーン文字を表記体系とする言語、エチオピア諸言語、ベトナム語、</p>
+<p style="text-indent:12.6em">ギリシャ語、アルメニア語、ヘブライ語、タイ語、中国語(ほぼ)、韓国語(少し)、ビルマ語(正しく表示不可、一部のみ収録)</p>
+<br>
+<br>
+<center><img src="851tegaki_zatsu_sample_8.png"></center><br>
+<br>
+<br><span style="font-size:12pt"><font size=6 color="green"><a name="readme">-----せつめい-----</a></font><br>
+・<b><font color="green">改造・再配布</b>はご自由にどうぞ</font><br>
+<br>
+・<b><font color="green">自分で作ったとか言い張るのはNG</b></font>でお願いします　一応<b>著作権は放棄してません</b>ので　勝手に売ったりしないでね<br>
+<br>
+・<b><font color="green">商用利用可</b></font>です　チラシや同人誌や動画などにご自由にお使いください<br>
+　<b><font color="green">特に許可はいりません</b></font>（ちなみに「使ったよ！」という報告は普通に作者が大喜びします）<br>
+　<b><font color="green">雑誌等で紹介していただける場合も無許可でOKです</font></b> (こちらも同様報告していただけますととても喜びます)<br>
+<br>
+・<b><font color="green">「雑」がウリ</b></font>であり、作者なりに書きやすい字体で書かれていますので、<br>
+　<b><font color="green">JIS X 0213:2000字体とJIS X 0213:2004字体が混ざっていたり、略字が混ざっていたりします</font></b><br>
+　気になる人は使うのをやめた方がいいかも<br>
+<br>
+・<b><font color="green">このフォントが原因で起こったいかなる損害にも作成者(8:51:22 pm)は責任を負いません</b></font><br>
+<br>
+・感想とか、使ったよ！とかの連絡くれたらメッチャ喜びます　あと誤字はぜひ探してください<br>
+<br>
+・<b>文字のリクエストは基本的に受け付けません！</b>でもいずれ<b>Unicodeの埋められる部分は全部埋める予定</b>です　気長にお待ちくだせえ<br>
+</span><br>
+<br>
+<br>
+<p style="text-align:center; font-size: large"><a href="851tegaki_zatsu_AvailableCharacter.txt"><b>Ver 0.883で使用可能な文字一覧テキスト (クリックすると開きます。激重注意)</a></b></font></p>
+<br>
+<br>
+<div align="right">※フォント作成には <a href="http://opentype.jp/ttedit.htm">TTEdit</a> を使用しています (ライセンス登録済み)</div>
+<br>
+<div align="right">作成者：8:51:22 pm</div>
+<div align="right">協力(敬称略)：くろごま、imcz_izu</div>
+<div align="right">あきらかな誤字・脱字・その他連絡ありましたら pm851.01★gmail.com (★を@に変えて) へどうぞ</div><br>
+<hr>
+<br>
+<br>
+<b>更新履歴</b>
+<p style="text-indent:6em"><b>2016/05/24</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_normal_0883.ttf">Ver0.883</a></p>
+<p style="text-indent:10em">・Unicode「CJK統合漢字拡張A」に漢字を追加：2141/6582文字</p>
+<p style="text-indent:10em">・Unicode「ハングル音節文字」にハングルを追加：2249/11172文字</p>
+<p style="text-indent:10em">・Unicode「ルーン文字」制覇</p>
+<p style="text-indent:10em">・Unicode「CJK字画」制覇</p>
+<p style="text-indent:10em">・Unicode「康熙部首」制覇</p>
+<p style="text-indent:10em"><strike>・Twitterで対応されている絵文字にすべて対応しました</strike>つもりでしたが、まだでした</p>
+<p style="text-indent:10em">・その他チマチマ</p>
+
+<!-- ------------------------------------- -->
+<a name="past" href="#past" onclick="showHide('past-version');return false;"><font size=4>(過去バージョンの更新内容およびダウンロードを表示...)</font></a>
+<div id="past-version" style="display: none">
+<!-- ------------------------------------- -->
+
+
+<p style="text-indent:6em"><b>2015/12/28</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_normal_0882.ttf">Ver0.882</a></p>
+<p style="text-indent:10em">・中国の「通用規範漢字表」のうち、数文字の収録漏れがあったので追加</p>
+<p style="text-indent:10em">・Unicode「易経記号」制覇</p>
+<p style="text-indent:10em">・Unicode「囲みCJK文字と月」制覇</p>
+<p style="text-indent:10em">・Unicode「CJK統合漢字拡張A」「CJK統合漢字拡張B」などに漢字を追加</p>
+<p style="text-indent:10em">・Unicode「ハングル音節文字」を少し追加</p>
+<p style="text-indent:10em">・Unicode「音楽記号」のうち一部を追加</p>
+<p style="text-indent:10em">・絵文字を少し追加</p>
+<p style="text-indent:10em">・半角セミコロン(; U+003B)の縦位置を修正</p>
+<p style="text-indent:10em">・その他チマチマ</p>
+
+<p style="text-indent:6em"><b>2015/11/24</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0881.ttf">Ver0.881</a></p>
+<p style="text-indent:10em">・Unicode「各種記号」制覇</p>
+<p style="text-indent:10em">・Unicode「CJK互換形」制覇</p>
+<p style="text-indent:10em">・Unicode「アルメニア文字」制覇</p>
+<p style="text-indent:10em">・Unicode「キリル文字」制覇</p>
+<p style="text-indent:10em">・Unicode「ビルマ文字」の一部に対応</p>
+<p style="text-indent:13em">(正しい表示には期待しないでください)</p>
+<p style="text-indent:10em"><b><font size=5>・Unicode「CJK統合漢字」を制覇</font></b></p>
+<p style="text-indent:10em">・Unicode「CJK統合漢字拡張A」に漢字を追加</p>
+<p style="text-indent:10em">・Unicode「ハングル音節文字」を少し追加</p>
+<p style="text-indent:10em">・絵文字を少し追加</p>
+<p style="text-indent:10em"><b>・収録文字数3万文字突破！</b></p>
+<p style="text-indent:10em">・Unicode「使用領域」のU+F8FF()にアップルマークを追加</p>
+<p style="text-indent:10em">・その他チマチマ</p>
+
+
+<p style="text-indent:6em"><b>2015/10/27</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0880.ttf">Ver0.880</a></p>
+<p style="text-indent:10em">・中国の「通用規範漢字表」の「三級字」に漢字を追加、</p>
+<p style="text-indent:10.5em">「通用規範漢字表」を、Unicodeに見つからなかった3文字を除いて制覇</p>
+<p style="text-indent:10em">・Unicode「CJK統合漢字」に漢字を追加、制覇まで残り1036文字</p>
+<p style="text-indent:10em">・「CJK統合漢字拡張A」「CJK統合漢字拡張B」に漢字を追加</p>
+
+<p style="text-indent:6em"><b>2015/10/03</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0879.ttf">Ver0.879</a></p>
+<p style="text-indent:10em">・Unicode「数学記号」制覇</p>
+<p style="text-indent:10em">・Unicode「CJK統合漢字」「CJK統合漢字拡張A」などに漢字を追加</p>
+<p style="text-indent:10em">・絵文字を少し追加</p>
+<p style="text-indent:10em">・JIS第2水準書き直し完了</p>
+<p style="text-indent:10em">・その他チマチマ</p>
+
+<p style="text-indent:6em"><b>2015/08/24</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0878.ttf">Ver0.878</a></p>
+<p style="text-indent:10em">・Unicode「その他の技術用記号」制覇</p>
+<p style="text-indent:10em">・Unicode「私用領域」(U+E000～U+E0C6)に変体仮名を各仮名ごとに4種ずつと、仮名の拡張形を追加</p>
+<p style="text-indent:10em">・Unicode「グジャラーティー文字」の数字のみ追加</p>
+<p style="text-indent:10em">・Unicode「CJK統合漢字」「CJK統合漢字拡張A」に漢字を追加</p>
+<p style="text-indent:10em">・絵文字を少し追加</p>
+<p style="text-indent:10em">・JIS第2水準「隴」まで書き直し</p>
+<p style="text-indent:10em">・字体が間違っていた漢字1字を修正</p>
+<p style="text-indent:13em">修正文字：閹</p>
+<p style="text-indent:10em">・その他チマチマ</p>
+
+<p style="text-indent:6em"><b>2015/07/25</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0877.ttf">Ver0.877</a></p>
+<p style="text-indent:10em">・Unicode「CJK互換漢字」制覇</p>
+<p style="text-indent:10em">・Unicode「ラテン文字拡張追加」制覇</p>
+<p style="text-indent:10em">・Unicode「タイ文字」制覇</p>
+<p style="text-indent:10em">・Unicode「仮名補助」制覇</p>
+<p style="text-indent:10em">・Unicode「数字の形」制覇</p>
+<p style="text-indent:10em">・Unicode「CJK統合漢字」を数百文字ほど追加</p>
+<p style="text-indent:13em">・漢字部品「昜」「易」「曷」「靑」「廴」「比」「此」「言」「氏」「衣」「長」「民」「具」「眞」「興」「與」を書き直し</p>
+<p style="text-indent:10em">・「ARIB外字」を制覇</p>
+<p style="text-indent:10em">・「国際音声記号(IPA)」を制覇</p>
+<p style="text-indent:13em">・U+0061「a」とU+0251「ɑ」は逆になっています</p>
+<p style="text-indent:10em">・Unicode「ハングル音節文字」をそこそこ追加</p>
+<p style="text-indent:13em">・ハングル字母「ㅂ」の書き方を変更</p>
+<p style="text-indent:10em">・Unicode「ラテン文字拡張A」「ラテン文字拡張B」のうちリガチャになっているものの字幅を変更</p>
+<p style="text-indent:10em">・JIS第2水準「矼」まで書き直し</p>
+<p style="text-indent:10em">・字体が間違っていた漢字1字を修正</p>
+<p style="text-indent:13em">修正文字：畠</p>
+<p style="text-indent:10em">・その他チマチマ</p>
+
+<p style="text-indent:6em"><b>2015/06/25</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0876.ttf">Ver0.876</a></p>
+<p style="text-indent:10em">・少し絵文字を追加</p>
+<p style="text-indent:10em">・ARIB外字を少し追加</p>
+<p style="text-indent:10em">・Unicode「CJK統合漢字」のうち、目についた漢字たちを数百文字ほど追加</p>
+<p style="text-indent:10em">・中国の「通用規範漢字表」の「二級字」制覇</p>
+<p style="text-indent:10em">・Unicode「ハングル音節文字」のうち、196字を追加</p>
+<p style="text-indent:10em">・JIS第2水準「歿」まで書き直し</p>
+<p style="text-indent:10em">・その他チマチマ</p>
+<p style="text-indent:8em"><a href="851tegakizatsu_0875_bold.ttf">Ver0.875 太字版</a></p>
+<p style="text-indent:10em">・Mod by imcz_izu氏</p>
+
+<p style="text-indent:6em"><b>2015/05/25</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0875.ttf">Ver0.875</a></p>
+<p style="text-indent:10em">・少し絵文字を追加</p>
+<p style="text-indent:10em">・Unicode「CJK統合漢字」「CJK統合漢字拡張A～D」 のうち、目についた漢字や名字・地名に用例を見つけた漢字たちを追加</p>
+<p style="text-indent:10em">・Unicode「ブライユ点字パターン」制覇</p>
+<p style="text-indent:10em">・Unicode「幾何学図形」制覇</p>
+<p style="text-indent:10em">・Unicode「漢文」制覇</p>
+<p style="text-indent:10em">・Unicode「ハングル音節文字」のうち、392字を追加</p>
+<p style="text-indent:10em">・JIS第2水準「挧」まで書き直し</p>
+<p style="text-indent:10em">・全角カタカナを書き直し、「ク」「タ」の形を変更</p>
+<p style="text-indent:10.5em">その他Unicodeにある字のうち「カタカナのク」「カタカナのタ」の形を含むものを書き直し</p>
+<p style="text-indent:10em">・その他チマチマ</p>
+
+<p style="text-indent:6em"><b>2015/05/07</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0874.ttf">Ver0.874</a></p>
+<p style="text-indent:10em">いろいろ</p>
+<p style="text-indent:10em">・少し絵文字を追加</p>
+<p style="text-indent:10em">・Unicode「CJK統合漢字」「CJK統合漢字拡張A」 のうち、なんとなく目についた漢字たちを追加</p>
+<p style="text-indent:10em">・Unicode「通貨単位」制覇</p>
+<p style="text-indent:10em">・Unicode「文字様記号」制覇</p>
+<p style="text-indent:10em">・Unicode「ヘブライ」制覇</p>
+<p style="text-indent:10em">・Unicode「ゲエズ文字」制覇</p>
+<p style="text-indent:10em">・Unicode「罫線素片」制覇</p>
+<p style="text-indent:10em">・Unicode「注音符号」制覇</p>
+<p style="text-indent:10em">・Unicode「ギリシャ文字およびコプト文字」制覇</p>
+<p style="text-indent:10em">・その他チマチマ</p>
+
+<p style="text-indent:6em"><b>2015/04/22</b></p>
+<p style="text-indent:8em"><strike>Ver0.873 (なんかおかしかったので配布停止)</strike></p>
+<p style="text-indent:10em"><b>自分でも何を作業したか忘れた！！のでちょっと曖昧に</b></p>
+<p style="text-indent:10em">・拡張B版にあったU+20000以降の字のうち、気まぐれに書いたもの以外の字を1ファイルに移植、統合</p>
+<p style="text-indent:10em">・JIS X 0213 の「𦿸」を忘れてたので収録</p>
+<p style="text-indent:10em">　<b><font size=5>よって1ファイルでJIS X 0213、JIS X 0212の全漢字に今度こそ完全対応</font></b></p>
+<p style="text-indent:10em">・中国の「通用規範漢字表」の「一級字」を988字追加、制覇</p>
+<p style="text-indent:10em">・中国の「通用規範漢字表」の「二級字」のうち538字追加</p>
+<p style="text-indent:10em">・中国の「通用規範漢字表」の「三級字」のうち259字追加</p>
+<p style="text-indent:10em">・Unicode にある装飾記号や絵文字を大量追加、しかしまだまだ</p>
+<p style="text-indent:10em">・Unicode の 「CJK統合漢字」、「CJK統合漢字拡張A」、「CJK統合漢字拡張B」、</p>
+<p style="text-indent:15.5em">「CJK統合漢字拡張C」、「CJK統合漢字拡張D」、「CJK統合漢字拡張E」、のうち地名・名字に用例のある字を追加</p>
+<p style="text-indent:10em">・字体が間違っていた漢字2字を修正</p>
+<p style="text-indent:13em">修正文字：壞攅</p>
+
+<p style="text-indent:6em"><b>2015/03/25</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0872.ttf">Ver0.872</a></p>
+<p style="text-indent:10em">・JIS X 0212 補助漢字のうち365字を追加</p>
+<p style="text-indent:10em"><b>・JIS X 0212 補助漢字を収録完了！</b></p>
+<p style="text-indent:10em"><b>・JIS X 0212、 JIS X 0213 の全漢字の収録完了！</b></p>
+<p style="text-indent:13em">追加文字：镾閄閈閝閞閡閺閿闆闉 闑闒闙闝闠闤闦阞阢阤</p>
+<p style="text-indent:17.5em">阥阦阱阷阸阹阺阽陒陔 陖陗陮陴陻陼陾陿隁隃</p>
+<p style="text-indent:17.5em">隉隑隖隟隦隮雊雟雱雺 霂霃霅霉霚霛霝霡霢霨</p>
+<p style="text-indent:17.5em">霱靊靘靣靧靶靷靸靻靽 靿鞀鞉鞗鞙鞟鞬鞵鞶鞸</p>
+<p style="text-indent:17.5em">鞹鞼鞿韄韅韇韊韍韎韐 韗韝韠韤韯韷韸韺頇頙</p>
+<p style="text-indent:17.5em">頜頠頦頮頯頵頾顄顊顑 顢顣顪颮颴飅飌飦飶餂</p>
+<p style="text-indent:17.5em">餇餑餕餟餢餦餫餴餵餹 饇饈饔饙饛饞馛馝馟馰</p>
+<p style="text-indent:17.5em">馱馲馵馺駓駚駜駧駪駫 駬駴駵駽駾騄騋騌騐騞</p>
+<p style="text-indent:17.5em">騢騣騧騳騵驇驁驋驑驔 驖驝骪骬骮骲骴骵骻骾</p>
+<p style="text-indent:17.5em">骿髈髗髛髤髧髬髲髳髵 髺髽髿鬀鬁鬄鬅鬉鬋鬍</p>
+<p style="text-indent:17.5em">鬎鬙鬛鬦鬴鬵鬷鬹鬺魈 魌魕魖魗魛魡魨魪魭魮</p>
+<p style="text-indent:17.5em">魸魿鮀鮅鮆鮇鮉鮋鮍鮐 鮔鮚鮝鮩鮰鮷鮼鮿鯈鯐</p>
+<p style="text-indent:17.5em">鯗鯟鯹鯿鰂鰋鰏鰑鰜鰦 鰨鰵鰽鱃鱄鱎鱖鱞鱨鱻</p>
+<p style="text-indent:17.5em">鳷鳹鴜鴯鴰鴳鴴鴺鴼鵅 鴽鵓鵔鵥鵪鵻鶃鶆鶎鶒</p>
+<p style="text-indent:17.5em">鶓鶗鶘鶪鶮鶱鷊鷔鷕鷞 鷥鷩鷫鷮鷰鷳鷾鸎鸐鸑</p>
+<p style="text-indent:17.5em">鸒鸖鹺麂麃麄麇麎麏麖 麘麮麰麳黆黈黋黕黤黬</p>
+<p style="text-indent:17.5em">黭黰黱黲黵黸鼉鼏鼑鼒 鼔鼖鼚鼛鼟鼢鼦鼪鼫鼱</p>
+<p style="text-indent:17.5em">鼲鼴鼼鼿齃齄齇齖齚齞 齨齮齯齱齳齺齽龏龑龒</p>
+<p style="text-indent:17.5em">龖龞龡龣龥</p>
+<p style="text-indent:10em">・中国の「現代漢語通用字表」のうち、112字を追加(お試し)</p>
+<p style="text-indent:13em">追加文字：亏亿门义卫孓飞习马乡 亓韦专艺厅历车贝冈见</p>
+<p style="text-indent:17.5em">长仉币仅仑仓风乌凤闩 为忆计订户讣认讥队办</p>
+<p style="text-indent:17.5em">邓劝书击戋节术厉龙灭 轧东劢卢业帅归电卟叽</p>
+<p style="text-indent:17.5em">叼叻叹氕们仪丛乐尔处 鸟务刍饥邝冯闪兰汇头</p>
+<p style="text-indent:17.5em">汈汉讦讧讨让讪讫训议 讯记辽尕边发对纠驭丝</p>
+<p style="text-indent:17.5em">玑动扦执扩圹扪扫扬场 芏亚</p>
+<p style="text-indent:10em">・JIS X 0213 非漢字などのうち306字を追加</p>
+<p style="text-indent:13em">追加文字：〳〴〵〻〼ヿゟ⊄⊅ ⊊⊋∉∅⌅⌆⊕⊖⊗∦</p>
+<p style="text-indent:17.5em">｟｠〘〙〖〗≢≃≅≈ ≶≷↔♮♫♬♩▷▶◁</p>
+<p style="text-indent:17.5em">◀↗↘↖↙⇄⇨⇦⇧⇩ ⤴⤵⦿◉〽﹆﹅◦∓ℵ</p>
+<p style="text-indent:17.5em">ℏ㏋ℓ℧゠⧺⧻ゔゕゖ ㇐㇑㇒㇓㇔㇠㇡㇢㇣♤</p>
+<p style="text-indent:17.5em">♠♢♦♡♥♧♣⓵⓶⓷ ⓸⓹⓺⓻⓼⓽⓾☖☗〠</p>
+<p style="text-indent:17.5em">☏☎☀☁☂☃♨▱ㇰㇱ ㇲㇳㇴㇵㇶㇷㇸㇹㇲㇺ</p>
+<p style="text-indent:17.5em">ㇻㇼㇽㇾㇿ⎾⎿⏀⏁⏂ ⏃⏄⏅⏆⏇⏈⏉⏊⏋⏌</p>
+<p style="text-indent:17.5em">ヷヸヹヺ⋚⋛⅓⅔⅕✓ ⌘␣⏎㉑㉒㉓㉔㉕㉖㉗</p>
+<p style="text-indent:17.5em">㉘㉙㉚㉛㉜㉝㉞㉟㊱㊲ ㊳㊴㊵㊶㊷㊸㊹㊺㊻㊼</p>
+<p style="text-indent:17.5em">㊽㊾㊿◐◑◒◓⁇⁈⁉ Ḿḿ€ὰάὲέ‿❶❷</p>
+<p style="text-indent:17.5em">❸❹❺❻❼❽❾❿⟫⟬ ⟭⟮⟯⟰⟱⟲⟳⟴ⅺⅻ</p>
+<p style="text-indent:17.5em">ⓐⓑⓒⓓⓔⓕⓖⓗⓘⓙ ⓚⓛⓜⓝⓞⓟⓠⓡⓢⓣ</p>
+<p style="text-indent:17.5em">ⓤⓥⓦⓧⓨⓩ㋐㋑㋒㋓ ㋔㋕㋖㋗㋘㋙㋚㋛㋜㋝</p>
+<p style="text-indent:17.5em">㋞㋟㋠㋡㋢㋣㋺㋩㋥㋭ ㋬⁑⁂ⅪⅫ〞❖☞</p>
+<p style="text-indent:17.5em"> ̀ ́ ̂ ̃ ̄ ̆ ̈ ̋ ̌ ̏  ̘ ̙ ̚ ̜ ̝ ̞ ̟ ̠ ̤ ̥</p>
+<p style="text-indent:17.5em"> ̩ ̯ ̰ ̹ ̺ ̻ ̼ ̽ ͠</p>
+<p style="text-indent:10em">Unicode "矢印"のうち、75字を追加</p>
+<p style="text-indent:13em">追加文字：↕↚↛↜↝↞↟↠↡↢ ↣↤↥↦↧↨↩↪↫↬</p>
+<p style="text-indent:17.5em">↭↮↯↰↱↲↳↴↵↶ ↷↸↹↺↻↼↽↾↿⇀</p>
+<p style="text-indent:17.5em">⇁⇂⇃⇅⇆⇇⇈⇉⇊⇋ ⇌⇍⇎⇏⇐⇑⇓⇕⇖⇗</p>
+<p style="text-indent:17.5em">⇘⇙⇚⇛⇜⇝⇞⇟⇠⇡ ⇢⇣⇤⇥⇪</p>
+<p style="text-indent:10em">・その他もろもろの追加と書きなおし</p>
+
+<p style="text-indent:6em"><b>2015/02/25</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0871.ttf">Ver0.871</a></p>
+<p style="text-indent:10em">・JIS X 0212 補助漢字のうち309字を追加</p>
+<p style="text-indent:13em">追加文字：踋踑踦踱踳踷踸蹀蹁蹍 蹎蹏蹛蹜蹝蹞蹡蹩蹱蹹</p>
+<p style="text-indent:17.5em">蹺躂躃躉躐躒躕躚躛躝 躢躧躩躭躺軁軃軄軇軜</p>
+<p style="text-indent:17.5em">軨軮軰軱軷軭輂輇輏輐 輖輘輠輡輣輥輧輨輬輮</p>
+<p style="text-indent:17.5em">輴輵輷輺轁轃轇轏轑轒 轓轕轝轞轥辝辠辡辥辸</p>
+<p style="text-indent:17.5em">达迀迋运迒迣迶迾逄逘 逛逨逩逯逪逬逳逴逿遌</p>
+<p style="text-indent:17.5em">遛遢遦遬遰遴遹邋邎邘 邠邥邲邴邽郌郕郘郙郥</p>
+<p style="text-indent:17.5em">郒郰鄅鄈鄍鄐鄗鄚鄠鄥 鄩鄮鄶鄼酃酏酓酚酧酭</p>
+<p style="text-indent:17.5em">酺酻醁醆醊醑醓醔醕醘 醡醦醭醰醲醻醽醿釂釅</p>
+<p style="text-indent:17.5em">釓釔釙釩釪釯釰釷釹釽 鈀鈄鈅鈉鈌鈒鈓鈘鈜鈝</p>
+<p style="text-indent:17.5em">鈣鈤鈥鈦鈨鈮鈯鈰鈵鈶 鈾鉆鉍鉘鉜鉝鉩鉮鉯鉰</p>
+<p style="text-indent:17.5em">鉵鉶鉹鉻銊銎銒銠銤銥 銨銯銶銸銺銻銼銽鋁鋃</p>
+<p style="text-indent:17.5em">鋅鋇鋈鋍鋘鋜鋝鋟鋡鋣 鋨鋬鋮鋰錀錈錔錜錤錪</p>
+<p style="text-indent:17.5em">錳錴錶錷鍐鍕鍘鍞鍧鍩 鍭鍯鍴鍶鍺鍽鍿鎀鎁鎂</p>
+<p style="text-indent:17.5em">鎊鎍鎒鎕鎘鎦鎨鎫鎴鎵 鎶鎩鏄鏅鏉鏊鏋鏌鏍鏓</p>
+<p style="text-indent:17.5em">鏙鏦鏹鏷鏺鐁鐂鐈鐍鐎 鐕鐟鐮鐯鐿鐽鑃鑌鑕鑙</p>
+<p style="text-indent:17.5em">鑜鑟鑡鑨鑮钄钃鰞鶕</p>
+<p style="text-indent:10em">・地名に用例のあるJIS外字34字を追加</p>
+<p style="text-indent:13em">追加文字：仴㔫囬坉㙘墎㞧㟞撜枆 栅㭴椧㮛樜橃㯮櫴㴬㽪</p>
+<p style="text-indent:17.5em">祱䆚胷䖣蜛蝫蜝蝄鑺鞽 鰼鱍䴤鎽</p>
+<p style="text-indent:10em">・JIS第1水準漢字書き直し完了</p>
+<p style="text-indent:10em">・JIS第1水準漢字の、上下左右位置を一部修正</p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_ExtB.ttf">Ver0.871(ExtB)</a></p>
+<p style="text-indent:10em">・地名に用例のある3字を追加</p>
+<p style="text-indent:13em">追加文字：𠱇𡺬𧒻</p>
+
+<p style="text-indent:6em"><b>2015/02/01</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0870.ttf">Ver0.870</a></p>
+<p style="text-indent:10em">・Unicode "キリル文字"のうち、収録されていた文字をすべて書き直し、半角仕様にしました</p>
+<p style="text-indent:10em">・Unicode "半角・全角形"のうち、収録されていた文字をすべて書き直し</p>
+<p style="text-indent:10em">・その他全角記号類を書き直し</p>
+<p style="text-indent:10em">・JIS X 0212 補助漢字のうち520字を追加</p>
+<p style="text-indent:13em">追加文字：肎肞肦肫肹胈胍胏胒胔 胭胮胰胲胶胹胺胾脃脋</p>
+<p style="text-indent:17.5em">脗脜脠脰脺脼腅腇腌腒 腗腡腯腷膆膋膎膐膖膛</p>
+<p style="text-indent:17.5em">膞膢膮膴臅臋臎臕臝臞 臡臫臰臱臲臵臶臸臹舀</p>
+<p style="text-indent:17.5em">舃舏舓舔舚舝舨舺艃艄 艎艑艖艧艭艻芀芁芄芇</p>
+<p style="text-indent:17.5em">芉芑芔芖芘芚芛芠芪芰 苐苚苠苤苪苭苯苶茊茋</p>
+<p style="text-indent:17.5em">茞茟茡茬茮茳茷茽荂荍 荎荓荖荰荸莀莂莄莙莜</p>
+<p style="text-indent:17.5em">莦莬莭莾菨菸菼萯葅葇 葍葖葘葠葤葧葪葴葽蒒</p>
+<p style="text-indent:17.5em">蒓蒕蒨蒩蒪蒱蒽蓇蓈蓌 蓲蓷蓻蔂蔃蔇蔎蔐蔜蔢</p>
+<p style="text-indent:17.5em">蔧蔪蔳蔶蔿蕆蕐蕒蕖蕜 蕝蕟蕠蕹薅薉薋薘薠薥</p>
+<p style="text-indent:17.5em">薧薴薶薸薽薾薿藂藚藠 藨藳藼蘍蘎蘙蘛蘶蘺蘽</p>
+<p style="text-indent:17.5em">虆虒虘虙虝虠虡虣虤虩 虶蚈蚖蚚蚡蚦蚧蚭蚴蚵</p>
+<p style="text-indent:17.5em">蚷蚹蚿蛀蛅蛒蛚蛜蛠蛥 蛧蜄蜏蜔蜞蜨蜮蜯蜲蜹</p>
+<p style="text-indent:17.5em">蜼蜽蝅蝍蝝蝡蝯蝻螃螄 螅螆螌螐螕螗螘螙螞螣</p>
+<p style="text-indent:17.5em">螮螱螿蟈蟉蟊蟕蟙蟚蟜 蟢蟤蟱蟳蟸蟺蟿蠉蠒蠘</p>
+<p style="text-indent:17.5em">蠙蠚蠛蠜蠞蠭蠰蠵蠺衁 衃衅衈衉衋衎衑衕衖衚</p>
+<p style="text-indent:17.5em">衜衠衱衹衻袀袚袛袜袟 袨袺裋裌裍裞裧裯裷褆</p>
+<p style="text-indent:17.5em">褍褎褏褕褖褠褦褨褱褵 褺褾襆襏襒襗襚襛襜襡</p>
+<p style="text-indent:17.5em">襣襫襮襰襳襵襺襻襼襽 覍覕覛覜覠覥覴覵覶覼</p>
+<p style="text-indent:17.5em">觕觗觩觭觹訄訅訇訏訞 訠訤訦訫訬訯訽詀詃詉</p>
+<p style="text-indent:17.5em">詓詖詗詜詥詧詶詷詺詻 詾詿誀誃誆誋誏誒誖誗</p>
+<p style="text-indent:17.5em">誙誟誩誯誳誶誻諃諆諈 諉諊諑諓諔諕諝諬諰諵</p>
+<p style="text-indent:17.5em">諿謆謋謑謞謰謷謼譂譄 譅譈譍譒譣譭譸譹譼譾</p>
+<p style="text-indent:17.5em">讄讅讍讏讟谸谾豋豑豓 豘豙豛豝豣豤豦豵豶豻</p>
+<p style="text-indent:17.5em">豾貆貇貋貐貜貹貺賅賆 賉賋賏賝賨賬賯賲賵賷</p>
+<p style="text-indent:17.5em">賿贁贃贗赥赩赮赿趂趈 趍趐趑趞趟趠趫趬趲趵</p>
+<p style="text-indent:17.5em">趷趹趻趼跀跅跇跊跔跕 跤跥跧跰跱跲跴踁踄踅</p>
+<p style="text-indent:10em">・Unicode "ハングル音節文字"のうち、38字を追加(お試し)</p>
+<p style="text-indent:13em">追加文字：같고과녕는니다동뜯마 메모성세습시신십씨아</p>
+<p style="text-indent:17.5em">안어오요우웠유은을이 주코키털하해형호</p>
+
+<p style="text-indent:6em"><b>2014/12/26</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0869.ttf">Ver0.869</a></p>
+<p style="text-indent:10em">・Unicode "ギリシア文字及びコプト文字"のうち、収録されていた文字をすべて書き直し</p>
+<p style="text-indent:10em">さらに52字追加、そして半角仕様にしました</p>
+<p style="text-indent:13em">追加文字：ͰͱͲͳͻͼͽ;Ϳ΄ ΅Ά·ΈΉΊΌΎΏΐ</p>
+<p style="text-indent:17.5em">ΪΫάέήίΰςϊϋ όύώϏϐϑϒϓϔϕ</p>
+<p style="text-indent:17.5em">ϖϗϘϙϚϛϜϝϞϟ Ϡϡ</p>
+<p style="text-indent:10em">・JIS X 0212 補助漢字のうち567字を追加</p>
+<p style="text-indent:13em">追加文字：澇澋澒澓澚澦澨澮澰濅 濨濽瀍瀗瀠瀯瀴瀷灄灈</p>
+<p style="text-indent:17.5em">灉灕炔炖炘炛炰炴烕烖 烺焅焋焭焸煁煅煋煗煚</p>
+<p style="text-indent:17.5em">煹熌熚熰熲熿燀燌燖燚 燸爈爉爓爗爚爝爟爤爯</p>
+<p style="text-indent:17.5em">牁牃牅牎牏牐牚牜牞牠 牨牫牱牷牻牼犄犉犓犨</p>
+<p style="text-indent:17.5em">犴狇狉狕狖狘狟狥狴狾 猂猄猅猋猍猓猞猢猲猵</p>
+<p style="text-indent:17.5em">猺猻獃獍獖獘獝獞獟獠 獧獩獹玀玃玆玎玐玓玗</p>
+<p style="text-indent:17.5em">玪玭珆珌珓珝珦珴珷珻 珽珿琀琄琑琭瑑瑦瑧瑨</p>
+<p style="text-indent:17.5em">瑮瑲璀璏璑璚璮璯璱璲 瓌瓐瓓瓛瓟瓤瓨瓪瓴瓻</p>
+<p style="text-indent:17.5em">瓼甆甒甖甡甧甩甶甹甿 畃畇畗畞畟畡畻畼疅疓</p>
+<p style="text-indent:17.5em">疕疙疜疤疴疺痁痄痌痗 痜痡痯瘄瘊瘌瘒瘝瘣瘩</p>
+<p style="text-indent:17.5em">瘲瘸瘹瘺癀癄癅癊癙癟 癴皅皌皍皟皢皣皤皥皭</p>
+<p style="text-indent:17.5em">皽盁盋盙盠盰盶盹眀眆 眎眒眔眕眜眢眨眮眯眹</p>
+<p style="text-indent:17.5em">眽眾睂睅睊睏睒睖睗睞 睤睧睬睰睳睴瞄瞌瞍瞕</p>
+<p style="text-indent:17.5em">瞖瞧瞮瞯瞱瞵瞾矃矉矑 矒矕矙矱矸砎砑砝砢砣</p>
+<p style="text-indent:17.5em">砮砰砵砷硄硈硌硒硜硞 硠硡硣硾碏碘碡碨碬碱</p>
+<p style="text-indent:17.5em">碲碳碽碿磇磉磒磓磖磛 磟磪磳磶磿礆礌礚礞礟</p>
+<p style="text-indent:17.5em">礠礧礩礭礵礽礿祄祋祏 祑祔祩祫祻祼祾禋禌禑</p>
+<p style="text-indent:17.5em">禓禜禨禫禯秄秏秚秝秠 秢秥秪秱秸秼稂稇稉稌</p>
+<p style="text-indent:17.5em">稡稧稫稯稰稴稵稺穄穅 穈穕穥穾窀窆窋窑窔窞</p>
+<p style="text-indent:17.5em">窵竆竉竛竩竬竱竻竾笔 笟笣笩笫笰笴笿筀筪筷</p>
+<p style="text-indent:17.5em">箄箉箎箖箥箬箰箲箶箺 箻箽篂篈篛篨篲篴篵篸</p>
+<p style="text-indent:17.5em">篹篺篼篾簂簄簆簉簌簙 簛簥簨簬簴簹簺籆籒籓</p>
+<p style="text-indent:17.5em">籕籚籛籜籝籣籧籲籼籽 粆粇粞粰粺粻糇糉糏糓</p>
+<p style="text-indent:17.5em">糔糚糩紏紑紖紦紪紭紼 絍絑絗絝絥絧絸絻綁綂</p>
+<p style="text-indent:17.5em">綅綍綑綖綞綳綹緃緄緅 緆緍緎緢緥緪緫緭緵緶</p>
+<p style="text-indent:17.5em">緺縀縜縭縯縳縶縿繄繎 繐繘繟繢繥繮繯繸纁纕</p>
+<p style="text-indent:17.5em">纝纞缽缿罓罛罜罝罥罦 罱罿羀羋羍羏羢羦羪羴</p>
+<p style="text-indent:17.5em">羼翀翈翨翽翾翿耇耍耏 耓耝耞耟耠耮耴耹耺耾</p>
+<p style="text-indent:17.5em">聀聄聠聤聭肁肈</p>
+<p style="text-indent:10em">・字体が間違っていた漢字2字を修正</p>
+<p style="text-indent:13em">修正文字：貮貳</p>
+<p style="text-indent:10em">・JIS第1水準の「蓬」まで書き直し</p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_ExtB_0869.ttf">Ver0.869(ExtB)</a></p>
+<p style="text-indent:10em">・Unicode "CJK 統合漢字 拡張B" "CJK 互換漢字"のうち、いろんなところで見かけた66字を追加</p>
+<p style="text-indent:13em">追加文字：𠀑𠗕𠧋𠮷𠵇𠺗𠼫𡀗𡁱𡃤 𡄳𡒉𡚁𡨸𡰷𡵧𡺸𡻋𢎥𢙣</p>
+<p style="text-indent:17.5em">𢴇𢷋𣏾𣑺𣛧𣫔𣰰𤍠𤎅𤏋 𤔩𤗉𤗼𤠫𤥭𤸇𥑎𥔗𥙿𥢓</p>
+<p style="text-indent:17.5em">𥦽𥳽𦬨𦰌𦼠𧊒𧋬𧍑𧒽𧿹 𨈭𨍏𨭻𨲢𨳯𨶑𩅰𩋡𩪼𩳦</p>
+<p style="text-indent:17.5em">𩵝𩵩𩹄𪂬𪏆桒</p>
+
+<p style="text-indent:6em"><b>2014/11/25</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_ExtB_0868.ttf">Ver0.868(ExtB)</a></p>
+<p style="text-indent:10em">・CJK統合漢字拡張B領域、CJK互換漢字補助領域に対応したファイルを配布開始</p>
+<p style="text-indent:13em">JIS X 0213内にある拡張B漢字、地名用例のある漢字、なんとなく書きたくなった字、合わせて466字が追加収録されています</p>
+<p style="text-indent:13em">ただし、拡張A領域の漢字が表示できなくなっています</p>
+<p style="text-indent:8em">・今月の「ExtBじゃない方の851手書き雑フォント」の更新はありません、申し訳ありまてん</p>
+
+<p style="text-indent:6em"><b>2014/10/23</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0867.ttf">Ver0.867</a></p>
+<p style="text-indent:10em">・JIS X 0212 補助漢字のうち78字を追加</p>
+<p style="text-indent:13em">追加文字：汸汹汻沇沟沰沲沴泍泏 泑泒泧泲泴洇洏洑洓洚</p>
+<p style="text-indent:17.5em">洨浗浟浡浧浼涒涗涷涹 涽淊淠淢淥淯淰淴渀渄</p>
+<p style="text-indent:17.5em">渻湅湒湝湢湨湳湻湽溍 溙溠溭溮溳溻滀滈滍滏</p>
+<p style="text-indent:17.5em">滭滮滽漄漈漍漖漛漦漩 漰漻漭潏潓潝潬澃</p>
+<p style="text-indent:10em">・Unicode "CJK 統合漢字"の U+9FA6～U+9FD0 43字を追加 (U+9FCD～U+9FD0 は暫定的な追加)</p>
+<p style="text-indent:13em">追加文字：龦龧龨龩龪龫龬龭龮龯 龰龱龲龳龴龵龶龷龸龹</p>
+<p style="text-indent:17.5em">龺龻龼龽龾龿鿀鿁鿂鿃 鿄鿅鿆鿇鿈鿉鿊鿋鿌鿍</p>
+<p style="text-indent:17.5em">鿎鿏鿐</p>
+<p style="text-indent:10em">・Unicode "ラテン文字 1 補助"、"ラテン文字拡張 A" のうち「y(小文字のワイ)」を字母とする文字の字体にミスがあったので3字修正</p>
+<p style="text-indent:13em">修正文字：ýÿŷ</p>
+<p style="text-indent:10em">・Unicode "ラテン文字拡張 B" のうち206字を追加、制覇しました</p>
+<p style="text-indent:13em">追加文字：ƂƃƄƅƆƇƈƉƊƋ ƌƍƎƏƐƑƒƓƔƕ</p>
+<p style="text-indent:17.5em">ƖƗƘƙƚƛƜƝƞƟ ƠơƢƣƤƥƦƧƨƩ</p>
+<p style="text-indent:17.5em">ƪƫƬƭƮƯưƱƲƳ ƴƵƶƷƸƹƺƻƼƽ</p>
+<p style="text-indent:17.5em">ƾƿǀǁǂǃǄǅǆǇ ǈǉǊǋǌǍǎǏǐǑ</p>
+<p style="text-indent:17.5em">ǒǓǔǕǖǗǘǙǚǛ ǜǝǞǟǠǡǢǣǤǥ</p>
+<p style="text-indent:17.5em">ǦǧǨǩǪǫǬǭǮǯ ǰǱǲǳǴǵǶǷǸǹ</p>
+<p style="text-indent:17.5em">ǺǻǼǽǾǿȀȁȂȃ ȄȅȆȇȈȉȊȋȌȍ</p>
+<p style="text-indent:17.5em">ȎȏȐȑȒȓȔȕȖȗ ȘșȚțȜȝȞȟȠȡ</p>
+<p style="text-indent:17.5em">ȢȣȤȥȦȧȨȩȪȫ ȬȭȮȯȰȱȲȳȴȵ</p>
+<p style="text-indent:17.5em">ȶȷȸȹȺȻȼȽȾȿ ɀɁɂɃɄɅɆɇɈɉ</p>
+<p style="text-indent:17.5em">ɊɋɌɍɎɏ</p>
+<p style="text-indent:10em">・Unicode "IPA 拡張" のうち96字を追加、制覇しました</p>
+<p style="text-indent:13em">追加文字：ɐɑɒɓɔɕɖɗɘə ɚɛɜɝɞɟɠɡɢɣ</p>
+<p style="text-indent:17.5em">ɤɥɦɧɨɩɪɫɬɭ ɮɯɰɱɲɳɴɵɶɷ</p>
+<p style="text-indent:17.5em">ɸɹɺɻɼɽɾɿʀʁ ʂʃʄʅʆʇʈʉʊʋ</p>
+<p style="text-indent:17.5em">ʌʍʎʏʐʑʒʓʔʕ ʖʗʘʙʚʛʜʝʞʟ</p>
+<p style="text-indent:17.5em">ʠʡʢʣʤʥʦʧʨʩ ʪʫʬʭʮʯ</p>
+<p style="text-indent:10em">・Unicode "スペース調整文字" のうち80字を追加、制覇しました</p>
+<p style="text-indent:13em">追加文字：ʰʱʲʳʴʵʶʷʸʹ ʺʻʼʽʾʿˀˁ˂˃</p>
+<p style="text-indent:17.5em">˄˅ˆˇˈˉˊˋˌˍ ˎˏːˑ˒˓˔˕˖˗</p>
+<p style="text-indent:17.5em">˘˙˚˛˜˝˞˟ˠˡ ˢˣˤ˥˦˧˨˩˪˫</p>
+<p style="text-indent:17.5em">ˬ˭ˮ˯˰˱˲˳˴˵ ˶˷˸˹˺˻˼˽˾˿</p>
+<p style="text-indent:10em">・Unicode "上付き文字と下付き文字" のうち29字を追加</p>
+<p style="text-indent:13em">追加文字：⁰ⁱ⁴⁵⁶⁷⁸⁹⁺⁻ ⁼⁽⁾ⁿ₀₁₂₃₄₅</p>
+<p style="text-indent:17.5em">₆₇₈₉₊₋₌₍₎</p>
+<p style="text-indent:10em">・Unicode "数学記号" のうち5字を追加</p>
+<p style="text-indent:13em">追加文字：∛∜∭∯∰</p>
+<p style="text-indent:17.5em">根号の文字の文字幅の設定を変更</p>
+<p style="text-indent:10em">・Unicode "一般句読点" のうち10字を追加</p>
+<p style="text-indent:13em">追加文字：–‚‛„‟•‱‴‼‽</p>
+<p style="text-indent:10em">・Unicode "半角形と全角形" のうち8字を追加</p>
+<p style="text-indent:13em">追加文字：￦￨￩￪￫￬￭￮</p>
+<p style="text-indent:10em">・Unicode "特殊文字" のうち2字を追加</p>
+<p style="text-indent:13em">追加文字：「￼(U+FFFC)」「�(U+FFFD)」</p>
+<p style="text-indent:10em">・JIS第1水準の「填」まで書き直し</p>
+<p style="text-indent:10em">・半角ｶﾀｶﾅを全部書き直し</p>
+<p style="text-indent:10em">・数字のベースラインをアルファベットのベースラインにそろえた</p>
+<p style="text-indent:10em">・「?(U+003F, 半角の疑問符)」を書き直し</p>
+<p style="text-indent:10em">・「'(U+0027, 半角アポストロフィー)」の向きがおかしかったので修正
+<p style="text-indent:10em">・分数組み文字「¼」「½」「¾」を書き直し</p>
+<p style="text-indent:10em">・その他もろもろ</p>
+<p style="text-indent:6em"><b>2014/09/26</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0866.ttf">Ver0.866</a></p>
+<p style="text-indent:10em"><b><font color="green">・851手書き雑フォント公開1周年</font></b><font color="#A0A0A0">(しかし特別な更新はしていない)</font></p>
+<p style="text-indent:10em">・JIS X 0212 補助漢字のうち334字を追加</p>
+<p style="text-indent:13em">追加文字：挩挪挭挶捂捆捊捋捒捓 捔捘捛捦捭捱捴捵捸捽</p>
+<p style="text-indent:17.5em">捿掂掇掊掐掕掚掞掤掦 掭掮掯揁揅揈揎揑揓揪</p>
+<p style="text-indent:17.5em">揳揸揹搊搒搘搠搤搪搰 搵搽搿摋摏摒摓摔摜摟</p>
+<p style="text-indent:17.5em">摡摣摴摻撅撏撐撘撙撛 撡撣撦撨撬撳撽擉擑擩</p>
+<p style="text-indent:17.5em">擪擭擰擵攁攈攉攊攓攙 攛攟攦攮攱攺攼攽敃敇</p>
+<p style="text-indent:17.5em">敉敐敒敟敠敽斒斕斘斠 斣斦斮斳斴旈旎旐旖旘</p>
+<p style="text-indent:17.5em">旟旰旴旵旾旿昍昑昒昖 昝昣昦昩昬昹昷晀晆晊</p>
+<p style="text-indent:17.5em">晘晜晠晾晵晿晹晼暋暌 暚暛暜暟暤曀曂曃曌曎</p>
+<p style="text-indent:17.5em">曏曔曟曫曮朇朜朠朢朾 杅杕杬杮构枎枏枑枖枙</p>
+<p style="text-indent:17.5em">枱枵枼枽柂柅柉柜柡柦 柲柶栔栙栨栧栯栰栿桊</p>
+<p style="text-indent:17.5em">桘桯桰桱桹桻梄梆梈梡 梩梮棑棓棜棝棪棫棵棶</p>
+<p style="text-indent:17.5em">棽椆椉椐椑椓椖椗椱椳 椸楅楎楛楥楦楰楱楻榍</p>
+<p style="text-indent:17.5em">榡榨榫榯榸槅槈槗槥槱 樀樁樃樠樤樨樷橊橑橕</p>
+<p style="text-indent:17.5em">橧橪橱檁檆檇檯檰檱檴 檾檿櫉櫈櫌櫕櫖櫰櫼欂</p>
+<p style="text-indent:17.5em">欃欆欇欉欤欨欫欶欻欿 歍歒歝歫歮歰歽歾殅殗</p>
+<p style="text-indent:17.5em">殟殠殢殣殨殬殰殸殹毃 毄毌毡毣毷毹氄氉氍氒</p>
+<p style="text-indent:17.5em">氙氟氦氧氨氬氮氻汊汋 汏汒汔汫</p>
+<p style="text-indent:10em">・字体が間違っていた漢字1字を修正</p>
+<p style="text-indent:13em">修正文字：忒</p>
+
+<p style="text-indent:6em"><b>2014/08/25</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0865.ttf">Ver0.865</a></p>
+<p style="text-indent:10em">・JIS X 0212 補助漢字のうち179字、CJK統合漢字のうち1文字を追加</p>
+<p style="text-indent:13em">追加文字：庀庋庎庢庤庨庱庳庽廌 廎廑廔廕廜廞廥廫弆弙</p>
+<p style="text-indent:17.5em">弢弤弨弫弬弮弰弻弿彄 彍彐彛彠彯彴彵彸彺徍</p>
+<p style="text-indent:17.5em">徖徝徫徬徰徱忈忐忑忨 忪忬忭忲忶忺怇怊怓怚</p>
+<p style="text-indent:17.5em">怟怭恀恈恉恑恔恖恗恡 恧恱恾悂悆悈悎悑悓悘</p>
+<p style="text-indent:17.5em">悢悤悥悷悻惂惄惉惊惎 惏惢惥惼惽愂愇愊愌愔</p>
+<p style="text-indent:17.5em">愖愗愢愪愱愵愶愹慅慉 慞慬慲慸慻慿憀憁憃憄</p>
+<p style="text-indent:17.5em">憋憜憝憟憠憪憸懀懁懂 懎懏懜懞懡懢懥懧懩懬</p>
+<p style="text-indent:17.5em">懭懯戁戃戄戇戜戠戧戫 戹戽扂扄扐扔扜扺扽抍</p>
+<p style="text-indent:17.5em">抎抏抐抨抳抶抷抺抾抿 拎拚拪拲拴挄挋挓挖鴥</p>
+<p style="text-indent:10em">・ラテン拡張 Aを全て書き直し、さらに44字追加</p>
+<p style="text-indent:10em">・ラテン拡張 A を制覇しました！</p>
+<p style="text-indent:13em">追加文字：ŔŕŖŗŘřŚśŜŝ ŞşŠšŢţŤťŦŧ</p>
+<p style="text-indent:17.5em">ŨũŪūŬŭŮůŰű ŲųŴŵŶŷŸŹźŻ</p>
+<p style="text-indent:17.5em">żŽžſ</p>
+<p style="text-indent:10em">・ラテン拡張 B を2字追加
+<p style="text-indent:13em">追加文字：ƀƁ</p>
+<p style="text-indent:10em">・JIS第1水準の「帯」まで書き直し</p>
+
+
+<p style="text-indent:6em"><b>2014/07/25</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0864.ttf">Ver0.864</a></p>
+<p style="text-indent:10em">・JIS X 0212 補助漢字のうち315字を追加</p>
+<p style="text-indent:13em">追加文字：嗘嗛嗞嗶嗿嘅嘊嘍嘏嘑 嘒嘙嘬嘳嘵嘹嘼噁噃噄</p>
+<p style="text-indent:17.5em">噆噋噍噏噔噡噢噣噩噵 嚄嚅嚋嚟嚦嚧嚫嚱嚷嚾</p>
+<p style="text-indent:17.5em">囋囏囐囌囙囜囝囡囤囥 囦囧囱囫园圁圂圇圌圑</p>
+<p style="text-indent:17.5em">圚圛圝圠圢圤圥圪圬圮 圽圾圿坒坢坧坫坭坮坱</p>
+<p style="text-indent:17.5em">坹坺坾垁垃垌垔垗垙垟 垡垕垧垩垽埕埝埧埩埾</p>
+<p style="text-indent:17.5em">堃堈埡堌堍堛堟堦堭堿 塍塏塐塕塟塨塸塿墀墁</p>
+<p style="text-indent:17.5em">墇墈墌墖墠墡墢墦壄墼 壂壈壐壖壝壡夒夓夝夡</p>
+<p style="text-indent:17.5em">夣夨夯夰夳夵夶夿奃奒 奙奞奡奫奯奲她奻妌妎</p>
+<p style="text-indent:17.5em">妕妗妧妭妯妰妳妷姁姄 姊姟姯姱姲姴姷娀娄娎</p>
+<p style="text-indent:17.5em">娒娞娤娨娪娰婄婅婇婈 婌婐婞婣婻媐媓媖媙媬</p>
+<p style="text-indent:17.5em">媲媸媻嫆嫈嫏嫪嫶嫽嬁 嬛嬝嬡嬸孋孞孮孾宆宊</p>
+<p style="text-indent:17.5em">宎宐宑宔宨宩宭宯宱宲 宷宺宼寁寍寏寗寙寚寠</p>
+<p style="text-indent:17.5em">寯寴尌尗尟尦尬尮尲尵 尶屙屚屜屭屴屵屻屽岇</p>
+<p style="text-indent:17.5em">岒岝岲岴峝峗峮峱峲崁 崒崣崴崽崿嵃嵈嵕嵑嵙</p>
+<p style="text-indent:17.5em">嵟嵠嵢嵤嵹嵺嵾嵿嶃嶊 嶓嶕嶛嶟嶫巃巇巎巙巸</p>
+<p style="text-indent:17.5em">巹帇帍帠帨帲帵幋幐幑 幛幜幨幪幰</p>
+<p style="text-indent:10em">・先月は更新を忘れていました　ごめんなさい</p>
+
+<p style="text-indent:6em"><b>2014/05/25</b></p>
+<p style="text-indent:8em"><a href="/851tegaki_zatsu_0863.ttf">Ver0.863</a></p>
+<p style="text-indent:10em">・JIS X 0212 補助漢字のうち334字を追加</p>
+<p style="text-indent:13em">追加文字：丄丅丌丟丣两丵乁乄乜 乣乨乴乵乹乿亖亗亯仛</p>
+<p style="text-indent:17.5em">仠仢仨仯仳仾伂伈伌伒 伕众伙伮伱伳伵伻佀佂</p>
+<p style="text-indent:17.5em">佋佌佒佣佮佱佹侁侄侉 侌侎侐侓侙侞侟侷侹侻</p>
+<p style="text-indent:17.5em">侼侽俀俁俆俈俌俜俢俰 俼俽倄倇倊倌倗倛倝倰</p>
+<p style="text-indent:17.5em">倲倳倵偅偊偌偑偒偙偟 偠偢偧偭偱傁傃傄傆傊</p>
+<p style="text-indent:17.5em">傎傏傐傛傞傟傠傡傢傯 傰傹傽僀僃僓僜僝僟僢</p>
+<p style="text-indent:17.5em">僤僨僯僱僶僺僾儇儌儍 儎儐儙儜儝儣儧儨儬儭</p>
+<p style="text-indent:17.5em">儯儱儳儴儸儹兂兏兓兘 兟兦兾冄冎冡冸冺冿凂</p>
+<p style="text-indent:17.5em">凈减凑凒凓凕凘凥凲凷 刅刘刢刨刱刲刵刼剅剘</p>
+<p style="text-indent:17.5em">剚剟剠剦剮剸剹劀劅劊 劌劕劖劗劚劥劧劰劶劷</p>
+<p style="text-indent:17.5em">劸劽勄勆勏勔勜勡勥勨 勩勪勬勱勴勶匃匌匑匓</p>
+<p style="text-indent:17.5em">匘匛匞匟匥匧匨匩匫匬 匭匰匲匼匽卌卋卙卛卥</p>
+<p style="text-indent:17.5em">卭卹卾厃厇厈厎厔厙厡 厪厫厯厵厸厺厽叅叏叒</p>
+<p style="text-indent:17.5em">叓叞叠另叧吂吓吚吡吪 启吱吴吵呄呇呏呞呤呧</p>
+<p style="text-indent:17.5em">呩呭呮咁咃咅咉咑咟咧 咪咱咹咻哊响哎哠哪哶</p>
+<p style="text-indent:17.5em">哼哾唅唈唌唍唕唪唲唶 唻唽啉啍啑啘啚啛啦啿</p>
+<p style="text-indent:17.5em">喏喒喓喔喗喣喤喲嗁嗃 嗆嗋嗓嗗</p>
+<p style="text-indent:10em">・ひらがなをガッツリ整形</p>
+<p style="text-indent:10em">・JIS第1水準の「扇」まで書き直し</p>
+<p style="text-indent:10em">・字体が間違っていた漢字1字を修正</p>
+<p style="text-indent:13em">修正文字：簱</p>
+
+
+<p style="text-indent:6em"><b>2014/04/23</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0862.ttf">Ver0.862</a></p>
+<p style="text-indent:10em">・JIS X 0213 の 2面84区、 2面88区、 2面89区、 2面90区、 2面91区、 2面92区、 2面93区、 2面94区 のうち601字を追加</p>
+<p style="text-indent:10em">・JIS X 0213 の漢字を収録完了しました！多分！</p>
+<p style="text-indent:13em">追加文字：糍糗糦糵紃紉䋆紒紞紽 紾絀絇䋖絙絚絪絰䋝絿</p>
+<p style="text-indent:17.5em">綆綈綌綗綝綧綪綶緀緗 緙緦緱緹䌂縉縐縗縝縠</p>
+<p style="text-indent:17.5em">縧縬繅繳繵繾纆纇䌫纑 纘纚䍃缼缻缾罃罄罏㓁</p>
+<p style="text-indent:17.5em">罒罡罣罤罭罽罾羐养羖 羜羭翃蠮蠲䘏衊衘衟衤</p>
+<p style="text-indent:17.5em">衩衯袠袼袽袾裀裒裑裓 裛裰裱䙁褁褷襂襉䙥襢</p>
+<p style="text-indent:17.5em">覀覉覐覟覰覷觖觘觫䚡 觱觳觽觿䚯訑訔訡訵訾</p>
+<p style="text-indent:17.5em">詅詍誐誷諗諼謊謅謍謜 謟謭譃䜌譑譞譶讁讋讔</p>
+<p style="text-indent:17.5em">讕讜讞谹谽豅豇豏豔豗 豩豭豳貓貒貙䝤貤賖賕</p>
+<p style="text-indent:17.5em">賙賱贉贎赬趄趕趦跆跈 跙跬踌䟽跽踆踔踖踡踢</p>
+<p style="text-indent:17.5em">踧䠖踶踹蹋蹔蹢蹬蹭蹯 躘躞躮躳躵躶躻軑軔䡎</p>
+<p style="text-indent:17.5em">軹輀輈輗輫轀轊辤辴辶 辶迁迆迊迍迓迕迠迱迵</p>
+<p style="text-indent:17.5em">迻适逌逷遃遄遝邅邌邐 阝邡䢵邰邶郃郈郜郟郶</p>
+<p style="text-indent:17.5em">郲鄀郫郾郿鄄鄆鄘鄜鄞 鄷鄹鄺酆酇酗酙酡酤酴</p>
+<p style="text-indent:17.5em">酹醅醎醨醮醳醶釃釄釬 鈁鈖鈗鈳鉂鉇鉊鉖鉠鉡</p>
+<p style="text-indent:17.5em">鉥鉨鉼鉽鉿銉銍銗銙銟 銫銲銿鋀鋆鋎鋥錑鋷錍</p>
+<p style="text-indent:17.5em">錕錧錩鍇鍑鍚鍫鍱鍳鎡 鎈鎋鎏鎞鏵鏱鏁鏇鏜鏢</p>
+<p style="text-indent:17.5em">鏧鐉鐏鐖鐗鏻鐲鐴鐻鑭 鑯镸镹閆閌閍閫閴闈阬</p>
+<p style="text-indent:17.5em">阳阴阼陁陡隂隚䧧隩隳 隺隽䧺雘雚雝䨄霔霣䨩</p>
+<p style="text-indent:17.5em">霶靁靇靗靛靪鞖鞚鞞鞢 鞱鞲鞾韌韑韔韘韙韡韱</p>
+<p style="text-indent:17.5em">頄頍頎頔頖䪼頣頲頳頥 顇顦颫颭颰颷颸颻颼颿</p>
+<p style="text-indent:17.5em">飂飇飋飠飡飣飥飪飰飱 飳餈䬻餖餗餚餛餜餱餲</p>
+<p style="text-indent:17.5em">餳餺餻餼饀饁饆饍饎饜 饟饠馣馦馹馽馿駉駔駙</p>
+<p style="text-indent:17.5em">駞駰駹駼騊騑騖騚騱騶 驄驌驘䯂骯䯊骷䯒骹髆</p>
+<p style="text-indent:17.5em">髐髒髕䯨髥髩鬃鬌鬐鬒 鬖鬝鬜鬫鬳鬽䰠魋魣魥</p>
+<p style="text-indent:17.5em">魫魬魳魶魷鮦鮬鮲鮸鮾 鯇鯘鯝鯧鯪鯫鯯鯮鯺鯷</p>
+<p style="text-indent:17.5em">鰖鰘鰙鰚鰝鰢鰧鰩鰪鰱 鰶鰷鱅鱜鱉鱊鱔鱘鱛鱝</p>
+<p style="text-indent:17.5em">鱟鱩鱪鱫鱭鱮鱰鱲鱵鱺 鳦鳲鴋鴂鴑鴗鴘䳄鴲䳑</p>
+<p style="text-indent:17.5em">鵂鵊鵟鵢鵩鵳鵶鵷鵾鶄 鶍鶙鶡鶿鶵鶹鶽鷃鷇鷉</p>
+<p style="text-indent:17.5em">鷖鷚鷟鷠鷣鷴䴇鸊鸂鸍 鸜鸝鹻麀麅麛麨麽黟黧</p>
+<p style="text-indent:17.5em">黮黿鼂䵷鼃鼗鼙鼯鼷鼺 鼽齁齅齆齓齕齘齩齭齰</p>
+<p style="text-indent:17.5em">齵</p>
+<p style="text-indent:10em">・JIS第1水準の「暑」まで書き直し</p>
+<p style="text-indent:10em">・字体が間違っていた漢字1字を修正</p>
+<p style="text-indent:13em">修正文字：亳</p>
+
+<p style="text-indent:6em"><b>2014/03/24</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0861.ttf">Ver0.861</a></p>
+<p style="text-indent:10em">・JIS X 0213 の 2面81区、 2面82区、 2面83区、 2面85区、 2面86区、 2面87区 のうち487字を追加</p>
+<p style="text-indent:13em">追加文字：璠璡璥璪璫璹璻璺瓖瓘 瓞瓯瓫瓺甠甤甪㽗甽甾</p>
+<p style="text-indent:17.5em">畀畈畎畐畒畬畲畱畺畽 疁疌㽵疢㽷疰疷疿痀痆</p>
+<p style="text-indent:17.5em">痏痓痝痟痠痧痬痮痱痹 瘃瘘瘇瘏㾮瘓瘛瘜瘥瘨</p>
+<p style="text-indent:17.5em">瘼瘳㿉癁癉癕㿗癮皕皡 皠皧皨皯盉盨盬眗眚眭</p>
+<p style="text-indent:17.5em">眵䀹睘睠睪睲睼睽䁘瞚 瞟瞢瞤瞩矞矟矤矦矪矬</p>
+<p style="text-indent:17.5em">䂓矰矴矻砅砆砉砍砙砬 硇硪碊碔碤碝碞碟碻磈</p>
+<p style="text-indent:17.5em">磌磎磕磠磡磦磹磺磻磾 礐礛礥礻祊祘祛䄅祧祲</p>
+<p style="text-indent:17.5em">禕禖禡禩禴离秂秇秌种 秖䅈䅏稊稑稕稛稞䅣稭</p>
+<p style="text-indent:17.5em">稸穇穌穖穙穜穟穠穧穪 穵穸窂窊窐窣窬䆴窹窼</p>
+<p style="text-indent:17.5em">窾䆿竌竨竴笇笽笧笪笮 笱䇦䇳筿筁䇮筕筹筤筦</p>
+<p style="text-indent:17.5em">筩筳䈇箐箑箛䈎箯箵箼 篅篊篔篖篚篪篰簃簋簎</p>
+<p style="text-indent:17.5em">簏簦籅籊籑籗籞籡籩籮 籯籰粦粶粷粿糄糈翏翣</p>
+<p style="text-indent:17.5em">翥翯翲耂耊耈耎耑耖耤 耬耰聃聦聵聻肙肜肤肧</p>
+<p style="text-indent:17.5em">肸胅胕胘胦脍胵胻䏮脵 脖脞䏰脤脧脬脽䐈腩䐗</p>
+<p style="text-indent:17.5em">膁䐜膄膅䐢膘膲臁臃臖 臛臤臬臽臿舄舙舡舢舲</p>
+<p style="text-indent:17.5em">舴舼艆艉艅艋䑶艏䑺艗 艜艣艹艹艹䒑艽艿芃芊</p>
+<p style="text-indent:17.5em">芓芧芨芲芴芺芼苢苨苷 茇茈茌荔茛茝茰茼荄荗</p>
+<p style="text-indent:17.5em">䒾䓔䒳莍莔莕莛莝菉菐 菔菥菹萏萑萕萗萹葊葏</p>
+<p style="text-indent:17.5em">葑葒葙葚葥葶葸葼蒁䔍 蒗蒦蒾䔈蓎蓏蓓蓧蓪蓯</p>
+<p style="text-indent:17.5em">蓰蓱蓺蓽蔌蔛蔤蔥蔫蔴 蕏蕯䔥䕃蔾蕑蕞蕡蕢蕻</p>
+<p style="text-indent:17.5em">蕽蕿薁薆薓薝薷薼藇藊 藘藙藟藡藦藶蘀蘑蘞蘡</p>
+<p style="text-indent:17.5em">蘤蘧蘹蘼虀虓虖虯虷虺 蚇蚉蚍蚑蚜蚝蚨蚱蚳蛁</p>
+<p style="text-indent:17.5em">蛃蛑蛕蛗蛣蛦䖸蜅蜇蜎 蜐蜓蜙蜟蜡蜣蜱蜺蜾蝀</p>
+<p style="text-indent:17.5em">蝃蝑蝘蝤蝥蝲蝼螧螉螓 䗥螾蟁蟎蟵蟟蟣蟥蟦蟪</p>
+<p style="text-indent:17.5em">蟫蟭蠁蠃蠋蠓蠨</p>
+<p style="text-indent:10em">・JIS第1水準の「竺」まで書き直し</p>
+<p style="text-indent:10em">・収録文字数1万文字突破！</p>
+
+<p style="text-indent:6em"><b>2014/02/19</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0860a.ttf">Ver0.860a</a></p>
+<p style="text-indent:10em">・字体が間違っていた漢字1字を修正</p>
+<p style="text-indent:13em">修正文字：窮</p>
+
+<p style="text-indent:6em"><b>2014/02/11</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0860.ttf">Ver0.860</a></p>
+<p style="text-indent:10em">・JIS X 0213 の 2面08区、 2面12区、 2面13区、 2面14区、 2面15区、 2面78区、 2面79区、 2面80区 のうち646字を追加</p>
+<p style="text-indent:13em">追加文字：宖宬㝡㝢寎寖㝬㝫寱寽 㝵尃尩尰屟屣屧屨屩屰</p>
+<p style="text-indent:17.5em">屼岈岊㟁岠岢岧岭岵峉 崆崐崫崝崠崤崦崱崹㟨</p>
+<p style="text-indent:17.5em">嵡嵪㟴嵰㟽嶈㠀嶒嶔嶗 嶙嶰嶲嶴巑巗巘巠巤巩</p>
+<p style="text-indent:17.5em">㠯帀㠶帒帕㡀帟帮帾幉 㡜幖㡡幫幬幭幮庥庪庬</p>
+<p style="text-indent:17.5em">庹庿廆廒廙廽弈弎弜弞 彇彣彲彾徏徢徤徸忄㣺</p>
+<p style="text-indent:17.5em">忇忋忒忓忔忢忮忯忳忼 㤗怗怢怤㤚恌恿悕您悰</p>
+<p style="text-indent:17.5em">悱悾惈惙惛惮惵愐愒愓 愙愞愺㥯慁慆慠慼憒憓</p>
+<p style="text-indent:17.5em">憗憥憨憭懕懝懟懵戕戣 戩扆扌扑扒扡扤扻扭扳</p>
+<p style="text-indent:17.5em">抙拕拽挃挍挐挲挵挻挼 捁捄捎捙捬掄掙掔掽揷</p>
+<p style="text-indent:17.5em">揔揕揜揠揫揬揲搉搞搥 搩搯摚摛摝摳摽撇撑撟</p>
+<p style="text-indent:17.5em">擋擌擕擗擤擥擿攄㩮攏 攔攖㩳攞攲敄敔敫敺斁</p>
+<p style="text-indent:17.5em">斄斅斊斲斵斸斿旂旉旔 㫖旲旹旼昄昈昡昪晅晑</p>
+<p style="text-indent:17.5em">晎㫪晛晣晪晫晬晭晻暀 暐暒㬎暭暱暵㬚㬜曬㫗</p>
+<p style="text-indent:17.5em">朁朅朒朙杌杍杔杝杴杶 枒荣栐枰枲柃柈柒柙柛</p>
+<p style="text-indent:17.5em">柰柷栘栟栭栳栻栾桅桉 桌桕桗㭷桫桮桺桼梂梐</p>
+<p style="text-indent:17.5em">梖㭭梘梙梚梜梪梫梴梻 棻棃棅棌棖棙棤棥棬棷</p>
+<p style="text-indent:17.5em">椃椇㮇㮈椻㮍楆楩楬楲 楺楿榒㮤榖榦榰榷榺榼</p>
+<p style="text-indent:17.5em">槀槑槖槣槮槯槳㯍槴槾 樑樚樝樲樳樴樿橉橺橎</p>
+<p style="text-indent:17.5em">橒橤檃檋㯰檑檟檡檫檽 櫆櫔櫐櫜櫝櫬櫱櫲櫳櫽</p>
+<p style="text-indent:17.5em">欋欏欐欑欗㰦欯歊歘歬 歵歺殁殛殮殽殾毇毈毉</p>
+<p style="text-indent:17.5em">毚毦毧毮毱氂氊氎氵氶 氺汍汛汭沄沉㳃沔沕沗</p>
+<p style="text-indent:17.5em">沭泂泐㳒泖泜泩泬泭洀 洊洤洦洧汧洯洼浛浞浠</p>
+<p style="text-indent:17.5em">浰涀涁涊涍涑涘渗涫涮 涴淂洴淈淎淐淟淩淶渶</p>
+<p style="text-indent:17.5em">渞渢㴑渲湈湉湋湌湏湑 湓湔湗湣㴞溓溧溴滃滊</p>
+<p style="text-indent:17.5em">滙漵滫滹滻漊漌漘漥漶 漼潒潗潚潠潨澘潽澐澖</p>
+<p style="text-indent:17.5em">澾澟澥澯㵤濈濉濚濞濩 濼瀀瀊瀣瀹瀺瀼灃灇灋</p>
+<p style="text-indent:17.5em">㶚灔灥灩灬灮灶灾炁炆 炕炗炟炱烬烊烑烓烜焃</p>
+<p style="text-indent:17.5em">焆焇焈焌㷀焯焱煐煊煓 煞㷔熖熀熛熠熢熮熯熳</p>
+<p style="text-indent:17.5em">燋燓燙燜爇㸅爫爫爴爸 爹丬牂牓牗牣牮牯牸牿</p>
+<p style="text-indent:17.5em">犎犭犮犰狁㹠狌㹦㹨狳 狺猇猒猘猙㺃猹猬猱猳</p>
+<p style="text-indent:17.5em">猽獒㺔獫獬獮獯獱玁玅 玊玔玘玜玞玥玨玵玷玹</p>
+<p style="text-indent:17.5em">玼玿珅珋珡珧珹琓珺琁 琤琱琹瑓瑀瑃瑍瑒瑝瑱</p>
+<p style="text-indent:17.5em">璁璅璈璒璗璙</p>
+<p style="text-indent:10em">・JIS第1水準の「在」まで書き直し</p>
+<p style="text-indent:10em">・半角アルファベットをおもっくそ整形</p>
+
+<p style="text-indent:6em"><b>2014/01/26</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0858.ttf">Ver0.858</a></p>
+<p style="text-indent:10em">・JIS X 0213 の 2面03区、 2面04区、 2面05区 のうち251字を追加</p>
+<p style="text-indent:13em">追加文字：冘冣冭㓇冼凳凴刂划刖 剕剜剬剷劄劂劘劤劺劻</p>
+<p style="text-indent:17.5em">鏽鐳鑊鑣鑫鑱鑲閎閟閦 閩閬閶閽闋闐闓䦰闚闞</p>
+<p style="text-indent:17.5em">勊㔟勑勷匊匋匵匾卂卧 卬卺厤厴厷叀㕝㕞叕叚</p>
+<p style="text-indent:17.5em">㕣叴叵呕吤吨㕮呃呢呦 呬咍咕咠咦咭咮咷咺咿</p>
+<p style="text-indent:17.5em">哃哬哯哱哳唀唁唉唼啁 㖦啇啊㖨啠啡啤啽喂喈</p>
+<p style="text-indent:17.5em">喑㗅嗒喿嗉嗌嗑嗝㗚嗢 嗩嘨嘇嘐嘰嘷㗴嘽嘿噀</p>
+<p style="text-indent:17.5em">噇噞噠噭㘅嚈嚌嚕嚚嚝 嚨嚭嚲囅囍囟囨囶囷圕</p>
+<p style="text-indent:17.5em">圣圩坅坆坌坍坨坯坳坴 坵坻垚垝垞垨埗埌埞埦</p>
+<p style="text-indent:17.5em">埰㙊埸埻埽堄堞堠堧堲 堹塉塌塧墊墋墍墏墐墔</p>
+<p style="text-indent:17.5em">墝墪墱壃壍壢壳壴夅夆 &#x590d;夔夤㚑夽㚙奆㚖奟奵</p>
+<p style="text-indent:17.5em">奶奼妟妮妼姈姍姞姣姤 姧姮㛏娌&#x5a0d;娗娧娭婕婥</p>
+<p style="text-indent:17.5em">婺媋媜媟媠媢媱媳媵媺 媿嫚嫜嫠嫥嫰嫮嫵嬀嬈</p>
+<p style="text-indent:17.5em">嬗嬴嬭孌孒孨孯孼孿宁 宄</p>
+
+<p style="text-indent:6em"><b>2013/12/29</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0857a.ttf">Ver0.857a</a></p>
+<p style="text-indent:10em">・半角の感嘆符 ( ! ) のデータが消えてたので修正</p>
+
+
+<p style="text-indent:6em"><b>2013/12/27</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0857.ttf">Ver0.857</a></p>
+<p style="text-indent:10em">・JIS X 0213 の 93区、 94区、 2面01区、 2面03区 のうち239字を追加</p>
+<p style="text-indent:10em">・JIS第3水準漢字制覇！</p>
+<p style="text-indent:13em">追加文字：釱鈇鈸鉃鉏鋂鋋鋌錄錟 鍉鍊鍤鍥鍪鎛鎣鎺鏟鐄</p>
+<p style="text-indent:17.5em">鏽鐳鑊鑣鑫鑱鑲閎閟閦 閩閬閶閽闋闐闓䦰闚闞</p>
+<p style="text-indent:17.5em">陘隄隤隥雒雞難雩雯靎 靚靮靳鞕鞮鞺韁韉韞韛</p>
+<p style="text-indent:17.5em">韴響頊頞頫頰頻顒顓顖 顙顚類顬颺飈飧饘騂騃</p>
+<p style="text-indent:17.5em">騤騭騮騸驊驒骶髁髃髎 髖髹鬂鬈鬠䰗鬭魞魹魦</p>
+<p style="text-indent:17.5em">鮄鮊鮞鮧鯁鯎鯥鯸鯽鰣 鱁鱏鱐鱓鱣鱥鱷鴝鴞鵃</p>
+<p style="text-indent:17.5em">鵇鵒鵣鵼鶊鶖鷀鶬鶼鷗 鷧鸇鸕鹼麞麤麬麯麴麵</p>
+<p style="text-indent:17.5em">黃鼐鼹齗龐龔龗龢姸屛 幷瘦繫丂丏丒丩丫丮乀</p>
+<p style="text-indent:17.5em">乇么乑㐆乚乩亝㐬㐮亹 亻亼仃仈仐仫仚仱仵伖</p>
+<p style="text-indent:17.5em">佤伷伾佔佘佷佸佺佽侂 侅俦侲侾俅俋俏俒㑪俲</p>
+<p style="text-indent:17.5em">倀倐倓倜㑨偎偓偗偣偦 偪傣傈傒傓傕傖傜傪傱</p>
+<p style="text-indent:17.5em">傺傻僄僇僳僎僔僙僡僩 㒒儈儗儛兠关冃冋㒼</p>
+<p style="text-indent:10em">・「嚇&#x300d;～「砧&#x300d;までのだいたいを書き直し</p>
+<p style="text-indent:10em">・字体が間違っていた漢字2字を修正</p>
+<p style="text-indent:13em">修正文字：疼隕</p>
+
+<p style="text-indent:6em"><b>2013/12/8</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0856.ttf">Ver0.856</a></p>
+<p style="text-indent:10em">・JIS X 0213 の 92区 のうち78字を追加</p>
+<p style="text-indent:13em">追加文字：訢詇詎詝詡詵諐諴謁謹 譆譔譙譩讝豉豨賓賡賸</p>
+<p style="text-indent:17.5em">賾贈贛趯跎跑跗踠踣踽 蹰蹻軀䡄軺輞輭輶轔辦</p>
+<p style="text-indent:17.5em">辵迤迨迮逈逭逸邈邕邗 邙邛邢邳邾郄郅郇郗郝</p>
+<p style="text-indent:17.5em">郯郴鄔鄖鄢鄣鄯鄱鄴鄽 酈酛醃醞醬醱醼釻</p>
+<p style="text-indent:10em">・ラテン拡張 A に一部追加</p>
+<p style="text-indent:10em">・なぜかテルグ文字をちょこっと収録 多分勝手に別のフォントで表示される</p>
+
+
+<p style="text-indent:6em"><b>2013/11/2</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0855.ttf">Ver0.855</a></p>
+<p style="text-indent:10em">・JIS X 0213 の 90区、 91区 のうち160字を追加</p>
+<p style="text-indent:13em">追加文字：絁絓絺綃綋綦緂緌緣練 縨縈縑縕繁繇繡纍署羑</p>
+<p style="text-indent:17.5em">羿翎翛翟翬翮翺者耔耦 耵耷耼胊胗胠胳脘腊腠</p>
+<p style="text-indent:17.5em">腧腨腭膻臊臏臭䑓䑛艠 艴芎芡芣芤芩芮芷芾芿</p>
+<p style="text-indent:17.5em">苆苕苽苾茀茢茭茺荃荇 荑荕荽莆莒莘莧莩莿菀</p>
+<p style="text-indent:17.5em">菏菑菡菪萁萆萊著葟葰 葳蒞蒯蒺蓂蔲蔞蔣蔯蕤</p>
+<p style="text-indent:17.5em">薭蕺薌薏薢藋藎藭蘒藿 蘄蘅蘐蘘蘩蘸虗虛虜虢</p>
+<p style="text-indent:17.5em">䖝虬虵蚘蚸蛺蛼蛽蜋蝱 螇螈螬螭䗪蟖蟬蠆蠊蠐</p>
+<p style="text-indent:17.5em">蠔蠟袘袪裊裎褐褘褙褚 褧褲褹襀覔視觔觥觶訕</p>
+<p style="text-indent:17.5em"></p>
+<p style="text-indent:10em">・「下&#x300d;～「劃&#x300d;までのだいたいを書き直し</p>
+<p style="text-indent:10em">・半角アルファベットを調整</p>
+<p style="text-indent:10em">・字体が間違っていた漢字1字を修正</p>
+<p style="text-indent:13em">修正文字：縁</p>
+
+
+<p style="text-indent:6em"><b>2013/10/07</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0854.ttf">Ver0.854</a></p>
+<p style="text-indent:10em">・JIS X 0213 の 86区、 87区、 88区、 89区 のうち293字を追加</p>
+<p style="text-indent:13em">追加文字：㯃槩槪槵槶樏樕樻樾橅 橖橛檉檔檝檞檥櫧㰏欄</p>
+<p style="text-indent:17.5em">欛欞欬欵歆歖歠步歧歷 殂殩殭殺每毗毿氅氐氳</p>
+<p style="text-indent:17.5em">汙沪汴汶沅沘沜泻泆泔 泠泫泮洎洮洱洹洿浘浥</p>
+<p style="text-indent:17.5em">海涂涉涔涪涿淄淖淚淛 淝渚渴湄湞溫溱滁滇滎</p>
+<p style="text-indent:17.5em">漐漚漢漪漯漳潑潙潞潡 潢潾澌澍澔澠澧澶澼濇</p>
+<p style="text-indent:17.5em">濊濹濰瀆灊灝灞灎灤灵 炤炷烔烘烤焫焞焠焮焰</p>
+<p style="text-indent:17.5em">煑煮煒煠煨熅熺燄爀爕 牕牖㸿犍犛狀狻猧猨獐</p>
+<p style="text-indent:17.5em">獼玕玟玠玢玦玫珏珙珩 琊琚琛琢琨琫琬琯琰瑄</p>
+<p style="text-indent:17.5em">瑆瑇瑋瑗瑫瑭璆璇璘璜 璣璐璦璨璩璵璿瓈瓉瓚</p> 
+<p style="text-indent:17.5em">瓿甗畹疒㽲痎痤瘀瘂瘈 瘕瘖瘙瘞瘭瘵癃癋癤癥</p>
+<p style="text-indent:17.5em">癭癯癱皁皝皪皶盅盌盎 盔盦盱盼眊眙眴眶睍睎</p>
+<p style="text-indent:17.5em">睜睟睢睺瞀瞔瞪矠砭硃 硏硑硨确碑碰碭磤磲礀</p>
+<p style="text-indent:17.5em">磷礜礮礱礴社祉祅祆祈 祐祖祜祝祹禍禎禘禱禸</p>
+<p style="text-indent:17.5em">秈秊秔秞秫秭稃穀稹穝 穭突窅窠窳窻竎竽笒笭</p>
+<p style="text-indent:17.5em">笻筇筎筠筭筯筲節篗篙 簁簱簞簠簳簶籙籭籹粏</p>
+<p style="text-indent:17.5em">粔粠粼糕糙糝紇紈紓紝 紣紱榀</p>
+
+<p style="text-indent:6em"><b>2013/09/28</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0853.ttf">Ver0.853</a></p>
+<p style="text-indent:10em">・JIS X 0213 の 84区07-94点、85区 のうち145字を追加</p>
+<p style="text-indent:13em">追加文字：噓巢帔帘幘幞庾廊廋廹 开异弇弝弣弶弽彀彔彘</p>
+<p style="text-indent:17.5em">彤彽徉徜徧徯徵忉忡忩 &#x600d;怔怘怳怵恇悔悝悞惋</p>
+<p style="text-indent:17.5em">惔惝惸愜愫慨憍憎憼憹 懲戢戾扃扖扚扯抅拄拖</p>
+<p style="text-indent:17.5em">拼挊挘挹捃捥捼揥揭搐 搔搢摹摭撾撿擄擊擐擷</p>
+<p style="text-indent:17.5em">擻攢攩敏敧斝既昺昢昫 昰昳晈晌晚晡晷晸暍暑</p>
+<p style="text-indent:17.5em">暻曆曈㬢曛曨朓朳杇杈 杻极枓枘枛柹柗柼栝栬</p>
+<p style="text-indent:17.5em">栱桛桲桵梅梣梥梲棐棨 棭棰棱棼椊楉椵楂楗楣</p>
+<p style="text-indent:17.5em">楤榥榭槏㮶</p>
+
+<p style="text-indent:6em"><b>2013/09/23</b></p>
+<p style="text-indent:8em"><a href="851tegaki_zatsu_0852.ttf">Ver0.852</a></p>
+<p style="text-indent:10em">・JIS X 0213 の 14区、15区、47区52-94点 のうち181字を追加</p>
+<p style="text-indent:13em">追加文字：俱㐂丯丰亍份仿伋你佈 佉佟佪佬佾侗侮俠倁倂</p>
+<p style="text-indent:17.5em">倎倘倧倮倻偁僌僲僐僦 僧儆儃儋儞儵免兗㒵凃</p>
+<p style="text-indent:17.5em">凊凞凢凮㓛刓剉剗剡劓 勈勉勌勐勖勤勰勻匜卑</p>
+<p style="text-indent:17.5em">卡卣卽厝吒吧呍呫呴呿 咈咖咡哆唎唫唵啐啞喁</p>
+<p style="text-indent:17.5em">喎喝喭嗎嘆嘈嘎嘻噉噶 噦器噯噱噲嚙嚞嚩嚬嚳</p>
+<p style="text-indent:17.5em">囉囊圊圡圯圴坰坷坼垜 垸埏埤埭埵埶埿堉塡塤</p>
+<p style="text-indent:17.5em">塀塼墉墨墩壒壎壔壚壠 壩夌虁奭妋妒姃姒姝娓</p>
+<p style="text-indent:17.5em">娣婧婭婷婾媄媞媧嫄嬙 嬥剝孁孽宓尒尣尫㞍屢</p>
+<p style="text-indent:17.5em">層屮屺岏岟岣岪峋峐峴 㟢&#x5d0d;嵆嵇嵊嶁嶠嶤嶧巋</p>
+<p style="text-indent:17.5em">吞</p>
+<p style="text-indent:10em">・既存の2字の字体を修正</p>
+<p style="text-indent:13em">修正文字：圳呑</p>
+<p style="text-indent:10em">・拡張B漢字を削除、のちほど別で公開します</p>
+
+<p style="text-indent:8em"><a href="851tegaki_zatsu_08512.ttf">Ver0.8512</a></p>
+<p style="text-indent:10em">・字体が間違っていた漢字2字を修正</p>
+<p style="text-indent:13em">修正文字：舒楊</p>
+
+<p style="text-indent:8em"><a href="http://opentype.jp/ttedit.htm"><a href="851tegaki_zatsu_0851.ttf">Ver0.851</a></p>
+<p style="text-indent:10em">・字体が間違っていた漢字31字を修正</p>
+<p style="text-indent:13em">修正文字：盡儘壗燼贐櫚巌毅痕拳 攬禎欖濶淏滅瀟粱猴獎</p>
+<p style="text-indent:17.5em">篌蕨錮齏竊粤倏竄銓鰥 羮</p>
+<p style="text-indent:10em">・Unicode の ラテン 1 補助 あたりをちょっと埋めた</p>
+<br>
+
+<p style="text-indent:6em"><b>2013/09/22</b></p>
+<p style="text-indent:8em"><a href="http://opentype.jp/ttedit.htm">TTEdit</a> を購入したので、<a href="851tegaki_zatsu_085.ttf">Ver0.85</a>をとりあえず公開</p>
+<p style="text-indent:10em">・Shift-JISの全文字に対応(多分)</p>
+<p style="text-indent:10em">・あとわずかに第3水準以降の文字</p>
+<p style="text-indent:10em">・拡張B漢字が少し埋まってます</p>
+</div>
+<br>
+<br>
+<br>
+<hr>
+<a href="index.html">トップ</a> ＞ <a href="85122font.html">フォント</a> ＞ 851手書き雑フォント
+</body>
+</html>

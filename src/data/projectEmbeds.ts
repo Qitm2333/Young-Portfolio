@@ -9,6 +9,7 @@ export interface ProjectEmbedDefinition {
   language?: Language;
   height: { desktop: number; mobile: number };
   preview: string;
+  allowDownloads?: boolean;
 }
 
 const entry = 'project-embeds/young-visual-language/index.html';
@@ -42,6 +43,7 @@ export const PROJECT_EMBEDS: Record<string, ProjectEmbedDefinition> = {
   'young24-foundations': { title: { zh: 'Young 24 字体、色彩与状态', en: 'Young 24 type, color and states' }, entry: archiveEntry, language: 'en', panel: 'foundations', height: { desktop: 840, mobile: 1100 }, preview: archivePreview },
   'young-overview': { title: { zh: 'Young 视觉概览', en: 'Young visual overview' }, entry, language: 'en', panel: 'overview', height: { desktop: 420, mobile: 340 }, preview },
   'young-typography': { title: { zh: '字体与阅读层级', en: 'Type and reading hierarchy' }, entry, language: 'en', panel: 'typography', height: { desktop: 430, mobile: 500 }, preview },
+  'young-type-calibration': { title: { zh: '中文逐字粗细校准', en: 'Chinese glyph weight calibration' }, entry: 'font-study/weight.html', language: 'zh', panel: 'weights', height: { desktop: 1100, mobile: 1450 }, preview, allowDownloads: true },
   'young-palette': { title: { zh: '色彩与留白', en: 'Color and space' }, entry, language: 'en', panel: 'palette', height: { desktop: 290, mobile: 390 }, preview },
   'young-icons': { title: { zh: '线形图标样张', en: 'Line icon studies' }, entry, language: 'en', panel: 'icons', height: { desktop: 340, mobile: 480 }, preview },
   'young-illustrations': { title: { zh: '五个场景的横向插画', en: 'Five illustrated scenes' }, entry, language: 'en', panel: 'illustrations', height: { desktop: 560, mobile: 540 }, preview },
