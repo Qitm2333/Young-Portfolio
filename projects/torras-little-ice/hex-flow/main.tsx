@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { projectCaseUrl } from '../../../src/data/projectResources';
-import { DEFAULT_SETTINGS, motionAt, mountMotion, type MotionController, type MotionSettings, type MotionVariant } from './motion';
+import { calculatedOvershoot, DEFAULT_SETTINGS, MAX_OPENING_DAMPING, MAX_OPENING_OVERSHOOT, MIN_OPENING_DAMPING, motionAt, mountMotion, type MotionController, type MotionSettings, type MotionVariant } from './motion';
 import './study.css';
 
 const en = new URLSearchParams(location.search).get('lang') === 'en';
@@ -10,13 +10,17 @@ document.title = en ? 'Little Ice · Hexagon motion' : '小冰块 · 六边形�
 const labels = en ? {
   back: 'Little Ice', title: 'A shape in motion.', eyebrow: 'MOTION STUDY / 01', hint: 'Tap to unfold', closeHint: 'Tap to draw back', replay: 'Unfold', close: 'Draw back',
   adjust: 'Adjust the motion', openingDuration: 'Opening time', closingDuration: 'Return time', spread: 'Opening width',
-  tailShortening: 'Tail shortening (D/E)', tailHint: '0 = original D/E tails. Higher values make them shorter.',
+  tailShortening: 'Tail shortening', tailHint: '0 = no extra shortening.',
+  openingOvershoot: 'Opening overshoot', openingDamping: 'Opening damping', calculatedOvershoot: 'Calculated overshoot',
+  springOscillation: 'Spring oscillation',
   progress: 'Scrub the transition', dark: 'Dark', light: 'Light', reduce: 'Reduced motion is on. Tap to switch between the two still poses.',
   phases: { idle: 'Ready', split: 'Unfold', open: 'Unfolded', return: 'Return', preview: 'Preview' },
 } : {
   back: '返回小冰块', title: '六边形，分合之间。', eyebrow: 'MOTION STUDY / 01', hint: '点击，向两侧展开', closeHint: '再点一次，吸回六边形', replay: '展开', close: '吸回来',
   adjust: '调整节奏', openingDuration: '展开时长', closingDuration: '收回时长', spread: '展开幅度',
-  tailShortening: '拖尾缩短力度（D/E）', tailHint: '0 = 原始 D/E 拖尾；数值越大，拖尾越短。',
+  tailShortening: '拖尾缩短力度', tailHint: '0 = 不额外缩短拖尾。',
+  openingOvershoot: '展开过冲', openingDamping: '展开阻尼', calculatedOvershoot: '计算过冲',
+  springOscillation: '弹簧回摆',
   progress: '拖动查看过渡', dark: '深色', light: '浅色', reduce: '已开启减少动态效果，点击切换两种静态造型。',
   phases: { idle: '待机', split: '展开', open: '停留', return: '收回', preview: '预览' },
 };
@@ -25,11 +29,14 @@ const variants: { value: MotionVariant; zh: string; en: string }[] = [
   { value: 'baseline', zh: 'A · 无弹性基线', en: 'A · No elasticity' },
   { value: 'shared-pull', zh: 'D · 拉伸与收短联动（较缓）', en: 'D · Coupled pull, slower' },
   { value: 'shared-orbit', zh: 'E · 拉伸与收短联动（较快）', en: 'E · Coupled pull, faster' },
+  { value: 'late-pull', zh: 'K · 晚半拍再回弹', en: 'K · Delayed rebound' },
+  { value: 'velocity-spring', zh: 'M · 动能与阻尼', en: 'M · Velocity and damping' },
 ];
 
 function Contour({ spread }: { spread: number }) {
   const initial = motionAt(0, DEFAULT_SETTINGS);
-  const frameWidth = Math.max(640, 2 * (69 + spread + 24));
+  const horizontalPadding = Math.max(24, spread * MAX_OPENING_OVERSHOOT / 100 + 12);
+  const frameWidth = Math.max(640, 2 * (69 + spread + horizontalPadding));
   return <svg viewBox={`${320 - frameWidth / 2} 0 ${frameWidth} 420`} aria-hidden="true" className="contour">
     <defs><path id="hex-contour" data-contour d={initial.path} /></defs>
     <g transform="translate(320 210)" fill="none" strokeLinecap="round" strokeLinejoin="round">
@@ -81,6 +88,7 @@ function Study() {
   };
   const play = () => controller.current?.play();
   const open = phase === 'open';
+  const useSpring = settings.variant === 'velocity-spring';
   return <main className="study">
     <header className="study-header"><a href={projectCaseUrl('torras-little-ice')}>↖ {labels.back}</a><span>LITTLE ICE / LAB</span></header>
     <section className="intro"><p>{labels.eyebrow}</p><h1>{labels.title}</h1></section>
@@ -105,6 +113,17 @@ function Study() {
       <MotionControl id="closing-duration" label={labels.closingDuration} value={settings.closingDuration} min={300} max={6000} unit="ms" onChange={value => update('closingDuration', value)} />
       <MotionControl id="opening-spread" label={labels.spread} value={settings.spread} min={70} max={400} onChange={value => update('spread', value)} />
       <MotionControl id="tail-shortening" label={labels.tailShortening} value={settings.tailShortening} min={0} max={1} step={.01} hint={labels.tailHint} disabled={settings.variant === 'baseline'} onChange={value => update('tailShortening', value)} />
+      {useSpring ? <>
+        <MotionControl id="opening-damping" label={labels.openingDamping} value={settings.openingDamping} min={MIN_OPENING_DAMPING} max={MAX_OPENING_DAMPING} unit="%" onChange={value => update('openingDamping', value)} />
+        <div className="motion-control">
+          <label htmlFor="spring-oscillation">{labels.springOscillation}</label>
+          <input id="spring-oscillation" className="spring-toggle" type="checkbox" role="switch" checked={settings.springOscillation} onChange={e => update('springOscillation', e.target.checked)} />
+        </div>
+        <div className="motion-control">
+          <label htmlFor="calculated-overshoot">{labels.calculatedOvershoot}</label>
+          <output className="numeric-control" id="calculated-overshoot" htmlFor="opening-duration opening-spread opening-damping">{calculatedOvershoot(settings).toFixed(1)}%</output>
+        </div>
+      </> : <MotionControl id="opening-overshoot" label={labels.openingOvershoot} value={settings.openingOvershoot} min={0} max={MAX_OPENING_OVERSHOOT} step={.01} unit="%" disabled={settings.variant === 'baseline'} onChange={value => update('openingOvershoot', value)} />}
     </div></details>
   </main>;
 }

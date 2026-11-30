@@ -254,6 +254,14 @@ input[type=range]::-moz-range-thumb {
 .motion-control.is-disabled {
   opacity:.5;
 }
+.spring-toggle {
+  margin:0;
+  width:20px;
+  height:20px;
+  align-self:center;
+  accent-color:#406c48;
+  cursor:pointer;
+}
 .control-hint {
   grid-column:1/-1;
   font-size:11px;
