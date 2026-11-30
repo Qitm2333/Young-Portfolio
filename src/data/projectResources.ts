@@ -43,6 +43,12 @@ export const PROJECT_RESOURCES: Record<string, ProjectResourceDefinition> = {
     entry: 'projects/torras-little-ice/hex-flow/index.html',
     legacyEntries: [],
   },
+  'little-ice-playground': {
+    projectId: 'torras-little-ice',
+    title: { zh: '括号 · 互动实验', en: 'Brackets · Motion playground' },
+    entry: 'projects/torras-little-ice/playground/index.html',
+    legacyEntries: [],
+  },
 };
 
 export function getProjectResource(id: string) {

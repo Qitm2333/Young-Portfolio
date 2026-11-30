@@ -274,7 +274,22 @@ export function motionAt(time: number, settings: MotionSettings) {
   return renderMotion(time, settings, createOpeningSpring(settings), createReturnSpring(settings));
 }
 
-function renderMotion(time: number, settings: MotionSettings, openingSpring: OpeningSpring, returnSpring: ReturnSpring, closingOffset = 0) {
+export function createMotionSampler(settings: MotionSettings) {
+  const opening = createOpeningSpring(settings);
+  const returning = createReturnSpring(settings);
+  const openDuration = playbackDuration(settings.openingDuration, opening);
+  const closeDuration = playbackDuration(settings.closingDuration, returning);
+  return {
+    openDuration, closeDuration,
+    frame(direction: 'open' | 'close', elapsed: number, spread = settings.spread) {
+      const openingLeg = direction === 'open';
+      const p = clamp(elapsed / (openingLeg ? openDuration : closeDuration));
+      return renderMotion(openingLeg ? OPEN_FRAME * p : mix(OPEN_FRAME, 1, p), { ...settings, spread }, opening, returning, 0, true);
+    },
+  };
+}
+
+function renderMotion(time: number, settings: MotionSettings, openingSpring: OpeningSpring, returnSpring: ReturnSpring, closingOffset = 0, measureGap = false) {
   const t = clamp(time);
   const closing = t > OPEN_FRAME || (t === OPEN_FRAME && closingOffset !== 0);
   const segment = closing ? (t - OPEN_FRAME) / (1 - OPEN_FRAME) : t / OPEN_FRAME;
@@ -327,6 +342,8 @@ function renderMotion(time: number, settings: MotionSettings, openingSpring: Ope
   const points = Array.from({ length: SAMPLES + 1 }, (_, i) => routePoint(mix(start, end, i / SAMPLES), extension, contour));
   return {
     path: tracePath(points),
+    extension,
+    innerEdge: measureGap ? points.reduce((min, point) => Math.min(min, Math.abs(point.x)), Infinity) : 0,
     phaseNow: orbit,
     phase: t === 0 || t === 1 ? 'idle' : closing ? p === 1 ? 'return-settling' : 'return'
       : t === OPEN_FRAME ? 'open' : p === 1 ? 'settling' : 'split',
