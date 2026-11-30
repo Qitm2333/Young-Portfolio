@@ -5,7 +5,7 @@ export interface MotionSettings {
   closingDuration: number;
   spread: number;
   openingOvershoot: number;
-  openingDamping: number;
+  springDamping: number;
   springOscillation: boolean;
   tailShortening: number;
   variant?: MotionVariant;
@@ -13,9 +13,9 @@ export interface MotionSettings {
 
 export const MAX_OPENING_OVERSHOOT = 50;
 export const MIN_OPENING_DURATION = 300;
-export const MIN_OPENING_DAMPING = 25;
-export const MAX_OPENING_DAMPING = 100;
-export const DEFAULT_SETTINGS: MotionSettings = { openingDuration: 1000, closingDuration: 1200, spread: 400, openingOvershoot: 3.34, openingDamping: 50, springOscillation: true, tailShortening: .2, variant: 'velocity-spring' };
+export const MIN_SPRING_DAMPING = 25;
+export const MAX_SPRING_DAMPING = 100;
+export const DEFAULT_SETTINGS: MotionSettings = { openingDuration: 800, closingDuration: 800, spread: 400, openingOvershoot: 3.34, springDamping: 65, springOscillation: true, tailShortening: .2, variant: 'velocity-spring' };
 export const OPEN_FRAME = .5;
 const SAMPLES = 120;
 const SHOULDER_TRIM = .64 / 3;
@@ -79,6 +79,7 @@ const openingOrbitAt = (p: number) => 1 - (1 - p) ** 4;
 const SHOULDER_TURN = 1 - (1 - SHOULDER_ORBIT) ** .25;
 const SPRING_FREQUENCY = 12;
 const SHOULDER_REFERENCE_DAMPING = .8;
+const dampingRatio = (settings: MotionSettings) => Math.min(MAX_SPRING_DAMPING, Math.max(MIN_SPRING_DAMPING, settings.springDamping)) / 100;
 
 function springPeakTime(damping: number) {
   return damping >= 1 ? 1 / SPRING_FREQUENCY
@@ -91,8 +92,7 @@ function springLaunch(settings: MotionSettings) {
   const entry = Math.max(seconds * .25, seconds * SHOULDER_TURN - nominalFlight);
   // The throw's horizontal share grows relative to the fixed half-width of the hexagon.
   const slope = .32 + .5 * settings.spread / (settings.spread + 69);
-  const damping = Math.min(MAX_OPENING_DAMPING, Math.max(MIN_OPENING_DAMPING, settings.openingDamping)) / 100;
-  return { seconds, entry, slope, velocity: settings.spread * slope / entry, damping };
+  return { seconds, entry, slope, velocity: settings.spread * slope / entry, damping: dampingRatio(settings) };
 }
 
 function springPeak(velocity: number, damping: number, time: number) {
@@ -104,12 +104,10 @@ export function calculatedOvershoot(settings: MotionSettings) {
   return springPeak(velocity, damping, springPeakTime(damping)) / settings.spread * 100;
 }
 
-function createOpeningSpring(settings: MotionSettings) {
-  if (settings.variant !== 'velocity-spring') return null;
-  const { entry, slope, velocity, damping } = springLaunch(settings);
-  const drag = damping * SPRING_FREQUENCY;
-  const frequency = SPRING_FREQUENCY * Math.sqrt(1 - damping ** 2);
-  const firstCrossing = !settings.springOscillation && frequency > 0 ? Math.PI / frequency : Infinity;
+function createDampedSpring(velocity: number, damping: number, allowsCrossing: boolean, naturalFrequency = SPRING_FREQUENCY) {
+  const drag = damping * naturalFrequency;
+  const frequency = naturalFrequency * Math.sqrt(1 - damping ** 2);
+  const firstCrossing = !allowsCrossing && frequency > 0 ? Math.PI / frequency : Infinity;
   const travelAt = (t: number) => frequency === 0 ? t : Math.sin(frequency * t) / frequency;
   const smooth = (p: number) => p ** 2 * (3 - 2 * p);
 
@@ -120,7 +118,7 @@ function createOpeningSpring(settings: MotionSettings) {
   const amplitudeBound = (t: number) => {
     const travel = travelAt(t);
     const speed = Math.cos(frequency * t) - drag * travel;
-    return velocity * Math.exp(-drag * t) * Math.hypot(travel, speed / SPRING_FREQUENCY);
+    return Math.abs(velocity) * Math.exp(-drag * t) * Math.hypot(travel, speed / naturalFrequency);
   };
   let low = 0, high = 1;
   while (amplitudeBound(high) > restTolerance) high *= 2;
@@ -130,16 +128,22 @@ function createOpeningSpring(settings: MotionSettings) {
     else high = mid;
   }
   const end = Math.min(firstCrossing, high + settleTime);
-  const duration = (entry + end) * 1000;
-  const offsetAt = (elapsed: number) => {
-    const t = elapsed / 1000 - entry;
+  const offsetAt = (t: number) => {
     if (t <= 0 || t >= end) return 0;
     return velocity * travelAt(t) * Math.exp(-drag * t)
       * smooth(clamp((firstCrossing - t) / .08))
       * smooth(clamp((high + settleTime - t) / settleTime));
   };
+  return { end, offsetAt };
+}
+
+function createOpeningSpring(settings: MotionSettings) {
+  if (settings.variant !== 'velocity-spring') return null;
+  const { entry, slope, velocity, damping } = springLaunch(settings);
+  const spring = createDampedSpring(velocity, damping, settings.springOscillation);
+  const offsetAt = (elapsed: number) => spring.offsetAt(elapsed / 1000 - entry);
   return {
-    duration,
+    duration: (entry + spring.end) * 1000,
     offsetAt,
     at(elapsed: number) {
       const clock = elapsed / 1000;
@@ -154,11 +158,35 @@ function createOpeningSpring(settings: MotionSettings) {
   };
 }
 
+function createReturnSpring(settings: MotionSettings) {
+  if (settings.variant !== 'velocity-spring') return null;
+  const contact = .56 * settings.closingDuration / 1000;
+  const speedLimit = 430;
+  const speed = speedLimit * Math.tanh(.38 * settings.spread / (contact * speedLimit));
+  const spring = createDampedSpring(-speed, dampingRatio(settings), settings.springOscillation, 13);
+  return {
+    duration: (contact + spring.end) * 1000,
+    at(elapsed: number) {
+      const clock = elapsed / 1000;
+      if (clock <= contact) {
+        const u = clock / contact;
+        const left = 1 - u;
+        const openness = left ** 2 * (1 + 2 * u);
+        // One cubic approach has a single speed peak and carries a nonzero
+        // inward velocity across contact, where the spring takes over.
+        return { extension: settings.spread * openness + speed * contact * u ** 2 * left, openness };
+      }
+      return { extension: spring.offsetAt(clock - contact), openness: 0 };
+    },
+  };
+}
+
 type OpeningSpring = ReturnType<typeof createOpeningSpring>;
-const openingPlaybackDuration = (settings: MotionSettings, spring: OpeningSpring) => Math.max(settings.openingDuration, spring?.duration ?? 0);
+type ReturnSpring = ReturnType<typeof createReturnSpring>;
+const playbackDuration = (mainDuration: number, spring: { duration: number } | null) => Math.max(mainDuration, spring?.duration ?? 0);
 
 /** Move the side edges horizontally while the shoulders soften.
- * The full skeleton stays 160 units high; only the visible stroke is shortened.
+ * The skeleton remains 160 units high.
  * Material coordinates follow arc length, including the rounded corners.
  */
 function sidePoint(u: number, extension: number, contour: typeof REST_CONTOUR): Point {
@@ -243,15 +271,17 @@ function elasticOpening(progress: number, power: number, strength: number, varia
  * The opposite interval is rendered by the fixed 180-degree SVG duplicate.
  */
 export function motionAt(time: number, settings: MotionSettings) {
-  return renderMotion(time, settings, createOpeningSpring(settings));
+  return renderMotion(time, settings, createOpeningSpring(settings), createReturnSpring(settings));
 }
 
-function renderMotion(time: number, settings: MotionSettings, openingSpring: OpeningSpring, closingOffset = 0) {
+function renderMotion(time: number, settings: MotionSettings, openingSpring: OpeningSpring, returnSpring: ReturnSpring, closingOffset = 0) {
   const t = clamp(time);
   const closing = t > OPEN_FRAME || (t === OPEN_FRAME && closingOffset !== 0);
-  const openingElapsed = t / OPEN_FRAME * openingPlaybackDuration(settings, openingSpring);
-  const p = closing ? (t - OPEN_FRAME) / (1 - OPEN_FRAME)
-    : openingSpring ? clamp(openingElapsed / settings.openingDuration) : t / OPEN_FRAME;
+  const segment = closing ? (t - OPEN_FRAME) / (1 - OPEN_FRAME) : t / OPEN_FRAME;
+  const mainDuration = closing ? settings.closingDuration : settings.openingDuration;
+  const activeSpring = closing ? returnSpring : openingSpring;
+  const elapsed = segment * playbackDuration(mainDuration, activeSpring);
+  const p = activeSpring ? clamp(elapsed / mainDuration) : segment;
   const gesture = shapeEase(p);
   // Opening starts at full force and spends the remaining time settling.
   // Orbit leads the pull through a stronger ease-out, with no startup delay.
@@ -260,12 +290,14 @@ function renderMotion(time: number, settings: MotionSettings, openingSpring: Ope
   const variant = settings.variant ?? 'shared-pull';
   const sharedStrain = variant !== 'baseline';
   const baseOpenness = closing ? 1 - gesture : openingPull;
-  const spring = closing ? null : openingSpring?.at(openingElapsed);
+  const spring = closing ? null : openingSpring?.at(elapsed);
+  const impact = closing ? returnSpring?.at(elapsed) : null;
   const strain = closing ? 1 - tensionResponse(gesture, .45)
     : spring?.strain ?? (sharedStrain ? elasticOpening(p, variant === 'shared-orbit' ? 4 : 3, strengthForOvershoot(settings.openingOvershoot), variant)
       : baseOpenness);
-  const openness = spring?.openness ?? (sharedStrain ? clamp(strain) : baseOpenness);
-  const extension = settings.spread * (sharedStrain ? strain : baseOpenness) + closingOffset;
+  const openness = impact?.openness ?? spring?.openness ?? (sharedStrain ? clamp(strain) : baseOpenness);
+  const extension = (impact?.extension ?? settings.spread * (sharedStrain ? strain : baseOpenness))
+    + closingOffset * (impact?.openness ?? 1 - gesture);
   const contour = openness === 0 ? REST_CONTOUR : openness === 1 ? OPEN_CONTOUR : restContour(mix(8, 18, openness));
   // Grow back continuously with the inward impulse, without a hold or a second
   // reconnection stage. The squared travel keeps early growth restrained.
@@ -296,7 +328,8 @@ function renderMotion(time: number, settings: MotionSettings, openingSpring: Ope
   return {
     path: tracePath(points),
     phaseNow: orbit,
-    phase: t === 0 || t === 1 ? 'idle' : t === OPEN_FRAME ? 'open' : closing ? 'return' : p === 1 ? 'settling' : 'split',
+    phase: t === 0 || t === 1 ? 'idle' : closing ? p === 1 ? 'return-settling' : 'return'
+      : t === OPEN_FRAME ? 'open' : p === 1 ? 'settling' : 'split',
   };
 }
 
@@ -312,7 +345,9 @@ export function mountMotion(root: HTMLElement, settings: MotionSettings, onPhase
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   let config = settings;
   let spring = createOpeningSpring(config);
-  let openingLength = openingPlaybackDuration(config, spring);
+  let returning = createReturnSpring(config);
+  let openingLength = playbackDuration(config.openingDuration, spring);
+  let closingLength = playbackDuration(config.closingDuration, returning);
   let interrupted: { spring: NonNullable<OpeningSpring>; elapsed: number } | null = null;
   let mode: 'idle' | 'opening' | 'open' | 'closing' | 'preview' = 'idle';
   let progress = 0;
@@ -324,12 +359,12 @@ export function mountMotion(root: HTMLElement, settings: MotionSettings, onPhase
   let destroyed = false;
 
   const render = () => {
-    const p = clamp(elapsed / config.closingDuration);
     const carriedOffset = interrupted && mode === 'closing'
-      ? interrupted.spring.offsetAt(interrupted.elapsed + elapsed) * (1 - shapeEase(p)) : 0;
-    const state = renderMotion(progress, config, spring, carriedOffset);
+      ? interrupted.spring.offsetAt(interrupted.elapsed + elapsed) : 0;
+    const state = renderMotion(progress, config, spring, returning, carriedOffset);
     contour.setAttribute('d', state.path);
-    const nextPhase = mode === 'preview' ? 'preview' : mode === 'open' ? 'open' : mode === 'closing' && interrupted ? 'return' : state.phase;
+    const nextPhase = mode === 'preview' ? 'preview' : mode === 'open' ? 'open'
+      : mode === 'closing' && progress === OPEN_FRAME && interrupted ? 'return' : state.phase;
     if (nextPhase !== phase) { phase = nextPhase; root.dataset.phase = phase; onPhase(phase); }
     root.setAttribute('aria-pressed', String(mode === 'open' || mode === 'opening'));
     onProgress(progress);
@@ -345,7 +380,7 @@ export function mountMotion(root: HTMLElement, settings: MotionSettings, onPhase
       if (p === 1) mode = 'open';
     } else if (mode === 'closing') {
       elapsed += delta;
-      const p = clamp(elapsed / config.closingDuration);
+      const p = clamp(elapsed / closingLength);
       progress = mix(OPEN_FRAME, 1, p);
       if (p === 1) {
         mode = 'idle'; interrupted = null;
@@ -392,16 +427,19 @@ export function mountMotion(root: HTMLElement, settings: MotionSettings, onPhase
       cancelAnimationFrame(frame); frame = 0; previousTime = null; render();
     },
     update(value) {
-      if (mode === 'closing') elapsed *= value.closingDuration / config.closingDuration;
-      if (mode === 'opening') {
-        elapsed = elapsed >= config.openingDuration
-          ? value.openingDuration + (elapsed - config.openingDuration)
-          : elapsed * value.openingDuration / config.openingDuration;
+      if (mode === 'opening' || mode === 'closing') {
+        const key = mode === 'opening' ? 'openingDuration' : 'closingDuration';
+        if (config[key] !== value[key]) {
+          elapsed = elapsed >= config[key] ? value[key] + (elapsed - config[key]) : elapsed * value[key] / config[key];
+        }
       }
       config = value;
       spring = createOpeningSpring(config);
-      openingLength = openingPlaybackDuration(config, spring);
+      returning = createReturnSpring(config);
+      openingLength = playbackDuration(config.openingDuration, spring);
+      closingLength = playbackDuration(config.closingDuration, returning);
       if (mode === 'opening') progress = clamp(elapsed / openingLength) * OPEN_FRAME;
+      if (mode === 'closing') progress = mix(OPEN_FRAME, 1, clamp(elapsed / closingLength));
       render();
     },
     destroy() { destroyed = true; cancelAnimationFrame(frame); observer.disconnect(); document.removeEventListener('visibilitychange', visibility); media.removeEventListener('change', reducedMotion); },

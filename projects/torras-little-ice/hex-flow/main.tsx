@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { projectCaseUrl } from '../../../src/data/projectResources';
-import { calculatedOvershoot, DEFAULT_SETTINGS, MAX_OPENING_DAMPING, MAX_OPENING_OVERSHOOT, MIN_OPENING_DAMPING, MIN_OPENING_DURATION, motionAt, mountMotion, type MotionController, type MotionSettings, type MotionVariant } from './motion';
+import { calculatedOvershoot, DEFAULT_SETTINGS, MAX_OPENING_OVERSHOOT, MAX_SPRING_DAMPING, MIN_OPENING_DURATION, MIN_SPRING_DAMPING, motionAt, mountMotion, type MotionController, type MotionSettings, type MotionVariant } from './motion';
 import './study.css';
 
 const en = new URLSearchParams(location.search).get('lang') === 'en';
@@ -9,20 +9,20 @@ document.documentElement.lang = en ? 'en' : 'zh-CN';
 document.title = en ? 'Little Ice · Hexagon motion' : '小冰块 · 六边形分合实验';
 const labels = en ? {
   back: 'Little Ice', title: 'A shape in motion.', eyebrow: 'MOTION STUDY / 01', hint: 'Tap to unfold', closeHint: 'Tap to draw back', replay: 'Unfold', close: 'Draw back',
-  adjust: 'Adjust the motion', openingDuration: 'Opening time', mainOpeningDuration: 'Main opening time', closingDuration: 'Return time', spread: 'Opening width',
+  adjust: 'Adjust the motion', openingDuration: 'Opening time', mainOpeningDuration: 'Main opening time', closingDuration: 'Return time', mainClosingDuration: 'Main return time', spread: 'Opening width',
   tailShortening: 'Tail shortening', tailHint: '0 = no extra shortening.',
-  openingOvershoot: 'Opening overshoot', openingDamping: 'Opening damping', calculatedOvershoot: 'Calculated overshoot',
+  openingOvershoot: 'Opening overshoot', springDamping: 'Spring damping', calculatedOvershoot: 'Calculated overshoot',
   springOscillation: 'Spring oscillation',
   progress: 'Scrub the transition', dark: 'Dark', light: 'Light', reduce: 'Reduced motion is on. Tap to switch between the two still poses.',
-  phases: { idle: 'Ready', split: 'Unfold', settling: 'Settling', open: 'Unfolded', return: 'Return', preview: 'Preview' },
+  phases: { idle: 'Ready', split: 'Unfold', settling: 'Settling', open: 'Unfolded', return: 'Return', 'return-settling': 'Settling', preview: 'Preview' },
 } : {
   back: '返回小冰块', title: '六边形，分合之间。', eyebrow: 'MOTION STUDY / 01', hint: '点击，向两侧展开', closeHint: '再点一次，吸回六边形', replay: '展开', close: '吸回来',
-  adjust: '调整节奏', openingDuration: '展开时长', mainOpeningDuration: '主展开时长', closingDuration: '收回时长', spread: '展开幅度',
+  adjust: '调整节奏', openingDuration: '展开时长', mainOpeningDuration: '主展开时长', closingDuration: '收回时长', mainClosingDuration: '主收回时长', spread: '展开幅度',
   tailShortening: '拖尾缩短力度', tailHint: '0 = 不额外缩短拖尾。',
-  openingOvershoot: '展开过冲', openingDamping: '展开阻尼', calculatedOvershoot: '计算过冲',
+  openingOvershoot: '展开过冲', springDamping: '弹簧阻尼', calculatedOvershoot: '计算过冲',
   springOscillation: '弹簧回摆',
   progress: '拖动查看过渡', dark: '深色', light: '浅色', reduce: '已开启减少动态效果，点击切换两种静态造型。',
-  phases: { idle: '待机', split: '展开', settling: '回稳', open: '停留', return: '收回', preview: '预览' },
+  phases: { idle: '待机', split: '展开', settling: '回稳', open: '停留', return: '收回', 'return-settling': '回稳', preview: '预览' },
 };
 
 const variants: { value: MotionVariant; zh: string; en: string }[] = [
@@ -35,7 +35,7 @@ const variants: { value: MotionVariant; zh: string; en: string }[] = [
 
 function Contour({ spread }: { spread: number }) {
   const initial = motionAt(0, DEFAULT_SETTINGS);
-  const maxSpringOvershoot = calculatedOvershoot({ ...DEFAULT_SETTINGS, spread, openingDuration: MIN_OPENING_DURATION, openingDamping: MIN_OPENING_DAMPING });
+  const maxSpringOvershoot = calculatedOvershoot({ ...DEFAULT_SETTINGS, spread, openingDuration: MIN_OPENING_DURATION, springDamping: MIN_SPRING_DAMPING });
   const horizontalPadding = Math.max(24, spread * Math.max(MAX_OPENING_OVERSHOOT, maxSpringOvershoot) / 100 + 12);
   const frameWidth = Math.max(640, 2 * (69 + spread + horizontalPadding));
   return <svg viewBox={`${320 - frameWidth / 2} 0 ${frameWidth} 420`} aria-hidden="true" className="contour">
@@ -111,18 +111,18 @@ function Study() {
     </div>
     <details className="adjustments" open><summary>{labels.adjust}<span aria-hidden="true">＋</span></summary><div className="control-grid">
       <MotionControl id="opening-duration" label={useSpring ? labels.mainOpeningDuration : labels.openingDuration} value={settings.openingDuration} min={MIN_OPENING_DURATION} max={6000} unit="ms" onChange={value => update('openingDuration', value)} />
-      <MotionControl id="closing-duration" label={labels.closingDuration} value={settings.closingDuration} min={300} max={6000} unit="ms" onChange={value => update('closingDuration', value)} />
+      <MotionControl id="closing-duration" label={useSpring ? labels.mainClosingDuration : labels.closingDuration} value={settings.closingDuration} min={300} max={6000} unit="ms" onChange={value => update('closingDuration', value)} />
       <MotionControl id="opening-spread" label={labels.spread} value={settings.spread} min={70} max={400} onChange={value => update('spread', value)} />
       <MotionControl id="tail-shortening" label={labels.tailShortening} value={settings.tailShortening} min={0} max={1} step={.01} hint={labels.tailHint} disabled={settings.variant === 'baseline'} onChange={value => update('tailShortening', value)} />
       {useSpring ? <>
-        <MotionControl id="opening-damping" label={labels.openingDamping} value={settings.openingDamping} min={MIN_OPENING_DAMPING} max={MAX_OPENING_DAMPING} unit="%" onChange={value => update('openingDamping', value)} />
+        <MotionControl id="spring-damping" label={labels.springDamping} value={settings.springDamping} min={MIN_SPRING_DAMPING} max={MAX_SPRING_DAMPING} unit="%" onChange={value => update('springDamping', value)} />
         <div className="motion-control">
           <label htmlFor="spring-oscillation">{labels.springOscillation}</label>
           <input id="spring-oscillation" className="spring-toggle" type="checkbox" role="switch" checked={settings.springOscillation} onChange={e => update('springOscillation', e.target.checked)} />
         </div>
         <div className="motion-control">
           <label htmlFor="calculated-overshoot">{labels.calculatedOvershoot}</label>
-          <output className="numeric-control" id="calculated-overshoot" htmlFor="opening-duration opening-spread opening-damping">{calculatedOvershoot(settings).toFixed(1)}%</output>
+          <output className="numeric-control" id="calculated-overshoot" htmlFor="opening-duration opening-spread spring-damping">{calculatedOvershoot(settings).toFixed(1)}%</output>
         </div>
       </> : <MotionControl id="opening-overshoot" label={labels.openingOvershoot} value={settings.openingOvershoot} min={0} max={MAX_OPENING_OVERSHOOT} step={.01} unit="%" disabled={settings.variant === 'baseline'} onChange={value => update('openingOvershoot', value)} />}
     </div></details>
