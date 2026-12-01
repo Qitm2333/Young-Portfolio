@@ -23,7 +23,7 @@ const modes = [
 ] as const;
 type Mode = typeof modes[number];
 const startingText = en ? 'Hello, little ice.' : '你好，小冰块。';
-const initialVisual: Visual = { width: 640, height: 400, scale: .35, phase: 'rest', content: 0, reveal: 0, alignment: 0, cube: 1, stretch: 0, split: 0 };
+const initialVisual: Visual = { width: 640, height: 400, scale: .35, phase: 'rest', content: 0, reveal: 0, alignment: 0, cube: 1, stretch: 0, openness: 0 };
 const defaultPadding: Record<Mode['id'], number> = { gift: 32, number: 36, face: 16, cube: 32, type: 34, string: 32 };
 const typefaces = [
   ['neo', 'Helvetica Neue', '"Helvetica Neue", "PingFang SC", Arial, sans-serif'],
@@ -282,10 +282,6 @@ function StudyScene({ mode, controls, typography, faces, onFacesChange, separate
       clearTimeout(automaticClose.current); player.close(); return;
     }
     if (player.phase !== 'rest') return;
-    if (mode.id === 'cube' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      player.align();
-      return;
-    }
     player.open();
   };
   const label = mode.id === 'type' ? (en ? 'Edit text' : '编辑文字')

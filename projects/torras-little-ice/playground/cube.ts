@@ -1,22 +1,16 @@
 import {
-  DirectionalLight, Group, HemisphereLight, Matrix4, Mesh, MeshPhysicalMaterial,
+  DirectionalLight, Group, HemisphereLight, Mesh, MeshPhysicalMaterial,
   OrthographicCamera, Quaternion, Scene, Vector3, WebGLRenderer,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { Visual } from './player';
 
-const origin = new Vector3();
-const angleAxis = new Vector3(.5, 1, .16).normalize();
-const tiltAxis = new Vector3(1, 0, 0);
+const canonicalView = new Quaternion().setFromUnitVectors(
+  new Vector3(1, 1, 1).normalize(), new Vector3(0, 0, 1),
+);
+// Roll the cube so its six projected vertices land on the contour's six corners.
+canonicalView.premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), -Math.PI / 12));
 const floatInk = [0x729c94, 0x8ca9bd, 0x566e69, 0xcda383, 0x9fbbb2, 0x6d8da2];
-const vertices = [-1, 1].flatMap(x => [-1, 1].flatMap(y => [-1, 1].map(z => new Vector3(x, y, z))));
-const alignments = vertices.flatMap(vertex => {
-  const normal = vertex.clone().normalize();
-  return vertices.filter(corner => Math.abs(corner.dot(vertex)) === 1).map(corner => {
-    const up = corner.clone().addScaledVector(normal, -corner.dot(normal)).normalize();
-    return new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(normal, origin, up).transpose());
-  });
-});
 const ease = (t: number) => { const p = Math.max(0, Math.min(1, t)); return 1 - (1 - p) ** 3; };
 
 export function mountCubes(root: HTMLElement, visual: () => Visual) {
@@ -31,39 +25,41 @@ export function mountCubes(root: HTMLElement, visual: () => Visual) {
   const scene = new Scene();
   const camera = new OrthographicCamera(-1, 1, 1, -1, .1, 2000);
   camera.position.z = 460;
-  scene.add(new HemisphereLight(0xf7fffb, 0x73827e, 1.35));
-  const light = new DirectionalLight(0xffffff, 1.85);
+  scene.add(new HemisphereLight(0xf7fffb, 0x9aa9a2, 1.15));
+  const light = new DirectionalLight(0xffffff, 1.3);
   light.position.set(-4, 6, 8); scene.add(light);
-  const rim = new DirectionalLight(0xe7f5ff, .85);
-  rim.position.set(4, 2, -6); scene.add(rim);
 
-  // Its orthographic circumradius is edge * sqrt(2/3), the same 80 units as the SVG.
+  // Viewed along a body diagonal, an orthographic cube projects to a regular
+  // hexagon. This edge length gives it the same 80-unit radius as the SVG.
   const edge = 80 * Math.sqrt(3 / 2);
-  const geometry = new RoundedBoxGeometry(edge, edge, edge, 4, 5.8);
-  const shell = new MeshPhysicalMaterial({ color: 0x79a29a, roughness: .40, metalness: .05, clearcoat: .22, clearcoatRoughness: .55, transparent: true });
+  // Keep the cube in its canonical view. The SVG remains visible on top so the
+  // solid silhouette can be checked against the contour at every point.
+  const cornerRadius = 17;
+  const geometry = new RoundedBoxGeometry(edge, edge, edge, 12, cornerRadius);
+  const shell = new MeshPhysicalMaterial({
+    color: 0x71968a, roughness: .92, metalness: 0, clearcoat: 0,
+    transparent: true, depthWrite: false,
+  });
   const stretch = { value: 0 };
-  const split = { value: 0 };
+  const openness = { value: 0 };
   shell.onBeforeCompile = shader => {
-    // Deform the aligned solid in screen space with the same horizontal field as the SVG.
+    // Correct the measured projected bounds, then use the SVG's same horizontal
+    // field to turn the closed cube into its long open form.
     shader.uniforms.shellStretch = stretch;
-    shader.uniforms.shellSplit = split;
-    shader.vertexShader = `uniform float shellStretch; varying float shellX;\n${shader.vertexShader}`
+    shader.uniforms.shellOpenness = openness;
+    shader.vertexShader = `uniform float shellStretch; uniform float shellOpenness;\n${shader.vertexShader}`
       .replace('#include <project_vertex>', `#include <project_vertex>
-        shellX = mvPosition.x;
-        float influence = 1.0 - pow(1.0 - min(abs(shellX) / 69.0, 1.0), 3.0);
-        mvPosition.x += sign(mvPosition.x) * shellStretch * influence;
+        float shoulderRadius = mix(8.0, 18.0, clamp(shellOpenness, 0.0, 1.0));
+        float projectedWidth = 69.282032 - 0.41421356 * shoulderRadius;
+        mvPosition.x *= 1.035 * 69.0 / projectedWidth;
+        mvPosition.y *= 1.035 * 1.15541625;
+        float screenX = mvPosition.x;
+        float influence = 1.0 - pow(1.0 - min(abs(screenX) / 69.0, 1.0), 3.0);
+        mvPosition.x += sign(screenX) * shellStretch * influence;
         gl_Position = projectionMatrix * mvPosition;`);
-    shader.fragmentShader = `uniform float shellSplit; varying float shellX;\n${shader.fragmentShader}`
-      .replace('#include <alphatest_fragment>', `if (shellSplit > 0.0) {
-          float opening = mix(-3.0, 75.0, shellSplit);
-          float surfaceX = abs(shellX);
-          if (surfaceX < opening - 1.5) discard;
-          diffuseColor.a *= smoothstep(opening - 1.5, opening + 1.5, surfaceX);
-        }
-        #include <alphatest_fragment>`);
   };
   const hero = new Mesh(geometry, shell);
-  hero.quaternion.copy(alignments[0]);
+  hero.quaternion.copy(canonicalView);
   scene.add(hero);
   const objects = new Group();
   const pieces = floatInk.map((color, i) => {
@@ -76,11 +72,9 @@ export function mountCubes(root: HTMLElement, visual: () => Visual) {
 
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   let raf = 0, previous = 0, time = 0;
-  let active = true, lastPhase: Visual['phase'] | null = null;
+  let active = true;
   let layoutWidth = 0, layoutHeight = 0, scale = 0;
-  let from = hero.quaternion.clone(), target = from.clone();
-  const spin = new Quaternion();
-  const tilt = new Quaternion();
+  const target = canonicalView.clone();
   const lane = [-.38, -.17, .04, .28, .38, -.29];
   const height = [-6, 25, -24, 24, -23, -35];
   const sizes = [17, 15, 26, 18, 13, 11];
@@ -92,26 +86,11 @@ export function mountCubes(root: HTMLElement, visual: () => Visual) {
     const dt = previous ? Math.min(40, now - previous) / 1000 : 0;
     previous = now;
     time += media.matches ? 0 : dt;
-    if (lastPhase !== state.phase) {
-      if (state.phase === 'aligning') {
-        from = hero.quaternion.clone();
-        target = alignments.reduce((best, q) => Math.abs(q.dot(from)) > Math.abs(best.dot(from)) ? q : best, alignments[0]);
-      }
-      lastPhase = state.phase;
-    }
-    if (state.phase === 'rest' && !media.matches) {
-      spin.setFromAxisAngle(angleAxis, dt * .73);
-      tilt.setFromAxisAngle(tiltAxis, dt * Math.cos(time * .8) * .19);
-      hero.quaternion.premultiply(spin).multiply(tilt).normalize();
-    } else if (state.phase === 'aligning') {
-      hero.quaternion.slerpQuaternions(from, target, state.alignment);
-    } else {
-      hero.quaternion.copy(target);
-    }
-    hero.visible = state.cube > .005;
+    hero.quaternion.copy(target);
+    hero.visible = true;
     stretch.value = state.stretch;
-    split.value = state.split;
-    shell.opacity = state.cube;
+    openness.value = state.openness;
+    shell.opacity = 1;
     objects.visible = state.reveal > .01;
     const span = state.content;
     for (let i = 0; i < pieces.length; i++) {

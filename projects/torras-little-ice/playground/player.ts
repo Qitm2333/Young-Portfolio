@@ -3,7 +3,7 @@ import type { GiftFrame } from './GiftScene';
 
 export type Phase = 'rest' | 'aligning' | 'opening' | 'open' | 'closing';
 export type Layout = { width: number; height: number; scale: number };
-export type Visual = Layout & { phase: Phase; content: number; reveal: number; alignment: number; cube: number; stretch: number; split: number };
+export type Visual = Layout & { phase: Phase; content: number; reveal: number; alignment: number; cube: number; stretch: number; openness: number };
 export const DEFAULT_CONTROLS = { padding: 32, fontSize: 36 };
 export type Controls = typeof DEFAULT_CONTROLS;
 const ALIGN_TIME = 350;
@@ -80,10 +80,11 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     const aperture = rest ? 0 : Math.max(0, (pose.innerEdge - 2) * 2 * layout.scale);
     const content = Math.max(0, settledGap(goal, layout.scale) - 2 * controls.padding);
     const alignment = phase === 'aligning' ? ease(elapsed / ALIGN_TIME) : rest ? 0 : 1;
-    const cube = rest ? 1 : returning ? ease((elapsed - sampler.closeDuration) / CUBE_BLEND)
-      : phase === 'opening' ? 1 - ease((elapsed - 140) / 145) : 0;
-    const split = phase === 'opening' ? ease((elapsed - 49) / 215) : 0;
-    const stretch = phase === 'opening' ? pose.extension : 0;
+    // Let the actual cube silhouette stretch into the long rounded cuboid first.
+    // The SVG contour then takes over, before the interior pieces finish appearing.
+    const cube = options.cube ? 1 : rest ? 1 : returning ? ease((elapsed - sampler.closeDuration) / CUBE_BLEND)
+      : phase === 'opening' ? 1 - ease((elapsed - 330) / 210) : 0;
+    const stretch = rest ? 0 : pose.extension;
     const eyeProgress = rest ? 0 : ease(Math.max(0, pose.extension) / Math.max(12, Math.min(goal * .55, 120)));
     const eyeTarget = innerOffset + innerSlope * Math.max(0, pose.extension) - (controls.padding + 5) / layout.scale;
     const eyeX = 19 + Math.max(0, eyeTarget - 19) * eyeProgress;
@@ -108,9 +109,9 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
       stage.style.setProperty('--eye-roundness', String(1 - (1 - 17 / 28) * eyeProgress));
       stage.style.setProperty('--face-pack', String(returning ? 1 - .24 * ease(elapsed / 155) : 1));
     }
-    stage.style.setProperty('--contour-ink', String(phase === 'aligning' || phase === 'rest' ? 1 - cube : returning ? 1 - cube : ease((elapsed + 28) / 135)));
+    stage.style.setProperty('--contour-ink', String(options.cube ? 1 : phase === 'aligning' || phase === 'rest' ? 1 - cube : returning ? 1 - cube : ease((elapsed + 28) / 135)));
     stage.style.setProperty('--cube-ink', options.cube ? String(cube) : '0');
-    options.onVisual({ ...layout, phase, content, reveal, alignment, cube, stretch, split });
+    options.onVisual({ ...layout, phase, content, reveal, alignment, cube, stretch, openness: pose.openness });
     options.paintGift?.({ ...layout, phase, content, elapsed, age: giftAge, extension: pose.extension, reduced: media.matches });
   };
   function request() {

@@ -351,6 +351,7 @@ function renderMotion(time: number, settings: MotionSettings, openingSpring: Ope
   return {
     path: tracePath(points),
     extension,
+    openness,
     innerEdge: measureGap ? points.reduce((min, point) => Math.min(min, Math.abs(point.x)), Infinity) : 0,
     phaseNow: orbit,
     phase: t === 0 || t === 1 ? 'idle' : closing ? p === 1 ? 'return-settling' : 'return'
