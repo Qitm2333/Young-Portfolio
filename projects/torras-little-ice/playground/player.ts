@@ -8,8 +8,8 @@ export const DEFAULT_CONTROLS = { padding: 32, fontSize: 36 };
 export type Controls = typeof DEFAULT_CONTROLS;
 const ALIGN_TIME = 350;
 const CUBE_BLEND = 130;
-const FACE_ACTION_OFFSET = 105;
-const FACE_OPENING_ACTION = 540;
+type FaceAccent = { start: number; peak: number };
+const FACE_MOTION_RESERVE = 24;
 const clamp = (x: number, min = 0, max = 1) => Math.max(min, Math.min(max, x));
 const ease = (x: number) => { const p = clamp(x); return p * p * (3 - 2 * p); };
 const probe = createMotionSampler(DEFAULT_SETTINGS);
@@ -45,6 +45,7 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
   let sampler = createMotionSampler({ ...DEFAULT_SETTINGS, spread: width });
   let elapsed = 0, frame = 0, last = 0, paused = false, disposed = false;
   let giftAge = 0, holdAge = 0;
+  let faceAccent: FaceAccent | undefined;
   let linkedReturn = false;
   let pending: 'open' | 'close' | null = null;
   const media = matchMedia('(prefers-reduced-motion: reduce)');
@@ -61,6 +62,15 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     return clamp(spread, 1, Math.max(1, max));
   };
   const closeEnd = () => linkedReturn ? LINKED_CLOSE_DURATION : sampler.closeDuration + (options.cube ? CUBE_BLEND : 0);
+  const faceActionAt = (time: number) => {
+    if (!faceAccent) return time;
+    const peakTime = sampler.openingPeak;
+    if (time >= peakTime) return faceAccent.peak + time - peakTime;
+    const t = time / peakTime;
+    // Start the expression on the opening impulse and put its accent at max span.
+    const rise = t + .22 * Math.sin(Math.PI * t) * t * (1 - t);
+    return faceAccent.start + (faceAccent.peak - faceAccent.start) * rise;
+  };
   const render = () => {
     const returning = phase === 'closing';
     const rest = phase === 'rest' || phase === 'aligning';
@@ -69,8 +79,6 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     const pose = sampler.frame(leg, clock, returning ? closingWidth : width, returning && linkedReturn);
     const aperture = rest ? 0 : Math.max(0, (pose.innerEdge - 2) * 2 * layout.scale);
     const content = Math.max(0, settledGap(goal, layout.scale) - 2 * controls.padding);
-    const reveal = rest ? 0 : returning ? 1 - ease(elapsed / 155) : phase === 'open' ? 1
-      : options.cube ? ease((elapsed - 205) / 360) : options.face ? ease((elapsed - 180) / 230) : ease((elapsed - 280) / 240);
     const alignment = phase === 'aligning' ? ease(elapsed / ALIGN_TIME) : rest ? 0 : 1;
     const cube = rest ? 1 : returning ? ease((elapsed - sampler.closeDuration) / CUBE_BLEND)
       : phase === 'opening' ? 1 - ease((elapsed - 140) / 145) : 0;
@@ -80,6 +88,12 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     const eyeTarget = innerOffset + innerSlope * Math.max(0, pose.extension) - (controls.padding + 5) / layout.scale;
     const eyeX = 19 + Math.max(0, eyeTarget - 19) * eyeProgress;
     const eyeSize = 1 - .25 * eyeProgress;
+    const faceWidth = Math.max(1, contentWidth - FACE_MOTION_RESERVE);
+    const eyeRoom = Math.max(0, (eyeX - 8.5 * eyeSize) * layout.scale - 8) * 2;
+    const reveal = rest ? 0 : returning ? 1 - ease(elapsed / 155) : phase === 'open' ? 1
+    : options.cube ? ease((elapsed - 205) / 360) : options.face
+        ? ease((elapsed - 22) / (sampler.openingPeak * .32)) * ease((eyeRoom / faceWidth - .012) / .40)
+        : ease((elapsed - 280) / 240);
     path.setAttribute('d', pose.path);
     contour.setAttribute('transform', `translate(${layout.width / 2} ${layout.height / 2}) scale(${layout.scale})`);
     stage.style.setProperty('--aperture', `${aperture}px`);
@@ -104,13 +118,14 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     if (phase === 'aligning' || phase === 'opening' || phase === 'closing' || Math.abs(width - goal) > .015 || Math.abs(velocity) > .08
       || (phase === 'open' && (options.onFaceTime || (options.paintGift && !media.matches)))) frame = requestAnimationFrame(tick);
   }
-  function activate(next: 'open' | 'close', linked = false) {
+  function activate(next: 'open' | 'close', linked = false, accent?: FaceAccent) {
     if (next === 'open') {
       if (phase === 'closing') { pending = 'open'; return; }
       if (phase === 'open' || phase === 'opening') { pending = null; return; }
       pending = null;
       giftAge = 0;
       holdAge = 0;
+      faceAccent = accent;
       width = goal; velocity = 0;
       sampler = createMotionSampler({ ...DEFAULT_SETTINGS, spread: width });
       setPhase(media.matches ? 'open' : 'opening');
@@ -156,11 +171,10 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     render();
     if (options.onFaceTime) {
       if (phase === 'opening') {
-        const progress = clamp((elapsed - FACE_ACTION_OFFSET) / (sampler.openDuration - FACE_ACTION_OFFSET));
-        holdAge = FACE_OPENING_ACTION * progress * (1.45 - .45 * progress);
+        holdAge = faceActionAt(elapsed);
         options.onFaceTime(holdAge, false);
       } else if (phase === 'open') {
-        holdAge = wasOpen ? holdAge + ms : FACE_OPENING_ACTION;
+        holdAge = wasOpen ? holdAge + ms : faceActionAt(elapsed);
         options.onFaceTime(holdAge, true);
       }
     }
@@ -204,7 +218,7 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
   sampler = createMotionSampler({ ...DEFAULT_SETTINGS, spread: width });
   render();
   return {
-    open(linked = false) { activate('open', linked); }, close(linkToNext = false) { activate('close', linkToNext); },
+    open(linked = false, accent?: FaceAccent) { activate('open', linked, accent); }, close(linkToNext = false) { activate('close', linkToNext); },
     align() { if (phase === 'rest') { elapsed = 0; last = 0; setPhase('aligning'); render(); request(); } },
     update(next: Controls, measuredWidth: number) { controls = next; contentWidth = measuredWidth; retarget(); },
     destroy() {

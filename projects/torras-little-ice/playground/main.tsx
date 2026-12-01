@@ -5,7 +5,7 @@ import { projectCaseUrl, projectResourceUrl } from '../../../src/data/projectRes
 import { contentLimit, createPlayer, DEFAULT_CONTROLS, type Controls, type Phase, type Visual } from './player';
 import { StringField } from './StringField';
 import { createGiftPainter, GiftScene } from './GiftScene';
-import { FACE_LEAD, FaceEditor, FaceShow, faceDuration, glyphs, readFaces, saveFaces, type FaceCue, type FaceEntry } from './Faces';
+import { FACE_LEAD, FaceEditor, FaceShow, faceAccent, faceDuration, glyphs, readFaces, saveFaces, type FaceCue, type FaceEntry } from './Faces';
 import './style.css';
 
 const en = new URLSearchParams(location.search).get('lang') === 'en';
@@ -175,10 +175,10 @@ function StudyScene({ mode, controls, typography, faces, onFacesChange, separate
     } else if (mode.id === 'number' && inputOpening.current) {
       inputOpening.current = false;
       if (signal.trim()) player.open(); else player.close();
-    } else if (mode.id === 'face' && faceOpening.current) {
+    } else if (mode.id === 'face' && faceOpening.current && faceCue) {
       const linked = faceOpening.current === 'linked';
       faceOpening.current = null;
-      player.open(linked);
+      player.open(linked, faceAccent(faceCue.entry));
     }
   }, [mode, signal, text, faceCue]);
 

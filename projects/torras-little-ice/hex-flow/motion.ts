@@ -144,6 +144,7 @@ function createOpeningSpring(settings: MotionSettings) {
   const offsetAt = (elapsed: number) => spring.offsetAt(elapsed / 1000 - entry);
   return {
     duration: (entry + spring.end) * 1000,
+    peakTime: (entry + springPeakTime(damping)) * 1000,
     offsetAt,
     at(elapsed: number) {
       const clock = elapsed / 1000;
@@ -280,7 +281,7 @@ export function createMotionSampler(settings: MotionSettings) {
   const openDuration = playbackDuration(settings.openingDuration, opening);
   const closeDuration = playbackDuration(settings.closingDuration, returning);
   return {
-    openDuration, closeDuration,
+    openDuration, closeDuration, openingPeak: opening?.peakTime ?? openDuration,
     frame(direction: 'open' | 'close', elapsed: number, spread = settings.spread, linkedReturn = false) {
       const openingLeg = direction === 'open';
       const linking = !openingLeg && linkedReturn;
@@ -302,7 +303,7 @@ function renderMotion(time: number, settings: MotionSettings, openingSpring: Ope
   const p = activeSpring && !linkedReturn ? clamp(elapsed / mainDuration) : segment;
   // In a sequence the next opening supplies the rebound. Keep closing travel
   // and tip rotation coupled right up to a single, fully closed contour.
-  const gesture = linkedReturn ? p * p * (3 - 2 * p) : shapeEase(p);
+  const gesture = linkedReturn ? p ** 2.15 : shapeEase(p);
   // Opening starts at full force and spends the remaining time settling.
   // Orbit leads the pull through a stronger ease-out, with no startup delay.
   const openingPull = 1 - (1 - p) ** 3;
@@ -327,7 +328,9 @@ function renderMotion(time: number, settings: MotionSettings, openingSpring: Ope
   // Opening gains one full turn and leads the horizontal pull continuously.
   // Returning makes one full turn too, carrying the tail another half-turn
   // into the join rather than stopping its circulation before the line closes.
-  const orbit = closing ? 1 + gesture : openingOrbit;
+  // Carry the tips through contact in the same direction as the next opening.
+  const linkedOrbit = gesture - 1.5 * p ** 4 * (1 - p);
+  const orbit = closing ? 1 + (linkedReturn ? linkedOrbit : gesture) : openingOrbit;
   const end = orbit + .5 - frontTrim * .5;
   const originalStart = orbit + tailTrim * .5;
   // A retains its original contour-relative tail proportions.
@@ -336,7 +339,7 @@ function renderMotion(time: number, settings: MotionSettings, openingSpring: Ope
   // D/E compensate for actual horizontal stretch instead of releasing the tail
   // when openness reaches one. Keep the leading tip and its momentum unchanged;
   // shorten only the interval behind it, then release as the turn completes.
-  const orbitTravel = closing ? gesture : orbit;
+  const orbitTravel = closing ? orbit - 1 : orbit;
   const tailEnvelope = Math.sin(Math.PI * orbitTravel) ** 2;
   const stretchRatio = Math.max(0, extension) / 69;
   const originalTailRatio = 1 - tailReduction * Math.sin(Math.PI * openness);

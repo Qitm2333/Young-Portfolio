@@ -2,9 +2,10 @@ import type { CSSProperties } from 'react';
 import { ArrowDown, ArrowUp, ListPlus, Play, Plus, RotateCcw, Square, Trash2 } from 'lucide-react';
 
 const motions = [
-  ['sway', '左右摆动', 'Sway', 1270], ['wave', '波浪', 'Wave', 1440],
-  ['blink', '眨眼', 'Blink', 1180], ['bounce', '弹跳', 'Bounce', 1300],
-  ['breathe', '呼吸', 'Breathe', 1740], ['dash', '小跑', 'Dash', 1440],
+  // Hold length, action length, action delay, and peak keyframe.
+  ['sway', '左右摆动', 'Sway', 1270, 960, 0, .24], ['wave', '波浪', 'Wave', 1440, 620, 0, .34],
+  ['blink', '眨眼', 'Blink', 1180, 840, 0, .36], ['bounce', '弹跳', 'Bounce', 1300, 950, 0, .35],
+  ['breathe', '呼吸', 'Breathe', 1740, 820, 0, .43], ['dash', '小跑', 'Dash', 1440, 1070, 0, .34],
 ] as const;
 
 export type FaceEntry = { id: string; text: string; motion: typeof motions[number][0] };
@@ -63,8 +64,17 @@ export function saveFaces(entries: FaceEntry[]) {
   catch { /* Keep the current session editable. */ }
 }
 
-export const faceDuration = (entry: FaceEntry) => motions.find(([motion]) => motion === entry.motion)![3];
-export const FACE_LEAD = 215;
+const timing = (entry: FaceEntry) => motions.find(([motion]) => motion === entry.motion)!;
+export const faceDuration = (entry: FaceEntry) => timing(entry)[3];
+const waveTravel = 310;
+export function faceAccent(entry: FaceEntry) {
+  const [, , , , duration, delay, peak] = timing(entry);
+  const last = glyphs(entry.text.trim()).length - 1;
+  // The center of a traveling wave meets the opening peak; its edges lead and follow.
+  const waveCenter = entry.motion === 'wave' ? waveTravel * Math.max(0, last) / (2 * Math.max(2, last)) : 0;
+  return { start: delay, peak: delay + duration * peak + waveCenter };
+}
+export const FACE_LEAD = 280;
 export type FaceCue = { entry: FaceEntry; next?: FaceEntry; start: number; serial: number; anticipate: boolean; arrive: boolean; index: number; total: number };
 
 function faceText(entry: FaceEntry | undefined) {
@@ -72,15 +82,17 @@ function faceText(entry: FaceEntry | undefined) {
   if (entry?.motion !== 'wave') return text;
   const characters = glyphs(text);
   return characters.map((glyph, i) => <span className="face-glyph" key={i}
-    style={{ '--wave-offset': `${(i / Math.max(2, characters.length - 1)) * 310}ms` } as CSSProperties}>{glyph}</span>);
+    style={{ '--wave-offset': `${(i / Math.max(2, characters.length - 1)) * waveTravel}ms` } as CSSProperties}>{glyph}</span>);
 }
 
 export function FaceShow({ cue }: { cue: FaceCue | null }) {
   const entry = cue?.entry;
+  const motion = entry && timing(entry);
   return <div className="effects face-show" data-measure aria-hidden="true">
     <span className="fit-source" data-fit-source>{faceText(entry)}</span>
     {cue?.next && <span className="fit-source" data-fit-next>{faceText(cue.next)}</span>}
-    {cue && <span className="face-slot" key={cue.serial} style={{ '--cue-length': `${faceDuration(cue.entry)}ms`, '--cue-start': `${cue.start}ms` } as CSSProperties}
+    {cue && motion && <span className="face-slot" key={cue.serial} style={{ '--cue-length': `${motion[3]}ms`, '--cue-start': `${cue.start}ms`,
+      '--action-length': `${motion[4]}ms`, '--action-delay': `${motion[5]}ms` } as CSSProperties}
       data-arrive={cue.arrive} data-depart={Boolean(cue.next)}>
       <span className="face-characters" data-motion={cue.entry.motion}>{faceText(cue.entry)}</span>
     </span>}
