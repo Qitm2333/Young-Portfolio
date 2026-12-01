@@ -1,10 +1,11 @@
-import { useLayoutEffect, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowDownLeft, ArrowUpLeft, ArrowUpRight, AudioWaveform, Box, Brackets, Gift, Hash, RotateCcw, Smile } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpLeft, ArrowUpRight, AudioWaveform, Box, Brackets, Gift, Hash, Play, RotateCcw, Smile, Square } from 'lucide-react';
 import { projectCaseUrl, projectResourceUrl } from '../../../src/data/projectResources';
-import { createPlayer, DEFAULT_CONTROLS, type Controls, type Phase, type Visual } from './player';
+import { contentLimit, createPlayer, DEFAULT_CONTROLS, type Controls, type Phase, type Visual } from './player';
 import { StringField } from './StringField';
 import { createGiftPainter, GiftScene } from './GiftScene';
+import { FACE_LEAD, FaceEditor, FaceShow, faceDuration, glyphs, readFaces, saveFaces, type FaceCue, type FaceEntry } from './Faces';
 import './style.css';
 
 const en = new URLSearchParams(location.search).get('lang') === 'en';
@@ -14,7 +15,7 @@ document.title = en ? 'Little Ice · Bracket playground' : '小冰块 · 括号�
 
 const modes = [
   { id: 'gift', label: en ? 'Gift' : '礼物', icon: Gift },
-  { id: 'number', label: en ? 'Digits' : '数字', icon: Hash },
+  { id: 'number', label: en ? 'Input' : '字符', icon: Hash },
   { id: 'face', label: en ? 'Face' : '表情', icon: Smile },
   { id: 'cube', label: en ? 'Cube' : '方块', icon: Box },
   { id: 'type', label: en ? 'Type' : '文字', icon: Brackets },
@@ -23,11 +24,7 @@ const modes = [
 type Mode = typeof modes[number];
 const startingText = en ? 'Hello, little ice.' : '你好，小冰块。';
 const initialVisual: Visual = { width: 640, height: 400, scale: .35, phase: 'rest', content: 0, reveal: 0, alignment: 0, cube: 1, stretch: 0, split: 0 };
-const faceSets = [
-  ['•̀ᴗ•́', '°o°', '≧▽≦', '•ᴗ•'],
-  ['• · •', '• · • ↝', '↜ • · •', '˙꒳˙'],
-  ['˙-˙', '– · –', 'ᴗ_ᴗ', '–ᴗ–'],
-];
+const defaultPadding: Record<Mode['id'], number> = { gift: 32, number: 36, face: 16, cube: 32, type: 34, string: 32 };
 const typefaces = [
   ['neo', 'Helvetica Neue', '"Helvetica Neue", "PingFang SC", Arial, sans-serif'],
   ['avenir', 'Avenir Next', '"Avenir Next", "PingFang SC", system-ui, sans-serif'],
@@ -37,8 +34,15 @@ const typefaces = [
 ] as const;
 type TypeStyle = { family: typeof typefaces[number][0]; weight: number };
 const defaultTypography: Record<'number' | 'type', TypeStyle> = { number: { family: 'neo', weight: 300 }, type: { family: 'system', weight: 400 } };
+type FaceRequest = { entries: FaceEntry[]; separate: boolean };
+type FaceRun = FaceRequest & { cue: FaceCue; status: 'playing' | 'between' | 'stopped' };
 
-function Effects({ mode, face, beat, visual }: { mode: Mode; face: number; beat: number; visual: React.RefObject<Visual> }) {
+const makeFaceCue = (run: FaceRequest, index: number, serial: number, start = 0, arrive = false): FaceCue => ({
+  entry: run.entries[index], next: run.separate ? undefined : run.entries[index + 1],
+  index, total: run.entries.length, serial, start, arrive, anticipate: false,
+});
+
+function Effects({ mode, visual }: { mode: Mode; visual: React.RefObject<Visual> }) {
   const host = useRef<HTMLDivElement>(null);
   const [fallback, setFallback] = useState(false);
   useEffect(() => {
@@ -54,14 +58,14 @@ function Effects({ mode, face, beat, visual }: { mode: Mode; face: number; beat:
     return () => { disposed = true; cleanup?.(); };
   }, [mode.id, visual]);
 
-  if (mode.id === 'face') return <div className="effects face-show" data-measure aria-hidden="true">
-    <span className="face-characters" key={beat}>{faceSets[face][beat]}</span>
-  </div>;
   if (mode.id === 'cube') return <div ref={host} className="cubes" aria-hidden="true"><div className="cube-field" data-measure />{fallback && <><div className="fallback-cube" /><div className="effects fallback-float">{[0,1,2,3,4].map(i => <i key={i} style={{ '--i': i } as CSSProperties} />)}</div></>}</div>;
   return null;
 }
 
-function StudyScene({ mode, controls, typography }: { mode: Mode; controls: Controls; typography?: TypeStyle }) {
+function StudyScene({ mode, controls, typography, faces, onFacesChange, separateFaces, onSeparateFacesChange, children }: {
+  mode: Mode; controls: Controls; typography?: TypeStyle; faces: FaceEntry[]; onFacesChange: (faces: FaceEntry[]) => void;
+  separateFaces: boolean; onSeparateFacesChange: (separate: boolean) => void; children: ReactNode;
+}) {
   const stage = useRef<HTMLDivElement>(null);
   const path = useRef<SVGPathElement>(null);
   const contour = useRef<SVGGElement>(null);
@@ -70,25 +74,51 @@ function StudyScene({ mode, controls, typography }: { mode: Mode; controls: Cont
   const automaticClose = useRef<number>(0);
   const controller = useRef<ReturnType<typeof createPlayer> | null>(null);
   const visual = useRef<Visual>(initialVisual);
-  const nextFace = useRef(0);
+  const facePlaylist = useRef<FaceRun | null>(null);
+  const faceQueue = useRef<FaceRequest | null>(null);
+  const faceSerial = useRef(0);
   const [phase, setPhase] = useState<Phase>(mode.id === 'type' ? 'open' : 'rest');
-  const [digit, setDigit] = useState('');
+  const [signal, setSignal] = useState('');
+  const [signalDraft, setSignalDraft] = useState('');
   const [text, setText] = useState(startingText);
-  const [face, setFace] = useState(0);
-  const [beat, setBeat] = useState(0);
+  const [faceCue, setFaceCue] = useState<FaceCue | null>(null);
+  const [facePlaying, setFacePlaying] = useState(false);
   const shapeId = useId();
-  const value = mode.id === 'number' ? digit : text;
-  const fit = { '--font-size': `${controls.fontSize}px`, '--digits': Math.max(1, digit.length),
-    '--readout-family': typefaces.find(([id]) => id === typography?.family)?.[2], '--readout-weight': typography?.weight,
-    '--face-length': faceSets[face][beat].replace(/\p{Mark}/gu, '').length } as CSSProperties;
-  const numberOpening = useRef(false);
-  const facePlaying = mode.id === 'face' && (phase === 'opening' || phase === 'open');
+  const value = mode.id === 'number' ? signal : text;
+  const fit = { '--font-size': `${controls.fontSize}px`, '--readout-family': typefaces.find(([id]) => id === typography?.family)?.[2],
+    '--readout-weight': typography?.weight } as CSSProperties;
+  const inputOpening = useRef(false);
+  const faceOpening = useRef<'start' | 'linked' | null>(null);
+  const composing = useRef(false);
+
+  const advanceFace = (age: number, canAdvance: boolean) => {
+    const run = facePlaylist.current;
+    if (!run || run.status !== 'playing') return;
+    const { cue } = run;
+    stage.current?.style.setProperty('--face-clock', `${age}ms`);
+    if (!canAdvance) return;
+    const end = cue.start + faceDuration(cue.entry);
+    if (age >= end) {
+      if (cue.next) {
+        run.cue = makeFaceCue(run, cue.index + 1, ++faceSerial.current, end, true);
+        setFaceCue(run.cue);
+      } else {
+        run.status = run.separate && cue.index + 1 < cue.total ? 'between' : 'stopped';
+        if (run.status === 'stopped') setFacePlaying(false);
+        controller.current?.close(run.status === 'between');
+      }
+    } else if (cue.next && !cue.anticipate && age >= end - FACE_LEAD) {
+      run.cue = { ...cue, anticipate: true };
+      setFaceCue(run.cue);
+    }
+  };
 
   useLayoutEffect(() => {
     if (!stage.current || !path.current || !contour.current) return;
     const player = createPlayer(stage.current, path.current, contour.current, {
-      cube: mode.id === 'cube', initiallyOpen: mode.id === 'type', controls,
+      cube: mode.id === 'cube', face: mode.id === 'face', initiallyOpen: mode.id === 'type', controls,
       onPhase: setPhase, onVisual: state => { visual.current = state; },
+      onFaceTime: mode.id === 'face' ? advanceFace : undefined,
       paintGift: gift.current ? createGiftPainter(gift.current) : undefined,
     });
     controller.current = player;
@@ -99,67 +129,139 @@ function StudyScene({ mode, controls, typography }: { mode: Mode; controls: Cont
   }, [mode]);
 
   useLayoutEffect(() => {
-    const box = stage.current?.querySelector<HTMLElement>('[data-measure]');
-    if (!box) return;
-    const measure = () => controller.current?.update(controls, box.getBoundingClientRect().width);
-    // The first pass sets the new size constraint; the second measures within it.
+    const root = stage.current;
+    const box = root?.querySelector<HTMLElement>('[data-measure]');
+    const intrinsic = root?.querySelector<HTMLElement>('[data-fit-source]');
+    const nextFace = faceCue?.anticipate ? root?.querySelector<HTMLElement>('[data-fit-next]') : null;
+    if (!root || !box) return;
+    const measure = () => {
+      if (intrinsic) {
+        const style = getComputedStyle(box);
+        const reserve = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+        const available = Math.max(1, contentLimit(root.clientWidth, controls.padding) - reserve);
+        const naturalWidth = mode.id === 'face' ? intrinsic.offsetWidth : intrinsic.getBoundingClientRect().width;
+        let scale = Math.min(1, available / Math.max(1, naturalWidth));
+        root.style.setProperty('--readout-fit', String(scale));
+        if (mode.id === 'face') {
+          const upcoming = nextFace?.offsetWidth ?? 0;
+          controller.current?.update(controls, Math.min(available, Math.max(naturalWidth, upcoming)) + reserve);
+          return;
+        }
+        // Emoji and fallback glyphs can round differently when rendered at a smaller font size.
+        if (mode.id === 'number') {
+          for (let pass = 0; pass < 3; pass++) {
+            const actual = box.getBoundingClientRect().width;
+            if (actual <= available) break;
+            scale *= Math.max(1, available - 1) / actual;
+            root.style.setProperty('--readout-fit', String(scale));
+          }
+        }
+      }
+      controller.current?.update(controls, box.getBoundingClientRect().width);
+    };
     measure();
-    measure();
-    // Re-measure after responsive layout changes or font substitution.
     const observer = new ResizeObserver(measure);
-    observer.observe(box);
+    if (mode.id !== 'face') observer.observe(box);
+    if (intrinsic) { observer.observe(intrinsic); observer.observe(root); }
+    if (nextFace) observer.observe(nextFace);
     return () => observer.disconnect();
-  }, [mode, controls]);
+  }, [mode, controls, value, faceCue, typography]);
 
   useLayoutEffect(() => {
-    const box = stage.current?.querySelector<HTMLElement>('[data-measure]');
     const player = controller.current;
-    if (!box || !player) return;
-    player.update(controls, box.getBoundingClientRect().width);
+    if (!player) return;
     if (mode.id === 'type') {
       if (text.trim()) player.open(); else player.close();
-    } else if (mode.id === 'number' && numberOpening.current) {
-      numberOpening.current = false;
-      if (digit) player.open(); else player.close();
+    } else if (mode.id === 'number' && inputOpening.current) {
+      inputOpening.current = false;
+      if (signal.trim()) player.open(); else player.close();
+    } else if (mode.id === 'face' && faceOpening.current) {
+      const linked = faceOpening.current === 'linked';
+      faceOpening.current = null;
+      player.open(linked);
     }
-  }, [mode, controls, digit, text, face, beat, typography]);
+  }, [mode, signal, text, faceCue]);
 
   const setCloseTimer = (ms: number) => {
     clearTimeout(automaticClose.current);
     automaticClose.current = window.setTimeout(() => controller.current?.close(), ms);
   };
-  const submitNumber = (raw: string) => {
-    const clean = raw.normalize('NFKC').replace(/[^0-9]/g, '').slice(0, 18);
-    if (clean === digit) {
-      if (clean) controller.current?.open();
+  const submitSignal = (raw: string) => {
+    const clean = glyphs(raw).slice(0, 18).join('');
+    setSignalDraft(clean);
+    if (clean === signal) {
+      if (clean.trim()) controller.current?.open();
     } else {
-      numberOpening.current = true;
-      setDigit(clean);
+      inputOpening.current = true;
+      setSignal(clean);
     }
-    if (clean) setCloseTimer(2000);
+    if (clean.trim()) setCloseTimer(2000);
     else { clearTimeout(automaticClose.current); controller.current?.close(); }
   };
-  useEffect(() => {
-    if (!facePlaying || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const sequence = window.setInterval(() => setBeat(old => Math.min(old + 1, 3)), 710);
-    const stop = window.setTimeout(() => clearInterval(sequence), 2300);
-    return () => { clearInterval(sequence); clearTimeout(stop); };
-  }, [facePlaying]);
+  const openFaceCue = (cue: FaceCue, linked = false) => {
+    stage.current?.style.setProperty('--face-clock', '0ms');
+    faceOpening.current = linked ? 'linked' : 'start';
+    setFaceCue(cue);
+  };
+  const startFaces = (request: FaceRequest) => {
+    const cue = makeFaceCue(request, 0, ++faceSerial.current);
+    facePlaylist.current = { ...request, cue, status: 'playing' };
+    setFacePlaying(true);
+    openFaceCue(cue);
+  };
+  const stopFaces = () => {
+    faceQueue.current = null;
+    if (facePlaylist.current) facePlaylist.current.status = 'stopped';
+    setFacePlaying(false);
+    if (controller.current?.phase === 'rest') {
+      facePlaylist.current = null;
+      setFaceCue(null);
+    }
+    controller.current?.close();
+  };
+  const playFaces = (entries: FaceEntry[], separate: boolean, showStage = false) => {
+    const request = { entries: entries.filter(entry => entry.text.trim()), separate };
+    if (!request.entries.length || !controller.current) return;
+    if (showStage) stage.current?.scrollIntoView({ block: 'nearest' });
+    if (controller.current.phase === 'rest') startFaces(request);
+    else {
+      stopFaces();
+      faceQueue.current = request;
+    }
+  };
+
+  useLayoutEffect(() => {
+    if (mode.id !== 'face' || phase !== 'rest' || controller.current?.phase !== 'rest' || faceOpening.current) return;
+    const next = faceQueue.current;
+    faceQueue.current = null;
+    if (next) startFaces(next);
+    else {
+      const run = facePlaylist.current;
+      if (run?.status === 'between') {
+        run.cue = makeFaceCue(run, run.cue.index + 1, ++faceSerial.current);
+        run.status = 'playing';
+        openFaceCue(run.cue, true);
+        return;
+      }
+      if (run) { facePlaylist.current = null; setFaceCue(null); }
+    }
+  }, [mode, phase]);
 
   useEffect(() => {
     if (mode.id !== 'number') return;
     const keys = (event: globalThis.KeyboardEvent) => {
-      if (event.ctrlKey || event.altKey || event.metaKey || event.isComposing || event.defaultPrevented || (event.target instanceof HTMLElement && event.target.closest('input,textarea,[contenteditable]'))) return;
-      if (/^\d$/.test(event.key)) {
+      if (event.ctrlKey || event.metaKey || event.isComposing || event.defaultPrevented || (event.target instanceof HTMLElement && event.target.closest('input,textarea,select,[contenteditable]'))) return;
+      if (event.key.trim() && glyphs(event.key).length === 1) {
         event.preventDefault();
-        const next = `${controller.current?.phase === 'rest' ? '' : digit}${event.key}`;
-        submitNumber(next);
+        const next = `${controller.current?.phase === 'rest' ? '' : signal}${event.key}`;
         input.current?.focus({ preventScroll: true });
+        submitSignal(next);
+        requestAnimationFrame(() => input.current?.setSelectionRange(next.length, next.length));
       }
     };
     window.addEventListener('keydown', keys);
     return () => window.removeEventListener('keydown', keys);
-  }, [mode.id, digit]);
+  }, [mode.id, signal]);
 
   const interact = () => {
     const player = controller.current;
@@ -167,8 +269,13 @@ function StudyScene({ mode, controls, typography }: { mode: Mode; controls: Cont
     if (mode.id === 'type') { input.current?.focus({ preventScroll: true }); return; }
     if (mode.id === 'number') {
       input.current?.focus({ preventScroll: true });
-      if (player.phase === 'rest') submitNumber(digit || '88');
+      if (player.phase === 'rest') submitSignal(signal.trim() ? signal : '88');
       else if (player.phase === 'open') { clearTimeout(automaticClose.current); player.close(); }
+      return;
+    }
+    if (mode.id === 'face') {
+      if (facePlaying || faceQueue.current) stopFaces();
+      else if (player.phase === 'rest') playFaces(faces, separateFaces);
       return;
     }
     if (player.phase === 'open' || player.phase === 'opening') {
@@ -179,23 +286,25 @@ function StudyScene({ mode, controls, typography }: { mode: Mode; controls: Cont
       player.align();
       return;
     }
-    if (mode.id === 'face') {
-      setFace(nextFace.current++ % faceSets.length); setBeat(0); setCloseTimer(3300);
-    }
     player.open();
   };
   const label = mode.id === 'type' ? (en ? 'Edit text' : '编辑文字')
-    : phase === 'open' || phase === 'opening' ? (en ? 'Draw back' : '吸回') : (en ? 'Unfold' : '展开');
+    : mode.id === 'face' ? (facePlaying ? (en ? 'Stop rotation' : '停止轮换') : (en ? 'Play rotation' : '播放轮换'))
+      : phase === 'open' || phase === 'opening' ? (en ? 'Draw back' : '吸回') : (en ? 'Unfold' : '展开');
+  const StageIcon = mode.id === 'face' ? (facePlaying ? Square : Play)
+    : phase === 'open' && mode.id !== 'type' ? ArrowDownLeft : ArrowUpRight;
   return <>
     <div className={`canvas canvas-${mode.id}`} ref={stage} id={`scene-${mode.id}`} role="tabpanel" aria-labelledby={`tab-${mode.id}`} style={fit}>
       <div className="canvas-index" aria-hidden="true">0{modes.indexOf(mode) + 1} / 0{modes.length}</div>
       <div className="canvas-name" aria-hidden="true">{mode.label}</div>
-      <Effects mode={mode} face={face} beat={beat} visual={visual} />
+      <Effects mode={mode} visual={visual} />
+      {mode.id === 'face' && <FaceShow cue={faceCue} />}
       {mode.id === 'gift' && <div className="gift-field" data-measure aria-hidden="true" />}
       {mode.id === 'string' && <StringField playing={phase === 'open'} label={en ? 'Pluck the string' : '拨动弦线'} />}
-      {(mode.id === 'number' || mode.id === 'type') && <div className={`effects reading ${mode.id === 'number' ? 'reading-number' : ''}`}>
-        <span data-measure>{value}</span>
+      {mode.id === 'number' && <div className="effects reading reading-number" aria-hidden="true">
+        <span className="fit-source" data-fit-source>{signal}</span><span className="signal-value" data-measure>{signal}</span>
       </div>}
+      {mode.id === 'type' && <div className="effects reading"><span data-measure>{value}</span></div>}
       <svg className="outline" aria-hidden="true">
         <defs><path ref={path} id={shapeId} /></defs>
         <g ref={contour}>
@@ -208,32 +317,44 @@ function StudyScene({ mode, controls, typography }: { mode: Mode; controls: Cont
         </g>
         {mode.id === 'gift' && <GiftScene ref={gift} maskId={`${shapeId}-bow-mask`} />}
       </svg>
-      <button className="stage-hit" data-role="stage" type="button" onClick={interact} aria-label={label} aria-pressed={mode.id === 'type' ? undefined : phase === 'open' || phase === 'opening'} />
+      <button className="stage-hit" data-role="stage" type="button" onClick={interact} aria-label={label}
+        aria-pressed={mode.id === 'type' ? undefined : mode.id === 'face' ? facePlaying : phase === 'open' || phase === 'opening'} />
       <button type="button" className="stage-action" onClick={interact} aria-label={label} title={label}>
-        {phase === 'open' && mode.id !== 'type' ? <ArrowDownLeft size={19} /> : <ArrowUpRight size={19} />}
+        <StageIcon size={mode.id === 'face' ? 16 : 19} />
       </button>
     </div>
     {(mode.id === 'number' || mode.id === 'type') && <div className={`entry-row ${mode.id === 'number' ? 'entry-number' : ''}`}>
       {mode.id === 'number' ? <Hash size={17} aria-hidden="true" /> : <Brackets size={17} aria-hidden="true" />}
-      <input ref={input} value={value} inputMode={mode.id === 'number' ? 'numeric' : 'text'} maxLength={mode.id === 'number' ? 18 : 100} autoComplete="off" spellCheck={false}
-        aria-label={mode.id === 'number' ? (en ? 'Digits' : '输入数字') : (en ? 'Text' : '输入文字')}
-        placeholder={mode.id === 'number' ? '0123456789' : (en ? 'Type here' : '写点什么')}
-        onChange={event => mode.id === 'number' ? submitNumber(event.target.value) : setText(event.target.value)}
+      <input ref={input} value={mode.id === 'number' ? signalDraft : value} inputMode="text" maxLength={mode.id === 'type' ? 100 : undefined} autoComplete="off" spellCheck={false}
+        aria-label={mode.id === 'number' ? (en ? 'Characters' : '输入字符') : (en ? 'Text' : '输入文字')}
+        placeholder={mode.id === 'number' ? 'A + 88' : (en ? 'Type here' : '写点什么')}
+        onChange={event => mode.id === 'number' ? (composing.current ? setSignalDraft(event.target.value) : submitSignal(event.target.value)) : setText(event.target.value)}
+        onCompositionStart={() => { composing.current = true; }}
+        onCompositionEnd={event => { composing.current = false; if (mode.id === 'number') submitSignal(event.currentTarget.value); }}
         onFocus={event => { if (mode.id === 'number' && controller.current?.phase === 'rest') event.target.select(); }}
-        onKeyDown={event => { if (mode.id === 'number' && event.key === 'Enter') { clearTimeout(automaticClose.current); controller.current?.close(); } }} />
+        onKeyDown={event => { if (mode.id === 'number' && event.key === 'Enter' && !composing.current && !event.nativeEvent.isComposing) { clearTimeout(automaticClose.current); controller.current?.close(); } }} />
       <button type="button" className="reset-input" aria-label={en ? 'Reset' : '重置'} title={en ? 'Reset' : '重置'} onClick={() => {
-        if (mode.id === 'number') submitNumber(''); else setText(startingText);
+        if (mode.id === 'number') submitSignal(''); else setText(startingText);
         input.current?.focus({ preventScroll: true });
       }}><RotateCcw size={16} /></button>
     </div>}
+    {children}
+    {mode.id === 'face' && <FaceEditor en={en} entries={faces} cue={faceCue} playing={facePlaying} onChange={onFacesChange}
+      separate={separateFaces} onSeparateChange={onSeparateFacesChange}
+      onPreview={entry => playFaces([entry], false, true)} onPlay={() => playFaces(faces, separateFaces, true)} onStop={stopFaces} />}
   </>;
 }
 
 function App() {
   const [active, change] = useState(0);
-  const [controls, setControls] = useState(DEFAULT_CONTROLS);
+  const [padding, setPadding] = useState(defaultPadding);
+  const [fontSize, setFontSize] = useState(DEFAULT_CONTROLS.fontSize);
   const [typography, setTypography] = useState(defaultTypography);
+  const [faces, setFaces] = useState(readFaces);
+  const [separateFaces, setSeparateFaces] = useState(false);
+  useEffect(() => saveFaces(faces), [faces]);
   const mode = modes[active];
+  const controls = useMemo(() => ({ padding: padding[mode.id], fontSize }), [padding, fontSize, mode.id]);
   const fontMode = mode.id === 'number' || mode.id === 'type' ? mode.id : undefined;
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const navigate = (event: KeyboardEvent, from: number) => {
@@ -252,17 +373,21 @@ function App() {
         aria-controls={`scene-${mode.id}`} tabIndex={index === active ? 0 : -1} onClick={() => change(index)} onKeyDown={event => navigate(event,index)}>
         <mode.icon size={17} strokeWidth={1.6} aria-hidden="true" />{mode.label}</button>)}
     </div>
-    <StudyScene key={mode.id} mode={mode} controls={controls} typography={fontMode ? typography[fontMode] : undefined} />
+    <StudyScene key={mode.id} mode={mode} controls={controls} typography={fontMode ? typography[fontMode] : undefined}
+      faces={faces} onFacesChange={setFaces} separateFaces={separateFaces} onSeparateFacesChange={setSeparateFaces}>
     <div className="settings">
       <label>{en ? 'Bracket padding' : '内容与括号间距'}
-        <input type="range" min={8} max={64} step={1} value={controls.padding} onChange={event => setControls({ ...controls, padding: event.currentTarget.valueAsNumber })} />
+        <input type="range" min={8} max={64} step={1} value={controls.padding} onChange={event => setPadding({ ...padding, [mode.id]: event.currentTarget.valueAsNumber })} />
         <output>{controls.padding} px</output>
       </label>
       <label>{en ? 'Content font size' : '内容字号'}
-        <input type="range" min={20} max={60} step={1} value={controls.fontSize} onChange={event => setControls({ ...controls, fontSize: event.currentTarget.valueAsNumber })} />
+        <input type="range" min={20} max={60} step={1} value={controls.fontSize} onChange={event => setFontSize(event.currentTarget.valueAsNumber)} />
         <output>{controls.fontSize} px</output>
       </label>
-      <button type="button" title={en ? 'Reset settings' : '恢复默认参数'} aria-label={en ? 'Reset settings' : '恢复默认参数'} className="reset-input" onClick={() => { setControls(DEFAULT_CONTROLS); setTypography(defaultTypography); }}><RotateCcw size={16} /></button>
+      <button type="button" title={en ? 'Reset settings' : '恢复默认参数'} aria-label={en ? 'Reset settings' : '恢复默认参数'} className="reset-input" onClick={() => {
+        setPadding({ ...padding, [mode.id]: defaultPadding[mode.id] }); setFontSize(DEFAULT_CONTROLS.fontSize);
+        if (fontMode) setTypography({ ...typography, [fontMode]: defaultTypography[fontMode] });
+      }}><RotateCcw size={16} /></button>
       {fontMode && <div className="font-controls">
         <label>{en ? 'Typeface' : '字体'}<select aria-label={en ? 'Typeface' : '字体'} value={typography[fontMode].family} onChange={event => {
           const family = event.currentTarget.value as TypeStyle['family'];
@@ -274,6 +399,7 @@ function App() {
         }}>{[[200, en ? 'Thin' : '纤细'], [300, en ? 'Light' : '细体'], [400, en ? 'Regular' : '常规'], [500, en ? 'Medium' : '中等'], [600, en ? 'Semibold' : '半粗']].map(([weight, name]) => <option key={weight} value={weight}>{name}</option>)}</select></label>
       </div>}
     </div>
+    </StudyScene>
   </main>;
 }
 

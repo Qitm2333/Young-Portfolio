@@ -25,6 +25,14 @@ const wrap = (v: number) => ((v % 1) + 1) % 1;
 type Point = { x: number; y: number };
 const pointText = (p: Point) => `${p.x.toFixed(3)} ${p.y.toFixed(3)}`;
 const lerp = (a: Point, b: Point, p: number): Point => ({ x: mix(a.x, b.x, p), y: mix(a.y, b.y, p) });
+const capRadius = 17;
+const capAngle = Math.atan(40 / 69);
+const capCenterY = -80 + capRadius / Math.cos(capAngle);
+const topCap = Array.from({ length: 13 }, (_, i): Point => {
+  const angle = capAngle * (i / 12);
+  return { x: -capRadius * Math.sin(angle), y: capCenterY - capRadius * Math.cos(angle) };
+});
+const bottomCap = topCap.map(({ x, y }) => ({ x, y: -y })).reverse();
 
 function tracePath(points: Point[]) {
   if (!points.length) return '';
@@ -38,7 +46,8 @@ function tracePath(points: Point[]) {
  * The reference has a continuous curved ribbon, so each join has a true tangent.
  */
 function restContour(rounding = 8) {
-  const points: Point[] = [{ x: 0, y: -80 }];
+  // The caps meet the diagonals tangentially, and meet the rotated half at their centers.
+  const points = [...topCap];
   const line = (end: Point, steps: number) => {
     const start = points[points.length - 1];
     for (let i = 1; i <= steps; i++) points.push(lerp(start, end, i / steps));
@@ -50,22 +59,13 @@ function restContour(rounding = 8) {
       points.push(lerp(lerp(start, control, p), lerp(control, end, p), p));
     }
   };
-  const cubic = (first: Point, second: Point, end: Point, steps: number) => {
-    const start = points[points.length - 1];
-    for (let i = 1; i <= steps; i++) {
-      const p = i / steps;
-      const a = lerp(start, first, p), b = lerp(first, second, p), c = lerp(second, end, p);
-      points.push(lerp(lerp(a, b, p), lerp(b, c, p), p));
-    }
-  };
-  cubic({ x: -4, y: -80 }, { x: -6, y: -76.522 }, { x: -10, y: -74.203 }, 12);
   line({ x: -69 + rounding, y: -40 - rounding * 40 / 69 }, 32);
   curve({ x: -69, y: -40 }, { x: -69, y: -40 + rounding * 1.155 }, 16);
   line({ x: -69, y: 40 - rounding * 1.155 }, 28);
   const lowerShoulderIndex = points.length - 1;
   curve({ x: -69, y: 40 }, { x: -69 + rounding, y: 40 + rounding * 40 / 69 }, 16);
-  line({ x: -10, y: 74.203 }, 32);
-  cubic({ x: -6, y: 76.522 }, { x: -4, y: 80 }, { x: 0, y: 80 }, 12);
+  line(bottomCap[0], 32);
+  points.push(...bottomCap.slice(1));
   const lengths = [0];
   for (let i = 1; i < points.length; i++) lengths.push(lengths[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y));
   const length = lengths[lengths.length - 1];
@@ -281,23 +281,28 @@ export function createMotionSampler(settings: MotionSettings) {
   const closeDuration = playbackDuration(settings.closingDuration, returning);
   return {
     openDuration, closeDuration,
-    frame(direction: 'open' | 'close', elapsed: number, spread = settings.spread) {
+    frame(direction: 'open' | 'close', elapsed: number, spread = settings.spread, linkedReturn = false) {
       const openingLeg = direction === 'open';
-      const p = clamp(elapsed / (openingLeg ? openDuration : closeDuration));
-      return renderMotion(openingLeg ? OPEN_FRAME * p : mix(OPEN_FRAME, 1, p), { ...settings, spread }, opening, returning, 0, true);
+      const linking = !openingLeg && linkedReturn;
+      const p = clamp(elapsed / (openingLeg ? openDuration : linking ? LINKED_CLOSE_DURATION : closeDuration));
+      return renderMotion(openingLeg ? OPEN_FRAME * p : mix(OPEN_FRAME, 1, p), { ...settings, spread }, opening, returning, 0, true, linking);
     },
   };
 }
 
-function renderMotion(time: number, settings: MotionSettings, openingSpring: OpeningSpring, returnSpring: ReturnSpring, closingOffset = 0, measureGap = false) {
+export const LINKED_CLOSE_DURATION = 420;
+
+function renderMotion(time: number, settings: MotionSettings, openingSpring: OpeningSpring, returnSpring: ReturnSpring, closingOffset = 0, measureGap = false, linkedReturn = false) {
   const t = clamp(time);
   const closing = t > OPEN_FRAME || (t === OPEN_FRAME && closingOffset !== 0);
   const segment = closing ? (t - OPEN_FRAME) / (1 - OPEN_FRAME) : t / OPEN_FRAME;
   const mainDuration = closing ? settings.closingDuration : settings.openingDuration;
   const activeSpring = closing ? returnSpring : openingSpring;
   const elapsed = segment * playbackDuration(mainDuration, activeSpring);
-  const p = activeSpring ? clamp(elapsed / mainDuration) : segment;
-  const gesture = shapeEase(p);
+  const p = activeSpring && !linkedReturn ? clamp(elapsed / mainDuration) : segment;
+  // In a sequence the next opening supplies the rebound. Keep closing travel
+  // and tip rotation coupled right up to a single, fully closed contour.
+  const gesture = linkedReturn ? p * p * (3 - 2 * p) : shapeEase(p);
   // Opening starts at full force and spends the remaining time settling.
   // Orbit leads the pull through a stronger ease-out, with no startup delay.
   const openingPull = 1 - (1 - p) ** 3;
@@ -306,8 +311,8 @@ function renderMotion(time: number, settings: MotionSettings, openingSpring: Ope
   const sharedStrain = variant !== 'baseline';
   const baseOpenness = closing ? 1 - gesture : openingPull;
   const spring = closing ? null : openingSpring?.at(elapsed);
-  const impact = closing ? returnSpring?.at(elapsed) : null;
-  const strain = closing ? 1 - tensionResponse(gesture, .45)
+  const impact = closing && !linkedReturn ? returnSpring?.at(elapsed) : null;
+  const strain = closing ? 1 - (linkedReturn ? gesture : tensionResponse(gesture, .45))
     : spring?.strain ?? (sharedStrain ? elasticOpening(p, variant === 'shared-orbit' ? 4 : 3, strengthForOvershoot(settings.openingOvershoot), variant)
       : baseOpenness);
   const openness = impact?.openness ?? spring?.openness ?? (sharedStrain ? clamp(strain) : baseOpenness);
