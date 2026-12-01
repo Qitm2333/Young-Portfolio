@@ -72,6 +72,10 @@ function restContour(rounding = 8) {
   return { points, lengths, length, lowerShoulder: lengths[lowerShoulderIndex] / length };
 }
 const REST_CONTOUR = restContour();
+export const REST_HEX_EXTENTS = Object.freeze({
+  halfWidth: Math.max(...REST_CONTOUR.points.map(point => Math.abs(point.x))),
+  halfHeight: Math.max(...REST_CONTOUR.points.map(point => Math.abs(point.y))),
+});
 const OPEN_CONTOUR = restContour(18);
 // The leading tip reaches the far shoulder on its second pass through the left half.
 const SHOULDER_ORBIT = .5 + (OPEN_CONTOUR.lowerShoulder + SHOULDER_TRIM) / 2;

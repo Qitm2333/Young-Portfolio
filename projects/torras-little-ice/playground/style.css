@@ -105,11 +105,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .reset-input:hover { background: #e6ebe4; }
 .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: center; gap: 10px 26px; padding: 10px 0; border-bottom: 1px solid #d9ded7; color: #43574b; }
 .settings label { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 12px; padding: 2px 0; font-size: 12px; }
-.settings input { grid-area: 2 / 1 / 3 / span 2; width: 100%; margin: 0; height: 24px; accent-color: #456e5a; }
+.settings input[type="range"] { grid-area: 2 / 1 / 3 / span 2; width: 100%; margin: 0; height: 24px; accent-color: #456e5a; }
 .settings output { padding-left: 4px; font: 11px ui-monospace, SFMono-Regular, monospace; }
 .axis-controls { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 22px; padding-top: 11px; border-top: 1px solid #d9ded7; }
 .axis-controls label { grid-template-columns: minmax(0, 1fr) auto; }
-.axis-controls input { grid-area: 2 / 1 / 3 / span 2; }
+.axis-controls input[type="range"] { grid-area: 2 / 1 / 3 / span 2; }
+.axis-controls .axis-visibility { grid-column: 1 / -1; display: flex; grid-template-columns: none; align-items: center; gap: 8px; min-height: 26px; cursor: pointer; }
+.axis-controls .axis-visibility input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: #456e5a; }
 .font-controls { display: contents; }
 .font-controls label { grid-template-columns: auto minmax(0,1fr); }
 .font-controls select { width: 100%; min-width: 0; height: 32px; padding-inline: 8px; border: 1px solid #d9ded7; border-radius: 4px; background: #fff; }

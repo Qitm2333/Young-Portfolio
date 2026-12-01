@@ -350,9 +350,11 @@ function App() {
   const [typography, setTypography] = useState(defaultTypography);
   const [faces, setFaces] = useState(readFaces);
   const [separateFaces, setSeparateFaces] = useState(false);
-  const rotationAxis = useRef<RotationAxis>({ x: 0, y: 1, z: 0 });
+  // Keep the Cube still by default so its projected outline can be compared
+  // directly with the resting hexagon. Rotation remains available via axes.
+  const rotationAxis = useRef<RotationAxis>({ x: 0, y: 0, z: 0, visible: false });
   const [, setAxisVersion] = useState(0);
-  const setAxis = (key: keyof RotationAxis, value: number) => {
+  const setAxis = (key: 'x' | 'y' | 'z', value: number) => {
     rotationAxis.current[key] = value;
     setAxisVersion(version => version + 1);
   };
@@ -397,6 +399,13 @@ function App() {
           <input type="range" min={-1} max={1} step={0.1} value={rotationAxis.current[key]} onChange={event => setAxis(key, event.currentTarget.valueAsNumber)} />
           <output>{rotationAxis.current[key].toFixed(1)}</output>
         </label>)}
+        <label className="axis-visibility">
+          <input type="checkbox" checked={rotationAxis.current.visible ?? false} onChange={event => {
+            rotationAxis.current.visible = event.currentTarget.checked;
+            setAxisVersion(version => version + 1);
+          }} />
+          {en ? 'Show XYZ axes' : '显示 XYZ 坐标轴'}
+        </label>
       </div>}
       {fontMode && <div className="font-controls">
         <label>{en ? 'Typeface' : '字体'}<select aria-label={en ? 'Typeface' : '字体'} value={typography[fontMode].family} onChange={event => {
