@@ -109,7 +109,7 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
       stage.style.setProperty('--eye-roundness', String(1 - (1 - 17 / 28) * eyeProgress));
       stage.style.setProperty('--face-pack', String(returning ? 1 - .24 * ease(elapsed / 155) : 1));
     }
-    stage.style.setProperty('--contour-ink', String(options.cube ? 1 : phase === 'aligning' || phase === 'rest' ? 1 - cube : returning ? 1 - cube : ease((elapsed + 28) / 135)));
+    stage.style.setProperty('--contour-ink', String(options.cube ? 0 : phase === 'aligning' || phase === 'rest' ? 1 - cube : returning ? 1 - cube : ease((elapsed + 28) / 135)));
     stage.style.setProperty('--cube-ink', options.cube ? String(cube) : '0');
     options.onVisual({ ...layout, phase, content, reveal, alignment, cube, stretch, openness: pose.openness });
     options.paintGift?.({ ...layout, phase, content, elapsed, age: giftAge, extension: pose.extension, reduced: media.matches });

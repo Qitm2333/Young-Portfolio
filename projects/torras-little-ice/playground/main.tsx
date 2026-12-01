@@ -6,6 +6,7 @@ import { contentLimit, createPlayer, DEFAULT_CONTROLS, type Controls, type Phase
 import { StringField } from './StringField';
 import { createGiftPainter, GiftScene } from './GiftScene';
 import { FACE_LEAD, FaceEditor, FaceShow, faceAccent, faceDuration, glyphs, readFaces, saveFaces, type FaceCue, type FaceEntry } from './Faces';
+import type { RotationAxis } from './cube';
 import './style.css';
 
 const en = new URLSearchParams(location.search).get('lang') === 'en';
@@ -42,7 +43,7 @@ const makeFaceCue = (run: FaceRequest, index: number, serial: number, start = 0,
   index, total: run.entries.length, serial, start, arrive, anticipate: false,
 });
 
-function Effects({ mode, visual }: { mode: Mode; visual: React.RefObject<Visual> }) {
+function Effects({ mode, visual, rotationAxis }: { mode: Mode; visual: React.RefObject<Visual>; rotationAxis: { current: RotationAxis } }) {
   const host = useRef<HTMLDivElement>(null);
   const [fallback, setFallback] = useState(false);
   useEffect(() => {
@@ -52,19 +53,19 @@ function Effects({ mode, visual }: { mode: Mode; visual: React.RefObject<Visual>
     let disposed = false, cleanup: (() => void) | undefined;
     void import('./cube').then(({ mountCubes }) => {
       if (disposed) return;
-      cleanup = mountCubes(root, visualState) ?? undefined;
+      cleanup = mountCubes(root, visualState, rotationAxis) ?? undefined;
       if (!cleanup) setFallback(true);
     }).catch(() => { if (!disposed) setFallback(true); });
     return () => { disposed = true; cleanup?.(); };
-  }, [mode.id, visual]);
+  }, [mode.id, visual, rotationAxis]);
 
   if (mode.id === 'cube') return <div ref={host} className="cubes" aria-hidden="true"><div className="cube-field" data-measure />{fallback && <><div className="fallback-cube" /><div className="effects fallback-float">{[0,1,2,3,4].map(i => <i key={i} style={{ '--i': i } as CSSProperties} />)}</div></>}</div>;
   return null;
 }
 
-function StudyScene({ mode, controls, typography, faces, onFacesChange, separateFaces, onSeparateFacesChange, children }: {
+function StudyScene({ mode, controls, typography, faces, onFacesChange, separateFaces, onSeparateFacesChange, rotationAxis, children }: {
   mode: Mode; controls: Controls; typography?: TypeStyle; faces: FaceEntry[]; onFacesChange: (faces: FaceEntry[]) => void;
-  separateFaces: boolean; onSeparateFacesChange: (separate: boolean) => void; children: ReactNode;
+  separateFaces: boolean; onSeparateFacesChange: (separate: boolean) => void; rotationAxis: { current: RotationAxis }; children: ReactNode;
 }) {
   const stage = useRef<HTMLDivElement>(null);
   const path = useRef<SVGPathElement>(null);
@@ -282,6 +283,7 @@ function StudyScene({ mode, controls, typography, faces, onFacesChange, separate
       clearTimeout(automaticClose.current); player.close(); return;
     }
     if (player.phase !== 'rest') return;
+    if (mode.id === 'cube' && !matchMedia('(prefers-reduced-motion: reduce)').matches) { player.align(); return; }
     player.open();
   };
   const label = mode.id === 'type' ? (en ? 'Edit text' : '编辑文字')
@@ -293,7 +295,7 @@ function StudyScene({ mode, controls, typography, faces, onFacesChange, separate
     <div className={`canvas canvas-${mode.id}`} ref={stage} id={`scene-${mode.id}`} role="tabpanel" aria-labelledby={`tab-${mode.id}`} style={fit}>
       <div className="canvas-index" aria-hidden="true">0{modes.indexOf(mode) + 1} / 0{modes.length}</div>
       <div className="canvas-name" aria-hidden="true">{mode.label}</div>
-      <Effects mode={mode} visual={visual} />
+      <Effects mode={mode} visual={visual} rotationAxis={rotationAxis} />
       {mode.id === 'face' && <FaceShow cue={faceCue} />}
       {mode.id === 'gift' && <div className="gift-field" data-measure aria-hidden="true" />}
       {mode.id === 'string' && <StringField playing={phase === 'open'} label={en ? 'Pluck the string' : '拨动弦线'} />}
@@ -348,6 +350,12 @@ function App() {
   const [typography, setTypography] = useState(defaultTypography);
   const [faces, setFaces] = useState(readFaces);
   const [separateFaces, setSeparateFaces] = useState(false);
+  const rotationAxis = useRef<RotationAxis>({ x: 0, y: 1, z: 0 });
+  const [, setAxisVersion] = useState(0);
+  const setAxis = (key: keyof RotationAxis, value: number) => {
+    rotationAxis.current[key] = value;
+    setAxisVersion(version => version + 1);
+  };
   useEffect(() => saveFaces(faces), [faces]);
   const mode = modes[active];
   const controls = useMemo(() => ({ padding: padding[mode.id], fontSize }), [padding, fontSize, mode.id]);
@@ -369,7 +377,7 @@ function App() {
         aria-controls={`scene-${mode.id}`} tabIndex={index === active ? 0 : -1} onClick={() => change(index)} onKeyDown={event => navigate(event,index)}>
         <mode.icon size={17} strokeWidth={1.6} aria-hidden="true" />{mode.label}</button>)}
     </div>
-    <StudyScene key={mode.id} mode={mode} controls={controls} typography={fontMode ? typography[fontMode] : undefined}
+    <StudyScene key={mode.id} mode={mode} controls={controls} typography={fontMode ? typography[fontMode] : undefined} rotationAxis={rotationAxis}
       faces={faces} onFacesChange={setFaces} separateFaces={separateFaces} onSeparateFacesChange={setSeparateFaces}>
     <div className="settings">
       <label>{en ? 'Bracket padding' : '内容与括号间距'}
@@ -384,6 +392,12 @@ function App() {
         setPadding({ ...padding, [mode.id]: defaultPadding[mode.id] }); setFontSize(DEFAULT_CONTROLS.fontSize);
         if (fontMode) setTypography({ ...typography, [fontMode]: defaultTypography[fontMode] });
       }}><RotateCcw size={16} /></button>
+      {mode.id === 'cube' && <div className="axis-controls" aria-label={en ? 'Cube rotation axis' : '立方体旋转轴'}>
+        {(['x', 'y', 'z'] as const).map(key => <label key={key}>{en ? `Axis ${key.toUpperCase()}` : `旋转轴 ${key.toUpperCase()}`}
+          <input type="range" min={-1} max={1} step={0.1} value={rotationAxis.current[key]} onChange={event => setAxis(key, event.currentTarget.valueAsNumber)} />
+          <output>{rotationAxis.current[key].toFixed(1)}</output>
+        </label>)}
+      </div>}
       {fontMode && <div className="font-controls">
         <label>{en ? 'Typeface' : '字体'}<select aria-label={en ? 'Typeface' : '字体'} value={typography[fontMode].family} onChange={event => {
           const family = event.currentTarget.value as TypeStyle['family'];
