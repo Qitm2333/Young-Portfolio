@@ -25,7 +25,7 @@ const modes = [
 ] as const;
 type Mode = typeof modes[number];
 const startingText = en ? 'Hello, little ice.' : '你好，小冰块。';
-const initialVisual: Visual = { width: 640, height: 400, scale: .35, phase: 'rest', handoff: null, handoffSpeed: 0, contactSpeedPx: 0, inheritedSpeedPx: 0, bracketVelocityPx: 0, bracketAccelerationPx: 0, content: 0, reveal: 0, alignment: 0, cube: 1, stretch: 0, openness: 0 };
+const initialVisual: Visual = { width: 640, height: 400, scale: .35, phase: 'rest', handoff: null, handoffSpeed: 0, cubeSpinDamping: DEFAULT_CONTROLS.cubeSpinDamping / 100, contactSpeedPx: 0, inheritedSpeedPx: 0, bracketVelocityPx: 0, bracketAccelerationPx: 0, content: 0, reveal: 0, alignment: 0, cube: 1, stretch: 0, openness: 0 };
 const defaultPadding: Record<Mode['id'], number> = { gift: 32, number: 36, face: 16, cube: 64, type: 34, string: 32 };
 const typefaces = [
   ['neo', 'Helvetica Neue', '"Helvetica Neue", "PingFang SC", Arial, sans-serif'],
@@ -351,6 +351,7 @@ function App() {
   const [fontSize, setFontSize] = useState(DEFAULT_CONTROLS.fontSize);
   const [cubeReturnTime, setCubeReturnTime] = useState(DEFAULT_CONTROLS.cubeReturnTime);
   const [cubeContactSpeed, setCubeContactSpeed] = useState(DEFAULT_CONTROLS.cubeContactSpeed);
+  const [cubeSpinDamping, setCubeSpinDamping] = useState(DEFAULT_CONTROLS.cubeSpinDamping);
   const [cubeSpeedCurve, setCubeSpeedCurve] = useState<CubeSpeedCurve>(DEFAULT_CONTROLS.cubeSpeedCurve);
   const [cubeContactReport, setCubeContactReport] = useState<ContactSpeedReport>({ trajectoryPx: 0, selectedPx: 0, accelerationPx: 0 });
   const [typography, setTypography] = useState(defaultTypography);
@@ -366,7 +367,7 @@ function App() {
   };
   useEffect(() => saveFaces(faces), [faces]);
   const mode = modes[active];
-  const controls = useMemo(() => ({ padding: padding[mode.id], fontSize, cubeReturnTime, cubeContactSpeed, cubeSpeedCurve }), [padding, fontSize, cubeReturnTime, cubeContactSpeed, cubeSpeedCurve, mode.id]);
+  const controls = useMemo(() => ({ padding: padding[mode.id], fontSize, cubeReturnTime, cubeContactSpeed, cubeSpinDamping, cubeSpeedCurve }), [padding, fontSize, cubeReturnTime, cubeContactSpeed, cubeSpinDamping, cubeSpeedCurve, mode.id]);
   const fontMode = mode.id === 'number' || mode.id === 'type' ? mode.id : undefined;
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const navigate = (event: KeyboardEvent, from: number) => {
@@ -404,6 +405,10 @@ function App() {
         <input type="range" min={0} max={1200} step={10} value={controls.cubeContactSpeed} onChange={event => setCubeContactSpeed(event.currentTarget.valueAsNumber)} />
         <output>{controls.cubeContactSpeed ? `${controls.cubeContactSpeed} px/s` : `${en ? 'Auto' : '自动'} · ${cubeContactReport.selectedPx.toFixed(0)} px/s`}</output>
       </label>}
+      {mode.id === 'cube' && <label>{en ? 'Cube spin damping' : '立方体转速阻尼'}
+        <input type="range" min={25} max={200} step={5} value={controls.cubeSpinDamping} onChange={event => setCubeSpinDamping(event.currentTarget.valueAsNumber)} />
+        <output>{controls.cubeSpinDamping}%</output>
+      </label>}
       {mode.id === 'cube' && <label>{en ? 'Contact speed model' : '接触速度模型'}
         <select aria-label={en ? 'Contact speed model' : '接触速度模型'} value={controls.cubeSpeedCurve} onChange={event => setCubeSpeedCurve(event.currentTarget.value as CubeSpeedCurve)}>
           <option value="trajectory">{en ? 'Actual bracket trajectory' : '括号轨迹实际速度'}</option>
@@ -413,7 +418,7 @@ function App() {
         </select>
       </label>}
       <button type="button" title={en ? 'Reset settings' : '恢复默认参数'} aria-label={en ? 'Reset settings' : '恢复默认参数'} className="reset-input" onClick={() => {
-        setPadding({ ...padding, [mode.id]: defaultPadding[mode.id] }); setFontSize(DEFAULT_CONTROLS.fontSize); setCubeReturnTime(DEFAULT_CONTROLS.cubeReturnTime); setCubeContactSpeed(DEFAULT_CONTROLS.cubeContactSpeed); setCubeSpeedCurve(DEFAULT_CONTROLS.cubeSpeedCurve);
+        setPadding({ ...padding, [mode.id]: defaultPadding[mode.id] }); setFontSize(DEFAULT_CONTROLS.fontSize); setCubeReturnTime(DEFAULT_CONTROLS.cubeReturnTime); setCubeContactSpeed(DEFAULT_CONTROLS.cubeContactSpeed); setCubeSpinDamping(DEFAULT_CONTROLS.cubeSpinDamping); setCubeSpeedCurve(DEFAULT_CONTROLS.cubeSpeedCurve);
         if (fontMode) setTypography({ ...typography, [fontMode]: defaultTypography[fontMode] });
       }}><RotateCcw size={16} /></button>
       {mode.id === 'cube' && <div className="axis-controls" aria-label={en ? 'Cube rotation axis' : '立方体旋转轴'}>

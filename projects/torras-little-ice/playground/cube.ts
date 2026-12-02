@@ -256,7 +256,7 @@ export function mountCubes(root: HTMLElement, visual: () => Visual, rotationAxis
         // The closed SVG is canonical. Replace it with that exact cube pose,
         // converting the inward contact velocity into a damped spin.
         rotation = Math.ceil(rotation / (2 * Math.PI)) * 2 * Math.PI;
-        coast = { motion: createCubeCoast(state.handoffSpeed, DEFAULT_SETTINGS.springDamping / 100), age: 0, from: rotation };
+        coast = { motion: createCubeCoast(state.handoffSpeed, state.cubeSpinDamping), age: 0, from: rotation };
       }
       if (!rotating) { rotation = 0; angularVelocity = 0; coast = null; }
       else if (coast) {

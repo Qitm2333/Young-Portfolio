@@ -1,12 +1,12 @@
 import { calculatedOvershoot, createMotionSampler, DEFAULT_SETTINGS, LINKED_CLOSE_DURATION } from '../hex-flow/motion';
 import type { GiftFrame } from './GiftScene';
-import { calibratedContactSpeed, CUBE_MAIN_RETURN_DURATION, CUBE_OPEN_SPIN_DURATION, returnAngularSpeed, type CubeSpeedCurve } from './cubeSpin';
+import { calibratedContactSpeed, CUBE_MAIN_RETURN_DURATION, CUBE_OPEN_SPIN_DURATION, CUBE_SPIN_DAMPING, returnAngularSpeed, type CubeSpeedCurve } from './cubeSpin';
 
 export type Phase = 'rest' | 'aligning' | 'opening' | 'open' | 'closing';
 export type Layout = { width: number; height: number; scale: number };
 export type ContactSpeedReport = { trajectoryPx: number; selectedPx: number; accelerationPx: number };
-export type Visual = Layout & { phase: Phase; handoff: 'open' | 'close' | null; handoffSpeed: number; contactSpeedPx: number; inheritedSpeedPx: number; bracketVelocityPx: number; bracketAccelerationPx: number; content: number; reveal: number; alignment: number; cube: number; stretch: number; openness: number };
-export const DEFAULT_CONTROLS = { padding: 32, fontSize: 36, cubeReturnTime: 600, cubeContactSpeed: 0, cubeSpeedCurve: 'trajectory' as CubeSpeedCurve };
+export type Visual = Layout & { phase: Phase; handoff: 'open' | 'close' | null; handoffSpeed: number; cubeSpinDamping: number; contactSpeedPx: number; inheritedSpeedPx: number; bracketVelocityPx: number; bracketAccelerationPx: number; content: number; reveal: number; alignment: number; cube: number; stretch: number; openness: number };
+export const DEFAULT_CONTROLS = { padding: 32, fontSize: 36, cubeReturnTime: 600, cubeContactSpeed: 0, cubeSpinDamping: CUBE_SPIN_DAMPING, cubeSpeedCurve: 'trajectory' as CubeSpeedCurve };
 export type Controls = typeof DEFAULT_CONTROLS;
 type FaceAccent = { start: number; peak: number };
 const FACE_MOTION_RESERVE = 24;
@@ -137,7 +137,7 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     }
     stage.style.setProperty('--contour-ink', String(options.cube ? 1 - cube : 1));
     stage.style.setProperty('--cube-ink', options.cube ? String(cube) : '0');
-    options.onVisual({ ...layout, phase, handoff, handoffSpeed, contactSpeedPx: trajectoryContactSpeedPx, inheritedSpeedPx: contactSpeedPx,
+    options.onVisual({ ...layout, phase, handoff, handoffSpeed, cubeSpinDamping: controls.cubeSpinDamping / 100, contactSpeedPx: trajectoryContactSpeedPx, inheritedSpeedPx: contactSpeedPx,
       bracketVelocityPx, bracketAccelerationPx, content, reveal, alignment, cube, stretch, openness: pose.openness });
     if (options.cube) stage.dispatchEvent(new Event('little-ice-frame'));
     options.paintGift?.({ ...layout, phase, content, elapsed, age: giftAge, extension: pose.extension, reduced: media.matches });

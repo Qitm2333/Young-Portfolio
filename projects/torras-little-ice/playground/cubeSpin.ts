@@ -2,6 +2,7 @@ import { DEFAULT_SETTINGS, REST_HEX_EXTENTS, returnContactSpeed } from '../hex-f
 
 export const CUBE_OPEN_SPIN_DURATION = 360;
 export const CUBE_MAIN_RETURN_DURATION = 600;
+export const CUBE_SPIN_DAMPING = 85;
 export const CUBE_IDLE_SPEED = .55;
 export const CUBE_RETURN_MOMENTUM = .45;
 export const CUBE_REFERENCE_SCALE = .35;
@@ -102,7 +103,7 @@ export function returnAngularSpeed(inwardSpeedPx: number, scale: number) {
  * remain continuous; the duration emerges from the impulse and damping.
  */
 export function createCubeCoast(initialSpeed: number, damping: number) {
-  const drag = 7 * Math.max(.25, Math.min(1, damping));
+  const drag = 7 * Math.max(.25, Math.min(2, damping));
   const excess = Math.max(0, initialSpeed - CUBE_IDLE_SPEED);
   return {
     angleAt(seconds: number) {
