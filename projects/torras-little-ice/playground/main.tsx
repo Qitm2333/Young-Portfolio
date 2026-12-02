@@ -2,7 +2,8 @@ import { useLayoutEffect, useEffect, useId, useMemo, useRef, useState, type CSSP
 import { createRoot } from 'react-dom/client';
 import { ArrowDownLeft, ArrowUpLeft, ArrowUpRight, AudioWaveform, Box, Brackets, Gift, Hash, Play, RotateCcw, Smile, Square } from 'lucide-react';
 import { projectCaseUrl, projectResourceUrl } from '../../../src/data/projectResources';
-import { contentLimit, createPlayer, DEFAULT_CONTROLS, type Controls, type Phase, type Visual } from './player';
+import { contentLimit, createPlayer, DEFAULT_CONTROLS, type ContactSpeedReport, type Controls, type Phase, type Visual } from './player';
+import type { CubeSpeedCurve } from './cubeSpin';
 import { StringField } from './StringField';
 import { createGiftPainter, GiftScene } from './GiftScene';
 import { FACE_LEAD, FaceEditor, FaceShow, faceAccent, faceDuration, glyphs, readFaces, saveFaces, type FaceCue, type FaceEntry } from './Faces';
@@ -24,8 +25,8 @@ const modes = [
 ] as const;
 type Mode = typeof modes[number];
 const startingText = en ? 'Hello, little ice.' : '你好，小冰块。';
-const initialVisual: Visual = { width: 640, height: 400, scale: .35, phase: 'rest', handoff: null, handoffSpeed: 0, content: 0, reveal: 0, alignment: 0, cube: 1, stretch: 0, openness: 0 };
-const defaultPadding: Record<Mode['id'], number> = { gift: 32, number: 36, face: 16, cube: 32, type: 34, string: 32 };
+const initialVisual: Visual = { width: 640, height: 400, scale: .35, phase: 'rest', handoff: null, handoffSpeed: 0, contactSpeedPx: 0, inheritedSpeedPx: 0, bracketVelocityPx: 0, bracketAccelerationPx: 0, content: 0, reveal: 0, alignment: 0, cube: 1, stretch: 0, openness: 0 };
+const defaultPadding: Record<Mode['id'], number> = { gift: 32, number: 36, face: 16, cube: 64, type: 34, string: 32 };
 const typefaces = [
   ['neo', 'Helvetica Neue', '"Helvetica Neue", "PingFang SC", Arial, sans-serif'],
   ['avenir', 'Avenir Next', '"Avenir Next", "PingFang SC", system-ui, sans-serif'],
@@ -63,9 +64,10 @@ function Effects({ mode, visual, rotationAxis }: { mode: Mode; visual: React.Ref
   return null;
 }
 
-function StudyScene({ mode, controls, typography, faces, onFacesChange, separateFaces, onSeparateFacesChange, rotationAxis, children }: {
+function StudyScene({ mode, controls, typography, faces, onFacesChange, separateFaces, onSeparateFacesChange, rotationAxis, onContactSpeed, children }: {
   mode: Mode; controls: Controls; typography?: TypeStyle; faces: FaceEntry[]; onFacesChange: (faces: FaceEntry[]) => void;
-  separateFaces: boolean; onSeparateFacesChange: (separate: boolean) => void; rotationAxis: { current: RotationAxis }; children: ReactNode;
+  separateFaces: boolean; onSeparateFacesChange: (separate: boolean) => void; rotationAxis: { current: RotationAxis };
+  onContactSpeed: (report: ContactSpeedReport) => void; children: ReactNode;
 }) {
   const stage = useRef<HTMLDivElement>(null);
   const path = useRef<SVGPathElement>(null);
@@ -118,7 +120,7 @@ function StudyScene({ mode, controls, typography, faces, onFacesChange, separate
     if (!stage.current || !path.current || !contour.current) return;
     const player = createPlayer(stage.current, path.current, contour.current, {
       cube: mode.id === 'cube', face: mode.id === 'face', initiallyOpen: mode.id === 'type', controls,
-      onPhase: setPhase, onVisual: state => { visual.current = state; },
+      onPhase: setPhase, onVisual: state => { visual.current = state; }, onContactSpeed,
       onFaceTime: mode.id === 'face' ? advanceFace : undefined,
       paintGift: gift.current ? createGiftPainter(gift.current) : undefined,
     });
@@ -347,6 +349,10 @@ function App() {
   const [active, change] = useState(0);
   const [padding, setPadding] = useState(defaultPadding);
   const [fontSize, setFontSize] = useState(DEFAULT_CONTROLS.fontSize);
+  const [cubeReturnTime, setCubeReturnTime] = useState(DEFAULT_CONTROLS.cubeReturnTime);
+  const [cubeContactSpeed, setCubeContactSpeed] = useState(DEFAULT_CONTROLS.cubeContactSpeed);
+  const [cubeSpeedCurve, setCubeSpeedCurve] = useState<CubeSpeedCurve>(DEFAULT_CONTROLS.cubeSpeedCurve);
+  const [cubeContactReport, setCubeContactReport] = useState<ContactSpeedReport>({ trajectoryPx: 0, selectedPx: 0, accelerationPx: 0 });
   const [typography, setTypography] = useState(defaultTypography);
   const [faces, setFaces] = useState(readFaces);
   const [separateFaces, setSeparateFaces] = useState(false);
@@ -360,7 +366,7 @@ function App() {
   };
   useEffect(() => saveFaces(faces), [faces]);
   const mode = modes[active];
-  const controls = useMemo(() => ({ padding: padding[mode.id], fontSize }), [padding, fontSize, mode.id]);
+  const controls = useMemo(() => ({ padding: padding[mode.id], fontSize, cubeReturnTime, cubeContactSpeed, cubeSpeedCurve }), [padding, fontSize, cubeReturnTime, cubeContactSpeed, cubeSpeedCurve, mode.id]);
   const fontMode = mode.id === 'number' || mode.id === 'type' ? mode.id : undefined;
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const navigate = (event: KeyboardEvent, from: number) => {
@@ -379,7 +385,7 @@ function App() {
         aria-controls={`scene-${mode.id}`} tabIndex={index === active ? 0 : -1} onClick={() => change(index)} onKeyDown={event => navigate(event,index)}>
         <mode.icon size={17} strokeWidth={1.6} aria-hidden="true" />{mode.label}</button>)}
     </div>
-    <StudyScene key={mode.id} mode={mode} controls={controls} typography={fontMode ? typography[fontMode] : undefined} rotationAxis={rotationAxis}
+    <StudyScene key={mode.id} mode={mode} controls={controls} typography={fontMode ? typography[fontMode] : undefined} rotationAxis={rotationAxis} onContactSpeed={setCubeContactReport}
       faces={faces} onFacesChange={setFaces} separateFaces={separateFaces} onSeparateFacesChange={setSeparateFaces}>
     <div className="settings">
       <label>{en ? 'Bracket padding' : '内容与括号间距'}
@@ -390,8 +396,24 @@ function App() {
         <input type="range" min={20} max={60} step={1} value={controls.fontSize} onChange={event => setFontSize(event.currentTarget.valueAsNumber)} />
         <output>{controls.fontSize} px</output>
       </label>
+      {mode.id === 'cube' && <label>{en ? 'Cube return time' : 'Cube 收回时长'}
+        <input type="range" min={300} max={1200} step={50} value={controls.cubeReturnTime} onChange={event => setCubeReturnTime(event.currentTarget.valueAsNumber)} />
+        <output>{controls.cubeReturnTime} ms</output>
+      </label>}
+      {mode.id === 'cube' && <label>{en ? 'Contact speed override / side' : '每侧接触速度覆盖'}
+        <input type="range" min={0} max={1200} step={10} value={controls.cubeContactSpeed} onChange={event => setCubeContactSpeed(event.currentTarget.valueAsNumber)} />
+        <output>{controls.cubeContactSpeed ? `${controls.cubeContactSpeed} px/s` : `${en ? 'Auto' : '自动'} · ${cubeContactReport.selectedPx.toFixed(0)} px/s`}</output>
+      </label>}
+      {mode.id === 'cube' && <label>{en ? 'Contact speed model' : '接触速度模型'}
+        <select aria-label={en ? 'Contact speed model' : '接触速度模型'} value={controls.cubeSpeedCurve} onChange={event => setCubeSpeedCurve(event.currentTarget.value as CubeSpeedCurve)}>
+          <option value="trajectory">{en ? 'Actual bracket trajectory' : '括号轨迹实际速度'}</option>
+          <option value="linear-fit">{en ? 'Global linear fit' : '整体线性拟合'}</option>
+          <option value="linear-points">{en ? 'Measured linear' : '锚点分段线性'}</option>
+          <option value="smooth">{en ? 'Smooth curve' : '平滑曲线'}</option>
+        </select>
+      </label>}
       <button type="button" title={en ? 'Reset settings' : '恢复默认参数'} aria-label={en ? 'Reset settings' : '恢复默认参数'} className="reset-input" onClick={() => {
-        setPadding({ ...padding, [mode.id]: defaultPadding[mode.id] }); setFontSize(DEFAULT_CONTROLS.fontSize);
+        setPadding({ ...padding, [mode.id]: defaultPadding[mode.id] }); setFontSize(DEFAULT_CONTROLS.fontSize); setCubeReturnTime(DEFAULT_CONTROLS.cubeReturnTime); setCubeContactSpeed(DEFAULT_CONTROLS.cubeContactSpeed); setCubeSpeedCurve(DEFAULT_CONTROLS.cubeSpeedCurve);
         if (fontMode) setTypography({ ...typography, [fontMode]: defaultTypography[fontMode] });
       }}><RotateCcw size={16} /></button>
       {mode.id === 'cube' && <div className="axis-controls" aria-label={en ? 'Cube rotation axis' : '立方体旋转轴'}>

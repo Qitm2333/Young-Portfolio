@@ -3,10 +3,10 @@ import {
   OrthographicCamera, Quaternion, Scene, Sprite, SpriteMaterial, Vector3, WebGLRenderer,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { REST_HEX_EXTENTS } from '../hex-flow/motion';
-import { CUBE_HANDOFF_DURATION } from './player';
+import { DEFAULT_SETTINGS, REST_HEX_EXTENTS } from '../hex-flow/motion';
 import type { Visual } from './player';
 import { createCubeReview } from './cubeReview';
+import { CUBE_IDLE_SPEED, createCubeCoast, openingSpin } from './cubeSpin';
 
 const canonicalView = new Quaternion().setFromUnitVectors(
   new Vector3(1, 1, 1).normalize(), new Vector3(0, 0, 1),
@@ -16,7 +16,6 @@ canonicalView.premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1)
 const floatInk = [0x729c94, 0x8ca9bd, 0x566e69, 0xcda383, 0x9fbbb2, 0x6d8da2];
 const ease = (t: number) => { const p = Math.max(0, Math.min(1, t)); return 1 - (1 - p) ** 3; };
 const clamp = (t: number) => Math.max(0, Math.min(1, t));
-const IDLE_SPEED = .55;
 export type RotationAxis = { x: number; y: number; z: number; visible?: boolean };
 
 type ScreenPoint = { x: number; y: number };
@@ -221,8 +220,9 @@ export function mountCubes(root: HTMLElement, visual: () => Visual, rotationAxis
   const transitionAxis = new Vector3(0, 1, 0);
   const idleAxis = new Vector3();
   const spin = new Quaternion();
-  let rotation = 0, startRotation = 0, transitionAngle = Math.PI * 2;
-  let entrySpeed = IDLE_SPEED, exitSpeed = IDLE_SPEED;
+  let rotation = 0, angularVelocity = CUBE_IDLE_SPEED;
+  let opening: ReturnType<typeof openingSpin> | null = null;
+  let coast: { motion: ReturnType<typeof createCubeCoast>; age: number; from: number } | null = null;
   let lastPhase: Visual['phase'] | null = null;
   const lane = [-.38, -.17, .04, .28, .38, -.29];
   const height = [-6, 25, -24, 24, -23, -35];
@@ -230,7 +230,7 @@ export function mountCubes(root: HTMLElement, visual: () => Visual, rotationAxis
   const review = import.meta.env.DEV && new URLSearchParams(location.search).has('cubeReview')
     ? createCubeReview(root) : null;
 
-  function draw(now: number) {
+  function draw(now: number, synchronized = false) {
     raf = 0;
     if (!active || document.hidden) return;
     const state = visual();
@@ -242,42 +242,30 @@ export function mountCubes(root: HTMLElement, visual: () => Visual, rotationAxis
     if (rotating) idleAxis.normalize();
     if (state.phase === 'aligning' && lastPhase !== 'aligning') {
       transitionAxis.copy(idleAxis);
-      if (state.handoff === 'open') {
-        startRotation = rotation;
-        const period = rotating ? matchingAngle(transitionAxis) : 2 * Math.PI;
-        // Take a full forceful turn, then the next exact matching pose ahead.
-        const target = (Math.floor(rotation / period) + 1) * period + 2 * Math.PI;
-        transitionAngle = rotating ? target - rotation : 0;
-        entrySpeed = rotating ? IDLE_SPEED : 0;
-        exitSpeed = rotating ? 2 * Math.PI * state.handoffSpeed : 0;
-      } else {
-        // At contact the SVG is precisely the canonical hexagon. Start from
-        // that projection, taking its circulating line's velocity into 3D.
-        startRotation = 0;
-        entrySpeed = rotating ? 2 * Math.PI * state.handoffSpeed : 0;
-        exitSpeed = rotating ? IDLE_SPEED : 0;
-      }
+      opening = rotating ? openingSpin(rotation, angularVelocity, state.handoffSpeed, matchingAngle(transitionAxis)) : null;
+      coast = null;
     }
     if (state.phase === 'aligning') {
       const progress = clamp(state.alignment);
-      const seconds = CUBE_HANDOFF_DURATION / 1000;
-      if (state.handoff === 'open') {
-        const remaining = transitionAngle - entrySpeed * seconds;
-        const power = remaining > 0 ? Math.max(1.01, (exitSpeed - entrySpeed) * seconds / remaining) : 1;
-        rotation = startRotation + entrySpeed * seconds * progress + remaining * progress ** power;
-      } else {
-        rotation = startRotation + seconds * (exitSpeed * progress
-          + (entrySpeed - exitSpeed) * (1 - (1 - progress) ** 4) / 4);
-      }
+      rotation = opening?.angleAt(progress) ?? 0;
+      angularVelocity = opening?.speedAt(progress) ?? 0;
       spin.setFromAxisAngle(transitionAxis, rotating ? rotation : 0);
       hero.quaternion.copy(canonicalView).multiply(spin);
     } else if (state.phase === 'rest') {
-      // Keep the outgoing angle when returning to idle, including on resize.
-      if (lastPhase === 'aligning') {
-        rotation = startRotation + CUBE_HANDOFF_DURATION / 1000 * (exitSpeed + (entrySpeed - exitSpeed) / 4);
+      if (lastPhase === 'closing' && state.handoff === 'close' && rotating) {
+        // The closed SVG is canonical. Replace it with that exact cube pose,
+        // converting the inward contact velocity into a damped spin.
+        rotation = Math.ceil(rotation / (2 * Math.PI)) * 2 * Math.PI;
+        coast = { motion: createCubeCoast(state.handoffSpeed, DEFAULT_SETTINGS.springDamping / 100), age: 0, from: rotation };
       }
-      if (rotating) rotation += dt * IDLE_SPEED;
-      if (!rotating) rotation = 0;
+      if (!rotating) { rotation = 0; angularVelocity = 0; coast = null; }
+      else if (coast) {
+        // No artificial end time: the same curve decays into the idle speed.
+        // A new click can pick up this angle and speed at any point.
+        if (lastPhase !== 'closing') coast.age += dt;
+        rotation = coast.from + coast.motion.angleAt(coast.age);
+        angularVelocity = coast.motion.speedAt(coast.age);
+      } else { rotation += dt * CUBE_IDLE_SPEED; angularVelocity = CUBE_IDLE_SPEED; }
       spin.setFromAxisAngle(idleAxis, rotation);
       hero.quaternion.copy(canonicalView).multiply(spin);
     } else hero.quaternion.copy(canonicalView);
@@ -326,12 +314,16 @@ export function mountCubes(root: HTMLElement, visual: () => Visual, rotationAxis
       camera.updateProjectionMatrix();
     }
     renderer.render(scene, camera);
-    review?.capture(state, rotation, renderer.domElement, vectorPath);
+    // During a gesture the player's event is the final paint for this frame.
+    // Recording the independent RAF too can save the preceding, stale pose.
+    if (synchronized || state.phase === 'rest' || state.phase === 'open') {
+      review?.capture(state, rotation, angularVelocity, renderer.domElement, vectorPath);
+    }
     raf = requestAnimationFrame(draw);
   }
   // Both layers must paint in the player's frame. Independent RAF loops can
   // otherwise leave a one-frame blank or double outline at the SVG/3D swap.
-  const onFrame = () => { cancelAnimationFrame(raf); draw(performance.now()); };
+  const onFrame = () => { cancelAnimationFrame(raf); draw(performance.now(), true); };
   root.parentElement?.addEventListener('little-ice-frame', onFrame);
   const wake = () => {
     cancelAnimationFrame(raf); raf = 0; previous = 0;

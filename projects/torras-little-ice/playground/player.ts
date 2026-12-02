@@ -1,12 +1,13 @@
 import { calculatedOvershoot, createMotionSampler, DEFAULT_SETTINGS, LINKED_CLOSE_DURATION } from '../hex-flow/motion';
 import type { GiftFrame } from './GiftScene';
+import { calibratedContactSpeed, CUBE_MAIN_RETURN_DURATION, CUBE_OPEN_SPIN_DURATION, returnAngularSpeed, type CubeSpeedCurve } from './cubeSpin';
 
 export type Phase = 'rest' | 'aligning' | 'opening' | 'open' | 'closing';
 export type Layout = { width: number; height: number; scale: number };
-export type Visual = Layout & { phase: Phase; handoff: 'open' | 'close' | null; handoffSpeed: number; content: number; reveal: number; alignment: number; cube: number; stretch: number; openness: number };
-export const DEFAULT_CONTROLS = { padding: 32, fontSize: 36 };
+export type ContactSpeedReport = { trajectoryPx: number; selectedPx: number; accelerationPx: number };
+export type Visual = Layout & { phase: Phase; handoff: 'open' | 'close' | null; handoffSpeed: number; contactSpeedPx: number; inheritedSpeedPx: number; bracketVelocityPx: number; bracketAccelerationPx: number; content: number; reveal: number; alignment: number; cube: number; stretch: number; openness: number };
+export const DEFAULT_CONTROLS = { padding: 32, fontSize: 36, cubeReturnTime: 600, cubeContactSpeed: 0, cubeSpeedCurve: 'trajectory' as CubeSpeedCurve };
 export type Controls = typeof DEFAULT_CONTROLS;
-export const CUBE_HANDOFF_DURATION = 900;
 type FaceAccent = { start: number; peak: number };
 const FACE_MOTION_RESERVE = 24;
 const clamp = (x: number, min = 0, max = 1) => Math.max(min, Math.min(max, x));
@@ -34,6 +35,7 @@ const shapeScale = (width: number) => width <= 470 ? .30 : .35;
 export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: SVGGElement, options: {
   cube: boolean; face?: boolean; initiallyOpen: boolean; controls: Controls;
   onPhase: (phase: Phase) => void; onVisual: (visual: Visual) => void;
+  onContactSpeed?: (report: ContactSpeedReport) => void;
   onFaceTime?: (age: number, canAdvance: boolean) => void;
   paintGift?: (frame: GiftFrame) => void;
 }) {
@@ -48,6 +50,9 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
   let linkedReturn = false;
   let handoff: 'open' | 'close' | null = null;
   let pending: 'open' | 'close' | null = null;
+  let closingContactSpeedPx = 0;
+  let closingContactScale = layout.scale;
+  let contactReport: ContactSpeedReport = { trajectoryPx: 0, selectedPx: 0, accelerationPx: 0 };
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   const setPhase = (next: Phase) => {
     phase = next;
@@ -71,6 +76,20 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     const rise = t + .22 * Math.sin(Math.PI * t) * t * (1 - t);
     return faceAccent.start + (faceAccent.peak - faceAccent.start) * rise;
   };
+  const publishContactSpeed = (spread = goal, source?: ReturnType<typeof createMotionSampler>) => {
+    if (!options.cube) return;
+    const duration = Math.max(250, controls.cubeReturnTime || CUBE_MAIN_RETURN_DURATION);
+    const trajectory = source ?? createMotionSampler({ ...DEFAULT_SETTINGS, spread, closingDuration: duration });
+    const trajectoryPx = trajectory.closingSpeed * layout.scale;
+    const selectedPx = controls.cubeContactSpeed > 0 ? controls.cubeContactSpeed
+      : calibratedContactSpeed(trajectoryPx, duration, controls.cubeSpeedCurve);
+    contactReport = {
+      trajectoryPx,
+      selectedPx,
+      accelerationPx: trajectory.closingAccelerationAt(trajectory.closingContact) * layout.scale,
+    };
+    options.onContactSpeed?.(contactReport);
+  };
   const render = () => {
     const returning = phase === 'closing';
     const rest = phase === 'rest' || phase === 'aligning';
@@ -79,10 +98,15 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     const pose = sampler.frame(rest ? 'open' : leg, clock, rest ? width : returning ? closingWidth : width, returning && linkedReturn, returning && options.cube);
     const aperture = rest ? 0 : Math.max(0, (pose.innerEdge - 2) * 2 * layout.scale);
     const content = Math.max(0, settledGap(goal, layout.scale) - 2 * controls.padding);
-    const alignment = phase === 'aligning' ? clamp(elapsed / CUBE_HANDOFF_DURATION) : 0;
-    const contactProgress = sampler.closingContact / sampler.closeDuration;
-    const handoffSpeed = handoff === 'open' ? 4000 / DEFAULT_SETTINGS.openingDuration
-      : handoff === 'close' ? (4 * contactProgress - 3 * contactProgress ** 2) * 1000 / sampler.closeDuration : 0;
+    const alignment = phase === 'aligning' ? clamp(elapsed / CUBE_OPEN_SPIN_DURATION) : 0;
+    // Angular velocity is in radians/second, driven by actual contact speed
+    // rather than the contour's longer, spring-inclusive playback duration.
+    const contactSpeedPx = returning || handoff === 'close' ? closingContactSpeedPx : contactReport.selectedPx;
+    const trajectoryContactSpeedPx = returning ? sampler.closingSpeed * layout.scale : contactReport.trajectoryPx;
+    const bracketVelocityPx = returning ? sampler.closingVelocityAt(elapsed) * layout.scale : 0;
+    const bracketAccelerationPx = returning ? sampler.closingAccelerationAt(elapsed) * layout.scale : 0;
+    const handoffSpeed = handoff === 'open' ? 2 * Math.PI * 4000 / DEFAULT_SETTINGS.openingDuration
+      : handoff === 'close' ? returnAngularSpeed(contactSpeedPx, closingContactScale) : 0;
     // The cube only occupies the closed pose and the rotation handoff. Brackets
     // own the entire opening/closing silhouette; the solid never stretches.
     const cube = options.cube && (phase === 'rest' || phase === 'aligning') ? 1 : 0;
@@ -113,7 +137,8 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     }
     stage.style.setProperty('--contour-ink', String(options.cube ? 1 - cube : 1));
     stage.style.setProperty('--cube-ink', options.cube ? String(cube) : '0');
-    options.onVisual({ ...layout, phase, handoff, handoffSpeed, content, reveal, alignment, cube, stretch, openness: pose.openness });
+    options.onVisual({ ...layout, phase, handoff, handoffSpeed, contactSpeedPx: trajectoryContactSpeedPx, inheritedSpeedPx: contactSpeedPx,
+      bracketVelocityPx, bracketAccelerationPx, content, reveal, alignment, cube, stretch, openness: pose.openness });
     if (options.cube) stage.dispatchEvent(new Event('little-ice-frame'));
     options.paintGift?.({ ...layout, phase, content, elapsed, age: giftAge, extension: pose.extension, reduced: media.matches });
   };
@@ -139,7 +164,11 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
       if (phase !== 'open') return;
       linkedReturn = linked;
       closingWidth = width;
-      sampler = createMotionSampler({ ...DEFAULT_SETTINGS, spread: closingWidth });
+      sampler = createMotionSampler({ ...DEFAULT_SETTINGS, spread: closingWidth,
+        closingDuration: options.cube ? Math.max(250, controls.cubeReturnTime || CUBE_MAIN_RETURN_DURATION) : DEFAULT_SETTINGS.closingDuration });
+      publishContactSpeed(closingWidth, sampler);
+      closingContactSpeedPx = contactReport.selectedPx;
+      closingContactScale = layout.scale;
       setPhase(media.matches ? 'rest' : 'closing');
     }
     elapsed = resume?.elapsed ?? 0;
@@ -162,16 +191,11 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     }
     elapsed += ms;
     if (options.paintGift && phase !== 'rest') giftAge += ms;
-    if (phase === 'aligning' && elapsed >= CUBE_HANDOFF_DURATION) {
-      const carry = elapsed - CUBE_HANDOFF_DURATION;
-      if (handoff === 'open') {
-        handoff = null;
-        activate('open', false, undefined, {elapsed: carry, now});
-        return;
-      }
+    if (phase === 'aligning' && elapsed >= CUBE_OPEN_SPIN_DURATION) {
+      const carry = elapsed - CUBE_OPEN_SPIN_DURATION;
       handoff = null;
-      setPhase('rest');
-      width = goal; velocity = 0;
+      activate('open', false, undefined, {elapsed: carry, now});
+      return;
     } else if (phase === 'opening' && elapsed >= sampler.openDuration) {
       setPhase('open');
       if (pending === 'close') { activate('close'); return; }
@@ -179,7 +203,9 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
       width = goal; velocity = 0;
       if (options.cube && !media.matches) {
         handoff = 'close'; elapsed -= closeEnd();
-        setPhase('aligning');
+        // The cube owns its residual spin. It is already closed and can be
+        // clicked again; do not hold the player in a timed settling phase.
+        setPhase('rest');
       } else {
         setPhase('rest');
         if (pending === 'open') { activate('open'); return; }
@@ -200,6 +226,7 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
   }
   const retarget = () => {
     goal = chooseWidth();
+    publishContactSpeed(goal);
     if (phase === 'rest' || phase === 'aligning' || media.matches) { width = goal; velocity = 0; }
     render();
     request();
@@ -213,8 +240,7 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
   const visibility = () => { cancelAnimationFrame(frame); frame = 0; last = 0; request(); };
   const preference = () => {
     if (media.matches) {
-      if (phase === 'aligning' && handoff === 'open') activate('open');
-      else if (phase === 'aligning') { handoff = null; setPhase('rest'); }
+      if (phase === 'aligning') { handoff = null; activate('open'); }
       if (phase === 'opening') setPhase('open');
       if (phase === 'closing') setPhase('rest');
       pending = null;

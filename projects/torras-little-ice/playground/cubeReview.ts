@@ -16,8 +16,8 @@ export function createCubeReview(root: HTMLElement) {
   const output = panel.querySelector('output')!;
   const preview = panel.querySelector('img')!;
   const sheet = panel.querySelector<HTMLElement>('[data-contact-sheet]')!;
-  type Frame = { t: number; label: string; image: string; angle: number; cube: number; ink: number };
-  let frames: Frame[] = [], recording = false, started = 0, last = -Infinity;
+  type Frame = { t: number; label: string; image: string; angle: number; speed: number; edgeVelocity: number; edgeAcceleration: number; contactSpeed: number; inheritedSpeed: number; cube: number; ink: number };
+  let frames: Frame[] = [], recording = false, started = 0, last = -Infinity, closedAt = 0;
   let destination: Visual['phase'] = 'open';
   const copy = document.createElement('canvas');
   copy.width = 720; copy.height = 360;
@@ -26,12 +26,15 @@ export function createCubeReview(root: HTMLElement) {
     const index = Number(slider.value), frame = frames[index];
     if (!frame) return;
     preview.src = frame.image;
-    output.textContent = `${index + 1}/${frames.length} · ${frame.t}ms · ${frame.label} · ${frame.angle.toFixed(2)}rad · cube ${frame.cube} / contour ${frame.ink}`;
+    const spin = frame.cube ? ` · ${frame.angle.toFixed(2)}rad · ${frame.speed.toFixed(2)}rad/s` : '';
+    const dynamics = frame.label.startsWith('closing') || frame.label.includes('/close')
+      ? ` · edge v ${frame.edgeVelocity.toFixed(0)} px/s · a ${frame.edgeAcceleration.toFixed(0)} px/s² · contact ${frame.contactSpeed.toFixed(0)} → inherit ${frame.inheritedSpeed.toFixed(0)} px/s` : '';
+    output.textContent = `${index + 1}/${frames.length} · ${frame.t}ms · ${frame.label}${dynamics}${spin} · cube ${frame.cube} / contour ${frame.ink}`;
   };
   slider.oninput = show;
   button.onclick = () => {
     frames = []; sheet.replaceChildren();
-    started = performance.now(); last = -Infinity; recording = true;
+    started = performance.now(); last = -Infinity; closedAt = 0; recording = true;
     destination = stage.dataset.phase === 'open' ? 'rest' : 'open';
     button.disabled = true;
     stage.scrollIntoView({block: 'center'});
@@ -55,7 +58,7 @@ export function createCubeReview(root: HTMLElement) {
     show();
   };
   return {
-    capture(state: Visual, angle: number, canvas: HTMLCanvasElement, cube: SVGPathElement) {
+    capture(state: Visual, angle: number, speed: number, canvas: HTMLCanvasElement, cube: SVGPathElement) {
       if (!recording) return;
       const now = performance.now();
       if (now - last < 10) return;
@@ -71,8 +74,11 @@ export function createCubeReview(root: HTMLElement) {
         <path d="${cube.getAttribute('d')}" fill="none" stroke="#294338" stroke-width="${3.35 * state.scale}" stroke-linejoin="round" opacity="${state.cube}"/>
         <g transform="${transform}" fill="none" stroke="#294338" stroke-width="3.35" stroke-linejoin="round" stroke-linecap="round" opacity="${ink}"><path d="${contour}"/><path d="${contour}" transform="rotate(180)"/></g></svg>`;
       frames.push({t:Math.round(now - started),label:`${state.phase}${state.handoff ? '/' + state.handoff : ''}`,
-        angle, cube:state.cube, ink, image:`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`});
-      if ((frames.length > 2 && state.phase === destination) || now - started > 7000) finish();
+        angle, speed, edgeVelocity:state.bracketVelocityPx, edgeAcceleration:state.bracketAccelerationPx,
+        contactSpeed:state.contactSpeedPx, inheritedSpeed:state.inheritedSpeedPx,
+        cube:state.cube, ink, image:`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`});
+      if (state.phase === 'rest' && !closedAt) closedAt = now;
+      if ((frames.length > 2 && (destination === 'open' ? state.phase === 'open' : closedAt && now - closedAt >= 1700)) || now - started > 7000) finish();
     },
     destroy() { panel.remove(); },
   };

@@ -22,6 +22,14 @@ const SHOULDER_TRIM = .64 / 3;
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const mix = (a: number, b: number, p: number) => a + (b - a) * p;
 const wrap = (v: number) => ((v % 1) + 1) % 1;
+
+export function returnContactSpeed(spread: number, duration: number) {
+  const contact = .56 * Math.max(1, duration) / 1000;
+  // The return path is a cubic Hermite segment: it starts at rest and reaches
+  // the closed pose with an inward tangent equal to its mean travel speed.
+  return Math.max(0, spread) / contact;
+}
+
 type Point = { x: number; y: number };
 const pointText = (p: Point) => `${p.x.toFixed(3)} ${p.y.toFixed(3)}`;
 const lerp = (a: Point, b: Point, p: number): Point => ({ x: mix(a.x, b.x, p), y: mix(a.y, b.y, p) });
@@ -166,11 +174,38 @@ function createOpeningSpring(settings: MotionSettings) {
 function createReturnSpring(settings: MotionSettings) {
   if (settings.variant !== 'velocity-spring') return null;
   const contact = .56 * settings.closingDuration / 1000;
-  const speedLimit = 430;
-  const speed = speedLimit * Math.tanh(.38 * settings.spread / (contact * speedLimit));
+  const speed = returnContactSpeed(settings.spread, settings.closingDuration);
   const spring = createDampedSpring(-speed, dampingRatio(settings), settings.springOscillation, 13);
+  const springVelocityAt = (time: number) => {
+    const step = .0005;
+    const t = Math.max(0, time);
+    if (t < step) return (spring.offsetAt(t + step) - spring.offsetAt(t)) / step;
+    return (spring.offsetAt(t + step) - spring.offsetAt(t - step)) / (2 * step);
+  };
+  const springAccelerationAt = (time: number) => {
+    const step = .0005;
+    const t = Math.max(0, time);
+    if (t < step) return (spring.offsetAt(t + 2 * step) - 2 * spring.offsetAt(t + step) + spring.offsetAt(t)) / step ** 2;
+    return (spring.offsetAt(t + step) - 2 * spring.offsetAt(t) + spring.offsetAt(t - step)) / step ** 2;
+  };
   return {
     contactTime: contact * 1000,
+    velocityAt(elapsed: number) {
+      const clock = Math.max(0, elapsed / 1000);
+      if (clock <= contact) {
+        const u = clock / contact;
+        return settings.spread * 6 * u * (u - 1) / contact + speed * (2 * u - 3 * u ** 2);
+      }
+      return springVelocityAt(clock - contact);
+    },
+    accelerationAt(elapsed: number) {
+      const clock = Math.max(0, elapsed / 1000);
+      if (clock <= contact) {
+        const u = clock / contact;
+        return settings.spread * (-6 + 12 * u) / contact ** 2 + speed * (2 - 6 * u) / contact;
+      }
+      return springAccelerationAt(clock - contact);
+    },
     duration: (contact + spring.end) * 1000,
     at(elapsed: number) {
       const clock = elapsed / 1000;
@@ -286,7 +321,11 @@ export function createMotionSampler(settings: MotionSettings) {
   const openDuration = playbackDuration(settings.openingDuration, opening);
   const closeDuration = playbackDuration(settings.closingDuration, returning);
   return {
-    openDuration, closeDuration, closingContact: returning?.contactTime ?? closeDuration, openingPeak: opening?.peakTime ?? openDuration,
+    openDuration, closeDuration, closingContact: returning?.contactTime ?? closeDuration,
+    closingSpeed: Math.abs(returning?.velocityAt(returning.contactTime) ?? 0),
+    closingVelocityAt: (elapsed: number) => returning?.velocityAt(elapsed) ?? 0,
+    closingAccelerationAt: (elapsed: number) => returning?.accelerationAt(elapsed) ?? 0,
+    openingPeak: opening?.peakTime ?? openDuration,
     frame(direction: 'open' | 'close', elapsed: number, spread = settings.spread, linkedReturn = false, continuousOrbit = false) {
       const openingLeg = direction === 'open';
       const linking = !openingLeg && linkedReturn;

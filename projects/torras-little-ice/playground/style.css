@@ -106,6 +106,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: center; gap: 10px 26px; padding: 10px 0; border-bottom: 1px solid #d9ded7; color: #43574b; }
 .settings label { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 12px; padding: 2px 0; font-size: 12px; }
 .settings input[type="range"] { grid-area: 2 / 1 / 3 / span 2; width: 100%; margin: 0; height: 24px; accent-color: #456e5a; }
+.settings label select { grid-area: 2 / 1 / 3 / span 2; width: 100%; min-width: 0; height: 28px; padding-inline: 8px; border: 1px solid #d9ded7; border-radius: 4px; background: #fff; font-size: 12px; }
 .settings output { padding-left: 4px; font: 11px ui-monospace, SFMono-Regular, monospace; }
 .axis-controls { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 22px; padding-top: 11px; border-top: 1px solid #d9ded7; }
 .axis-controls label { grid-template-columns: minmax(0, 1fr) auto; }
