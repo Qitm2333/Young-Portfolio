@@ -4,7 +4,9 @@ import {
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { REST_HEX_EXTENTS } from '../hex-flow/motion';
+import { CUBE_HANDOFF_DURATION } from './player';
 import type { Visual } from './player';
+import { createCubeReview } from './cubeReview';
 
 const canonicalView = new Quaternion().setFromUnitVectors(
   new Vector3(1, 1, 1).normalize(), new Vector3(0, 0, 1),
@@ -13,25 +15,9 @@ const canonicalView = new Quaternion().setFromUnitVectors(
 canonicalView.premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), -Math.PI / 12));
 const floatInk = [0x729c94, 0x8ca9bd, 0x566e69, 0xcda383, 0x9fbbb2, 0x6d8da2];
 const ease = (t: number) => { const p = Math.max(0, Math.min(1, t)); return 1 - (1 - p) ** 3; };
+const clamp = (t: number) => Math.max(0, Math.min(1, t));
+const IDLE_SPEED = .55;
 export type RotationAxis = { x: number; y: number; z: number; visible?: boolean };
-
-function deformMaterial(material: MeshBasicMaterial, stretch: { value: number }, openness: { value: number }, fit: { x: number; y: number }) {
-  material.onBeforeCompile = shader => {
-    shader.uniforms.shellStretch = stretch;
-    shader.uniforms.shellOpenness = openness;
-    shader.vertexShader = `uniform float shellStretch; uniform float shellOpenness;\n${shader.vertexShader}`
-      .replace('#include <project_vertex>', `#include <project_vertex>
-        float shoulderRadius = mix(8.0, 18.0, clamp(shellOpenness, 0.0, 1.0));
-        float projectedWidth = 69.282032 - 0.41421356 * shoulderRadius;
-        float restWidth = 69.282032 - 0.41421356 * 8.0;
-        mvPosition.x *= ${fit.x.toPrecision(10)} * restWidth / projectedWidth;
-        mvPosition.y *= ${fit.y.toPrecision(10)};
-        float screenX = mvPosition.x;
-        float influence = 1.0 - pow(1.0 - min(abs(screenX) / 69.0, 1.0), 3.0);
-        mvPosition.x += sign(screenX) * shellStretch * influence;
-        gl_Position = projectionMatrix * mvPosition;`);
-  };
-}
 
 type ScreenPoint = { x: number; y: number };
 const cross = (a: ScreenPoint, b: ScreenPoint, c: ScreenPoint) =>
@@ -52,6 +38,23 @@ function convexHull(points: ScreenPoint[]) {
   }
   hull.pop();
   return hull;
+}
+
+const distanceToHull = (point: ScreenPoint, hull: ScreenPoint[]) => {
+  let nearest = Infinity;
+  for (let i = 0; i < hull.length; i++) {
+    const a = hull[i], b = hull[(i + 1) % hull.length];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const lengthSq = dx * dx + dy * dy;
+    const t = lengthSq ? Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / lengthSq)) : 0;
+    nearest = Math.min(nearest, Math.hypot(point.x - a.x - dx * t, point.y - a.y - dy * t));
+  }
+  return nearest;
+};
+
+function silhouetteError(a: ScreenPoint[], b: ScreenPoint[]) {
+  const directed = (source: ScreenPoint[], target: ScreenPoint[]) => Math.max(...source.map(point => distanceToHull(point, target)));
+  return Math.max(directed(a, b), directed(b, a));
 }
 
 export function mountCubes(root: HTMLElement, visual: () => Visual, rotationAxis: { current: RotationAxis }) {
@@ -127,15 +130,39 @@ export function mountCubes(root: HTMLElement, visual: () => Visual, rotationAxis
     x: REST_HEX_EXTENTS.halfWidth / projectedHalfWidth,
     y: REST_HEX_EXTENTS.halfHeight / projectedHalfHeight,
   };
-  const hullInput: ScreenPoint[] = [...distinct.values()].map(() => ({ x: 0, y: 0 }));
   const localVertices = [...distinct.values()];
+  const projectedHull = (orientation: Quaternion) => {
+    const points = localVertices.map(([x, y, z]) => {
+      sample.set(x, y, z).applyQuaternion(orientation);
+      return { x: sample.x * fit.x, y: sample.y * fit.y };
+    });
+    return convexHull(points);
+  };
+  const restingSilhouette = projectedHull(canonicalView);
+  const matchAngleCache = new Map<string, number>();
+  const matchingAngle = (axis: Vector3) => {
+    if (axis.lengthSq() < .0001) return 0;
+    const key = `${axis.x.toFixed(3)},${axis.y.toFixed(3)},${axis.z.toFixed(3)}`;
+    const cached = matchAngleCache.get(key);
+    if (cached !== undefined) return cached;
+    const scoreAt = (angle: number) => {
+      spin.setFromAxisAngle(axis, angle);
+      return silhouetteError(restingSilhouette, projectedHull(canonicalView.clone().multiply(spin)));
+    };
+    // Test exact cube symmetries rather than stopping at the edge of an error
+    // tolerance. An arbitrary user axis returns to the fit after a full turn.
+    const result = [Math.PI / 2, 2 * Math.PI / 3, Math.PI, 4 * Math.PI / 3, 3 * Math.PI / 2, 2 * Math.PI]
+      .find(angle => scoreAt(angle) < .0001) ?? Math.PI * 2;
+    matchAngleCache.set(key, result);
+    return result;
+  };
   // A white fill keeps the cube's interior clean; its outline is drawn by the
   // SVG path projected from this same mesh below.
   const shell = new MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
-  const stretch = { value: 0 };
-  const openness = { value: 0 };
-  deformMaterial(shell, stretch, openness, fit);
   const hero = new Mesh(geometry, shell);
+  const fitGroup = new Group();
+  fitGroup.scale.set(fit.x, fit.y, 1);
+  fitGroup.add(hero);
   // Debug gizmo follows the cube's own X/Y/Z basis. With the cube viewed
   // corner-on, the three positive axes project as the three spokes in the
   // reference sketch (vertical, upper-right, lower-right).
@@ -174,10 +201,10 @@ export function mountCubes(root: HTMLElement, visual: () => Visual, rotationAxis
     axisGizmo.add(label);
   }
   axisGizmo.visible = true;
-  scene.add(axisGizmo);
+  fitGroup.add(axisGizmo);
   hero.renderOrder = 1;
   hero.quaternion.copy(canonicalView);
-  scene.add(hero);
+  scene.add(fitGroup);
   const objects = new Group();
   const pieces = floatInk.map((color, i) => {
     const material = new MeshBasicMaterial({ color, transparent: true, depthTest: false });
@@ -191,14 +218,17 @@ export function mountCubes(root: HTMLElement, visual: () => Visual, rotationAxis
   let raf = 0, previous = 0, time = 0;
   let active = true;
   let layoutWidth = 0, layoutHeight = 0, scale = 0;
-  const target = canonicalView.clone();
-  const alignFrom = canonicalView.clone();
-  const axis = new Vector3(0, 1, 0);
+  const transitionAxis = new Vector3(0, 1, 0);
+  const idleAxis = new Vector3();
   const spin = new Quaternion();
+  let rotation = 0, startRotation = 0, transitionAngle = Math.PI * 2;
+  let entrySpeed = IDLE_SPEED, exitSpeed = IDLE_SPEED;
   let lastPhase: Visual['phase'] | null = null;
   const lane = [-.38, -.17, .04, .28, .38, -.29];
   const height = [-6, 25, -24, 24, -23, -35];
   const sizes = [17, 15, 26, 18, 13, 11];
+  const review = import.meta.env.DEV && new URLSearchParams(location.search).has('cubeReview')
+    ? createCubeReview(root) : null;
 
   function draw(now: number) {
     raf = 0;
@@ -207,52 +237,74 @@ export function mountCubes(root: HTMLElement, visual: () => Visual, rotationAxis
     const dt = previous ? Math.min(40, now - previous) / 1000 : 0;
     previous = now;
     time += media.matches ? 0 : dt;
-    if (state.phase === 'aligning' && lastPhase !== 'aligning') alignFrom.copy(hero.quaternion);
-    if (state.phase === 'rest') {
-      // Slider values use the labeled cube basis shown by axisGizmo.
-      axis.set(-rotationAxis.current.y, rotationAxis.current.z, -rotationAxis.current.x);
-      if (axis.lengthSq() < .0001) hero.quaternion.copy(canonicalView);
-      else {
-        axis.normalize();
-        spin.setFromAxisAngle(axis, time * .55);
-        // Rotation is expressed in the cube's local basis, not the camera's
-        // screen/world basis. The gizmo uses that same basis below.
-        hero.quaternion.copy(canonicalView).multiply(spin);
+    idleAxis.set(-rotationAxis.current.y, rotationAxis.current.z, -rotationAxis.current.x);
+    const rotating = idleAxis.lengthSq() > .0001 && !media.matches;
+    if (rotating) idleAxis.normalize();
+    if (state.phase === 'aligning' && lastPhase !== 'aligning') {
+      transitionAxis.copy(idleAxis);
+      if (state.handoff === 'open') {
+        startRotation = rotation;
+        const period = rotating ? matchingAngle(transitionAxis) : 2 * Math.PI;
+        // Take a full forceful turn, then the next exact matching pose ahead.
+        const target = (Math.floor(rotation / period) + 1) * period + 2 * Math.PI;
+        transitionAngle = rotating ? target - rotation : 0;
+        entrySpeed = rotating ? IDLE_SPEED : 0;
+        exitSpeed = rotating ? 2 * Math.PI * state.handoffSpeed : 0;
+      } else {
+        // At contact the SVG is precisely the canonical hexagon. Start from
+        // that projection, taking its circulating line's velocity into 3D.
+        startRotation = 0;
+        entrySpeed = rotating ? 2 * Math.PI * state.handoffSpeed : 0;
+        exitSpeed = rotating ? IDLE_SPEED : 0;
       }
-    } else if (state.phase === 'aligning') hero.quaternion.slerpQuaternions(alignFrom, target, state.alignment);
-    else hero.quaternion.copy(target);
+    }
+    if (state.phase === 'aligning') {
+      const progress = clamp(state.alignment);
+      const seconds = CUBE_HANDOFF_DURATION / 1000;
+      if (state.handoff === 'open') {
+        const remaining = transitionAngle - entrySpeed * seconds;
+        const power = remaining > 0 ? Math.max(1.01, (exitSpeed - entrySpeed) * seconds / remaining) : 1;
+        rotation = startRotation + entrySpeed * seconds * progress + remaining * progress ** power;
+      } else {
+        rotation = startRotation + seconds * (exitSpeed * progress
+          + (entrySpeed - exitSpeed) * (1 - (1 - progress) ** 4) / 4);
+      }
+      spin.setFromAxisAngle(transitionAxis, rotating ? rotation : 0);
+      hero.quaternion.copy(canonicalView).multiply(spin);
+    } else if (state.phase === 'rest') {
+      // Keep the outgoing angle when returning to idle, including on resize.
+      if (lastPhase === 'aligning') {
+        rotation = startRotation + CUBE_HANDOFF_DURATION / 1000 * (exitSpeed + (entrySpeed - exitSpeed) / 4);
+      }
+      if (rotating) rotation += dt * IDLE_SPEED;
+      if (!rotating) rotation = 0;
+      spin.setFromAxisAngle(idleAxis, rotation);
+      hero.quaternion.copy(canonicalView).multiply(spin);
+    } else hero.quaternion.copy(canonicalView);
     lastPhase = state.phase;
     axisGizmo.quaternion.copy(hero.quaternion);
     axisGizmo.visible = rotationAxis.current.visible ?? false;
-    hero.visible = true;
-    stretch.value = state.stretch;
-    openness.value = state.openness;
+    hero.visible = state.cube > .5;
+    vectorOverlay.style.opacity = state.cube > .5 ? '1' : '0';
     vectorOverlay.setAttribute('viewBox', `0 0 ${state.width} ${state.height}`);
     vectorPath.setAttribute('stroke-width', String(3.35 * state.scale));
     if (debug) {
       const reference = root.closest('.canvas')?.querySelector<SVGPathElement>('.outline defs path')?.getAttribute('d') ?? '';
       const cx = state.width / 2, cy = state.height / 2;
-      debugGroup.setAttribute('transform', `translate(${cx} ${cy}) scale(${state.scale * 3})`);
-      debugCubeGroup.setAttribute('transform', `translate(${cx} ${cy}) scale(3) translate(${-cx} ${-cy})`);
+      debugGroup.setAttribute('transform', `translate(${cx} ${cy}) scale(${state.scale})`);
+      debugCubeGroup.removeAttribute('transform');
+      debugCubeGroup.setAttribute('stroke-width', String(3.35 * state.scale));
       debugPathA.setAttribute('d', reference);
       debugPathB.setAttribute('d', reference);
-      debugCubePath.setAttribute('d', vectorPath.getAttribute('d') ?? '');
     }
     objects.visible = state.reveal > .01;
-    for (let i = 0; i < localVertices.length; i++) {
-      const [x, y, z] = localVertices[i];
-      sample.set(x, y, z).applyQuaternion(hero.quaternion);
-      const opennessProgress = Math.max(0, Math.min(1, state.openness));
-      sample.x *= fit.x * ((69.282032 - .41421356 * 8.0) / (69.282032 - .41421356 * (8.0 + 10.0 * opennessProgress)));
-      sample.y *= fit.y;
-      const screenX = sample.x;
-      const influence = 1 - Math.pow(1 - Math.min(Math.abs(screenX) / 69, 1), 3);
-      sample.x += Math.sign(screenX) * state.stretch * influence;
-      hullInput[i].x = state.width / 2 + sample.x * state.scale;
-      hullInput[i].y = state.height / 2 - sample.y * state.scale;
+    const hull = projectedHull(hero.quaternion);
+    for (const point of hull) {
+      point.x = state.width / 2 + point.x * state.scale;
+      point.y = state.height / 2 - point.y * state.scale;
     }
-    const hull = convexHull(hullInput);
     vectorPath.setAttribute('d', hull.length ? `M${hull.map(point => `${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join('L')}Z` : '');
+    if (debug) debugCubePath.setAttribute('d', vectorPath.getAttribute('d') ?? '');
     const span = state.content;
     for (let i = 0; i < pieces.length; i++) {
       const piece = pieces[i];
@@ -274,8 +326,13 @@ export function mountCubes(root: HTMLElement, visual: () => Visual, rotationAxis
       camera.updateProjectionMatrix();
     }
     renderer.render(scene, camera);
+    review?.capture(state, rotation, renderer.domElement, vectorPath);
     raf = requestAnimationFrame(draw);
   }
+  // Both layers must paint in the player's frame. Independent RAF loops can
+  // otherwise leave a one-frame blank or double outline at the SVG/3D swap.
+  const onFrame = () => { cancelAnimationFrame(raf); draw(performance.now()); };
+  root.parentElement?.addEventListener('little-ice-frame', onFrame);
   const wake = () => {
     cancelAnimationFrame(raf); raf = 0; previous = 0;
     if (active && !document.hidden) raf = requestAnimationFrame(draw);
@@ -287,6 +344,8 @@ export function mountCubes(root: HTMLElement, visual: () => Visual, rotationAxis
   return () => {
     active = false; cancelAnimationFrame(raf); observer.disconnect();
     document.removeEventListener('visibilitychange', wake);
+    root.parentElement?.removeEventListener('little-ice-frame', onFrame);
+    review?.destroy();
     geometry.dispose(); shell.dispose();
     vectorOverlay.remove();
     pieces.forEach(piece => piece.material.dispose());

@@ -24,7 +24,7 @@ const modes = [
 ] as const;
 type Mode = typeof modes[number];
 const startingText = en ? 'Hello, little ice.' : '你好，小冰块。';
-const initialVisual: Visual = { width: 640, height: 400, scale: .35, phase: 'rest', content: 0, reveal: 0, alignment: 0, cube: 1, stretch: 0, openness: 0 };
+const initialVisual: Visual = { width: 640, height: 400, scale: .35, phase: 'rest', handoff: null, handoffSpeed: 0, content: 0, reveal: 0, alignment: 0, cube: 1, stretch: 0, openness: 0 };
 const defaultPadding: Record<Mode['id'], number> = { gift: 32, number: 36, face: 16, cube: 32, type: 34, string: 32 };
 const typefaces = [
   ['neo', 'Helvetica Neue', '"Helvetica Neue", "PingFang SC", Arial, sans-serif'],
@@ -350,9 +350,9 @@ function App() {
   const [typography, setTypography] = useState(defaultTypography);
   const [faces, setFaces] = useState(readFaces);
   const [separateFaces, setSeparateFaces] = useState(false);
-  // Keep the Cube still by default so its projected outline can be compared
-  // directly with the resting hexagon. Rotation remains available via axes.
-  const rotationAxis = useRef<RotationAxis>({ x: 0, y: 0, z: 0, visible: false });
+  // The Z axis is the default interaction spin; controls still allow testing
+  // alternate cube-local axes against the projected outline.
+  const rotationAxis = useRef<RotationAxis>({ x: 0, y: 0, z: 1, visible: false });
   const [, setAxisVersion] = useState(0);
   const setAxis = (key: 'x' | 'y' | 'z', value: number) => {
     rotationAxis.current[key] = value;

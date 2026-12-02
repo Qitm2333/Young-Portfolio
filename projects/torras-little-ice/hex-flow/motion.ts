@@ -170,6 +170,7 @@ function createReturnSpring(settings: MotionSettings) {
   const speed = speedLimit * Math.tanh(.38 * settings.spread / (contact * speedLimit));
   const spring = createDampedSpring(-speed, dampingRatio(settings), settings.springOscillation, 13);
   return {
+    contactTime: contact * 1000,
     duration: (contact + spring.end) * 1000,
     at(elapsed: number) {
       const clock = elapsed / 1000;
@@ -285,19 +286,19 @@ export function createMotionSampler(settings: MotionSettings) {
   const openDuration = playbackDuration(settings.openingDuration, opening);
   const closeDuration = playbackDuration(settings.closingDuration, returning);
   return {
-    openDuration, closeDuration, openingPeak: opening?.peakTime ?? openDuration,
-    frame(direction: 'open' | 'close', elapsed: number, spread = settings.spread, linkedReturn = false) {
+    openDuration, closeDuration, closingContact: returning?.contactTime ?? closeDuration, openingPeak: opening?.peakTime ?? openDuration,
+    frame(direction: 'open' | 'close', elapsed: number, spread = settings.spread, linkedReturn = false, continuousOrbit = false) {
       const openingLeg = direction === 'open';
       const linking = !openingLeg && linkedReturn;
       const p = clamp(elapsed / (openingLeg ? openDuration : linking ? LINKED_CLOSE_DURATION : closeDuration));
-      return renderMotion(openingLeg ? OPEN_FRAME * p : mix(OPEN_FRAME, 1, p), { ...settings, spread }, opening, returning, 0, true, linking);
+      return renderMotion(openingLeg ? OPEN_FRAME * p : mix(OPEN_FRAME, 1, p), { ...settings, spread }, opening, returning, 0, true, linking, continuousOrbit);
     },
   };
 }
 
 export const LINKED_CLOSE_DURATION = 420;
 
-function renderMotion(time: number, settings: MotionSettings, openingSpring: OpeningSpring, returnSpring: ReturnSpring, closingOffset = 0, measureGap = false, linkedReturn = false) {
+function renderMotion(time: number, settings: MotionSettings, openingSpring: OpeningSpring, returnSpring: ReturnSpring, closingOffset = 0, measureGap = false, linkedReturn = false, continuousOrbit = false) {
   const t = clamp(time);
   const closing = t > OPEN_FRAME || (t === OPEN_FRAME && closingOffset !== 0);
   const segment = closing ? (t - OPEN_FRAME) / (1 - OPEN_FRAME) : t / OPEN_FRAME;
@@ -334,7 +335,8 @@ function renderMotion(time: number, settings: MotionSettings, openingSpring: Ope
   // into the join rather than stopping its circulation before the line closes.
   // Carry the tips through contact in the same direction as the next opening.
   const linkedOrbit = gesture - 1.5 * p ** 4 * (1 - p);
-  const orbit = closing ? 1 + (linkedReturn ? linkedOrbit : gesture) : openingOrbit;
+  const closeOrbit = continuousOrbit && !linkedReturn ? 2 * segment ** 2 - segment ** 3 : gesture;
+  const orbit = closing ? 1 + (linkedReturn ? linkedOrbit : closeOrbit) : openingOrbit;
   const end = orbit + .5 - frontTrim * .5;
   const originalStart = orbit + tailTrim * .5;
   // A retains its original contour-relative tail proportions.
