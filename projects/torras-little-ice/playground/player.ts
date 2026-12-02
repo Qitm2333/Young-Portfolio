@@ -2,6 +2,7 @@ import { calculatedOvershoot, createMotionSampler, DEFAULT_SETTINGS, type Motion
 import type { GiftFrame } from './GiftScene';
 import { calibratedContactSpeed, CUBE_MAIN_RETURN_DURATION, CUBE_OPEN_SPIN_DURATION, CUBE_SPIN_DAMPING, returnAngularSpeed, type CubeSpeedCurve } from './cubeSpin';
 import { faceReleaseAt, stepLayoutSpring, type FaceRebound } from './layoutMotion';
+import { stringSpan, type StringFrame } from './stringMotion';
 
 export type Phase = 'rest' | 'aligning' | 'opening' | 'open' | 'closing';
 export type Layout = { width: number; height: number; scale: number };
@@ -41,6 +42,7 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
   onFaceTime?: (age: number, canAdvance: boolean) => void;
   onFaceRebound?: () => FaceAccent | undefined;
   paintGift?: (frame: GiftFrame) => void;
+  paintString?: (frame: StringFrame) => void;
 }) {
   let phase: Phase = options.initiallyOpen ? 'open' : 'rest';
   let contentWidth = 0, controls = options.controls;
@@ -158,6 +160,10 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
       bracketVelocityPx, bracketAccelerationPx, content, reveal, alignment, cube, stretch, openness: pose.openness });
     if (options.cube) stage.dispatchEvent(new Event('little-ice-frame'));
     options.paintGift?.({ ...layout, phase, content, elapsed, age: giftAge, extension: pose.extension, reduced: media.matches });
+    const stringRest = 56 * layout.scale;
+    const stringGoal = Math.max(stringRest, settledGap(goal, layout.scale));
+    const stringStrain = rest ? 0 : clamp(pose.extension / Math.max(1, goal), 0, 1.15);
+    options.paintString?.({ ...layout, phase, span: stringSpan(stringRest, stringGoal, stringStrain), strain: stringStrain, reduced: media.matches });
   };
   function request() {
     if (disposed || paused || document.hidden || frame) return;

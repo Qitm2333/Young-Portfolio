@@ -4,7 +4,7 @@ import { ArrowDownLeft, ArrowUpLeft, ArrowUpRight, AudioWaveform, Box, Brackets,
 import { projectCaseUrl, projectResourceUrl } from '../../../src/data/projectResources';
 import { contentLimit, createPlayer, DEFAULT_CONTROLS, type ContactSpeedReport, type Controls, type ReturnModel, type Phase, type Visual } from './player';
 import type { CubeSpeedCurve } from './cubeSpin';
-import { StringField } from './StringField';
+import { StringField, type StringFieldHandle } from './StringField';
 import { createGiftPainter, GiftScene } from './GiftScene';
 import { FACE_LEAD, FaceEditor, FaceShow, faceAccent, faceDuration, glyphs, readFaces, saveFaces, type FaceCue, type FaceEntry } from './Faces';
 import type { RotationAxis } from './cube';
@@ -38,7 +38,7 @@ const pickRandomCopy = (previous: string) => {
   return choices[Math.floor(Math.random() * choices.length)];
 };
 const initialVisual: Visual = { width: 640, height: 400, scale: .35, phase: 'rest', handoff: null, handoffSpeed: 0, cubeSpinDamping: DEFAULT_CONTROLS.cubeSpinDamping / 100, contactSpeedPx: 0, inheritedSpeedPx: 0, bracketVelocityPx: 0, bracketAccelerationPx: 0, content: 0, reveal: 0, alignment: 0, cube: 1, stretch: 0, openness: 0 };
-const defaultPadding: Record<Mode['id'], number> = { gift: 32, text: 64, face: 16, cube: 64, string: 32 };
+const defaultPadding: Record<Mode['id'], number> = { gift: 32, text: 64, face: 32, cube: 64, string: 32 };
 const defaultFontSizes = Object.fromEntries(modes.map(mode => [mode.id, mode.id === 'text' || mode.id === 'face' ? 20 : DEFAULT_CONTROLS.fontSize])) as Record<Mode['id'], number>;
 const defaultReturnModels = Object.fromEntries(modes.map(mode => [mode.id, DEFAULT_CONTROLS.returnModel])) as Record<Mode['id'], ReturnModel>;
 const defaultReturnSpeedLimits = Object.fromEntries(modes.map(mode => [mode.id, mode.id === 'cube' || mode.id === 'face' ? 3000 : DEFAULT_CONTROLS.returnSpeedLimit])) as Record<Mode['id'], number>;
@@ -92,6 +92,7 @@ function StudyScene({ mode, controls, typography, textOptions, faces, onFacesCha
   const contour = useRef<SVGGElement>(null);
   const gift = useRef<SVGGElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const string = useRef<StringFieldHandle>(null);
   const automaticClose = useRef<number>(0);
   const controller = useRef<ReturnType<typeof createPlayer> | null>(null);
   const visual = useRef<Visual>(initialVisual);
@@ -158,6 +159,7 @@ function StudyScene({ mode, controls, typography, textOptions, faces, onFacesCha
       onFaceTime: mode.id === 'face' ? advanceFace : undefined,
       onFaceRebound: mode.id === 'face' ? reboundFace : undefined,
       paintGift: gift.current ? createGiftPainter(gift.current) : undefined,
+      paintString: mode.id === 'string' ? state => string.current?.paint(state) : undefined,
     });
     controller.current = player;
     return () => {
@@ -335,7 +337,7 @@ function StudyScene({ mode, controls, typography, textOptions, faces, onFacesCha
       <Effects mode={mode} visual={visual} rotationAxis={rotationAxis} />
       {mode.id === 'face' && <FaceShow cue={faceCue} />}
       {mode.id === 'gift' && <div className="gift-field" data-measure aria-hidden="true" />}
-      {mode.id === 'string' && <StringField playing={phase === 'open'} label={en ? 'Pluck the string' : '拨动弦线'} />}
+      {mode.id === 'string' && <StringField ref={string} playing={phase === 'open'} label={en ? 'Pluck the string' : '拨动弦线'} />}
       {mode.id === 'text' && <div className="effects reading reading-text" aria-hidden="true">
         <span className="fit-source" data-fit-source>{value}</span><span className="signal-value" data-measure>{value}</span>
       </div>}
@@ -347,7 +349,6 @@ function StudyScene({ mode, controls, typography, textOptions, faces, onFacesCha
             <g className="eye eye-a"><rect x="-8.5" y="-14" width="17" height="28" rx="8.5" /></g>
             <g className="eye eye-b"><rect x="-8.5" y="-14" width="17" height="28" rx="8.5" /></g>
           </g>}
-          {mode.id === 'string' && <path className="string-idle" d="M-28 0H28" />}
         </g>
         {mode.id === 'gift' && <GiftScene ref={gift} maskId={`${shapeId}-bow-mask`} />}
       </svg>
@@ -392,7 +393,7 @@ function App() {
   const [typography, setTypography] = useState(defaultTypography);
   const [textOptions, setTextOptions] = useState(defaultTextOptions);
   const [faces, setFaces] = useState(readFaces);
-  const [separateFaces, setSeparateFaces] = useState(false);
+  const [separateFaces, setSeparateFaces] = useState(true);
   // The Z axis is the default interaction spin; controls still allow testing
   // alternate cube-local axes against the projected outline.
   const rotationAxis = useRef<RotationAxis>({ x: 0, y: 0, z: 1, visible: false });

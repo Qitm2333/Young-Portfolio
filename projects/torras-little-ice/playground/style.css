@@ -87,14 +87,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @keyframes fallback-turn { from { transform: rotate(-19deg) scaleX(.8); } to { transform: rotate(20deg) scaleX(1); } }
 .fallback-float { width: var(--content-width); }
 .fallback-float i { position: absolute; width: 16px; height: 16px; top: calc(mod(var(--i), 3) * 17px - 15px); left: calc(13% + var(--i) * 17%); background: #e66b47; transform: rotate(calc(var(--i) * 19deg + 20deg)); animation: float 2s calc(var(--i) * -.32s) infinite ease-in-out; }
-.string-field { width: min(320px, var(--content-limit)); height: 124px; }
-.canvas-string[data-phase="open"] .string-field { z-index: 5; }
-.string-hit { width: 100%; height: 100%; display: block; padding: 0; border: 0; background: transparent; pointer-events: auto; touch-action: none; cursor: ns-resize; }
+.string-field { position: absolute; z-index: 5; inset: 0; pointer-events: none; }
+.string-measure { position: absolute; top: 0; left: 0; width: min(320px, var(--content-limit)); height: 1px; visibility: hidden; pointer-events: none; }
+.string-art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.string-hit { position: absolute; left: 16px; top: 50%; width: calc(100% - 32px); height: min(250px, 78%); min-height: 180px; transform: translateY(-50%); display: block; padding: 0; border: 0; background: transparent; pointer-events: auto; touch-action: none; cursor: grab; }
 .string-hit:disabled { pointer-events: none; }
-.string-hit svg { display: block; width: 100%; height: 100%; fill: #466d60; }
-.string-line, .string-idle { fill: none; stroke: #466d60; stroke-linecap: round; }
-.string-line { stroke-width: 1.45; vector-effect: non-scaling-stroke; }
-.string-idle { stroke-width: 3.35; opacity: calc(1 - var(--reveal)); }
+.string-hit:active { cursor: grabbing; }
+.string-line { fill: none; stroke: #466d60; stroke-width: 1.25; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.string-touch { fill: #466d60; pointer-events: none; }
 
 .entry-row { position: relative; min-height: 60px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #d9ded7; color: #4a5d50; padding-inline: 12px; }
 .entry-row input { flex: 1; min-width: 0; align-self: stretch; border: 0; background: transparent; padding: 0 4px; font-size: 16px; }
@@ -151,11 +151,35 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .canvas { height: clamp(315px, 51svh, 400px); min-height: 315px; }
   .canvas-index { left: 14px; top: 16px; }
   .canvas-name { right: 14px; top: 16px; }
-  .stage-action { bottom: 12px; right: 12px; }
-  .settings { gap: 8px 12px; }
-  .face-editor li { gap: 4px; grid-template-columns: 19px minmax(0, 1fr) minmax(74px, 23%) auto; }
-  .face-tools { gap: 0; }
-  .face-tools .reset-input { width: 32px; height: 38px; }
+  .stage-action { bottom: 12px; right: 12px; width: 48px; height: 48px; }
+  .modes button { min-height: 50px; gap: 5px; font-size: 12px; }
+  .settings { grid-template-columns: minmax(0, 1fr); gap: 6px; padding-block: 10px; }
+  .settings label { min-height: 62px; gap: 5px 12px; font-size: 14px; }
+  .settings input[type="range"] { height: 42px; }
+  .settings input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; }
+  .settings input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; }
+  .settings label select { height: 44px; font-size: 14px; }
+  .settings output { font-size: 12px; }
+  .settings .text-toggle { min-height: 50px; }
+  .settings .text-toggle input { flex: 0 0 44px; width: 44px; height: 26px; }
+  .settings .text-toggle input::before { inset: 3px auto auto 3px; width: 18px; height: 18px; }
+  .settings .text-toggle input:checked::before { transform: translateX(18px); }
+  .settings > .reset-input { width: 48px; height: 48px; flex-basis: 48px; }
+  .axis-controls { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .axis-controls .axis-visibility { min-height: 48px; }
+  .font-controls label { grid-template-columns: minmax(0, 1fr); }
+  .face-editor header { gap: 8px; flex-wrap: wrap; padding-block: 6px; }
+  .face-editor li { gap: 8px; grid-template-columns: 26px minmax(0, 1fr) 94px; padding-block: 7px; }
+  .face-editor li input, .face-editor li select { height: 44px; }
+  .face-editor li .face-tools { grid-column: 2 / -1; justify-content: space-between; }
+  .face-editor li .reset-input, .face-tools .reset-input { width: 44px; height: 44px; flex: 0 0 44px; }
+  .face-editor .face-toggle { min-height: 52px; }
+  .face-editor .face-toggle input { flex: 0 0 44px; width: 44px; height: 26px; }
+  .face-editor .face-toggle input::before { width: 18px; height: 18px; }
+  .face-editor .face-toggle input:checked::before { transform: translateX(18px); }
+  .face-tools { gap: 3px; }
+  .face-play { min-height: 44px; }
+  .face-editor > .add-face { min-height: 48px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .playground *, .playground *::before, .playground *::after { animation: none !important; }
