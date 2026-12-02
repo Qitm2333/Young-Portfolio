@@ -47,11 +47,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @keyframes blink { 0%, 87%, 94%, 100% { transform: scaleY(1); } 90%, 91% { transform: scaleY(.09); } }
 .effects { position: absolute; z-index: 1; left: 50%; top: 50%; width: max-content; transform: translate(-50%, -50%); opacity: var(--reveal); pointer-events: none; color: var(--line); }
 .reading { display: grid; place-items: center; font-family: var(--readout-family, inherit); font-weight: var(--readout-weight, 400); font-size: var(--font-size); line-height: 1.21; }
-.canvas-type .reading > span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; width: max-content; max-width: var(--content-limit); text-align: center; white-space: pre-wrap; overflow-wrap: anywhere; }
-.reading-number { line-height: 1.1; font-size: calc(var(--font-size) * 1.46); font-variant-numeric: tabular-nums; white-space: pre; }
+.reading-text { line-height: 1.1; font-size: calc(var(--font-size) * 1.46); font-variant-numeric: tabular-nums; white-space: pre; }
 .fit-source { position: absolute; inset: 0 auto auto 0; width: max-content; visibility: hidden; }
 .signal-value { display: block; font-size: calc(1em * var(--readout-fit, 1)); }
-.canvas-number[data-phase="closing"] .reading { opacity: calc(var(--reveal) * var(--reveal)); }
+.canvas-text[data-phase="closing"] .reading { opacity: calc(var(--reveal) * var(--reveal)); }
 @keyframes float { 0%, 100% { transform: translate(-2px, 5px) rotate(-6deg); } 50% { transform: translate(4px, -6px) rotate(6deg); } }
 .face-show { padding-inline: 20px; white-space: pre; font: 400 calc(var(--font-size) * 1.12)/1.3 "Avenir Next", "PingFang SC", system-ui, sans-serif; transform: translate(-50%, -50%) scale(var(--face-pack, 1)); }
 .face-slot { display: block; font-size: calc(1em * var(--readout-fit, 1));
@@ -100,7 +99,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .entry-row { position: relative; min-height: 60px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #d9ded7; color: #4a5d50; padding-inline: 12px; }
 .entry-row input { flex: 1; min-width: 0; align-self: stretch; border: 0; background: transparent; padding: 0 4px; font-size: 16px; }
 .entry-row input:focus-visible { outline-offset: -3px; }
-.entry-number input { font-family: ui-monospace, SFMono-Regular, monospace; }
 .reset-input { flex: 0 0 38px; height: 38px; background: transparent; display: grid; place-items: center; border: 0; border-radius: 6px; }
 .reset-input:hover { background: #e6ebe4; }
 .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: center; gap: 10px 26px; padding: 10px 0; border-bottom: 1px solid #d9ded7; color: #43574b; }
@@ -108,6 +106,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .settings input[type="range"] { grid-area: 2 / 1 / 3 / span 2; width: 100%; margin: 0; height: 24px; accent-color: #456e5a; }
 .settings label select { grid-area: 2 / 1 / 3 / span 2; width: 100%; min-width: 0; height: 28px; padding-inline: 8px; border: 1px solid #d9ded7; border-radius: 4px; background: #fff; font-size: 12px; }
 .settings output { padding-left: 4px; font: 11px ui-monospace, SFMono-Regular, monospace; }
+.settings .text-toggle { display: flex; gap: 9px; }
 .axis-controls { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 22px; padding-top: 11px; border-top: 1px solid #d9ded7; }
 .axis-controls label { grid-template-columns: minmax(0, 1fr) auto; }
 .axis-controls input[type="range"] { grid-area: 2 / 1 / 3 / span 2; }

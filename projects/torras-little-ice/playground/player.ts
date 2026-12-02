@@ -1,6 +1,7 @@
-import { calculatedOvershoot, createMotionSampler, DEFAULT_SETTINGS, LINKED_CLOSE_DURATION, type MotionSettings, type MotionVariant } from '../hex-flow/motion';
+import { calculatedOvershoot, createMotionSampler, DEFAULT_SETTINGS, type MotionSettings, type MotionVariant } from '../hex-flow/motion';
 import type { GiftFrame } from './GiftScene';
 import { calibratedContactSpeed, CUBE_MAIN_RETURN_DURATION, CUBE_OPEN_SPIN_DURATION, CUBE_SPIN_DAMPING, returnAngularSpeed, type CubeSpeedCurve } from './cubeSpin';
+import { faceReleaseAt, stepLayoutSpring, type FaceRebound } from './layoutMotion';
 
 export type Phase = 'rest' | 'aligning' | 'opening' | 'open' | 'closing';
 export type Layout = { width: number; height: number; scale: number };
@@ -34,10 +35,11 @@ export function contentLimit(width: number, padding: number) {
 const shapeScale = (width: number) => width <= 470 ? .30 : .35;
 
 export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: SVGGElement, options: {
-  cube: boolean; face?: boolean; initiallyOpen: boolean; controls: Controls;
+  cube: boolean; face?: boolean; elasticWidth?: boolean; initiallyOpen: boolean; controls: Controls;
   onPhase: (phase: Phase) => void; onVisual: (visual: Visual) => void;
   onContactSpeed?: (report: ContactSpeedReport) => void;
   onFaceTime?: (age: number, canAdvance: boolean) => void;
+  onFaceRebound?: () => FaceAccent | undefined;
   paintGift?: (frame: GiftFrame) => void;
 }) {
   let phase: Phase = options.initiallyOpen ? 'open' : 'rest';
@@ -56,6 +58,8 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
   let giftAge = 0, holdAge = 0;
   let faceAccent: FaceAccent | undefined;
   let linkedReturn = false;
+  let faceRebound: FaceRebound | undefined;
+  let awaitingFaceMeasure = false;
   let handoff: 'open' | 'close' | null = null;
   let pending: 'open' | 'close' | null = null;
   let closingContactSpeedPx = 0;
@@ -74,7 +78,8 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     const spread = (desiredGap / (2 * scale) - innerOffset + 2) / innerSlope;
     return clamp(spread, 1, Math.max(1, max));
   };
-  const closeEnd = () => linkedReturn ? LINKED_CLOSE_DURATION : options.cube ? sampler.closingContact : sampler.closeDuration;
+  const closeEnd = () => linkedReturn ? sampler.closingTurnaround : options.cube ? sampler.closingContact : sampler.closeDuration;
+  const openingClock = () => faceRebound ? faceReleaseAt(elapsed, faceRebound).clock : elapsed;
   const faceActionAt = (time: number) => {
     if (!faceAccent) return time;
     const peakTime = sampler.openingPeak;
@@ -105,8 +110,9 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     const returning = phase === 'closing';
     const rest = phase === 'rest' || phase === 'aligning';
     const leg = returning ? 'close' : 'open';
-    const clock = rest ? 0 : phase === 'open' ? sampler.openDuration : elapsed;
-    const pose = sampler.frame(rest ? 'open' : leg, clock, rest ? width : returning ? closingWidth : width, returning && linkedReturn, returning && options.cube);
+    const release = phase === 'opening' && faceRebound ? faceReleaseAt(elapsed, faceRebound) : undefined;
+    const clock = rest ? 0 : phase === 'open' ? sampler.openDuration : release?.clock ?? elapsed;
+    const pose = sampler.frame(rest ? 'open' : leg, clock, rest ? width : returning ? closingWidth : width, false, returning && options.cube, release);
     const aperture = rest ? 0 : Math.max(0, (pose.innerEdge - 2) * 2 * layout.scale);
     const content = Math.max(0, settledGap(goal, layout.scale) - 2 * controls.padding);
     const alignment = phase === 'aligning' ? clamp(elapsed / CUBE_OPEN_SPIN_DURATION) : 0;
@@ -160,19 +166,24 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
   }
   function activate(next: 'open' | 'close', linked = false, accent?: FaceAccent, resume?: {elapsed: number; now: number}) {
     if (next === 'open') {
-      if (phase === 'closing') { pending = 'open'; return; }
+      if (phase === 'closing' && !(linked && faceRebound)) { pending = 'open'; return; }
       if (phase === 'open' || phase === 'opening') { pending = null; return; }
       pending = null;
       giftAge = 0;
       holdAge = 0;
       faceAccent = accent;
+      if (!linked) faceRebound = undefined;
+      awaitingFaceMeasure = Boolean(faceRebound);
       width = goal; velocity = 0;
       sampler = createMotionSampler(motionSettings(width));
       setPhase(media.matches ? 'open' : 'opening');
     } else {
       pending = null;
+      // Stopping a linked playlist lets its existing spring finish naturally.
+      if (phase === 'closing') { if (!linked) linkedReturn = false; return; }
       if (phase === 'opening') { pending = 'close'; return; }
       if (phase !== 'open') return;
+      faceRebound = undefined;
       linkedReturn = linked;
       closingWidth = width;
       sampler = createMotionSampler(motionSettings(closingWidth,
@@ -193,12 +204,16 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     const ms = last ? Math.min(40, Math.max(0, now - last)) : 0;
     last = now;
     if (phase !== 'closing' && !media.matches) {
-      // Exact critically damped update: keep velocity when a new keystroke moves the goal.
-      const dt = ms / 1000, rate = 22, delta = width - goal;
-      const impulse = velocity + rate * delta, decay = Math.exp(-rate * dt);
-      width = goal + (delta + impulse * dt) * decay;
-      velocity = (velocity - rate * impulse * dt) * decay;
-      if (Math.abs(width - goal) < .015 && Math.abs(velocity) < .08) { width = goal; velocity = 0; }
+      if (options.elasticWidth) {
+        const next = stepLayoutSpring(width, velocity, goal, ms / 1000);
+        width = next.position; velocity = next.velocity;
+      } else {
+        const dt = ms / 1000, rate = 22, delta = width - goal;
+        const impulse = velocity + rate * delta, decay = Math.exp(-rate * dt);
+        width = goal + (delta + impulse * dt) * decay;
+        velocity = (velocity - rate * impulse * dt) * decay;
+        if (Math.abs(width - goal) < .015 && Math.abs(velocity) < .08) { width = goal; velocity = 0; }
+      }
     }
     elapsed += ms;
     if (options.paintGift && phase !== 'rest') giftAge += ms;
@@ -207,10 +222,27 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
       handoff = null;
       activate('open', false, undefined, {elapsed: carry, now});
       return;
-    } else if (phase === 'opening' && elapsed >= sampler.openDuration) {
+    } else if (phase === 'opening' && openingClock() >= sampler.openDuration) {
+      faceRebound = undefined;
       setPhase('open');
       if (pending === 'close') { activate('close'); return; }
     } else if (phase === 'closing' && elapsed >= closeEnd()) {
+      if (linkedReturn && !media.matches) {
+        const accent = options.onFaceRebound?.();
+        if (accent) {
+          const turn = sampler.closingTurnaround;
+          const pose = sampler.frame('close', turn, closingWidth);
+          const before = sampler.frame('close', turn - .5, closingWidth);
+          const after = sampler.frame('close', turn + .5, closingWidth);
+          faceRebound = { extension: pose.extension, orbit: pose.phaseNow, orbitVelocity: (after.phaseNow - before.phaseNow) * 1000 };
+          activate('open', true, accent, { elapsed: elapsed - turn, now });
+          options.onFaceTime?.(faceActionAt(openingClock()), false);
+          return;
+        }
+        linkedReturn = false;
+        // Cancellation keeps the current closing pose and remaining rebound.
+        render(); request(); return;
+      }
       width = goal; velocity = 0;
       if (options.cube && !media.matches) {
         handoff = 'close'; elapsed -= closeEnd();
@@ -225,10 +257,10 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     render();
     if (options.onFaceTime) {
       if (phase === 'opening') {
-        holdAge = faceActionAt(elapsed);
+        holdAge = faceActionAt(openingClock());
         options.onFaceTime(holdAge, false);
       } else if (phase === 'open') {
-        holdAge = wasOpen ? holdAge + ms : faceActionAt(elapsed);
+        holdAge = wasOpen ? holdAge + ms : faceActionAt(sampler.openDuration);
         options.onFaceTime(holdAge, true);
       }
     }
@@ -238,7 +270,10 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
   const retarget = () => {
     goal = chooseWidth();
     publishContactSpeed(goal);
-    if (phase === 'rest' || phase === 'aligning' || media.matches) { width = goal; velocity = 0; }
+    if (phase === 'rest' || phase === 'aligning' || media.matches || awaitingFaceMeasure) {
+      width = goal; velocity = 0;
+      if (awaitingFaceMeasure) { sampler = createMotionSampler(motionSettings(width)); awaitingFaceMeasure = false; }
+    }
     render();
     request();
   };
@@ -255,6 +290,7 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
       if (phase === 'opening') setPhase('open');
       if (phase === 'closing') setPhase('rest');
       pending = null;
+      faceRebound = undefined;
       width = goal; velocity = 0;
       render();
     }

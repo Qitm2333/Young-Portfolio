@@ -117,9 +117,9 @@ export function returnSpeedForSettings(settings: MotionSettings) {
   return returnMotionParameters(settings).speed;
 }
 
-function springPeakTime(damping: number) {
-  return damping >= 1 ? 1 / SPRING_FREQUENCY
-    : Math.acos(damping) / (SPRING_FREQUENCY * Math.sqrt(1 - damping ** 2));
+function springPeakTime(damping: number, frequency = SPRING_FREQUENCY) {
+  return damping >= 1 ? 1 / frequency
+    : Math.acos(damping) / (frequency * Math.sqrt(1 - damping ** 2));
 }
 
 function springLaunch(settings: MotionSettings) {
@@ -213,6 +213,7 @@ function createReturnSpring(settings: MotionSettings) {
   };
   return {
     contactTime: contact * 1000,
+    turnaroundTime: (contact + springPeakTime(damping, frequency)) * 1000,
     velocityAt(elapsed: number) {
       const clock = Math.max(0, elapsed / 1000);
       if (clock <= contact) {
@@ -345,22 +346,25 @@ export function createMotionSampler(settings: MotionSettings) {
   const closeDuration = playbackDuration(settings.closingDuration, returning);
   return {
     openDuration, closeDuration, closingContact: returning?.contactTime ?? closeDuration,
+    closingTurnaround: returning?.turnaroundTime ?? closeDuration,
     closingSpeed: Math.abs(returning?.velocityAt(returning.contactTime) ?? 0),
     closingVelocityAt: (elapsed: number) => returning?.velocityAt(elapsed) ?? 0,
     closingAccelerationAt: (elapsed: number) => returning?.accelerationAt(elapsed) ?? 0,
     openingPeak: opening?.peakTime ?? openDuration,
-    frame(direction: 'open' | 'close', elapsed: number, spread = settings.spread, linkedReturn = false, continuousOrbit = false) {
+    frame(direction: 'open' | 'close', elapsed: number, spread = settings.spread, linkedReturn = false, continuousOrbit = false,
+      offsets?: { extensionOffset: number; orbitOffset: number; orbitScale?: number }) {
       const openingLeg = direction === 'open';
       const linking = !openingLeg && linkedReturn;
       const p = clamp(elapsed / (openingLeg ? openDuration : linking ? LINKED_CLOSE_DURATION : closeDuration));
-      return renderMotion(openingLeg ? OPEN_FRAME * p : mix(OPEN_FRAME, 1, p), { ...settings, spread }, opening, returning, 0, true, linking, continuousOrbit);
+      return renderMotion(openingLeg ? OPEN_FRAME * p : mix(OPEN_FRAME, 1, p), { ...settings, spread }, opening, returning, 0, true, linking, continuousOrbit, offsets);
     },
   };
 }
 
 export const LINKED_CLOSE_DURATION = 420;
 
-function renderMotion(time: number, settings: MotionSettings, openingSpring: OpeningSpring, returnSpring: ReturnSpring, closingOffset = 0, measureGap = false, linkedReturn = false, continuousOrbit = false) {
+function renderMotion(time: number, settings: MotionSettings, openingSpring: OpeningSpring, returnSpring: ReturnSpring, closingOffset = 0, measureGap = false, linkedReturn = false, continuousOrbit = false,
+  offsets?: { extensionOffset: number; orbitOffset: number; orbitScale?: number }) {
   const t = clamp(time);
   const closing = t > OPEN_FRAME || (t === OPEN_FRAME && closingOffset !== 0);
   const segment = closing ? (t - OPEN_FRAME) / (1 - OPEN_FRAME) : t / OPEN_FRAME;
@@ -385,7 +389,7 @@ function renderMotion(time: number, settings: MotionSettings, openingSpring: Ope
       : baseOpenness);
   const openness = impact?.openness ?? spring?.openness ?? (sharedStrain ? clamp(strain) : baseOpenness);
   const extension = (impact?.extension ?? settings.spread * (sharedStrain ? strain : baseOpenness))
-    + closingOffset * (impact?.openness ?? 1 - gesture);
+    + closingOffset * (impact?.openness ?? 1 - gesture) + (offsets?.extensionOffset ?? 0);
   const contour = openness === 0 ? REST_CONTOUR : openness === 1 ? OPEN_CONTOUR : restContour(mix(8, 18, openness));
   // Grow back continuously with the inward impulse, without a hold or a second
   // reconnection stage. The squared travel keeps early growth restrained.
@@ -398,7 +402,7 @@ function renderMotion(time: number, settings: MotionSettings, openingSpring: Ope
   // Carry the tips through contact in the same direction as the next opening.
   const linkedOrbit = gesture - 1.5 * p ** 4 * (1 - p);
   const closeOrbit = continuousOrbit && !linkedReturn ? 2 * segment ** 2 - segment ** 3 : gesture;
-  const orbit = closing ? 1 + (linkedReturn ? linkedOrbit : closeOrbit) : openingOrbit;
+  const orbit = (closing ? 1 + (linkedReturn ? linkedOrbit : closeOrbit) : openingOrbit) * (offsets?.orbitScale ?? 1) + (offsets?.orbitOffset ?? 0);
   const end = orbit + .5 - frontTrim * .5;
   const originalStart = orbit + tailTrim * .5;
   // A retains its original contour-relative tail proportions.
