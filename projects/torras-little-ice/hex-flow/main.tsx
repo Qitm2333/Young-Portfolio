@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { projectCaseUrl } from '../../../src/data/projectResources';
-import { calculatedOvershoot, DEFAULT_SETTINGS, MAX_OPENING_OVERSHOOT, MAX_SPRING_DAMPING, MIN_OPENING_DURATION, MIN_SPRING_DAMPING, motionAt, mountMotion, type MotionController, type MotionSettings, type MotionVariant } from './motion';
+import { calculatedOvershoot, DEFAULT_SETTINGS, MAX_OPENING_OVERSHOOT, MAX_SPRING_DAMPING, MIN_OPENING_DURATION, MIN_SPRING_DAMPING, motionAt, mountMotion, returnSpeedForSettings, type MotionController, type MotionSettings, type MotionVariant } from './motion';
 import './study.css';
 
 const en = new URLSearchParams(location.search).get('lang') === 'en';
@@ -13,6 +13,7 @@ const labels = en ? {
   tailShortening: 'Tail shortening', tailHint: '0 = no extra shortening.',
   openingOvershoot: 'Opening overshoot', springDamping: 'Spring damping', calculatedOvershoot: 'Calculated overshoot',
   springOscillation: 'Spring oscillation',
+  returnSpeedLimit: 'Return speed limit', returnSpeedGain: 'Distance response', returnContactPercent: 'Contact point', returnSpringFrequency: 'Return spring frequency', returnDampingMultiplier: 'Return damping multiplier', contactSpeed: 'Contact speed',
   progress: 'Scrub the transition', dark: 'Dark', light: 'Light', reduce: 'Reduced motion is on. Tap to switch between the two still poses.',
   phases: { idle: 'Ready', split: 'Unfold', settling: 'Settling', open: 'Unfolded', return: 'Return', 'return-settling': 'Settling', preview: 'Preview' },
 } : {
@@ -21,6 +22,7 @@ const labels = en ? {
   tailShortening: '拖尾缩短力度', tailHint: '0 = 不额外缩短拖尾。',
   openingOvershoot: '展开过冲', springDamping: '弹簧阻尼', calculatedOvershoot: '计算过冲',
   springOscillation: '弹簧回摆',
+  returnSpeedLimit: '回程速度上限', returnSpeedGain: '距离响应系数', returnContactPercent: '接触时点', returnSpringFrequency: '回程弹簧频率', returnDampingMultiplier: '回程衰减倍率', contactSpeed: '接触瞬时速度',
   progress: '拖动查看过渡', dark: '深色', light: '浅色', reduce: '已开启减少动态效果，点击切换两种静态造型。',
   phases: { idle: '待机', split: '展开', settling: '回稳', open: '停留', return: '收回', 'return-settling': '回稳', preview: '预览' },
 };
@@ -30,7 +32,8 @@ const variants: { value: MotionVariant; zh: string; en: string }[] = [
   { value: 'shared-pull', zh: 'D · 拉伸与收短联动（较缓）', en: 'D · Coupled pull, slower' },
   { value: 'shared-orbit', zh: 'E · 拉伸与收短联动（较快）', en: 'E · Coupled pull, faster' },
   { value: 'late-pull', zh: 'K · 晚半拍再回弹', en: 'K · Delayed rebound' },
-  { value: 'velocity-spring', zh: 'M · 动能与阻尼', en: 'M · Velocity and damping' },
+  { value: 'velocity-spring', zh: 'M-1 · 真实速度与阻尼', en: 'M-1 · Actual velocity and damping' },
+  { value: 'velocity-spring-2', zh: 'M-2 · 基线速度与阻尼', en: 'M-2 · Baseline velocity and damping' },
 ];
 
 function Contour({ spread }: { spread: number }) {
@@ -89,7 +92,8 @@ function Study() {
   };
   const play = () => controller.current?.play();
   const open = phase === 'open' || phase === 'settling';
-  const useSpring = settings.variant === 'velocity-spring';
+  const useSpring = settings.variant === 'velocity-spring' || settings.variant === 'velocity-spring-2';
+  const useM2 = settings.variant === 'velocity-spring-2';
   return <main className="study">
     <header className="study-header"><a href={projectCaseUrl('torras-little-ice')}>↖ {labels.back}</a><span>LITTLE ICE / LAB</span></header>
     <section className="intro"><p>{labels.eyebrow}</p><h1>{labels.title}</h1></section>
@@ -124,6 +128,17 @@ function Study() {
           <label htmlFor="calculated-overshoot">{labels.calculatedOvershoot}</label>
           <output className="numeric-control" id="calculated-overshoot" htmlFor="opening-duration opening-spread spring-damping">{calculatedOvershoot(settings).toFixed(1)}%</output>
         </div>
+        <div className="motion-control">
+          <label htmlFor="return-contact-speed">{labels.contactSpeed}</label>
+          <output className="numeric-control" id="return-contact-speed">{returnSpeedForSettings(settings).toFixed(0)} u/s</output>
+        </div>
+        {useM2 && <>
+          <MotionControl id="return-speed-limit" label={labels.returnSpeedLimit} value={settings.returnSpeedLimit} min={100} max={1600} step={10} unit="u/s" onChange={value => update('returnSpeedLimit', value)} />
+          <MotionControl id="return-speed-gain" label={labels.returnSpeedGain} value={settings.returnSpeedGain} min={.05} max={1.5} step={.01} onChange={value => update('returnSpeedGain', value)} />
+          <MotionControl id="return-contact-percent" label={labels.returnContactPercent} value={settings.returnContactPercent} min={25} max={90} step={1} unit="%" onChange={value => update('returnContactPercent', value)} />
+          <MotionControl id="return-spring-frequency" label={labels.returnSpringFrequency} value={settings.returnSpringFrequency} min={4} max={32} step={.5} unit="rad/s" onChange={value => update('returnSpringFrequency', value)} />
+          <MotionControl id="return-damping-multiplier" label={labels.returnDampingMultiplier} value={settings.returnDampingMultiplier} min={.25} max={2.5} step={.05} unit="×" onChange={value => update('returnDampingMultiplier', value)} />
+        </>}
       </> : <MotionControl id="opening-overshoot" label={labels.openingOvershoot} value={settings.openingOvershoot} min={0} max={MAX_OPENING_OVERSHOOT} step={.01} unit="%" disabled={settings.variant === 'baseline'} onChange={value => update('openingOvershoot', value)} />}
     </div></details>
   </main>;

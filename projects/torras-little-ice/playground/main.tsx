@@ -2,7 +2,7 @@ import { useLayoutEffect, useEffect, useId, useMemo, useRef, useState, type CSSP
 import { createRoot } from 'react-dom/client';
 import { ArrowDownLeft, ArrowUpLeft, ArrowUpRight, AudioWaveform, Box, Brackets, Gift, Hash, Play, RotateCcw, Smile, Square } from 'lucide-react';
 import { projectCaseUrl, projectResourceUrl } from '../../../src/data/projectResources';
-import { contentLimit, createPlayer, DEFAULT_CONTROLS, type ContactSpeedReport, type Controls, type Phase, type Visual } from './player';
+import { contentLimit, createPlayer, DEFAULT_CONTROLS, type ContactSpeedReport, type Controls, type ReturnModel, type Phase, type Visual } from './player';
 import type { CubeSpeedCurve } from './cubeSpin';
 import { StringField } from './StringField';
 import { createGiftPainter, GiftScene } from './GiftScene';
@@ -26,7 +26,10 @@ const modes = [
 type Mode = typeof modes[number];
 const startingText = en ? 'Hello, little ice.' : '你好，小冰块。';
 const initialVisual: Visual = { width: 640, height: 400, scale: .35, phase: 'rest', handoff: null, handoffSpeed: 0, cubeSpinDamping: DEFAULT_CONTROLS.cubeSpinDamping / 100, contactSpeedPx: 0, inheritedSpeedPx: 0, bracketVelocityPx: 0, bracketAccelerationPx: 0, content: 0, reveal: 0, alignment: 0, cube: 1, stretch: 0, openness: 0 };
-const defaultPadding: Record<Mode['id'], number> = { gift: 32, number: 36, face: 16, cube: 64, type: 34, string: 32 };
+const defaultPadding: Record<Mode['id'], number> = { gift: 32, number: 64, face: 64, cube: 64, type: 34, string: 32 };
+const defaultFontSizes = Object.fromEntries(modes.map(mode => [mode.id, mode.id === 'number' || mode.id === 'face' ? 20 : DEFAULT_CONTROLS.fontSize])) as Record<Mode['id'], number>;
+const defaultReturnModels = Object.fromEntries(modes.map(mode => [mode.id, DEFAULT_CONTROLS.returnModel])) as Record<Mode['id'], ReturnModel>;
+const defaultReturnSpeedLimits = Object.fromEntries(modes.map(mode => [mode.id, mode.id === 'cube' ? 3000 : DEFAULT_CONTROLS.returnSpeedLimit])) as Record<Mode['id'], number>;
 const typefaces = [
   ['neo', 'Helvetica Neue', '"Helvetica Neue", "PingFang SC", Arial, sans-serif'],
   ['avenir', 'Avenir Next', '"Avenir Next", "PingFang SC", system-ui, sans-serif'],
@@ -35,7 +38,7 @@ const typefaces = [
   ['mono', 'Monospace', 'ui-monospace, "SF Mono", "PingFang SC", monospace'],
 ] as const;
 type TypeStyle = { family: typeof typefaces[number][0]; weight: number };
-const defaultTypography: Record<'number' | 'type', TypeStyle> = { number: { family: 'neo', weight: 300 }, type: { family: 'system', weight: 400 } };
+const defaultTypography: Record<'number' | 'type', TypeStyle> = { number: { family: 'neo', weight: 200 }, type: { family: 'system', weight: 400 } };
 type FaceRequest = { entries: FaceEntry[]; separate: boolean };
 type FaceRun = FaceRequest & { cue: FaceCue; status: 'playing' | 'between' | 'stopped' };
 
@@ -271,7 +274,6 @@ function StudyScene({ mode, controls, typography, faces, onFacesChange, separate
     if (!player) return;
     if (mode.id === 'type') { input.current?.focus({ preventScroll: true }); return; }
     if (mode.id === 'number') {
-      input.current?.focus({ preventScroll: true });
       if (player.phase === 'rest') submitSignal(signal.trim() ? signal : '88');
       else if (player.phase === 'open') { clearTimeout(automaticClose.current); player.close(); }
       return;
@@ -348,11 +350,13 @@ function StudyScene({ mode, controls, typography, faces, onFacesChange, separate
 function App() {
   const [active, change] = useState(0);
   const [padding, setPadding] = useState(defaultPadding);
-  const [fontSize, setFontSize] = useState(DEFAULT_CONTROLS.fontSize);
+  const [fontSizes, setFontSizes] = useState(defaultFontSizes);
   const [cubeReturnTime, setCubeReturnTime] = useState(DEFAULT_CONTROLS.cubeReturnTime);
   const [cubeContactSpeed, setCubeContactSpeed] = useState(DEFAULT_CONTROLS.cubeContactSpeed);
   const [cubeSpinDamping, setCubeSpinDamping] = useState(DEFAULT_CONTROLS.cubeSpinDamping);
   const [cubeSpeedCurve, setCubeSpeedCurve] = useState<CubeSpeedCurve>(DEFAULT_CONTROLS.cubeSpeedCurve);
+  const [returnModels, setReturnModels] = useState(defaultReturnModels);
+  const [returnSpeedLimits, setReturnSpeedLimits] = useState(defaultReturnSpeedLimits);
   const [cubeContactReport, setCubeContactReport] = useState<ContactSpeedReport>({ trajectoryPx: 0, selectedPx: 0, accelerationPx: 0 });
   const [typography, setTypography] = useState(defaultTypography);
   const [faces, setFaces] = useState(readFaces);
@@ -367,7 +371,7 @@ function App() {
   };
   useEffect(() => saveFaces(faces), [faces]);
   const mode = modes[active];
-  const controls = useMemo(() => ({ padding: padding[mode.id], fontSize, cubeReturnTime, cubeContactSpeed, cubeSpinDamping, cubeSpeedCurve }), [padding, fontSize, cubeReturnTime, cubeContactSpeed, cubeSpinDamping, cubeSpeedCurve, mode.id]);
+  const controls = useMemo(() => ({ padding: padding[mode.id], fontSize: fontSizes[mode.id], cubeReturnTime, cubeContactSpeed, cubeSpinDamping, cubeSpeedCurve, returnModel: returnModels[mode.id], returnSpeedLimit: returnSpeedLimits[mode.id] }), [padding, fontSizes, cubeReturnTime, cubeContactSpeed, cubeSpinDamping, cubeSpeedCurve, returnModels, returnSpeedLimits, mode.id]);
   const fontMode = mode.id === 'number' || mode.id === 'type' ? mode.id : undefined;
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const navigate = (event: KeyboardEvent, from: number) => {
@@ -394,14 +398,26 @@ function App() {
         <output>{controls.padding} px</output>
       </label>
       <label>{en ? 'Content font size' : '内容字号'}
-        <input type="range" min={20} max={60} step={1} value={controls.fontSize} onChange={event => setFontSize(event.currentTarget.valueAsNumber)} />
+        <input type="range" min={20} max={60} step={1} value={controls.fontSize} onChange={event => setFontSizes({ ...fontSizes, [mode.id]: event.currentTarget.valueAsNumber })} />
         <output>{controls.fontSize} px</output>
       </label>
+      <label>{en ? 'Bracket return model' : '括号收回模型'}
+        <select aria-label={en ? 'Bracket return model' : '括号收回模型'} value={controls.returnModel} onChange={event => {
+          setReturnModels({ ...returnModels, [mode.id]: event.currentTarget.value as ReturnModel });
+        }}>
+          <option value="velocity-spring">M-1 · {en ? 'Kinetic spring' : '实际动能与阻尼'}</option>
+          <option value="velocity-spring-2">M-2 · {en ? 'Limited-speed spring' : '限速动能与阻尼'}</option>
+        </select>
+      </label>
+      {controls.returnModel === 'velocity-spring-2' && <label>{en ? 'Return speed limit' : '回程速度上限'}
+        <input type="range" min={100} max={3000} step={10} value={controls.returnSpeedLimit} onChange={event => setReturnSpeedLimits({ ...returnSpeedLimits, [mode.id]: event.currentTarget.valueAsNumber })} />
+        <output>{controls.returnSpeedLimit} u/s</output>
+      </label>}
       {mode.id === 'cube' && <label>{en ? 'Cube return time' : 'Cube 收回时长'}
         <input type="range" min={300} max={1200} step={50} value={controls.cubeReturnTime} onChange={event => setCubeReturnTime(event.currentTarget.valueAsNumber)} />
         <output>{controls.cubeReturnTime} ms</output>
       </label>}
-      {mode.id === 'cube' && <label>{en ? 'Contact speed override / side' : '每侧接触速度覆盖'}
+      {mode.id === 'cube' && controls.returnModel === 'velocity-spring' && <label>{en ? 'Contact speed override / side' : '每侧接触速度覆盖'}
         <input type="range" min={0} max={1200} step={10} value={controls.cubeContactSpeed} onChange={event => setCubeContactSpeed(event.currentTarget.valueAsNumber)} />
         <output>{controls.cubeContactSpeed ? `${controls.cubeContactSpeed} px/s` : `${en ? 'Auto' : '自动'} · ${cubeContactReport.selectedPx.toFixed(0)} px/s`}</output>
       </label>}
@@ -409,7 +425,7 @@ function App() {
         <input type="range" min={25} max={200} step={5} value={controls.cubeSpinDamping} onChange={event => setCubeSpinDamping(event.currentTarget.valueAsNumber)} />
         <output>{controls.cubeSpinDamping}%</output>
       </label>}
-      {mode.id === 'cube' && <label>{en ? 'Contact speed model' : '接触速度模型'}
+      {mode.id === 'cube' && controls.returnModel === 'velocity-spring' && <label>{en ? 'Contact speed model' : '接触速度模型'}
         <select aria-label={en ? 'Contact speed model' : '接触速度模型'} value={controls.cubeSpeedCurve} onChange={event => setCubeSpeedCurve(event.currentTarget.value as CubeSpeedCurve)}>
           <option value="trajectory">{en ? 'Actual bracket trajectory' : '括号轨迹实际速度'}</option>
           <option value="linear-fit">{en ? 'Global linear fit' : '整体线性拟合'}</option>
@@ -418,7 +434,9 @@ function App() {
         </select>
       </label>}
       <button type="button" title={en ? 'Reset settings' : '恢复默认参数'} aria-label={en ? 'Reset settings' : '恢复默认参数'} className="reset-input" onClick={() => {
-        setPadding({ ...padding, [mode.id]: defaultPadding[mode.id] }); setFontSize(DEFAULT_CONTROLS.fontSize); setCubeReturnTime(DEFAULT_CONTROLS.cubeReturnTime); setCubeContactSpeed(DEFAULT_CONTROLS.cubeContactSpeed); setCubeSpinDamping(DEFAULT_CONTROLS.cubeSpinDamping); setCubeSpeedCurve(DEFAULT_CONTROLS.cubeSpeedCurve);
+        setPadding({ ...padding, [mode.id]: defaultPadding[mode.id] }); setFontSizes({ ...fontSizes, [mode.id]: defaultFontSizes[mode.id] }); setCubeReturnTime(DEFAULT_CONTROLS.cubeReturnTime); setCubeContactSpeed(DEFAULT_CONTROLS.cubeContactSpeed); setCubeSpinDamping(DEFAULT_CONTROLS.cubeSpinDamping); setCubeSpeedCurve(DEFAULT_CONTROLS.cubeSpeedCurve);
+        setReturnModels({ ...returnModels, [mode.id]: defaultReturnModels[mode.id] });
+        setReturnSpeedLimits({ ...returnSpeedLimits, [mode.id]: defaultReturnSpeedLimits[mode.id] });
         if (fontMode) setTypography({ ...typography, [fontMode]: defaultTypography[fontMode] });
       }}><RotateCcw size={16} /></button>
       {mode.id === 'cube' && <div className="axis-controls" aria-label={en ? 'Cube rotation axis' : '立方体旋转轴'}>

@@ -1,8 +1,8 @@
 import { DEFAULT_SETTINGS, REST_HEX_EXTENTS, returnContactSpeed } from '../hex-flow/motion';
 
 export const CUBE_OPEN_SPIN_DURATION = 360;
-export const CUBE_MAIN_RETURN_DURATION = 600;
-export const CUBE_SPIN_DAMPING = 85;
+export const CUBE_MAIN_RETURN_DURATION = 450;
+export const CUBE_SPIN_DAMPING = 65;
 export const CUBE_IDLE_SPEED = .55;
 export const CUBE_RETURN_MOMENTUM = .45;
 export const CUBE_REFERENCE_SCALE = .35;

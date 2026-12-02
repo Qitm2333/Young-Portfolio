@@ -1,4 +1,4 @@
-import { calculatedOvershoot, createMotionSampler, DEFAULT_SETTINGS, LINKED_CLOSE_DURATION } from '../hex-flow/motion';
+import { calculatedOvershoot, createMotionSampler, DEFAULT_SETTINGS, LINKED_CLOSE_DURATION, type MotionSettings, type MotionVariant } from '../hex-flow/motion';
 import type { GiftFrame } from './GiftScene';
 import { calibratedContactSpeed, CUBE_MAIN_RETURN_DURATION, CUBE_OPEN_SPIN_DURATION, CUBE_SPIN_DAMPING, returnAngularSpeed, type CubeSpeedCurve } from './cubeSpin';
 
@@ -6,7 +6,8 @@ export type Phase = 'rest' | 'aligning' | 'opening' | 'open' | 'closing';
 export type Layout = { width: number; height: number; scale: number };
 export type ContactSpeedReport = { trajectoryPx: number; selectedPx: number; accelerationPx: number };
 export type Visual = Layout & { phase: Phase; handoff: 'open' | 'close' | null; handoffSpeed: number; cubeSpinDamping: number; contactSpeedPx: number; inheritedSpeedPx: number; bracketVelocityPx: number; bracketAccelerationPx: number; content: number; reveal: number; alignment: number; cube: number; stretch: number; openness: number };
-export const DEFAULT_CONTROLS = { padding: 32, fontSize: 36, cubeReturnTime: 600, cubeContactSpeed: 0, cubeSpinDamping: CUBE_SPIN_DAMPING, cubeSpeedCurve: 'trajectory' as CubeSpeedCurve };
+export type ReturnModel = Extract<MotionVariant, 'velocity-spring' | 'velocity-spring-2'>;
+export const DEFAULT_CONTROLS = { padding: 32, fontSize: 36, cubeReturnTime: CUBE_MAIN_RETURN_DURATION, cubeContactSpeed: 0, cubeSpinDamping: CUBE_SPIN_DAMPING, cubeSpeedCurve: 'trajectory' as CubeSpeedCurve, returnModel: 'velocity-spring-2' as ReturnModel, returnSpeedLimit: DEFAULT_SETTINGS.returnSpeedLimit };
 export type Controls = typeof DEFAULT_CONTROLS;
 type FaceAccent = { start: number; peak: number };
 const FACE_MOTION_RESERVE = 24;
@@ -43,7 +44,14 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
   let contentWidth = 0, controls = options.controls;
   let layout: Layout = { width: 640, height: 400, scale: .35 };
   let goal = 150, width = 150, velocity = 0, closingWidth = 150;
-  let sampler = createMotionSampler({ ...DEFAULT_SETTINGS, spread: width });
+  const motionSettings = (spread: number, closingDuration = DEFAULT_SETTINGS.closingDuration): MotionSettings => ({
+    ...DEFAULT_SETTINGS,
+    variant: controls.returnModel,
+    returnSpeedLimit: controls.returnSpeedLimit,
+    spread,
+    closingDuration,
+  });
+  let sampler = createMotionSampler(motionSettings(width));
   let elapsed = 0, frame = 0, last = 0, paused = false, disposed = false;
   let giftAge = 0, holdAge = 0;
   let faceAccent: FaceAccent | undefined;
@@ -79,9 +87,12 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
   const publishContactSpeed = (spread = goal, source?: ReturnType<typeof createMotionSampler>) => {
     if (!options.cube) return;
     const duration = Math.max(250, controls.cubeReturnTime || CUBE_MAIN_RETURN_DURATION);
-    const trajectory = source ?? createMotionSampler({ ...DEFAULT_SETTINGS, spread, closingDuration: duration });
+    const trajectory = source ?? createMotionSampler(motionSettings(spread, duration));
     const trajectoryPx = trajectory.closingSpeed * layout.scale;
-    const selectedPx = controls.cubeContactSpeed > 0 ? controls.cubeContactSpeed
+    // M-2 hands off the exact speed used by its bracket trajectory. The older
+    // override and fitted curves remain available only for M-1 comparisons.
+    const selectedPx = controls.returnModel === 'velocity-spring-2' ? trajectoryPx
+      : controls.cubeContactSpeed > 0 ? controls.cubeContactSpeed
       : calibratedContactSpeed(trajectoryPx, duration, controls.cubeSpeedCurve);
     contactReport = {
       trajectoryPx,
@@ -156,7 +167,7 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
       holdAge = 0;
       faceAccent = accent;
       width = goal; velocity = 0;
-      sampler = createMotionSampler({ ...DEFAULT_SETTINGS, spread: width });
+      sampler = createMotionSampler(motionSettings(width));
       setPhase(media.matches ? 'open' : 'opening');
     } else {
       pending = null;
@@ -164,8 +175,8 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
       if (phase !== 'open') return;
       linkedReturn = linked;
       closingWidth = width;
-      sampler = createMotionSampler({ ...DEFAULT_SETTINGS, spread: closingWidth,
-        closingDuration: options.cube ? Math.max(250, controls.cubeReturnTime || CUBE_MAIN_RETURN_DURATION) : DEFAULT_SETTINGS.closingDuration });
+      sampler = createMotionSampler(motionSettings(closingWidth,
+        options.cube ? Math.max(250, controls.cubeReturnTime || CUBE_MAIN_RETURN_DURATION) : DEFAULT_SETTINGS.closingDuration));
       publishContactSpeed(closingWidth, sampler);
       closingContactSpeedPx = contactReport.selectedPx;
       closingContactScale = layout.scale;
@@ -259,7 +270,7 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
   setPhase(phase);
   resize();
   width = goal; velocity = 0;
-  sampler = createMotionSampler({ ...DEFAULT_SETTINGS, spread: width });
+  sampler = createMotionSampler(motionSettings(width));
   render();
   return {
     open(linked = false, accent?: FaceAccent) { activate('open', linked, accent); }, close(linkToNext = false) { activate('close', linkToNext); },

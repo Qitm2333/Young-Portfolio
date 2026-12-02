@@ -1,4 +1,4 @@
-export type MotionVariant = 'baseline' | 'shared-pull' | 'shared-orbit' | 'late-pull' | 'velocity-spring';
+export type MotionVariant = 'baseline' | 'shared-pull' | 'shared-orbit' | 'late-pull' | 'velocity-spring' | 'velocity-spring-2';
 
 export interface MotionSettings {
   openingDuration: number;
@@ -8,6 +8,11 @@ export interface MotionSettings {
   springDamping: number;
   springOscillation: boolean;
   tailShortening: number;
+  returnSpeedLimit: number;
+  returnSpeedGain: number;
+  returnContactPercent: number;
+  returnSpringFrequency: number;
+  returnDampingMultiplier: number;
   variant?: MotionVariant;
 }
 
@@ -15,7 +20,7 @@ export const MAX_OPENING_OVERSHOOT = 50;
 export const MIN_OPENING_DURATION = 300;
 export const MIN_SPRING_DAMPING = 25;
 export const MAX_SPRING_DAMPING = 100;
-export const DEFAULT_SETTINGS: MotionSettings = { openingDuration: 800, closingDuration: 800, spread: 400, openingOvershoot: 3.34, springDamping: 65, springOscillation: true, tailShortening: .2, variant: 'velocity-spring' };
+export const DEFAULT_SETTINGS: MotionSettings = { openingDuration: 800, closingDuration: 800, spread: 400, openingOvershoot: 3.34, springDamping: 65, springOscillation: true, tailShortening: .2, returnSpeedLimit: 430, returnSpeedGain: .38, returnContactPercent: 56, returnSpringFrequency: 13, returnDampingMultiplier: 1, variant: 'velocity-spring' };
 export const OPEN_FRAME = .5;
 const SAMPLES = 120;
 const SHOULDER_TRIM = .64 / 3;
@@ -92,6 +97,25 @@ const SHOULDER_TURN = 1 - (1 - SHOULDER_ORBIT) ** .25;
 const SPRING_FREQUENCY = 12;
 const SHOULDER_REFERENCE_DAMPING = .8;
 const dampingRatio = (settings: MotionSettings) => Math.min(MAX_SPRING_DAMPING, Math.max(MIN_SPRING_DAMPING, settings.springDamping)) / 100;
+const isVelocitySpring = (settings: MotionSettings) => settings.variant === 'velocity-spring' || settings.variant === 'velocity-spring-2';
+
+function returnMotionParameters(settings: MotionSettings) {
+  const legacy = settings.variant === 'velocity-spring-2';
+  const contactRatio = legacy ? Math.min(90, Math.max(25, settings.returnContactPercent)) / 100 : .56;
+  const contact = contactRatio * Math.max(1, settings.closingDuration) / 1000;
+  const speed = legacy
+    ? Math.max(1, settings.returnSpeedLimit) * Math.tanh(Math.max(0, settings.returnSpeedGain) * Math.max(0, settings.spread) / (contact * Math.max(1, settings.returnSpeedLimit)))
+    : Math.max(0, settings.spread) / contact;
+  const damping = legacy
+    ? Math.min(1, Math.max(.25, dampingRatio(settings) * Math.min(2.5, Math.max(.25, settings.returnDampingMultiplier))))
+    : dampingRatio(settings);
+  const frequency = legacy ? Math.min(32, Math.max(4, settings.returnSpringFrequency)) : 13;
+  return { contact, speed, damping, frequency };
+}
+
+export function returnSpeedForSettings(settings: MotionSettings) {
+  return returnMotionParameters(settings).speed;
+}
 
 function springPeakTime(damping: number) {
   return damping >= 1 ? 1 / SPRING_FREQUENCY
@@ -150,7 +174,7 @@ function createDampedSpring(velocity: number, damping: number, allowsCrossing: b
 }
 
 function createOpeningSpring(settings: MotionSettings) {
-  if (settings.variant !== 'velocity-spring') return null;
+  if (!isVelocitySpring(settings)) return null;
   const { entry, slope, velocity, damping } = springLaunch(settings);
   const spring = createDampedSpring(velocity, damping, settings.springOscillation);
   const offsetAt = (elapsed: number) => spring.offsetAt(elapsed / 1000 - entry);
@@ -172,10 +196,9 @@ function createOpeningSpring(settings: MotionSettings) {
 }
 
 function createReturnSpring(settings: MotionSettings) {
-  if (settings.variant !== 'velocity-spring') return null;
-  const contact = .56 * settings.closingDuration / 1000;
-  const speed = returnContactSpeed(settings.spread, settings.closingDuration);
-  const spring = createDampedSpring(-speed, dampingRatio(settings), settings.springOscillation, 13);
+  if (!isVelocitySpring(settings)) return null;
+  const { contact, speed, damping, frequency } = returnMotionParameters(settings);
+  const spring = createDampedSpring(-speed, damping, settings.springOscillation, frequency);
   const springVelocityAt = (time: number) => {
     const step = .0005;
     const t = Math.max(0, time);
