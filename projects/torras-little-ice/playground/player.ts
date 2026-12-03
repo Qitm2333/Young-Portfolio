@@ -6,11 +6,11 @@ import { stringRecoilClock, stringSpan, type StringFrame } from './stringMotion'
 import type { StringRelease } from './stringWorld';
 
 export type Phase = 'rest' | 'aligning' | 'opening' | 'open' | 'closing';
-export type Layout = { width: number; height: number; scale: number };
+export type Layout = { width: number; height: number; scale: number; fit: number };
 export type ContactSpeedReport = { trajectoryPx: number; selectedPx: number; accelerationPx: number };
 export type Visual = Layout & { phase: Phase; handoff: 'open' | 'close' | null; handoffSpeed: number; cubeSpinDamping: number; contactSpeedPx: number; inheritedSpeedPx: number; bracketVelocityPx: number; bracketAccelerationPx: number; content: number; reveal: number; alignment: number; cube: number; stretch: number; openness: number };
 export type ReturnModel = Extract<MotionVariant, 'velocity-spring' | 'velocity-spring-2'>;
-export const DEFAULT_CONTROLS = { padding: 32, fontSize: 36, cubeReturnTime: CUBE_MAIN_RETURN_DURATION, cubeContactSpeed: 0, cubeSpinDamping: CUBE_SPIN_DAMPING, cubeSpeedCurve: 'trajectory' as CubeSpeedCurve, returnModel: 'velocity-spring-2' as ReturnModel, returnSpeedLimit: DEFAULT_SETTINGS.returnSpeedLimit };
+export const DEFAULT_CONTROLS = { padding: 32, fontSize: 36, stringReturnTime: DEFAULT_SETTINGS.closingDuration, stringClearReturnTime: 600, cubeReturnTime: CUBE_MAIN_RETURN_DURATION, cubeContactSpeed: 0, cubeSpinDamping: CUBE_SPIN_DAMPING, cubeSpeedCurve: 'trajectory' as CubeSpeedCurve, returnModel: 'velocity-spring-2' as ReturnModel, returnSpeedLimit: DEFAULT_SETTINGS.returnSpeedLimit };
 export type Controls = typeof DEFAULT_CONTROLS;
 type FaceAccent = { start: number; peak: number };
 const FACE_MOTION_RESERVE = 24;
@@ -22,19 +22,18 @@ const innerSlope = (probe.frame('open', probe.openDuration, 400).innerEdge - inn
 const edgeGuard = 14;
 const outerRadius = 69;
 const settledGap = (spread: number, scale: number) => 2 * (innerOffset + innerSlope * spread - 2) * scale;
-const maxSpreadAt = (width: number, scale: number) => {
-  const travel = Math.max(1, (width / 2 - edgeGuard) / scale - outerRadius);
-  return travel / (1 + calculatedOvershoot({ ...DEFAULT_SETTINGS, spread: travel }) / 100);
-};
-
-export function contentLimit(width: number, padding: number) {
-  if (!width) return 1;
-  const scale = shapeScale(width);
-  const maxSpread = maxSpreadAt(width, scale);
-  return Math.max(36, settledGap(maxSpread, scale) - 2 * padding);
-}
-
 const shapeScale = (width: number) => width <= 470 ? .30 : .35;
+const spreadForContent = (canvasWidth: number, contentWidth: number, padding: number) =>
+  Math.max(1, ((contentWidth + 2 * padding) / (2 * shapeScale(canvasWidth)) - innerOffset + 2) / innerSlope);
+
+/** Fit the complete composition, including the opening spring's furthest reach.
+ * Content and padding stay in natural CSS pixels until this one shared fit. */
+export function fitBracketLayout(canvasWidth: number, spread: number) {
+  const base = shapeScale(canvasWidth);
+  const peak = spread * (1 + calculatedOvershoot({ ...DEFAULT_SETTINGS, spread }) / 100);
+  const fit = Math.min(1, Math.max(1, canvasWidth / 2 - edgeGuard) / ((outerRadius + peak) * base));
+  return { fit, scale: base * fit };
+}
 
 export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: SVGGElement, options: {
   cube: boolean; face?: boolean; elasticWidth?: boolean; initiallyOpen: boolean; controls: Controls;
@@ -47,7 +46,7 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
 }) {
   let phase: Phase = options.initiallyOpen ? 'open' : 'rest';
   let contentWidth = 0, controls = options.controls;
-  let layout: Layout = { width: 640, height: 400, scale: .35 };
+  let layout: Layout = { width: 640, height: 400, scale: .35, fit: 1 };
   let goal = 150, width = 150, velocity = 0, closingWidth = 150;
   let stringPull = 0;
   let stringRecoil = false;
@@ -76,13 +75,7 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     stage.dataset.phase = next;
     options.onPhase(next);
   };
-  const chooseWidth = () => {
-    const { width: canvasWidth, scale } = layout;
-    const max = maxSpreadAt(canvasWidth, scale);
-    const desiredGap = Math.min(contentWidth, contentLimit(canvasWidth, controls.padding)) + 2 * controls.padding;
-    const spread = (desiredGap / (2 * scale) - innerOffset + 2) / innerSlope;
-    return clamp(spread, 1, Math.max(1, max));
-  };
+  const chooseWidth = () => spreadForContent(layout.width, contentWidth, controls.padding);
   const closeEnd = () => linkedReturn ? sampler.closingTurnaround : options.cube ? sampler.closingContact : sampler.closeDuration;
   const closingClock = () => stringRecoil ? stringRecoilClock(elapsed) : elapsed;
   const openingClock = () => faceRebound ? faceReleaseAt(elapsed, faceRebound).clock : elapsed;
@@ -115,13 +108,18 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
   const render = () => {
     const returning = phase === 'closing';
     const rest = phase === 'rest' || phase === 'aligning';
+    // Live width changes already have a spring. Deriving the fit from that same
+    // width keeps resizing continuous and does not squeeze the content first.
+    // A cargo throw changes closingWidth, but must retain the scale used at the
+    // outward turn so its stretched span carries straight into the return.
+    Object.assign(layout, fitBracketLayout(layout.width, width));
     const leg = returning ? 'close' : 'open';
     const release = phase === 'opening' && faceRebound ? faceReleaseAt(elapsed, faceRebound) : undefined;
     const clock = rest ? 0 : phase === 'open' ? sampler.openDuration : returning ? closingClock() : release?.clock ?? elapsed;
     const displayWidth = options.paintString && phase === 'open' ? width + stringPull / (2 * layout.scale * innerSlope) : width;
     const pose = sampler.frame(rest ? 'open' : leg, clock, rest ? width : returning ? closingWidth : displayWidth, false, returning && options.cube, release);
     const aperture = rest ? 0 : Math.max(0, (pose.innerEdge - 2) * 2 * layout.scale);
-    const content = Math.max(0, settledGap(goal, layout.scale) - 2 * controls.padding);
+    const content = Math.max(0, settledGap(goal, layout.scale) - 2 * controls.padding * layout.fit);
     const alignment = phase === 'aligning' ? clamp(elapsed / CUBE_OPEN_SPIN_DURATION) : 0;
     // Angular velocity is in radians/second, driven by actual contact speed
     // rather than the contour's longer, spring-inclusive playback duration.
@@ -136,11 +134,11 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     const cube = options.cube && (phase === 'rest' || phase === 'aligning') ? 1 : 0;
     const stretch = rest ? 0 : pose.extension;
     const eyeProgress = rest ? 0 : ease(Math.max(0, pose.extension) / Math.max(12, Math.min(goal * .55, 120)));
-    const eyeTarget = innerOffset + innerSlope * Math.max(0, pose.extension) - (controls.padding + 5) / layout.scale;
+    const eyeTarget = innerOffset + innerSlope * Math.max(0, pose.extension) - (controls.padding + 5) * layout.fit / layout.scale;
     const eyeX = 19 + Math.max(0, eyeTarget - 19) * eyeProgress;
     const eyeSize = 1 - .25 * eyeProgress;
-    const faceWidth = Math.max(1, contentWidth - FACE_MOTION_RESERVE);
-    const eyeRoom = Math.max(0, (eyeX - 8.5 * eyeSize) * layout.scale - 8) * 2;
+    const faceWidth = Math.max(1, contentWidth - FACE_MOTION_RESERVE) * layout.fit;
+    const eyeRoom = Math.max(0, (eyeX - 8.5 * eyeSize) * layout.scale - 8 * layout.fit) * 2;
     const reveal = rest ? 0 : returning ? 1 - ease(elapsed / 155) : phase === 'open' ? 1
     : options.cube ? ease((elapsed - 205) / 360) : options.face
         ? ease((elapsed - 22) / (sampler.openingPeak * .32)) * ease((eyeRoom / faceWidth - .012) / .40)
@@ -149,7 +147,7 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     contour.setAttribute('transform', `translate(${layout.width / 2} ${layout.height / 2}) scale(${layout.scale})`);
     stage.style.setProperty('--aperture', `${aperture}px`);
     stage.style.setProperty('--content-width', `${content}px`);
-    stage.style.setProperty('--content-limit', `${contentLimit(layout.width, controls.padding)}px`);
+    stage.style.setProperty('--scene-fit', String(layout.fit));
     stage.style.setProperty('--shape-scale', String(layout.scale));
     stage.style.setProperty('--cube-alignment', String(alignment));
     stage.style.setProperty('--reveal', String(reveal));
@@ -203,8 +201,10 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
       linkedReturn = linked;
       closingWidth = width + (options.paintString ? stringPull / (2 * layout.scale * innerSlope) : 0);
       stringPull = 0;
-      sampler = createMotionSampler(motionSettings(closingWidth,
-        options.cube ? Math.max(250, controls.cubeReturnTime || CUBE_MAIN_RETURN_DURATION) : DEFAULT_SETTINGS.closingDuration));
+      const returnTime = options.cube ? controls.cubeReturnTime
+        : options.paintString ? stringRecoil ? controls.stringClearReturnTime : controls.stringReturnTime
+        : DEFAULT_SETTINGS.closingDuration;
+      sampler = createMotionSampler(motionSettings(closingWidth, Math.max(250, returnTime)));
       publishContactSpeed(closingWidth, sampler);
       closingContactSpeedPx = contactReport.selectedPx;
       closingContactScale = layout.scale;
@@ -286,18 +286,18 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
   }
   const retarget = () => {
     goal = chooseWidth();
-    publishContactSpeed(goal);
     if (phase === 'rest' || phase === 'aligning' || media.matches || awaitingFaceMeasure) {
       width = goal; velocity = 0;
       if (awaitingFaceMeasure) { sampler = createMotionSampler(motionSettings(width)); awaitingFaceMeasure = false; }
     }
     render();
+    publishContactSpeed(goal);
     request();
   };
   const resize = () => {
     const { clientWidth: w, clientHeight: h } = stage;
     if (!w || !h) return;
-    layout = { width: w, height: h, scale: shapeScale(w) };
+    layout = { ...layout, width: w, height: h };
     retarget();
   };
   const visibility = () => { cancelAnimationFrame(frame); frame = 0; last = 0; request(); };

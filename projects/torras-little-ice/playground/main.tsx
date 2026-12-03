@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useEffect, useId, useMemo, useRef, useSta
 import { createRoot } from 'react-dom/client';
 import { ArrowDownLeft, ArrowUpLeft, ArrowUpRight, AudioWaveform, Box, Brackets, Gift, Play, RotateCcw, Smile, Square } from 'lucide-react';
 import { projectCaseUrl, projectResourceUrl } from '../../../src/data/projectResources';
-import { contentLimit, createPlayer, DEFAULT_CONTROLS, type ContactSpeedReport, type Controls, type ReturnModel, type Phase, type Visual } from './player';
+import { createPlayer, DEFAULT_CONTROLS, type ContactSpeedReport, type Controls, type ReturnModel, type Phase, type Visual } from './player';
 import type { CubeSpeedCurve } from './cubeSpin';
 import { StringField, type StringFieldHandle } from './StringField';
 import { createGiftPainter, GiftScene } from './GiftScene';
@@ -37,7 +37,7 @@ const pickRandomCopy = (previous: string) => {
   const choices = randomCopy.filter(copy => copy !== previous);
   return choices[Math.floor(Math.random() * choices.length)];
 };
-const initialVisual: Visual = { width: 640, height: 400, scale: .35, phase: 'rest', handoff: null, handoffSpeed: 0, cubeSpinDamping: DEFAULT_CONTROLS.cubeSpinDamping / 100, contactSpeedPx: 0, inheritedSpeedPx: 0, bracketVelocityPx: 0, bracketAccelerationPx: 0, content: 0, reveal: 0, alignment: 0, cube: 1, stretch: 0, openness: 0 };
+const initialVisual: Visual = { width: 640, height: 400, scale: .35, fit: 1, phase: 'rest', handoff: null, handoffSpeed: 0, cubeSpinDamping: DEFAULT_CONTROLS.cubeSpinDamping / 100, contactSpeedPx: 0, inheritedSpeedPx: 0, bracketVelocityPx: 0, bracketAccelerationPx: 0, content: 0, reveal: 0, alignment: 0, cube: 1, stretch: 0, openness: 0 };
 const defaultPadding: Record<Mode['id'], number> = { gift: 32, text: 64, face: 32, cube: 64, string: 32 };
 const defaultFontSizes = Object.fromEntries(modes.map(mode => [mode.id, mode.id === 'text' || mode.id === 'face' ? 20 : DEFAULT_CONTROLS.fontSize])) as Record<Mode['id'], number>;
 const defaultReturnModels = Object.fromEntries(modes.map(mode => [mode.id, DEFAULT_CONTROLS.returnModel])) as Record<Mode['id'], ReturnModel>;
@@ -175,29 +175,16 @@ function StudyScene({ mode, controls, typography, textOptions, faces, onFacesCha
     const nextFace = faceCue?.anticipate ? root?.querySelector<HTMLElement>('[data-fit-next]') : null;
     if (!root || !box) return;
     const measure = () => {
+      // Measure before scene transforms: padding changes the complete natural
+      // composition, then the player fits content and brackets together.
       if (intrinsic) {
         const style = getComputedStyle(box);
         const reserve = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
-        const available = Math.max(1, contentLimit(root.clientWidth, controls.padding) - reserve);
-        const naturalWidth = mode.id === 'face' ? intrinsic.offsetWidth : intrinsic.getBoundingClientRect().width;
-        let scale = Math.min(1, available / Math.max(1, naturalWidth));
-        root.style.setProperty('--readout-fit', String(scale));
-        if (mode.id === 'face') {
-          const upcoming = nextFace?.offsetWidth ?? 0;
-          controller.current?.update(controls, Math.min(available, Math.max(naturalWidth, upcoming)) + reserve);
-          return;
-        }
-        // Emoji and fallback glyphs can round differently when rendered at a smaller font size.
-        if (mode.id === 'text') {
-          for (let pass = 0; pass < 3; pass++) {
-            const actual = box.getBoundingClientRect().width;
-            if (actual <= available) break;
-            scale *= Math.max(1, available - 1) / actual;
-            root.style.setProperty('--readout-fit', String(scale));
-          }
-        }
+        const naturalWidth = Math.max(intrinsic.offsetWidth, nextFace?.offsetWidth ?? 0);
+        controller.current?.update(controls, naturalWidth + reserve);
+      } else {
+        controller.current?.update(controls, box.offsetWidth);
       }
-      controller.current?.update(controls, box.getBoundingClientRect().width);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -387,6 +374,8 @@ function App() {
   const [active, change] = useState(0);
   const [padding, setPadding] = useState(defaultPadding);
   const [fontSizes, setFontSizes] = useState(defaultFontSizes);
+  const [stringReturnTime, setStringReturnTime] = useState(DEFAULT_CONTROLS.stringReturnTime);
+  const [stringClearReturnTime, setStringClearReturnTime] = useState(DEFAULT_CONTROLS.stringClearReturnTime);
   const [cubeReturnTime, setCubeReturnTime] = useState(DEFAULT_CONTROLS.cubeReturnTime);
   const [cubeContactSpeed, setCubeContactSpeed] = useState(DEFAULT_CONTROLS.cubeContactSpeed);
   const [cubeSpinDamping, setCubeSpinDamping] = useState(DEFAULT_CONTROLS.cubeSpinDamping);
@@ -408,7 +397,7 @@ function App() {
   };
   useEffect(() => saveFaces(faces), [faces]);
   const mode = modes[active];
-  const controls = useMemo(() => ({ padding: padding[mode.id], fontSize: fontSizes[mode.id], cubeReturnTime, cubeContactSpeed, cubeSpinDamping, cubeSpeedCurve, returnModel: returnModels[mode.id], returnSpeedLimit: returnSpeedLimits[mode.id] }), [padding, fontSizes, cubeReturnTime, cubeContactSpeed, cubeSpinDamping, cubeSpeedCurve, returnModels, returnSpeedLimits, mode.id]);
+  const controls = useMemo(() => ({ padding: padding[mode.id], fontSize: fontSizes[mode.id], stringReturnTime, stringClearReturnTime, cubeReturnTime, cubeContactSpeed, cubeSpinDamping, cubeSpeedCurve, returnModel: returnModels[mode.id], returnSpeedLimit: returnSpeedLimits[mode.id] }), [padding, fontSizes, stringReturnTime, stringClearReturnTime, cubeReturnTime, cubeContactSpeed, cubeSpinDamping, cubeSpeedCurve, returnModels, returnSpeedLimits, mode.id]);
   const fontMode = mode.id === 'text';
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const navigate = (event: KeyboardEvent, from: number) => {
@@ -464,6 +453,14 @@ function App() {
           <output>{(textOptions.holdDuration / 1000).toFixed(1)} s</output>
         </label>}
       </>}
+      {mode.id === 'string' && <label>{en ? 'String return time' : 'String 收回时长'}
+        <input type="range" min={300} max={2000} step={50} value={controls.stringReturnTime} onChange={event => setStringReturnTime(event.currentTarget.valueAsNumber)} />
+        <output>{controls.stringReturnTime} ms</output>
+      </label>}
+      {mode.id === 'string' && <label>{en ? 'After clearing return time' : '弹出方块后收回时长'}
+        <input type="range" min={300} max={2000} step={50} value={controls.stringClearReturnTime} onChange={event => setStringClearReturnTime(event.currentTarget.valueAsNumber)} />
+        <output>{controls.stringClearReturnTime} ms</output>
+      </label>}
       {mode.id === 'cube' && <label>{en ? 'Cube return time' : 'Cube 收回时长'}
         <input type="range" min={300} max={1200} step={50} value={controls.cubeReturnTime} onChange={event => setCubeReturnTime(event.currentTarget.valueAsNumber)} />
         <output>{controls.cubeReturnTime} ms</output>
@@ -485,7 +482,7 @@ function App() {
         </select>
       </label>}
       <button type="button" title={en ? 'Reset settings' : '恢复默认参数'} aria-label={en ? 'Reset settings' : '恢复默认参数'} className="reset-input" onClick={() => {
-        setPadding({ ...padding, [mode.id]: defaultPadding[mode.id] }); setFontSizes({ ...fontSizes, [mode.id]: defaultFontSizes[mode.id] }); setCubeReturnTime(DEFAULT_CONTROLS.cubeReturnTime); setCubeContactSpeed(DEFAULT_CONTROLS.cubeContactSpeed); setCubeSpinDamping(DEFAULT_CONTROLS.cubeSpinDamping); setCubeSpeedCurve(DEFAULT_CONTROLS.cubeSpeedCurve);
+        setPadding({ ...padding, [mode.id]: defaultPadding[mode.id] }); setFontSizes({ ...fontSizes, [mode.id]: defaultFontSizes[mode.id] }); setStringReturnTime(DEFAULT_CONTROLS.stringReturnTime); setStringClearReturnTime(DEFAULT_CONTROLS.stringClearReturnTime); setCubeReturnTime(DEFAULT_CONTROLS.cubeReturnTime); setCubeContactSpeed(DEFAULT_CONTROLS.cubeContactSpeed); setCubeSpinDamping(DEFAULT_CONTROLS.cubeSpinDamping); setCubeSpeedCurve(DEFAULT_CONTROLS.cubeSpeedCurve);
         setReturnModels({ ...returnModels, [mode.id]: defaultReturnModels[mode.id] });
         setReturnSpeedLimits({ ...returnSpeedLimits, [mode.id]: defaultReturnSpeedLimits[mode.id] });
         if (fontMode) { setTypography(defaultTypography); setTextOptions(defaultTextOptions); }

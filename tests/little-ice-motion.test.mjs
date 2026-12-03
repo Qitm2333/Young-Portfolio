@@ -210,42 +210,25 @@ test('clear visibly squeezes and throws the brackets while ejecting cargo at dif
 });
 
 test('the string player gives the outer turn room, then retracts without a width reset or renewed slack', t => {
-  let now = 1000, serial = 0;
-  const callbacks = new Map();
-  t.mock.method(performance, 'now', () => now);
-  const globals = {
-    document: { hidden: false, addEventListener() {}, removeEventListener() {} },
-    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
-    requestAnimationFrame: callback => { const id = ++serial; callbacks.set(id, callback); return id; },
-    cancelAnimationFrame: id => callbacks.delete(id),
-    ResizeObserver: class { observe() {} disconnect() {} },
-    IntersectionObserver: class { observe() {} disconnect() {} },
-  };
-  for (const [key, value] of Object.entries(globals)) {
-    const previous = Object.getOwnPropertyDescriptor(globalThis, key);
-    Object.defineProperty(globalThis, key, { configurable: true, value });
-    t.after(() => previous ? Object.defineProperty(globalThis, key, previous) : delete globalThis[key]);
-  }
+  const advance = playerClock(t);
   for (const hz of [30, 60, 120]) {
     for (const canvasWidth of [358, 1056]) {
       const world = new StringWorld();
+      // Keep the previously approved 800ms cargo rhythm as a reference too.
+      const controls = { ...DEFAULT_CONTROLS, stringClearReturnTime: 800 };
       const stage = { clientWidth: canvasWidth, clientHeight: 536, dataset: {}, style: { setProperty() {} } };
       const node = { setAttribute() {} };
       let frame, player;
       player = createPlayer(stage, node, node, {
-        cube: false, initiallyOpen: false, controls: DEFAULT_CONTROLS,
+        cube: false, initiallyOpen: false, controls,
         onPhase() {}, onVisual() {},
         paintString(next) {
           if (next.phase === 'rest' && frame?.phase !== 'rest') world.finishClear();
           frame = next; world.setGeometry(next);
         },
       });
-      const step = () => {
-        now += 1000 / hz;
-        const pending = [...callbacks.values()]; callbacks.clear();
-        pending.forEach(callback => callback(now));
-      };
-      player.update(DEFAULT_CONTROLS, 320); player.open();
+      const step = () => advance(1000 / hz);
+      player.update(controls, 320); player.open();
       for (let i = 0; i < hz * 3; i++) step();
       assert.equal(player.phase, 'open');
       const restSpan = frame.span;
@@ -296,7 +279,101 @@ test('the string player gives the outer turn room, then retracts without a width
       player.close();
       for (let i = 0; i < hz / 5; i++) step();
       assert.ok(frame.span < restSpan * .8, 'ordinary closing keeps its prompt original response');
-      player.destroy(); callbacks.clear();
+      player.destroy();
     }
   }
+});
+
+function playerClock(t) {
+  let now = 1000, serial = 0;
+  const callbacks = new Map();
+  t.mock.method(performance, 'now', () => now);
+  const globals = {
+    document: { hidden: false, addEventListener() {}, removeEventListener() {} },
+    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+    requestAnimationFrame: callback => { const id = ++serial; callbacks.set(id, callback); return id; },
+    cancelAnimationFrame: id => callbacks.delete(id),
+    ResizeObserver: class { observe() {} disconnect() {} },
+    IntersectionObserver: class { observe() {} disconnect() {} },
+  };
+  for (const [key, value] of Object.entries(globals)) {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+    t.after(() => previous ? Object.defineProperty(globalThis, key, previous) : delete globalThis[key]);
+  }
+  return ms => {
+    now += ms;
+    const pending = [...callbacks.values()]; callbacks.clear();
+    pending.forEach(callback => callback(now));
+  };
+}
+
+test('mobile padding fits brackets and natural content by the same scale', t => {
+  playerClock(t);
+  for (const canvasWidth of [288, 358, 1056]) {
+    let previous;
+    for (const padding of [8, 32, 64]) {
+      let visual;
+      const stage = { clientWidth: canvasWidth, clientHeight: 536, dataset: {}, style: { setProperty() {} } };
+      const node = { setAttribute() {} };
+      const player = createPlayer(stage, node, node, {
+        cube: false, initiallyOpen: false, controls: { ...DEFAULT_CONTROLS, padding },
+        onPhase() {}, onVisual(next) { visual = next; },
+      });
+      player.update({ ...DEFAULT_CONTROLS, padding }, 460);
+      assert.ok(Math.abs(visual.content / visual.fit - 460) < 1e-8, 'natural content stays intact');
+      assert.ok(Math.abs(visual.scale / visual.fit - (canvasWidth <= 470 ? .30 : .35)) < 1e-8);
+      if (canvasWidth < 470 && previous) {
+        assert.ok(visual.scale < previous.scale, 'more padding also shrinks brackets');
+        assert.ok(Math.abs(visual.content / visual.scale - previous.content / previous.scale) < 1e-8, 'content-to-bracket proportion stays constant');
+      }
+      previous = visual;
+      player.destroy();
+    }
+  }
+});
+
+test('String return time changes main travel, leaves spring settling free, and stays local to String', t => {
+  const step = playerClock(t);
+  const run = (duration, string, clearTime) => {
+    const controls = { ...DEFAULT_CONTROLS, stringReturnTime: duration, stringClearReturnTime: clearTime ?? DEFAULT_CONTROLS.stringClearReturnTime };
+    const stage = { clientWidth: 1056, clientHeight: 536, dataset: {}, style: { setProperty() {} } };
+    const node = { setAttribute() {} };
+    let visual;
+    const player = createPlayer(stage, node, node, {
+      cube: false, initiallyOpen: false, controls,
+      onPhase() {}, onVisual(next) { visual = next; },
+      paintString: string ? () => {} : undefined,
+    });
+    player.update(controls, 320); player.open();
+    for (let i = 0; i < 360; i++) step(1000 / 120);
+    assert.equal(player.phase, 'open');
+    const opened = visual.stretch;
+    if (clearTime !== undefined) player.releaseString({ offset: 40, elapsed: 0 });
+    else player.close();
+    let at200, contact, end;
+    for (let i = 1; i <= 720; i++) {
+      step(1000 / 120);
+      if (i === 24) at200 = visual.stretch / opened;
+      if (!contact && visual.stretch <= 0) contact = i * 1000 / 120;
+      if (player.phase === 'rest') { end = i * 1000 / 120; break; }
+    }
+    assert.ok(end, 'settles without a forced cutoff');
+    assert.ok(end > contact + 100, 'spring continues after main travel');
+    player.destroy();
+    return { at200, contact, end };
+  };
+  const fast = run(300, true), standard = run(800, true), slow = run(2000, true);
+  assert.ok(fast.at200 < standard.at200 && standard.at200 < slow.at200, 'the control changes motion, not just its end timer');
+  assert.ok(fast.contact < standard.contact && standard.contact < slow.contact);
+  assert.ok(fast.end < standard.end && standard.end < slow.end);
+  assert.deepEqual(run(300, false), run(2000, false), 'other modes retain their own return timing');
+  assert.equal(DEFAULT_CONTROLS.stringReturnTime, 800);
+  assert.equal(DEFAULT_CONTROLS.stringClearReturnTime, 600);
+  const clearFast = run(800, true, 600), clearSlow = run(800, true, 800);
+  assert.ok(clearFast.contact < clearSlow.contact && clearFast.end < clearSlow.end, '600ms after clearing is quicker than the ordinary 800ms reference');
+  const independent = run(2000, true, 600);
+  assert.equal(clearFast.contact, independent.contact);
+  assert.equal(clearFast.end, independent.end);
+  assert.ok(Math.abs(clearFast.at200 - independent.at200) < 1e-9, 'clearing has its own timing independent of ordinary return');
 });

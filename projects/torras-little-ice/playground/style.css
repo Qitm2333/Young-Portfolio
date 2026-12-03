@@ -23,7 +23,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .modes button[aria-selected="true"] { border-color: #315742; color: #1b3527; }
 .modes button:hover { color: #1b3527; background: #eaf0e8; }
 
-.canvas { --paper: #fff; --line: #294338; --note: #667970; --reveal: 0; --rest-ink: 1; --cube-ink: 1; --cube-alignment: 0; --shape-scale: .35; --content-limit: 300px; min-height: 330px; height: clamp(330px, 61svh, 536px); isolation: isolate; overflow: hidden; position: relative; background: var(--paper); border-radius: 0 0 4px 4px; }
+.canvas { --paper: #fff; --line: #294338; --note: #667970; --reveal: 0; --rest-ink: 1; --cube-ink: 1; --cube-alignment: 0; --shape-scale: .35; --scene-fit: 1; min-height: 330px; height: clamp(330px, 61svh, 536px); isolation: isolate; overflow: hidden; position: relative; background: var(--paper); border-radius: 0 0 4px 4px; }
 .canvas-index, .canvas-name { position: absolute; top: 19px; z-index: 3; color: var(--note); pointer-events: none; }
 .canvas-index { left: 21px; font: 11px ui-monospace, SFMono-Regular, monospace; }
 .canvas-name { right: 21px; font-size: 12px; }
@@ -36,7 +36,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .contour-ink { fill: none; stroke: currentColor; stroke-width: 3.35; stroke-linejoin: round; stroke-linecap: round; }
 .canvas-cube:has([data-cube-canvas]) .contour-ink { opacity: var(--contour-ink); }
 .canvas-cube:has(.fallback-cube) .contour-ink { opacity: calc(1 - var(--cube-ink)); }
-.gift-field { width: min(338px, var(--content-limit)); }
+.gift-field { width: 338px; }
 .gift-ribbon { fill: none; stroke: #b55348; stroke-width: 6; stroke-linejoin: round; stroke-linecap: round; }
 .gift-loop { stroke-width: 4.2; }
 .gift-thread { stroke-width: 3.4; }
@@ -45,15 +45,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .eyes rect { transform-box: fill-box; transform-origin: center; transform: scaleY(var(--eye-roundness, 1)); }
 .canvas-face[data-phase="rest"] .eyes rect { animation: blink 4.4s infinite; }
 @keyframes blink { 0%, 87%, 94%, 100% { transform: scaleY(1); } 90%, 91% { transform: scaleY(.09); } }
-.effects { position: absolute; z-index: 1; left: 50%; top: 50%; width: max-content; transform: translate(-50%, -50%); opacity: var(--reveal); pointer-events: none; color: var(--line); }
+.effects { position: absolute; z-index: 1; left: 50%; top: 50%; width: max-content; transform: translate(-50%, -50%) scale(var(--scene-fit, 1)); opacity: var(--reveal); pointer-events: none; color: var(--line); }
 .reading { display: grid; place-items: center; font-family: var(--readout-family, inherit); font-weight: var(--readout-weight, 400); font-size: var(--font-size); line-height: 1.21; }
 .reading-text { line-height: 1.1; font-size: calc(var(--font-size) * 1.46); font-variant-numeric: tabular-nums; white-space: pre; }
 .fit-source { position: absolute; inset: 0 auto auto 0; width: max-content; visibility: hidden; }
-.signal-value { display: block; font-size: calc(1em * var(--readout-fit, 1)); }
+.signal-value { display: block; }
 .canvas-text[data-phase="closing"] .reading { opacity: calc(var(--reveal) * var(--reveal)); }
 @keyframes float { 0%, 100% { transform: translate(-2px, 5px) rotate(-6deg); } 50% { transform: translate(4px, -6px) rotate(6deg); } }
-.face-show { padding-inline: 20px; white-space: pre; font: 400 calc(var(--font-size) * 1.12)/1.3 "Avenir Next", "PingFang SC", system-ui, sans-serif; transform: translate(-50%, -50%) scale(var(--face-pack, 1)); }
-.face-slot { display: block; font-size: calc(1em * var(--readout-fit, 1));
+.face-show { padding-inline: 20px; white-space: pre; font: 400 calc(var(--font-size) * 1.12)/1.3 "Avenir Next", "PingFang SC", system-ui, sans-serif; transform: translate(-50%, -50%) scale(calc(var(--scene-fit, 1) * var(--face-pack, 1))); }
+.face-slot { display: block;
   --face-delay: calc(-1 * max(0ms, var(--face-clock, 0ms) - var(--cue-start)));
   --face-enter: none; --face-exit: none;
   animation: var(--face-enter) 180ms var(--face-delay) cubic-bezier(.2,.7,.3,1) both paused,
@@ -81,14 +81,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @keyframes face-bounce { 0%, 100% { transform: none; } 13% { transform: translateY(2px) scale(1.06,.84); } 35% { transform: translateY(-12px) scale(.96,1.07); } 57% { transform: translateY(2px) scale(1.04,.88); } 75% { transform: translateY(-4px); } 88% { transform: translateY(1px) scale(1.01,.97); } }
 @keyframes face-breathe { 0%, 100% { transform: none; } 43% { transform: translateY(-2px) rotate(-1.3deg) scaleY(1.13); } 76% { transform: scaleY(.96); } }
 @keyframes face-dash { 0%, 100% { transform: none; } 15% { transform: translate(-6px, 2px) skewX(-8deg); } 39% { transform: translate(1px, -6px) skewX(-4deg); } 62% { transform: translate(6px, 1px) skewX(-8deg); } 80% { transform: translate(4px, -3px); } }
-.cube-field { width: min(318px, var(--content-limit)); }
+.cube-field { width: 318px; }
 .fallback-cube { position: absolute; left: 50%; top: 50%; width: calc(138px * var(--shape-scale)); height: calc(160px * var(--shape-scale)); translate: -50% -50%; opacity: var(--cube-ink); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: conic-gradient(from 120deg at 50% 50%, #df532d 0 33.33%, #f77950 0 66.66%, #ffa07c 0); }
 .canvas-cube[data-phase="rest"] .fallback-cube { animation: fallback-turn 4s ease-in-out infinite alternate; }
 @keyframes fallback-turn { from { transform: rotate(-19deg) scaleX(.8); } to { transform: rotate(20deg) scaleX(1); } }
-.fallback-float { width: var(--content-width); }
+.fallback-float { width: var(--content-width); transform: translate(-50%, -50%); }
 .fallback-float i { position: absolute; width: 16px; height: 16px; top: calc(mod(var(--i), 3) * 17px - 15px); left: calc(13% + var(--i) * 17%); background: #e66b47; transform: rotate(calc(var(--i) * 19deg + 20deg)); animation: float 2s calc(var(--i) * -.32s) infinite ease-in-out; }
 .string-field { position: absolute; z-index: 5; inset: 0; pointer-events: none; }
-.string-measure { position: absolute; top: 0; left: 0; width: min(320px, var(--content-limit)); height: 1px; visibility: hidden; pointer-events: none; }
+.string-measure { position: absolute; top: 0; left: 0; width: 320px; height: 1px; visibility: hidden; pointer-events: none; }
 .string-art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .string-hit { position: absolute; left: 16px; top: 50%; width: calc(100% - 32px); height: min(250px, 78%); min-height: 180px; transform: translateY(-50%); display: block; padding: 0; border: 0; background: transparent; pointer-events: auto; touch-action: none; cursor: grab; }
 .string-hit:disabled { pointer-events: none; }

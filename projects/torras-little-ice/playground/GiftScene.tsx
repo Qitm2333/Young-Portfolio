@@ -93,7 +93,7 @@ export function createGiftPainter(root: SVGGElement) {
   };
   root.removeAttribute('visibility');
 
-  return ({ phase, elapsed, age, extension, content, width, height, scale, reduced }: GiftFrame) => {
+  return ({ phase, elapsed, age, extension, content, width, height, scale, fit, reduced }: GiftFrame) => {
     const resting = phase === 'rest';
     const holding = phase === 'open';
     const closing = phase === 'closing';
@@ -143,7 +143,7 @@ export function createGiftPainter(root: SVGGElement) {
       set(half.thread, 'd', `M${point(offset(tip, sign * 4 * (1 - tear), 2 * (1 - tear)))}C${tail}`);
     });
 
-    const mobileFit = mix(.69, 1, clamp((content - 145) / 193));
+    const mobileFit = mix(.69, 1, clamp((content / fit - 145) / 193));
     // Follow the pull, rather than the transient gap between the rotating tips.
     const pulledOpen = holding || closing ? 1 : ease(14, 62, extension * scale);
     sprites.forEach((sprite, i) => {
@@ -163,11 +163,11 @@ export function createGiftPainter(root: SVGGElement) {
       // Make room for the shoulders before the rotating contour sweeps inward.
       const tuck = ease(i === 0 ? .22 : .07, .96, retract);
       const opacity = pulledOpen * ease(0, i === 0 ? .30 : .36, flight) * (1 - ease(i === 0 ? .4 : .12, i === 0 ? .93 : .83, progress));
-      const x = (item.x * content * travel + Math.cos(wave * .74) * .8 * drift) * (1 - retract);
+      const x = (item.x * content * travel + Math.cos(wave * .74) * .8 * drift * fit) * (1 - retract);
       const origin = -40 * scale;
-      const y = mix(origin, item.y * mix(.81, 1, mobileFit) + Math.sin(wave) * 2.3 * drift, travel) - item.lift * arc;
+      const y = mix(origin, (item.y * mix(.81, 1, mobileFit) + Math.sin(wave) * 2.3 * drift) * fit, travel) - item.lift * arc * fit;
       const py = y * (1 - retract);
-      const size = item.size * mobileFit * (mix(.24, 1, travel) + .19 * arc) * mix(1, .035, tuck);
+      const size = item.size * mobileFit * fit * (mix(.24, 1, travel) + .19 * arc) * mix(1, .035, tuck);
       const angle = item.tilt * mix(-.6, 1, travel) * (1 - tuck);
       set(sprite, 'opacity', opacity);
       set(sprite, 'transform', `translate(${x.toFixed(2)} ${py.toFixed(2)}) rotate(${angle.toFixed(2)}) scale(${size.toFixed(4)})`);

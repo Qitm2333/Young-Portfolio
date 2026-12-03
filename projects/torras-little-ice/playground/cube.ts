@@ -298,11 +298,11 @@ export function mountCubes(root: HTMLElement, visual: () => Visual, rotationAxis
       const piece = pieces[i];
       const t = time * (.78 + .07 * i) + i * 1.81;
       const progress = ease((state.reveal - i * .025) / .8);
-      const size = Math.min(sizes[i], span * .10);
+      const size = Math.min(sizes[i] * state.fit, span * .10);
       piece.scale.setScalar(size / (state.scale * edge));
-      const x = span * lane[i] + Math.sin(t * .83) * Math.min(5, span * .015) + Math.sin(t * 1.7) * 2;
+      const x = span * lane[i] + Math.sin(t * .83) * Math.min(5 * state.fit, span * .015) + Math.sin(t * 1.7) * 2 * state.fit;
       piece.position.set(x * progress / state.scale,
-        (height[i] + Math.sin(t) * 7 + Math.cos(t * 2.1) * 3) * progress / state.scale, Math.sin(t * .81) * 17);
+        (height[i] + Math.sin(t) * 7 + Math.cos(t * 2.1) * 3) * state.fit * progress / state.scale, Math.sin(t * .81) * 17);
       piece.rotation.set(t * .64, t * .81, t * .42);
       piece.material.opacity = progress;
     }
