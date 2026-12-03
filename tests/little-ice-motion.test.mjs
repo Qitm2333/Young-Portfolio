@@ -7,6 +7,7 @@ after(() => server.close());
 const { createMotionSampler, DEFAULT_SETTINGS } = await server.ssrLoadModule('/projects/torras-little-ice/hex-flow/motion.ts');
 const { stepLayoutSpring, faceReleaseAt } = await server.ssrLoadModule('/projects/torras-little-ice/playground/layoutMotion.ts');
 const { StringMotion, stringProfile, stringSpan } = await server.ssrLoadModule('/projects/torras-little-ice/playground/stringMotion.ts');
+const { StringWorld, slackSag } = await server.ssrLoadModule('/projects/torras-little-ice/playground/stringWorld.ts');
 
 test('width changes keep momentum, rebound gently, and settle independently of frame rate', () => {
   const follow = hz => {
@@ -123,5 +124,80 @@ test('string vibration stays finite across frame rates and settles at its fixed 
   for (const hz of [30, 120]) {
     const shape = run(hz);
     assert.ok(Math.max(...shape.map((value, index) => Math.abs(value - reference[index]))) < .03);
+  }
+});
+
+test('a slack string keeps its material length as its brackets squeeze inward', () => {
+  const span = 240, length = 384;
+  const sag = slackSag(span, length);
+  let measured = 0, previous = 0;
+  for (let index = 1; index <= 256; index++) {
+    const y = sag * Math.sin(Math.PI * index / 256);
+    measured += Math.hypot(span / 256, y - previous);
+    previous = y;
+  }
+  assert.ok(sag > 0);
+  assert.ok(Math.abs(measured - length) < .2);
+  assert.equal(slackSag(length, length), 0);
+  assert.equal(slackSag(length + 50, length), 0);
+});
+
+test('dropped blocks load the string, remain finite and respect the cargo limit', () => {
+  const world = new StringWorld();
+  world.setGeometry({ width: 640, height: 400, span: 384 });
+  world.spawn(320, 90, () => .5);
+  const startY = world.blocks[0].y;
+  for (let frame = 0; frame < 180; frame++) world.advance(1 / 60);
+  assert.equal(world.blocks.length, 1);
+  assert.ok(world.blocks[0].y > startY + 60);
+  assert.ok(world.blocks[0].y < 230, 'the string supports the block');
+  assert.ok(world.displacement(.5) > 1, 'cargo bends the string');
+  assert.equal(world.displacement(0), 0);
+  assert.ok(Math.abs(world.displacement(1)) < 1e-8);
+  for (let index = 0; index < 9; index++) assert.equal(world.spawn(320, 90, () => .5), true);
+  assert.equal(world.spawn(320, 90, () => .5), false);
+  for (let frame = 0; frame < 180; frame++) world.advance(1 / 60);
+  for (const block of world.blocks) {
+    assert.ok([block.x, block.y, block.vx, block.vy, block.angle, block.spin].every(Number.isFinite));
+  }
+});
+
+test('clear visibly squeezes and throws the brackets while ejecting cargo at different frame rates', () => {
+  const run = (hz, geometry) => {
+    const world = new StringWorld();
+    world.setGeometry(geometry);
+    assert.equal(world.beginClear(), false, 'an empty string closes directly');
+    for (const at of [.3, .5, .7]) world.spawn(geometry.width * at, geometry.height / 2 - 110, () => .5);
+    for (let frame = 0; frame < hz * 3; frame++) world.advance(1 / hz);
+    assert.equal(world.beginClear(), true);
+    assert.equal(world.spawn(geometry.width / 2, 90), false, 'no new cargo during the clear');
+    let min = 0, max = 0, completions = 0, fastestLaunch = 0;
+    for (let frame = 0; frame < hz * 3; frame++) {
+      const offset = world.advanceDrive(1 / hz);
+      min = Math.min(min, offset); max = Math.max(max, offset);
+      world.setGeometry({ ...geometry, span: geometry.span + offset });
+      world.advance(1 / hz);
+      if (world.takeClearFinished()) completions++;
+      for (const block of world.blocks) fastestLaunch = Math.max(fastestLaunch, -block.vy);
+      assert.ok(Number.isFinite(world.displacement(.5)));
+      assert.equal(world.displacement(0), 0);
+    }
+    assert.ok(min < -geometry.span * .3, `visible charge: ${min}`);
+    assert.ok(max > geometry.span * .06, `visible outward release: ${max}`);
+    if (geometry.maxSpan) assert.ok(geometry.span + max < geometry.maxSpan, 'the spring turns before the viewport clamp');
+    assert.ok(fastestLaunch > 250, `cargo is launched: ${fastestLaunch}`);
+    assert.equal(world.blocks.length, 0);
+    assert.equal(completions, 1);
+    assert.equal(world.clearing, false);
+    assert.equal(world.spanOffset, 0);
+    return { min, max };
+  };
+  for (const geometry of [{ width: 1056, height: 536, span: 384 }, { width: 358, height: 400, span: 270, maxSpan: 298.5 }]) {
+    const reference = run(60, geometry);
+    for (const hz of [30, 120]) {
+      const result = run(hz, geometry);
+      assert.ok(Math.abs(result.min - reference.min) < 1);
+      assert.ok(Math.abs(result.max - reference.max) < 1);
+    }
   }
 });

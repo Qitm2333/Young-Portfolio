@@ -33,6 +33,41 @@ export class StringMotion {
     return value;
   }
 
+  /** A finite contact patch keeps a block from exciting needle-like high modes. */
+  private contactModes(position: number, radius: number) {
+    const at = clamp(position, .015, .985);
+    return Array.from({ length: modeCount }, (_, index) => {
+      const mode = index + 1;
+      return Math.sin(mode * Math.PI * at) * Math.exp(-.5 * (mode * Math.PI * radius) ** 2);
+    });
+  }
+
+  contact(position: number, radius: number) {
+    const modes = this.contactModes(position, radius);
+    let displacement = 0, velocity = 0, inverseMass = 0;
+    for (let index = 0; index < modeCount; index++) {
+      displacement += modes[index] * this.displacement[index];
+      velocity += modes[index] * this.velocity[index];
+      inverseMass += modes[index] ** 2 * 6;
+    }
+    return { displacement, velocity, inverseMass };
+  }
+
+  contactImpulse(position: number, radius: number, impulse: number) {
+    const modes = this.contactModes(position, radius);
+    for (let index = 0; index < modeCount; index++) this.velocity[index] += modes[index] * impulse * 6;
+  }
+
+  contactCorrection(position: number, radius: number, correction: number) {
+    const modes = this.contactModes(position, radius);
+    for (let index = 0; index < modeCount; index++) this.displacement[index] += modes[index] * correction * 6;
+  }
+
+  damp(seconds: number, rate: number) {
+    const decay = Math.exp(-seconds * rate);
+    for (let index = 0; index < modeCount; index++) this.velocity[index] *= decay;
+  }
+
   release(position: number, pull: number, fingerVelocity = 0) {
     const profile = coefficients(position);
     for (let index = 0; index < modeCount; index++) {
@@ -46,9 +81,9 @@ export class StringMotion {
     for (let index = 0; index < modeCount; index++) this.velocity[index] += profile[index] * impulse;
   }
 
-  advance(seconds: number, span: number) {
+  advance(seconds: number, span: number, stiffness = 1) {
     const tension = Math.sqrt(320 / clamp(span, 36, 900));
-    const fundamental = clamp(25 * tension, 17, 48);
+    const fundamental = clamp(25 * tension, 17, 48) * stiffness;
     const dt = clamp(seconds, 0, .05);
     for (let index = 0; index < modeCount; index++) {
       const mode = index + 1;
@@ -84,6 +119,7 @@ export type StringFrame = {
   height: number;
   phase: 'rest' | 'aligning' | 'opening' | 'open' | 'closing';
   span: number;
+  maxSpan?: number;
   strain: number;
   reduced: boolean;
 };

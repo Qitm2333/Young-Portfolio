@@ -48,6 +48,7 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
   let contentWidth = 0, controls = options.controls;
   let layout: Layout = { width: 640, height: 400, scale: .35 };
   let goal = 150, width = 150, velocity = 0, closingWidth = 150;
+  let stringPull = 0;
   const motionSettings = (spread: number, closingDuration = DEFAULT_SETTINGS.closingDuration): MotionSettings => ({
     ...DEFAULT_SETTINGS,
     variant: controls.returnModel,
@@ -114,7 +115,8 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     const leg = returning ? 'close' : 'open';
     const release = phase === 'opening' && faceRebound ? faceReleaseAt(elapsed, faceRebound) : undefined;
     const clock = rest ? 0 : phase === 'open' ? sampler.openDuration : release?.clock ?? elapsed;
-    const pose = sampler.frame(rest ? 'open' : leg, clock, rest ? width : returning ? closingWidth : width, false, returning && options.cube, release);
+    const displayWidth = options.paintString && phase === 'open' ? width + stringPull / (2 * layout.scale * innerSlope) : width;
+    const pose = sampler.frame(rest ? 'open' : leg, clock, rest ? width : returning ? closingWidth : displayWidth, false, returning && options.cube, release);
     const aperture = rest ? 0 : Math.max(0, (pose.innerEdge - 2) * 2 * layout.scale);
     const content = Math.max(0, settledGap(goal, layout.scale) - 2 * controls.padding);
     const alignment = phase === 'aligning' ? clamp(elapsed / CUBE_OPEN_SPIN_DURATION) : 0;
@@ -163,7 +165,9 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     const stringRest = 56 * layout.scale;
     const stringGoal = Math.max(stringRest, settledGap(goal, layout.scale));
     const stringStrain = rest ? 0 : clamp(pose.extension / Math.max(1, goal), 0, 1.15);
-    options.paintString?.({ ...layout, phase, span: stringSpan(stringRest, stringGoal, stringStrain), strain: stringStrain, reduced: media.matches });
+    const span = phase === 'open' ? Math.max(stringRest, settledGap(displayWidth, layout.scale)) : stringSpan(stringRest, stringGoal, stringStrain);
+    const maxStringSpread = (layout.width / 2 - edgeGuard) / layout.scale - outerRadius;
+    options.paintString?.({ ...layout, phase, span, maxSpan: settledGap(maxStringSpread, layout.scale), strain: stringStrain, reduced: media.matches });
   };
   function request() {
     if (disposed || paused || document.hidden || frame) return;
@@ -192,6 +196,7 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
       faceRebound = undefined;
       linkedReturn = linked;
       closingWidth = width;
+      stringPull = 0;
       sampler = createMotionSampler(motionSettings(closingWidth,
         options.cube ? Math.max(250, controls.cubeReturnTime || CUBE_MAIN_RETURN_DURATION) : DEFAULT_SETTINGS.closingDuration));
       publishContactSpeed(closingWidth, sampler);
@@ -318,6 +323,15 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     open(linked = false, accent?: FaceAccent) { activate('open', linked, accent); }, close(linkToNext = false) { activate('close', linkToNext); },
     align() { if (phase === 'rest') { elapsed = 0; last = performance.now(); handoff = 'open'; setPhase('aligning'); render(); request(); } },
     update(next: Controls, measuredWidth: number) { controls = next; contentWidth = measuredWidth; retarget(); },
+    pullString(offset: number) {
+      if (!options.paintString || phase !== 'open') return;
+      const gap = settledGap(width, layout.scale);
+      // Reserve room for the complete bracket, including its curved outer edge.
+      const maxSpread = (layout.width / 2 - edgeGuard) / layout.scale - outerRadius;
+      const outwardRoom = Math.max(0, (maxSpread - width) * 2 * layout.scale * innerSlope);
+      stringPull = clamp(offset, -gap * .48, outwardRoom);
+      render();
+    },
     destroy() {
       disposed = true;
       cancelAnimationFrame(frame);

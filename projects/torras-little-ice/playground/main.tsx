@@ -320,7 +320,9 @@ function StudyScene({ mode, controls, typography, textOptions, faces, onFacesCha
       return;
     }
     if (player.phase === 'open' || player.phase === 'opening') {
-      clearTimeout(automaticClose.current); player.close(); return;
+      clearTimeout(automaticClose.current);
+      if (mode.id === 'string' && player.phase === 'open' && string.current?.prepareClose(() => player.close())) return;
+      player.close(); return;
     }
     if (player.phase !== 'rest') return;
     if (mode.id === 'cube' && !matchMedia('(prefers-reduced-motion: reduce)').matches) { player.align(); return; }
@@ -337,7 +339,9 @@ function StudyScene({ mode, controls, typography, textOptions, faces, onFacesCha
       <Effects mode={mode} visual={visual} rotationAxis={rotationAxis} />
       {mode.id === 'face' && <FaceShow cue={faceCue} />}
       {mode.id === 'gift' && <div className="gift-field" data-measure aria-hidden="true" />}
-      {mode.id === 'string' && <StringField ref={string} playing={phase === 'open'} label={en ? 'Pluck the string' : '拨动弦线'} />}
+      {mode.id === 'string' && <StringField ref={string} playing={phase === 'open'} label={en ? 'Pluck the string' : '拨动弦线'}
+        dropLabel={en ? 'Drop a block' : '落下一块积木'} hint={en ? 'Tap above to drop · Drag the string' : '点击上方落下积木 · 拖动弦线'}
+        onPull={offset => controller.current?.pullString(offset)} />}
       {mode.id === 'text' && <div className="effects reading reading-text" aria-hidden="true">
         <span className="fit-source" data-fit-source>{value}</span><span className="signal-value" data-measure>{value}</span>
       </div>}
