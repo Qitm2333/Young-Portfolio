@@ -8,6 +8,7 @@ const { createMotionSampler, DEFAULT_SETTINGS } = await server.ssrLoadModule('/p
 const { stepLayoutSpring, faceReleaseAt } = await server.ssrLoadModule('/projects/torras-little-ice/playground/layoutMotion.ts');
 const { StringMotion, stringProfile, stringSpan } = await server.ssrLoadModule('/projects/torras-little-ice/playground/stringMotion.ts');
 const { StringWorld, slackSag } = await server.ssrLoadModule('/projects/torras-little-ice/playground/stringWorld.ts');
+const { createPlayer, DEFAULT_CONTROLS } = await server.ssrLoadModule('/projects/torras-little-ice/playground/player.ts');
 
 test('width changes keep momentum, rebound gently, and settle independently of frame rate', () => {
   const follow = hz => {
@@ -171,23 +172,29 @@ test('clear visibly squeezes and throws the brackets while ejecting cargo at dif
     for (let frame = 0; frame < hz * 3; frame++) world.advance(1 / hz);
     assert.equal(world.beginClear(), true);
     assert.equal(world.spawn(geometry.width / 2, 90), false, 'no new cargo during the clear');
-    let min = 0, max = 0, completions = 0, fastestLaunch = 0;
+    let min = 0, max = 0, release = null, releases = 0, fastestLaunch = 0;
     for (let frame = 0; frame < hz * 3; frame++) {
       const offset = world.advanceDrive(1 / hz);
       min = Math.min(min, offset); max = Math.max(max, offset);
       world.setGeometry({ ...geometry, span: geometry.span + offset });
-      world.advance(1 / hz);
-      if (world.takeClearFinished()) completions++;
+      const nextRelease = world.takeClearRelease();
+      if (nextRelease) { release = nextRelease; releases++; }
+      world.advance(1 / hz, true, Boolean(release));
       for (const block of world.blocks) fastestLaunch = Math.max(fastestLaunch, -block.vy);
       assert.ok(Number.isFinite(world.displacement(.5)));
       assert.equal(world.displacement(0), 0);
     }
     assert.ok(min < -geometry.span * .3, `visible charge: ${min}`);
     assert.ok(max > geometry.span * .06, `visible outward release: ${max}`);
+    assert.notEqual(release, null, 'the outward turn hands off directly to the player');
+    assert.equal(max, release.offset, 'handoff carries the actual maximum span');
+    assert.ok(release.elapsed >= 0 && release.elapsed < 1000 / hz, 'carry the unused portion of the turning frame');
+    assert.equal(world.spanOffset, release.offset, 'the world never starts a second spring back to the old width');
     if (geometry.maxSpan) assert.ok(geometry.span + max < geometry.maxSpan, 'the spring turns before the viewport clamp');
     assert.ok(fastestLaunch > 250, `cargo is launched: ${fastestLaunch}`);
     assert.equal(world.blocks.length, 0);
-    assert.equal(completions, 1);
+    assert.equal(releases, 1);
+    world.finishClear();
     assert.equal(world.clearing, false);
     assert.equal(world.spanOffset, 0);
     return { min, max };
@@ -198,6 +205,98 @@ test('clear visibly squeezes and throws the brackets while ejecting cargo at dif
       const result = run(hz, geometry);
       assert.ok(Math.abs(result.min - reference.min) < 1);
       assert.ok(Math.abs(result.max - reference.max) < 1);
+    }
+  }
+});
+
+test('the string player gives the outer turn room, then retracts without a width reset or renewed slack', t => {
+  let now = 1000, serial = 0;
+  const callbacks = new Map();
+  t.mock.method(performance, 'now', () => now);
+  const globals = {
+    document: { hidden: false, addEventListener() {}, removeEventListener() {} },
+    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+    requestAnimationFrame: callback => { const id = ++serial; callbacks.set(id, callback); return id; },
+    cancelAnimationFrame: id => callbacks.delete(id),
+    ResizeObserver: class { observe() {} disconnect() {} },
+    IntersectionObserver: class { observe() {} disconnect() {} },
+  };
+  for (const [key, value] of Object.entries(globals)) {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+    t.after(() => previous ? Object.defineProperty(globalThis, key, previous) : delete globalThis[key]);
+  }
+  for (const hz of [30, 60, 120]) {
+    for (const canvasWidth of [358, 1056]) {
+      const world = new StringWorld();
+      const stage = { clientWidth: canvasWidth, clientHeight: 536, dataset: {}, style: { setProperty() {} } };
+      const node = { setAttribute() {} };
+      let frame, player;
+      player = createPlayer(stage, node, node, {
+        cube: false, initiallyOpen: false, controls: DEFAULT_CONTROLS,
+        onPhase() {}, onVisual() {},
+        paintString(next) {
+          if (next.phase === 'rest' && frame?.phase !== 'rest') world.finishClear();
+          frame = next; world.setGeometry(next);
+        },
+      });
+      const step = () => {
+        now += 1000 / hz;
+        const pending = [...callbacks.values()]; callbacks.clear();
+        pending.forEach(callback => callback(now));
+      };
+      player.update(DEFAULT_CONTROLS, 320); player.open();
+      for (let i = 0; i < hz * 3; i++) step();
+      assert.equal(player.phase, 'open');
+      const restSpan = frame.span;
+      for (const at of [.35, .5, .65]) world.spawn(canvasWidth * at, 158, () => .5);
+      for (let i = 0; i < hz * 3; i++) world.advance(1 / hz);
+      assert.equal(world.beginClear(), true);
+      let handoff = null, closeAge = 0, firstSpan = null, oldWidthCrossings = 0, previousSpan = restSpan;
+      let turnSpan = null, breathingSpan = null;
+      for (let i = 0; i < hz * 3; i++) {
+        step();
+        if (world.clearing) player.pullString(world.advanceDrive(1 / hz));
+        const release = world.takeClearRelease();
+        if (release) {
+          const atPeak = frame.span;
+          player.releaseString(release);
+          handoff = release; firstSpan = frame.span;
+          turnSpan = atPeak;
+          assert.equal(player.phase, 'closing', 'no settling stage before the actual close');
+          assert.ok(atPeak - firstSpan >= 0 && atPeak - firstSpan < 5, 'continuous span at the outer turn');
+          assert.ok(firstSpan > restSpan + 15, 'close starts from the stretched width, not the old open width');
+        }
+        world.advance(1 / hz, player.phase === 'open' || player.phase === 'opening' || world.stage === 'returning', player.phase === 'closing');
+        if (handoff && player.phase === 'closing') {
+          closeAge += 1000 / hz;
+          if (breathingSpan === null && closeAge >= 120) breathingSpan = frame.span;
+          if (previousSpan >= restSpan && frame.span < restSpan) oldWidthCrossings++;
+          if (closeAge > 150 && previousSpan > restSpan / 2) {
+            assert.ok(frame.span < previousSpan, 'no stop or second outward stroke during the main return');
+          }
+          if (frame.span < restSpan / 4) {
+            assert.ok(Math.abs(world.displacement(.5)) < 1, 'the shrinking string does not jitter at the final join');
+          }
+        }
+        previousSpan = frame.span;
+      }
+      assert.notEqual(handoff, null);
+      assert.ok(breathingSpan < turnSpan, 'turnaround remains in motion instead of holding a static pose');
+      assert.ok(breathingSpan > turnSpan * .94, 'the outward stretch stays readable before accelerating inward');
+      assert.equal(oldWidthCrossings, 1, 'cross the old open width once, without stopping there');
+      assert.equal(player.phase, 'rest');
+      assert.equal(world.stage, 'idle');
+      assert.equal(world.blocks.length, 0);
+      assert.ok(Math.abs(world.displacement(.5)) < .02);
+      // The slower turnaround is local to cargo clearing. Empty-string closing
+      // still uses the selected M-2 trajectory with its original duration.
+      player.open();
+      for (let i = 0; i < hz * 3; i++) step();
+      player.close();
+      for (let i = 0; i < hz / 5; i++) step();
+      assert.ok(frame.span < restSpan * .8, 'ordinary closing keeps its prompt original response');
+      player.destroy(); callbacks.clear();
     }
   }
 });

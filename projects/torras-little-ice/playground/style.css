@@ -99,7 +99,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .string-drop-hit { position: absolute; z-index: 2; left: 28px; right: 28px; top: 54px; height: calc(50% - 98px); min-height: 42px; padding: 0; border: 0; background: transparent; pointer-events: auto; touch-action: manipulation; cursor: copy; }
 .string-drop-hit:disabled { pointer-events: none; }
 .string-hint { position: absolute; bottom: 24px; left: 22px; font-size: 11px; letter-spacing: .015em; color: #7b8c81; pointer-events: none; }
-.string-field[data-clear="loading"] .string-hit, .string-field[data-clear="launching"] .string-hit, .string-field[data-clear="settling"] .string-hit { pointer-events: none; }
+.string-field[data-clear="loading"] .string-hit, .string-field[data-clear="launching"] .string-hit, .string-field[data-clear="returning"] .string-hit { pointer-events: none; }
 .string-field:not([data-clear="idle"]) .string-drop-hit { pointer-events: none; }
 
 .entry-row { position: relative; min-height: 60px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #d9ded7; color: #4a5d50; padding-inline: 12px; }

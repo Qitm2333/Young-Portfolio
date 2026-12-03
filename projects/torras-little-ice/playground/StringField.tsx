@@ -1,13 +1,13 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, type MouseEvent, type PointerEvent } from 'react';
 import type { StringFrame } from './stringMotion';
-import { StringWorld } from './stringWorld';
+import { StringWorld, type StringRelease } from './stringWorld';
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const samples = 97;
 type HeldPointer = { id: number; at: number; startY: number; pull: number; speed: number; lastY: number; lastAt: number };
 export type StringFieldHandle = {
   paint: (frame: StringFrame) => void;
-  prepareClose: (ready: () => void) => boolean;
+  prepareClose: (ready: (release: StringRelease) => void) => boolean;
 };
 
 export const StringField = forwardRef<StringFieldHandle, {
@@ -26,7 +26,7 @@ export const StringField = forwardRef<StringFieldHandle, {
   const lastPointerRelease = useRef(Number.NEGATIVE_INFINITY);
   const animation = useRef(0);
   const previousTime = useRef(0);
-  const closeReady = useRef<(() => void) | null>(null);
+  const closeReady = useRef<((release: StringRelease) => void) | null>(null);
 
   const draw = () => {
     const frame = frameState.current, scene = world.current;
@@ -73,14 +73,14 @@ export const StringField = forwardRef<StringFieldHandle, {
     const seconds = Math.min(.04, Math.max(0, now - (previousTime.current || now)) / 1000);
     previousTime.current = now;
     const scene = world.current;
-    if (scene.clearing) onPull(scene.advanceDrive(seconds));
-    scene.advance(seconds, frameState.current.phase === 'open' || frameState.current.phase === 'opening');
-    draw();
-    if (scene.takeClearFinished()) {
-      onPull(0);
+    if (scene.stage === 'loading' || scene.stage === 'launching') onPull(scene.advanceDrive(seconds));
+    const release = scene.takeClearRelease();
+    if (release) {
       const ready = closeReady.current; closeReady.current = null;
-      ready?.();
+      ready?.(release);
     }
+    scene.advance(seconds, frameState.current.phase === 'open' || frameState.current.phase === 'opening' || scene.stage === 'returning', frameState.current.phase === 'closing');
+    draw();
     if (scene.active || pointer.current) animation.current = requestAnimationFrame(tick);
     else stop();
   };
@@ -94,6 +94,7 @@ export const StringField = forwardRef<StringFieldHandle, {
     paint(frame) {
       const scene = world.current;
       if (frame.phase === 'opening' && previousPhase.current !== 'opening' && !frame.reduced) scene.motion.pluck(.5, -260);
+      if (frame.phase === 'rest' && previousPhase.current !== 'rest') scene.finishClear();
       frameState.current = frame; previousPhase.current = frame.phase;
       scene.setGeometry(frame);
       draw();

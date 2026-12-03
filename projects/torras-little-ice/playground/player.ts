@@ -2,7 +2,8 @@ import { calculatedOvershoot, createMotionSampler, DEFAULT_SETTINGS, type Motion
 import type { GiftFrame } from './GiftScene';
 import { calibratedContactSpeed, CUBE_MAIN_RETURN_DURATION, CUBE_OPEN_SPIN_DURATION, CUBE_SPIN_DAMPING, returnAngularSpeed, type CubeSpeedCurve } from './cubeSpin';
 import { faceReleaseAt, stepLayoutSpring, type FaceRebound } from './layoutMotion';
-import { stringSpan, type StringFrame } from './stringMotion';
+import { stringRecoilClock, stringSpan, type StringFrame } from './stringMotion';
+import type { StringRelease } from './stringWorld';
 
 export type Phase = 'rest' | 'aligning' | 'opening' | 'open' | 'closing';
 export type Layout = { width: number; height: number; scale: number };
@@ -49,6 +50,7 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
   let layout: Layout = { width: 640, height: 400, scale: .35 };
   let goal = 150, width = 150, velocity = 0, closingWidth = 150;
   let stringPull = 0;
+  let stringRecoil = false;
   const motionSettings = (spread: number, closingDuration = DEFAULT_SETTINGS.closingDuration): MotionSettings => ({
     ...DEFAULT_SETTINGS,
     variant: controls.returnModel,
@@ -82,6 +84,7 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     return clamp(spread, 1, Math.max(1, max));
   };
   const closeEnd = () => linkedReturn ? sampler.closingTurnaround : options.cube ? sampler.closingContact : sampler.closeDuration;
+  const closingClock = () => stringRecoil ? stringRecoilClock(elapsed) : elapsed;
   const openingClock = () => faceRebound ? faceReleaseAt(elapsed, faceRebound).clock : elapsed;
   const faceActionAt = (time: number) => {
     if (!faceAccent) return time;
@@ -114,7 +117,7 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     const rest = phase === 'rest' || phase === 'aligning';
     const leg = returning ? 'close' : 'open';
     const release = phase === 'opening' && faceRebound ? faceReleaseAt(elapsed, faceRebound) : undefined;
-    const clock = rest ? 0 : phase === 'open' ? sampler.openDuration : release?.clock ?? elapsed;
+    const clock = rest ? 0 : phase === 'open' ? sampler.openDuration : returning ? closingClock() : release?.clock ?? elapsed;
     const displayWidth = options.paintString && phase === 'open' ? width + stringPull / (2 * layout.scale * innerSlope) : width;
     const pose = sampler.frame(rest ? 'open' : leg, clock, rest ? width : returning ? closingWidth : displayWidth, false, returning && options.cube, release);
     const aperture = rest ? 0 : Math.max(0, (pose.innerEdge - 2) * 2 * layout.scale);
@@ -163,8 +166,9 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     if (options.cube) stage.dispatchEvent(new Event('little-ice-frame'));
     options.paintGift?.({ ...layout, phase, content, elapsed, age: giftAge, extension: pose.extension, reduced: media.matches });
     const stringRest = 56 * layout.scale;
-    const stringGoal = Math.max(stringRest, settledGap(goal, layout.scale));
-    const stringStrain = rest ? 0 : clamp(pose.extension / Math.max(1, goal), 0, 1.15);
+    const stringWidth = returning ? closingWidth : goal;
+    const stringGoal = Math.max(stringRest, settledGap(stringWidth, layout.scale));
+    const stringStrain = rest ? 0 : clamp(pose.extension / Math.max(1, stringWidth), 0, 1.15);
     const span = phase === 'open' ? Math.max(stringRest, settledGap(displayWidth, layout.scale)) : stringSpan(stringRest, stringGoal, stringStrain);
     const maxStringSpread = (layout.width / 2 - edgeGuard) / layout.scale - outerRadius;
     options.paintString?.({ ...layout, phase, span, maxSpan: settledGap(maxStringSpread, layout.scale), strain: stringStrain, reduced: media.matches });
@@ -174,11 +178,12 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     if (phase === 'aligning' || phase === 'opening' || phase === 'closing' || Math.abs(width - goal) > .015 || Math.abs(velocity) > .08
       || (phase === 'open' && (options.onFaceTime || (options.paintGift && !media.matches)))) frame = requestAnimationFrame(tick);
   }
-  function activate(next: 'open' | 'close', linked = false, accent?: FaceAccent, resume?: {elapsed: number; now: number}) {
+  function activate(next: 'open' | 'close', linked = false, accent?: FaceAccent, resume?: {elapsed: number; now: number; stringRecoil?: boolean}) {
     if (next === 'open') {
       if (phase === 'closing' && !(linked && faceRebound)) { pending = 'open'; return; }
       if (phase === 'open' || phase === 'opening') { pending = null; return; }
       pending = null;
+      stringRecoil = false;
       giftAge = 0;
       holdAge = 0;
       faceAccent = accent;
@@ -193,9 +198,10 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
       if (phase === 'closing') { if (!linked) linkedReturn = false; return; }
       if (phase === 'opening') { pending = 'close'; return; }
       if (phase !== 'open') return;
+      stringRecoil = Boolean(resume?.stringRecoil);
       faceRebound = undefined;
       linkedReturn = linked;
-      closingWidth = width;
+      closingWidth = width + (options.paintString ? stringPull / (2 * layout.scale * innerSlope) : 0);
       stringPull = 0;
       sampler = createMotionSampler(motionSettings(closingWidth,
         options.cube ? Math.max(250, controls.cubeReturnTime || CUBE_MAIN_RETURN_DURATION) : DEFAULT_SETTINGS.closingDuration));
@@ -237,7 +243,7 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
       faceRebound = undefined;
       setPhase('open');
       if (pending === 'close') { activate('close'); return; }
-    } else if (phase === 'closing' && elapsed >= closeEnd()) {
+    } else if (phase === 'closing' && closingClock() >= closeEnd()) {
       if (linkedReturn && !media.matches) {
         const accent = options.onFaceRebound?.();
         if (accent) {
@@ -321,6 +327,11 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
   render();
   return {
     open(linked = false, accent?: FaceAccent) { activate('open', linked, accent); }, close(linkToNext = false) { activate('close', linkToNext); },
+    releaseString(release: StringRelease) {
+      if (!options.paintString || phase !== 'open') return;
+      stringPull = release.offset;
+      activate('close', false, undefined, { elapsed: release.elapsed, now: performance.now(), stringRecoil: true });
+    },
     align() { if (phase === 'rest') { elapsed = 0; last = performance.now(); handoff = 'open'; setPhase('aligning'); render(); request(); } },
     update(next: Controls, measuredWidth: number) { controls = next; contentWidth = measuredWidth; retarget(); },
     pullString(offset: number) {

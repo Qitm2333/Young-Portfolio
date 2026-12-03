@@ -1,6 +1,15 @@
 const modeCount = 18;
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
+/** Broaden the outer turn without holding a pose. The same clock drives both
+ * the bracket contour and its string, then smoothly regains normal speed. */
+export function stringRecoilClock(elapsed: number) {
+  const time = Math.max(0, elapsed);
+  const release = 210, initialRate = .35;
+  const delay = (1 - initialRate) * release * -Math.expm1(-time / release);
+  return time - delay;
+}
+
 export function stringSpan(rest: number, target: number, strain: number) {
   return rest + (Math.max(rest, target) - rest) * clamp(strain, 0, 1.15);
 }

@@ -14,7 +14,8 @@ export type StringBlock = {
 };
 type Geometry = { width: number; height: number; span: number; maxSpan?: number };
 type Held = { at: number; pull: number };
-type ClearStage = 'loading' | 'launching' | 'settling';
+type ClearStage = 'loading' | 'launching' | 'returning';
+export type StringRelease = { offset: number; elapsed: number };
 
 /** Extra arc length becomes slack while both ends remain attached to the brackets. */
 export function slackSag(span: number, length: number) {
@@ -84,7 +85,7 @@ export class StringWorld {
   private restSpan = 0;
   private pull = 0;
   private pullVelocity = 0;
-  private finished = false;
+  private release: StringRelease | null = null;
 
   get clearing() { return this.clearStage !== null; }
   get active() { return this.blocks.length > 0 || this.motion.active || this.clearing || Math.abs(this.sag) > .02; }
@@ -133,18 +134,27 @@ export class StringWorld {
     this.restSpan = this.geometry.span;
     this.clearStage = 'loading';
     this.clearClock = 0;
-    this.pull = 0; this.pullVelocity = 0; this.finished = false;
+    this.pull = 0; this.pullVelocity = 0; this.release = null;
     return true;
   }
 
-  takeClearFinished() {
-    const result = this.finished;
-    this.finished = false;
+  takeClearRelease() {
+    const result = this.release;
+    this.release = null;
     return result;
+  }
+
+  finishClear() {
+    this.clearStage = null;
+    this.pull = 0; this.pullVelocity = 0; this.release = null;
   }
 
   private stepClear(dt: number) {
     if (!this.clearStage) return;
+    if (this.clearStage === 'returning') {
+      if (this.release) this.release.elapsed += dt * 1000;
+      return;
+    }
     this.clearClock += dt;
     // Drive the bracket ends, not just the rope: a visible squeeze stores slack,
     // then a shorter, faster outward stroke takes it up and launches the load.
@@ -153,17 +163,28 @@ export class StringWorld {
     // hitting the player's edge clamp and freezing at full stretch.
     const outwardRoom = (this.geometry.maxSpan ?? Infinity) - this.restSpan;
     const extension = Math.min(84, this.restSpan * .22, Math.max(0, (outwardRoom - compression * .055) / 1.055));
-    const target = this.clearStage === 'loading' ? -compression : this.clearStage === 'launching' ? extension : 0;
+    const target = this.clearStage === 'loading' ? -compression : extension;
     const response = this.clearStage === 'launching' ? 1.65 : 1;
     const next = stepLayoutSpring(this.pull, this.pullVelocity / response, target, dt * response);
+    if (this.clearStage === 'launching' && this.pullVelocity > 0 && next.velocity <= 0 && next.position > 0) {
+      // Split this fixed step at the exact outer turn. The player closes from
+      // this stretched pose; there is no intermediate return to the open width.
+      let low = 0, high = dt;
+      for (let pass = 0; pass < 18; pass++) {
+        const middle = (low + high) / 2;
+        if (stepLayoutSpring(this.pull, this.pullVelocity / response, target, middle * response).velocity > 0) low = middle;
+        else high = middle;
+      }
+      const turn = (low + high) / 2;
+      this.pull = stepLayoutSpring(this.pull, this.pullVelocity / response, target, turn * response).position;
+      this.pullVelocity = 0;
+      this.clearStage = 'returning'; this.clearClock = 0;
+      this.release = { offset: this.pull, elapsed: (dt - turn) * 1000 };
+      return;
+    }
     this.pull = next.position; this.pullVelocity = next.velocity * response;
     if (this.clearStage === 'loading' && this.clearClock >= .38) {
       this.clearStage = 'launching'; this.clearClock = 0;
-    } else if (this.clearStage === 'launching' && this.clearClock >= .27) {
-      this.clearStage = 'settling'; this.clearClock = 0;
-    } else if (this.clearStage === 'settling' && this.clearClock > .15 && Math.abs(this.pull) < .65 && Math.abs(this.pullVelocity) < 12) {
-      this.clearStage = null; this.pull = 0; this.pullVelocity = 0;
-      this.finished = true;
     }
   }
 
@@ -219,10 +240,13 @@ export class StringWorld {
     }
   }
 
-  advance(seconds: number, contactEnabled = true) {
+  advance(seconds: number, contactEnabled = true, retracting = false) {
     this.accumulator += Math.min(.04, Math.max(0, seconds));
     const { span, width, height } = this.geometry;
-    const targetSag = this.clearing ? slackSag(span, this.restSpan) : 0;
+    // Closing reels the string in. It must not create slack again as the
+    // brackets cross their old open width after the outward throw.
+    const stretching = this.clearStage === 'loading' || this.clearStage === 'launching';
+    const targetSag = stretching ? slackSag(span, this.restSpan) : 0;
     while (this.accumulator >= fixedStep) {
       this.accumulator -= fixedStep;
       // Critically damped slack follows the changing arc length without a cusp
@@ -231,8 +255,13 @@ export class StringWorld {
       const impulse = this.sagVelocity + rate * delta, decay = Math.exp(-rate * fixedStep);
       this.sag = targetSag + (delta + impulse * fixedStep) * decay;
       this.sagVelocity = (this.sagVelocity - rate * impulse * fixedStep) * decay;
-      const strain = this.clearing && this.clearStage !== 'loading' ? clamp(1 + this.pull / clearCompression(this.restSpan), 0, 1) : 0;
+      const recoil = this.clearStage === 'returning' ? clamp(1 - span / (this.restSpan + this.pull), 0, 1) : 0;
+      const strain = this.clearStage === 'launching' ? clamp(1 + this.pull / clearCompression(this.restSpan), 0, 1)
+        : this.clearStage === 'returning' ? 1 - recoil : 0;
       this.motion.advance(fixedStep, span, 1 + strain * 2.5);
+      // Carry launch tension across the outer turn, then absorb transverse
+      // energy as the string reels in, rather than switching stiffness at once.
+      if (retracting) this.motion.damp(fixedStep, this.clearing ? 16 * clamp(recoil / .4, 0, 1) : 16);
       if (this.hasCargo && !this.clearing && !this.held) this.motion.damp(fixedStep, 3);
       for (const block of this.blocks) {
         block.vy += gravity * fixedStep;

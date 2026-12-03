@@ -321,7 +321,7 @@ function StudyScene({ mode, controls, typography, textOptions, faces, onFacesCha
     }
     if (player.phase === 'open' || player.phase === 'opening') {
       clearTimeout(automaticClose.current);
-      if (mode.id === 'string' && player.phase === 'open' && string.current?.prepareClose(() => player.close())) return;
+      if (mode.id === 'string' && player.phase === 'open' && string.current?.prepareClose(release => player.releaseString(release))) return;
       player.close(); return;
     }
     if (player.phase !== 'rest') return;
