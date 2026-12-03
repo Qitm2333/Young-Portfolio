@@ -1,0 +1,48 @@
+@font-face { font-family: "Weekday Mono"; src: url('./fonts/IBMPlexMono-Light.ttf') format('truetype'); font-weight: 300; font-display: swap; }
+.is-weekdays { --weekday-paper: #161715; --weekday-ink: #f1f0e8; --weekday-accent: #dceca3; background: var(--weekday-paper); color: var(--weekday-ink); color-scheme: dark; }
+.is-weekdays .page-nav a, .is-weekdays .page-nav button { color: #888c80; }
+.is-weekdays .page-nav a:hover, .is-weekdays .page-nav button:hover { color: var(--weekday-ink); }
+.is-weekdays .page-nav .experiment-tabs button[aria-selected="true"] { color: var(--weekday-ink); }
+.is-weekdays button:focus-visible, .is-weekdays a:focus-visible { outline-color: var(--weekday-accent); }
+.weekday-panel { flex: 1; display: flex; flex-direction: column; padding: 38px 64px 30px; min-height: 680px; }
+.weekday-composition { width: min(100%, 810px); margin: auto; visibility: hidden; padding: 20px 0 36px; }
+.weekday-composition[data-ready="true"] { visibility: visible; }
+.weekday-code, .code-end { font: 300 clamp(34px, 5.2vw, 67px)/1.32 "Weekday Mono", ui-monospace, monospace; letter-spacing: -.065em; }
+.code-condition { white-space: nowrap; }
+.code-keyword { color: var(--weekday-accent); }
+.code-day { padding-left: 1.15em; display: flex; gap: .06em; align-items: baseline; white-space: nowrap; }
+.code-day button { font: inherit; color: var(--weekday-accent); letter-spacing: inherit; min-height: 1.4em; }
+.code-day button:hover { color: #f0ffbd; }
+.code-day button:active { transform: translateY(1px); }
+.weekday-stage { width: 100%; position: relative; margin: 8px 0 2px; color: var(--weekday-ink); }
+.weekday-natural { position: absolute; top: 0; left: 50%; transform-origin: top center; }
+.weekday-natural > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.weekday-hit { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 20px; touch-action: manipulation; }
+.weekday-natural .face-show { position: absolute; left: 50%; top: 50%; width: max-content; white-space: pre; padding-inline: 20px;
+  color: inherit; opacity: var(--reveal, 0); font: 400 calc(var(--font-size) * 1.12)/1.3 "Avenir Next", "PingFang SC", system-ui, sans-serif;
+  transform: translate(-50%, -50%) scale(var(--face-pack, 1)); pointer-events: none; }
+.weekday-natural .fit-source { position: absolute; inset: 0 auto auto 0; width: max-content; visibility: hidden; }
+.code-end { margin: 0; }
+.weekday-controls { width: min(100%, 810px); margin: 30px auto 0; display: flex; align-items: center; justify-content: space-between; gap: 24px; color: #939889; }
+.weekday-selector { display: flex; gap: 22px; }
+.weekday-selector button { font: 300 13px "Weekday Mono", monospace; min-height: 44px; min-width: 36px; border-bottom: 1px solid transparent; }
+.weekday-selector button[aria-pressed="true"] { color: var(--weekday-accent); border-color: currentColor; }
+.weekday-selector button:hover { color: var(--weekday-ink); }
+.weekday-playback { display: flex; align-items: center; gap: 16px; }
+.weekday-playback button { min-width: 32px; min-height: 44px; font-size: 18px; }
+.weekday-playback .weekday-auto { display: flex; gap: 9px; align-items: center; font-size: 11px; }
+.weekday-auto[aria-pressed="true"] span { color: var(--weekday-accent); font-size: 7px; }
+.is-weekdays.is-focused .weekday-controls { visibility: hidden; }
+.is-weekdays.is-capture .weekday-panel { padding: 64px; min-height: 100dvh; }
+.is-weekdays .review-transport { color: #b7bdad; }
+@media (max-width: 700px) {
+  .weekday-panel { padding: 36px 25px 24px; min-height: calc(100svh - 76px); }
+  .weekday-composition { padding-bottom: 44px; }
+  .weekday-code, .code-end { font-size: clamp(28px, 7.8vw, 49px); }
+  .code-day { padding-left: .4em; }
+  .weekday-stage { margin: 24px 0 18px; }
+  .weekday-controls { gap: 16px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+  .weekday-selector { justify-content: space-between; gap: 18px; width: 100%; }
+  .weekday-playback { gap: 20px; }
+  .is-weekdays.is-capture .weekday-panel { padding: 32px 25px; }
+}

@@ -1,0 +1,71 @@
+.is-orbit, .is-christmas { background: #10110f; color: #eeeee4; color-scheme: dark; }
+.is-orbit .page-nav a, .is-orbit .page-nav button,
+.is-christmas .page-nav a, .is-christmas .page-nav button { color: #969b8d; }
+.is-orbit .page-nav a:hover, .is-orbit .page-nav button:hover,
+.is-christmas .page-nav a:hover, .is-christmas .page-nav button:hover { color: #f0f3e7; }
+.is-orbit .page-nav .experiment-tabs button[aria-selected="true"],
+.is-christmas .page-nav .experiment-tabs button[aria-selected="true"] { color: #eeeee4; }
+.orbit-panel, .christmas-panel { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.orbit-art { position: relative; flex: 1; min-height: calc(100dvh - 182px); overflow: hidden; background: #10110f; --orbit-bg: #10110f; color: #eeeee4; }
+.orbit-world { position: absolute; width: max(100%, 930px); aspect-ratio: 1; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.orbit-backdrop, .orbit-ring-layer, .orbit-ring-layer canvas, .orbit-ring-layer svg, .orbit-front { position: absolute; inset: 0; width: 100%; height: 100%; }
+.orbit-ring-layer { will-change: transform; pointer-events: none; }
+.orbit-ring-layer svg { overflow: visible; }
+.orbit-touch { pointer-events: auto; }
+.orbit-front { pointer-events: none; }
+.orbit-grid { color: #44483c; opacity: .7; }
+.orbit-words { fill: currentColor; font: 300 13.2px "Weekday Mono", monospace; }
+.orbit-hole, .orbit-knockout { fill: var(--orbit-bg); }
+.orbit-wordmark { font: 600 98px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: -.075em; fill: currentColor; }
+.orbit-word-italic { font: italic 300 118px "Inline Cormorant", Georgia, serif; letter-spacing: -.045em; }
+.orbit-touch { cursor: pointer; touch-action: manipulation; }
+.orbit-touch:focus-visible { outline: none; stroke: #f1f0e2; stroke-width: 1; }
+.orbit-paper .orbit-art { --orbit-bg: #e8e9de; background: var(--orbit-bg); color: #252a20; }
+.orbit-paper .orbit-grid { color: #b7bda9; }
+.poster-controls { padding: 21px 42px 25px; display: flex; justify-content: space-between; gap: 20px; align-items: center; color: #a7ad9c; }
+.poster-controls > div { display: flex; gap: 24px; align-items: center; }
+.poster-controls button { min-height: 40px; min-width: 32px; font-size: 11px; }
+.poster-controls button span { margin-left: 14px; }
+.poster-controls button:hover { color: #f1f1e4; }
+.is-focused .poster-controls { visibility: hidden; }
+.is-capture .orbit-art { min-height: 100dvh; }
+.is-orbit .review-transport, .is-christmas .review-transport { color: #b8bfb0; }
+.review-transport input[type="number"] { width: 100px; background: transparent; color: inherit; border: 1px solid #676e5e; padding: 8px; }
+.is-christmas { background: #1b1d1b; }
+.christmas-panel { background: #1b1d1b; --tree-ink: #70bc8c; --tree-white: #f0eee3; }
+.christmas-art { flex: 1; display: grid; place-items: center; overflow: hidden; }
+.christmas-svg { display: block; width: min(100%, 710px, calc((100dvh - 180px) * .767)); height: auto; color: var(--tree-ink); }
+.tree-row { font: 400 30px Menlo, Consolas, monospace; letter-spacing: 0; }
+.tree-row text { fill: currentColor; white-space: pre; dominant-baseline: central; }
+.tree-face { color: var(--tree-white); font: 400 29px "Avenir Next", "PingFang SC", sans-serif; }
+.tree-year { font: 400 23px Menlo, Consolas, monospace; fill: var(--tree-white); letter-spacing: -.02em; }
+.tree-snow { fill: var(--tree-white); font-family: "Weekday Mono", monospace; pointer-events: none; }
+.tree-star { color: var(--tree-white); }
+.tree-star-hit { cursor: pointer; touch-action: manipulation; }
+.tree-trunk { color: var(--tree-white); }
+.tree-ground { font-size: 23px; fill: var(--tree-ink); }
+.tree-sign { font: 300 10px "Weekday Mono", monospace; fill: #8d9f8c; letter-spacing: .1em; }
+.christmas-controls { width: 100%; max-width: 960px; margin: 0 auto; }
+.christmas-blue { background: #19182d; --tree-ink: #b6a4ec; --tree-white: #f0e9e9; }
+.christmas-blue .tree-sign { fill: #9d95b7; }
+.is-capture .christmas-svg { width: min(100%, 800px, 76dvh); }
+.is-capture .christmas-art { min-height: 100dvh; }
+@media (min-width: 1500px) { .orbit-world { width: max(100%, 1000px); } }
+@media (max-width: 900px) {
+  .experiment-tabs { gap: 16px; }
+  .page-nav .experiment-tabs button { font-size: 10px; }
+}
+@media (max-width: 700px) {
+  .page-nav { gap: 10px; padding-inline: 12px; }
+  .experiment-tabs { flex: 1; min-width: 0; gap: 18px; }
+  .experiment-tabs::-webkit-scrollbar { display: none; }
+  .page-nav .experiment-tabs button { min-height: 44px; font-size: 11px; }
+  .orbit-art { min-height: calc(100svh - 158px); }
+  .orbit-world { width: 900px; }
+  .poster-controls { padding: 16px 24px max(16px, env(safe-area-inset-bottom)); gap: 16px; }
+  .poster-controls > div { gap: 15px; }
+  .poster-controls button { min-height: 44px; }
+  .poster-controls button span { margin-left: 9px; }
+  .christmas-art { min-height: calc(100svh - 158px); }
+  .christmas-svg { min-width: 0; width: min(100%, 550px); }
+}

@@ -1,3 +1,4 @@
+import './faceMotion.css';
 import type { CSSProperties } from 'react';
 import { ArrowDown, ArrowUp, ListPlus, Play, Plus, RotateCcw, Square, Trash2 } from 'lucide-react';
 

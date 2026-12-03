@@ -2,6 +2,18 @@
 
 小冰块项目的实验集中保存在这里。通过 `src/data/projectResources.ts` 登记入口，在 `src/data/projects/torrasLittleIce.ts` 的 `common.resourceIds` 中编排，两套项目详情均提供“实验与延展”入口。路径不另建顶层分类。
 
+## In between · 动态视觉实验
+
+- 入口：`design-lab/index.html`，资源 ID：`little-ice-design-lab`，标记为 `DESIGN STUDY / 03`。
+- 三张 1080 × 1440、3:4 动态图版：字与符号、图像嵌句、疏密与节奏。符号参与排版、照片展开和横带的宽度变化。
+- 支持总览、单张、纯画面、暂停、逐帧时间轴和阶段序列。预览、图像来源及文件分工见 [`design-lab/README.md`](design-lab/README.md)。
+- 只读复用已定稿的 M-2 轮廓与阻尼采样，设计编排独立维护在本目录，不改动 Study 01 和互动实验的共享参数。
+
+## 字里行间 · Emoji 动效
+
+- 入口：`inline-notes/index.html`，资源 ID：`little-ice-inline-notes`。五个 Tab：字里行间、滚动文字、星期与表情、圆周字轨、圣诞树。以六边形与括号组织文字和 emoji，独立播放和暂停。
+- 配置、序列检查入口和文件分工见 [`inline-notes/README.md`](inline-notes/README.md)。
+
 ## 六边形 · 分合
 
 - 入口：`hex-flow/index.html`，资源 ID：`little-ice-hex-flow`。

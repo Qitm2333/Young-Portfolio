@@ -1,0 +1,28 @@
+.face-slot { display: block;
+  --face-delay: calc(-1 * max(0ms, var(--face-clock, 0ms) - var(--cue-start)));
+  --face-enter: none; --face-exit: none;
+  animation: var(--face-enter) 180ms var(--face-delay) cubic-bezier(.2,.7,.3,1) both paused,
+    var(--face-exit) 155ms calc(var(--face-delay) + var(--cue-length) - 155ms) ease-in forwards paused;
+}
+.face-slot[data-arrive="true"] { --face-enter: face-in; }
+.face-slot[data-depart="true"] { --face-exit: face-out; }
+.face-characters { display: block; }
+.face-glyph { display: inline-block; }
+.face-characters { --action-curve: ease-in-out; }
+.face-characters, .face-characters[data-motion="wave"] .face-glyph {
+  animation: var(--action, none) var(--action-length) calc(var(--face-delay) + var(--action-delay) + var(--wave-offset, 0ms)) var(--action-curve) both paused;
+}
+.face-characters[data-motion="sway"] { --action: face-sway; }
+.face-characters[data-motion="wave"] .face-glyph { --action: face-wave; }
+.face-characters[data-motion="blink"] { --action: face-blink; }
+.face-characters[data-motion="bounce"] { --action: face-bounce; --action-curve: cubic-bezier(.34,.05,.42,1); }
+.face-characters[data-motion="breathe"] { --action: face-breathe; transform-origin: 40% 75%; }
+.face-characters[data-motion="dash"] { --action: face-dash; }
+@keyframes face-in { from { opacity: .47; transform: scaleY(.38); } to { opacity: 1; transform: none; } }
+@keyframes face-out { from { opacity: 1; transform: none; } to { opacity: .47; transform: scaleY(.38); } }
+@keyframes face-sway { 0%, 100% { transform: none; } 24% { transform: translateX(-7px) rotate(-5deg); } 61% { transform: translateX(6px) rotate(4.5deg); } 86% { transform: translateX(-1px) rotate(-.7deg); } }
+@keyframes face-wave { 0%, 100% { transform: none; } 34% { transform: translateY(-9px) rotate(4deg); } 68% { transform: translateY(2px) rotate(-2deg); } }
+@keyframes face-blink { 0%, 25%, 50%, 65%, 86%, 100% { transform: none; } 36% { transform: scaleY(.21); } 74% { transform: scaleY(.34); } }
+@keyframes face-bounce { 0%, 100% { transform: none; } 13% { transform: translateY(2px) scale(1.06,.84); } 35% { transform: translateY(-12px) scale(.96,1.07); } 57% { transform: translateY(2px) scale(1.04,.88); } 75% { transform: translateY(-4px); } 88% { transform: translateY(1px) scale(1.01,.97); } }
+@keyframes face-breathe { 0%, 100% { transform: none; } 43% { transform: translateY(-2px) rotate(-1.3deg) scaleY(1.13); } 76% { transform: scaleY(.96); } }
+@keyframes face-dash { 0%, 100% { transform: none; } 15% { transform: translate(-6px, 2px) skewX(-8deg); } 39% { transform: translate(1px, -6px) skewX(-4deg); } 62% { transform: translate(6px, 1px) skewX(-8deg); } 80% { transform: translate(4px, -3px); } }

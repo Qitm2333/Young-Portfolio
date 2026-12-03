@@ -49,6 +49,18 @@ export const PROJECT_RESOURCES: Record<string, ProjectResourceDefinition> = {
     entry: 'projects/torras-little-ice/playground/index.html',
     legacyEntries: [],
   },
+  'little-ice-design-lab': {
+    projectId: 'torras-little-ice',
+    title: { zh: 'In between · 动态视觉实验', en: 'In between · Graphic motion studies' },
+    entry: 'projects/torras-little-ice/design-lab/index.html',
+    legacyEntries: [],
+  },
+  'little-ice-inline-notes': {
+    projectId: 'torras-little-ice',
+    title: { zh: '字里行间 · Emoji 动效', en: 'Between the words · Inline emoji' },
+    entry: 'projects/torras-little-ice/inline-notes/index.html',
+    legacyEntries: [],
+  },
 };
 
 export function getProjectResource(id: string) {
