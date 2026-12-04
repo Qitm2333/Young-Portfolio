@@ -1,23 +1,22 @@
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { createMotionSampler, DEFAULT_SETTINGS, REST_HEX_EXTENTS } from '../hex-flow/motion';
 import { useArtClock } from '../inline-notes/useArtClock';
-import { FREE_CONTENT_PADDING, FREE_CONTENT_WIDTHS, FREE_GLYPHS, FREE_SCALE, createFreeLayout, freeAutoAge, freeCells, freeWindow } from './freeCanvas';
+import { FREE_CELL_WIDTH, FREE_CONTENT_PADDING, FREE_CONTENT_WIDTHS, FREE_GLYPHS, FREE_SCALE, createFreeLayout, freeAutoAge, freeCells, freeWindow } from './freeCanvas';
 import { createFreeCamera, freeCameraAt, freeReleaseVelocity, type FreeDragSample } from './freeCamera';
+import { ColumnSideCopy, createColumnCopy } from './ColumnSurround';
 
 const probe = createMotionSampler({ ...DEFAULT_SETTINGS, variant: 'velocity-spring-2' });
 const offset = probe.frame('open', probe.openDuration, 0).innerEdge;
 const slope = (probe.frame('open', probe.openDuration, 400).innerEdge - offset) / 400;
-const samplers = FREE_GLYPHS.map(glyph => createMotionSampler({ ...DEFAULT_SETTINGS, variant: 'velocity-spring-2',
-  spread: ((FREE_CONTENT_WIDTHS[FREE_GLYPHS.indexOf(glyph)] / 2 + FREE_CONTENT_PADDING) / FREE_SCALE - offset) / slope,
-  openingDuration: 760, closingDuration: 660, returnSpeedLimit: 430 }));
 const rest = probe.frame('open', 0);
-const opened = samplers.map(sampler => sampler.frame('open', sampler.openDuration));
-type CellNodes = { contour: SVGPathElement | null; clip: SVGRectElement | null; group: SVGGElement };
 const set = (node: Element, key: string, value: string) => { if (node.getAttribute(key) !== value) node.setAttribute(key, value); };
+type CellNodes = { contour: SVGPathElement | null; clip: SVGRectElement | null; group: SVGGElement;
+  left: SVGGElement | null; right: SVGGElement | null; paperClip: SVGRectElement | null };
 
-/** Only the nearby part of the deterministic, unbounded paper is mounted. */
-export function FreeEdition({ width, height, paused, reduced, seek }: {
+/** A drifting reading field. Every mark and its running copy share one pose. */
+export function FreeEdition({ width, height, paused, reduced, seek, copySeed = 17, randomText = true, randomEmoji = true }: {
   width: number; height: number; paused: boolean; reduced: boolean; seek: number;
+  copySeed?: number; randomText?: boolean; randomEmoji?: boolean;
 }) {
   const host = useRef<HTMLElement>(null);
   const world = useRef<SVGGElement>(null);
@@ -25,23 +24,39 @@ export function FreeEdition({ width, height, paused, reduced, seek }: {
   const camera = useRef(createFreeCamera(seek));
   const pressed = useRef<{ id: number; x: number; y: number; panX: number; panY: number; distance: number; samples: FreeDragSample[] } | null>(null);
   const triggers = useRef(new Map<string, number>());
+  const [metrics, setMetrics] = useState<number[]>([...FREE_CONTENT_WIDTHS]);
+  const scores = useMemo(() => metrics.map(contentWidth => {
+    const sampler = createMotionSampler({ ...DEFAULT_SETTINGS, variant: 'velocity-spring-2',
+      spread: Math.max(1, ((contentWidth / 2 + FREE_CONTENT_PADDING) / FREE_SCALE - offset) / slope),
+      openingDuration: 720, closingDuration: 600, returnSpeedLimit: 1600 });
+    return { sampler, opened: sampler.frame('open', sampler.openDuration) };
+  }), [metrics]);
   useLayoutEffect(() => {
     triggers.current.clear();
     camera.current = createFreeCamera(reduced ? 0 : seek);
     pressed.current = null;
-  }, [seek, reduced]);
+  }, [seek, reduced, copySeed]);
   const [window, setWindow] = useState(() => freeWindow(0, 0, width, height));
   const windowRef = useRef(window);
   windowRef.current = window;
-  const cells = useMemo(() => freeCells(window), [window]);
-  const resting = useMemo(() => cells.map(cell => cell.openAtRest
-    ? probe.frame('open', probe.openDuration, cell.restSpread) : rest), [cells]);
+  const cells = useMemo(() => freeCells(window, copySeed).map(cell => ({ ...cell,
+    halfWidth: cell.symbol && cell.openAtRest ? (REST_HEX_EXTENTS.halfWidth + scores[cell.glyph].opened.extension) * FREE_SCALE : cell.halfWidth,
+  })), [window, copySeed, scores]);
+  const copies = useMemo(() => new Map(cells.map(cell => [cell.copySeed,
+    createColumnCopy({ seed: cell.copySeed, randomText, randomEmoji })])), [cells, randomText, randomEmoji]);
   const layout = useMemo(() => createFreeLayout(cells), [cells]);
+  useLayoutEffect(() => {
+    const next = [...metrics];
+    cells.forEach(cell => {
+      const text = nodes.current.get(cell.id)?.group.querySelector<SVGTextElement>('.free-glyph');
+      if (cell.symbol && text) next[cell.glyph] = text.getComputedTextLength();
+    });
+    if (next.some((value, i) => Math.abs(value - metrics[i]) > .05)) setMetrics(next);
+  }, [cells]);
 
   const paint = (time: number) => {
-    const pose = freeCameraAt(camera.current, reduced ? camera.current.at : time);
-    const { x, y } = pose;
-    // Move the paper as one composited layer; never round individual letters.
+    const cameraPose = freeCameraAt(camera.current, reduced ? camera.current.at : time);
+    const { x, y } = cameraPose;
     if (world.current) world.current.style.transform = `translate3d(${-x}px, ${-y}px, 0)`;
     const next = freeWindow(x, y, width, height);
     if (next.column !== windowRef.current.column || next.row !== windowRef.current.row) {
@@ -50,54 +65,65 @@ export function FreeEdition({ width, height, paused, reduced, seek }: {
     if (host.current) {
       host.current.dataset.time = time.toFixed(2);
       host.current.dataset.camera = `${x.toFixed(2)},${y.toFixed(2)}`;
-      host.current.dataset.cameraVelocity = `${pose.vx.toFixed(2)},${pose.vy.toFixed(2)}`;
+      host.current.dataset.cameraVelocity = `${cameraPose.vx.toFixed(2)},${cameraPose.vy.toFixed(2)}`;
       host.current.dataset.cameraMode = camera.current.mode;
     }
     const widths = cells.map(cell => cell.halfWidth);
     for (let i = 0; i < cells.length; i++) {
       const cell = cells[i];
-      if (!cell.symbol) continue;
       const node = nodes.current.get(cell.id);
-      const sampler = samplers[cell.glyph];
-      const manualAt = triggers.current.get(cell.id);
-      const autoAge = freeAutoAge(cell, time);
-      let age = manualAt === undefined ? autoAge : time - manualAt;
-      const closingAt = sampler.openDuration + cell.hold;
-      if (manualAt !== undefined && age >= closingAt + sampler.closeDuration && autoAge >= closingAt + sampler.closeDuration) {
-        // A tap plays once, then rejoins the score while both poses are closed.
-        triggers.current.delete(cell.id); age = autoAge;
-      }
-      const ended = age >= closingAt + sampler.closeDuration;
-      const closing = age >= closingAt;
-      const motion = reduced || ended ? rest
-        : !closing && age >= sampler.openDuration ? opened[cell.glyph]
-        : sampler.frame(closing ? 'close' : 'open', closing ? age - closingAt : age);
-      // Empty brackets are a permanent typographic mark, not an empty emoji
-      // container. Their curves stay open while the original spring widens them.
-      const pose = cell.openAtRest
-        ? ended || reduced ? resting[i] : probe.frame('open', probe.openDuration, cell.restSpread + motion.extension * .45)
-        : motion;
-      widths[i] = Math.max(cell.halfWidth, (REST_HEX_EXTENTS.halfWidth + pose.extension) * FREE_SCALE);
       if (!node) continue;
-      set(node.contour!, 'd', pose.path);
-      const room = ended || reduced || manualAt === undefined ? 0 : Math.max(0, pose.innerEdge * FREE_SCALE * 2 - 12);
-      set(node.clip!, 'x', String(-room / 2));
-      set(node.clip!, 'width', String(room));
-      node.group.dataset.phase = ended ? 'rest' : closing ? 'closing' : age < sampler.openDuration ? 'opening' : 'hold';
-      node.group.dataset.form = cell.openAtRest || !ended ? 'brackets' : 'hexagon';
+      let edge = cell.halfWidth + 24;
+      if (cell.symbol) {
+        const { sampler, opened } = scores[cell.glyph];
+        const manualAt = triggers.current.get(cell.id);
+        const age = manualAt === undefined ? freeAutoAge(cell, time) : time - manualAt;
+        // An open mark closes and grows back. A closed one opens, rests and
+        // closes. Both use the original M-2 contour, without extra stretching.
+        const closeAt = sampler.openDuration + cell.hold;
+        const endAt = cell.openAtRest ? sampler.closeDuration + sampler.openDuration : closeAt + sampler.closeDuration;
+        const ended = age >= endAt;
+        let pose = cell.openAtRest ? opened : rest;
+        let phase = 'rest';
+        if (!reduced && !ended) {
+          if (cell.openAtRest) {
+            const closing = age < sampler.closeDuration;
+            pose = sampler.frame(closing ? 'close' : 'open', closing ? age : age - sampler.closeDuration);
+            phase = closing ? 'closing' : 'opening';
+          } else {
+            const closing = age >= closeAt;
+            pose = closing ? sampler.frame('close', age - closeAt)
+              : age < sampler.openDuration ? sampler.frame('open', age) : opened;
+            phase = closing ? 'closing' : age < sampler.openDuration ? 'opening' : 'hold';
+          }
+        }
+        if (manualAt !== undefined && ended && freeAutoAge(cell, time) >= endAt) triggers.current.delete(cell.id);
+        set(node.contour!, 'd', pose.path);
+        const room = Math.max(0, pose.innerEdge * FREE_SCALE * 2 - 8);
+        set(node.clip!, 'x', String(-room / 2)); set(node.clip!, 'width', String(room));
+        widths[i] = (REST_HEX_EXTENTS.halfWidth + pose.extension) * FREE_SCALE;
+        edge = widths[i] + 24;
+        node.group.dataset.phase = phase;
+        node.group.dataset.form = pose.openness === 0 && Math.abs(pose.extension) < .01 ? 'hexagon' : 'brackets';
+        node.group.dataset.innerEdge = String(pose.innerEdge * FREE_SCALE);
+      }
+      if (node.left && node.right) {
+        set(node.left, 'transform', `translate(${-edge} 0)`);
+        set(node.right, 'transform', `translate(${edge} 0)`);
+      }
     }
     const positions = layout(widths);
     cells.forEach((cell, i) => {
       const node = nodes.current.get(cell.id);
-      if (node) set(node.group, 'transform', `translate(${positions[i].toFixed(3)} ${cell.y.toFixed(3)})`);
+      if (!node) return;
+      set(node.group, 'transform', `translate(${positions[i].toFixed(3)} ${cell.y.toFixed(3)})`);
+      set(node.paperClip!, 'x', String(cell.column * FREE_CELL_WIDTH - positions[i]));
     });
   };
   const clock = useArtClock({ active: true, paused, reduced, seek, initialTime: seek, paint, stats: host });
-  // Newly mounted cells also get the exact sought pose while playback is paused.
-  useLayoutEffect(() => { paint(clock.current); }, [cells]);
+  useLayoutEffect(() => { paint(clock.current); }, [cells, copies]);
   const play = (id: string) => {
-    const phase = nodes.current.get(id)?.group.dataset.phase;
-    if (phase !== 'rest') return;
+    if (nodes.current.get(id)?.group.dataset.phase !== 'rest') return;
     triggers.current.set(id, clock.current); paint(clock.current);
   };
   const down = (event: PointerEvent<HTMLElement>) => {
@@ -140,28 +166,33 @@ export function FreeEdition({ width, height, paused, reduced, seek }: {
     paint(clock.current);
   };
 
+
   return <section ref={host} className="edition-free" aria-label="An endless paper slowly drifts downward. Drag to explore with momentum; tap a symbol to play."
     onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} data-cells={cells.length}>
     <svg className="free-field" viewBox={`0 0 ${width} ${height}`}>
-      <g ref={world} style={{ willChange: 'transform' }}>{cells.map((cell, i) => {
+      <g ref={world} style={{ willChange: 'transform' }}>{cells.map(cell => {
         const clip = `free-clip-${cell.id.replaceAll('-', 'n').replaceAll(':', '_')}`;
+        const initial = cell.openAtRest ? scores[cell.glyph].opened : rest;
         return <g key={cell.id} transform={`translate(${cell.x} ${cell.y})`}
-          className={`free-cell ${cell.symbol ? 'free-symbol' : 'free-word'}`}
+          className={`column-row free-cell ${cell.symbol ? 'free-symbol' : 'free-word'}${cell.italic ? ' free-italic' : ''}`}
           data-free-symbol={cell.symbol ? cell.id : undefined} data-rest-form={cell.openAtRest ? 'brackets' : 'hexagon'} role={cell.symbol ? 'button' : undefined}
           tabIndex={cell.symbol ? 0 : undefined} aria-label={cell.symbol ? `Play ${FREE_GLYPHS[cell.glyph]}` : undefined}
           onKeyDown={cell.symbol ? event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); play(cell.id); } } : undefined}
           ref={group => {
-            if (group) nodes.current.set(cell.id, { group, contour: group.querySelector('defs path'), clip: group.querySelector('clipPath rect') });
+            if (group) nodes.current.set(cell.id, { group, contour: group.querySelector('defs path'), clip: group.querySelector('.free-content-clip rect'),
+              left: group.querySelector('.column-copy-left'), right: group.querySelector('.column-copy-right'), paperClip: group.querySelector('.free-paper-clip rect') });
             else nodes.current.delete(cell.id);
           }}>
+          <defs><clipPath id={`${clip}-paper`} className="free-paper-clip"><rect x={cell.column * FREE_CELL_WIDTH - cell.x} y="-44" width={FREE_CELL_WIDTH} height="88" /></clipPath></defs>
+          <g clipPath={`url(#${clip}-paper)`}><ColumnSideCopy index={cell.copyIndex} restEdge={cell.halfWidth + 24} copy={copies.get(cell.copySeed)!} /></g>
           {cell.symbol ? <>
-            <defs><path id={`${clip}-path`} d={resting[i].path} /><clipPath id={clip}><rect x="0" y="-40" width="0" height="80" /></clipPath></defs>
-            <rect className="free-hit" x="-140" y="-40" width="280" height="80" fill="transparent" />
-            <g transform={`scale(${FREE_SCALE})`} fill="none" stroke="currentColor" strokeWidth={2.1 / FREE_SCALE} strokeLinecap="round" strokeLinejoin="round">
+            <defs><path id={`${clip}-path`} d={initial.path} /><clipPath id={clip} className="free-content-clip"><rect x="0" y="-40" width="0" height="80" /></clipPath></defs>
+            <rect className="free-hit" x={-cell.halfWidth - 20} y="-40" width={cell.halfWidth * 2 + 40} height="80" fill="transparent" />
+            <g transform={`scale(${FREE_SCALE})`} fill="none" stroke="currentColor" strokeWidth={2.2 / FREE_SCALE} strokeLinecap="round" strokeLinejoin="round">
               <use href={`#${clip}-path`} /><use href={`#${clip}-path`} transform="rotate(180)" />
             </g>
-            <g clipPath={`url(#${clip})`}><text className="free-glyph" textAnchor="middle" dominantBaseline="central">{FREE_GLYPHS[cell.glyph]}</text></g>
-          </> : <text textAnchor="middle" dominantBaseline="central">{cell.word}</text>}
+            <g clipPath={`url(#${clip})`}><text className={`free-glyph${cell.glyph >= 5 ? ' free-emoji' : ''}`} textAnchor="middle" dominantBaseline="central">{FREE_GLYPHS[cell.glyph]}</text></g>
+          </> : <text className="free-main-copy" textAnchor="middle" dominantBaseline="central">{cell.word}</text>}
         </g>;
       })}</g>
     </svg>

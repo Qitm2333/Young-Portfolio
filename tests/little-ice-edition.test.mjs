@@ -66,12 +66,15 @@ test('the endless paper preserves contents when revisiting any world coordinate'
   }
 });
 
-test('the reference composition preserves its baselines, asymmetric gaps, and sparse copy', () => {
+test('the drifting reading field keeps shared baselines, uneven anchors, and both open and closed marks', () => {
   const sheet = Array.from({ length: FREE_SHEET_ROWS }, (_, row) => createFreeLine(0, row)).flat();
   const symbols = sheet.filter(cell => cell.symbol);
-  assert.ok(symbols.filter(cell => cell.openAtRest).length >= symbols.length * .7);
+  assert.ok(symbols.some(cell => cell.openAtRest));
   assert.ok(symbols.some(cell => !cell.openAtRest));
-  assert.ok(new Set(symbols.filter(cell => cell.openAtRest).map(cell => Math.round(cell.halfWidth))).size >= 3);
+  const restingWidths = Array.from({ length: 8 }, (_, seed) =>
+    Array.from({ length: FREE_SHEET_ROWS }, (_, row) => createFreeLine(0, row, seed)).flat()
+      .filter(cell => cell.symbol && cell.openAtRest).map(cell => Math.round(cell.halfWidth))).flat();
+  assert.ok(new Set(restingWidths).size >= 3);
   const baselines = Array.from({ length: FREE_SHEET_ROWS }, (_, row) => createFreeLine(0, row)[0].y);
   const rowSteps = baselines.slice(1).map((y, i) => Math.round(y - baselines[i]));
   assert.equal(new Set(rowSteps).size, 1);
@@ -89,21 +92,22 @@ test('the reference composition preserves its baselines, asymmetric gaps, and sp
 });
 
 test('opening shifts nearby words continuously and returns without integration drift', () => {
-  const cells = createFreeLine(0, 2);
+  const cells = [-1, 0, 1].flatMap(column => createFreeLine(column, 2));
   const widths = cells.map(cell => cell.halfWidth);
   const layout = createFreeLayout(cells);
   const initial = cells.map(cell => cell.x);
   assert.deepEqual(layout(widths), initial);
-  const open = [...widths]; open[0] += 150;
+  const open = [...widths]; open[1] += 150;
   const shifted = layout(open);
-  assert.equal(shifted[0], initial[0]);
-  assert.ok(shifted[1] > initial[1]);
-  assert.ok(shifted[1] <= initial[1] + 150);
+  assert.equal(shifted[1], initial[1]);
+  assert.ok(shifted[0] < initial[0]);
+  assert.ok(shifted[2] > initial[2]);
+  assert.ok(shifted[2] <= initial[2] + 150);
   assert.deepEqual(shifted, layout(open));
   assert.deepEqual(layout(widths), initial);
   let previous = initial;
   for (let extra = 1; extra <= 150; extra++) {
-    const nextWidths = [...widths]; nextWidths[0] += extra;
+    const nextWidths = [...widths]; nextWidths[1] += extra;
     const next = layout(nextWidths);
     assert.ok(next.every((position, i) => Math.abs(position - previous[i]) <= 1.001));
     previous = next;

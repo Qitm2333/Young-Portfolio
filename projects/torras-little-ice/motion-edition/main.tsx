@@ -79,7 +79,7 @@ function Frame({ page, format, paused, ready, seek, revision, copySeed, randomTe
         {ready && page === 5 && <ArrayEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} />}
         {ready && page === 6 && <ColumnEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} />}
         {ready && page === 7 && <ColumnEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} surrounded copySeed={copySeed} randomText={randomText} randomEmoji={randomEmoji} />}
-        {ready && page === 8 && <FreeEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} />}
+        {ready && page === 8 && <FreeEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} copySeed={copySeed} randomText={randomText} randomEmoji={randomEmoji} />}
       </div>
     </article>
   </div>;
@@ -104,19 +104,19 @@ function App() {
     return () => { live = false; };
   }, []);
   useEffect(() => {
-    if (page !== 7 || thinReady) return;
+    if (page < 7 || thinReady) return;
     let live = true;
     void Promise.all([document.fonts.load('100 48px "Edition Thin"'), document.fonts.load('italic 100 48px "Edition Thin"')])
       .then(() => { if (live) setThinReady(true); });
     return () => { live = false; };
   }, [page, thinReady]);
-  const sceneReady = ready && (page !== 7 || thinReady);
+  const sceneReady = ready && (page < 7 || thinReady);
   useEffect(() => {
     const url = new URL(location.href);
     url.searchParams.set('page', String(page + 1));
     if (format === 'landscape') url.searchParams.set('format', format); else url.searchParams.delete('format');
     url.searchParams.set('palette', palette);
-    if (page === 7) {
+    if (page >= 7) {
       url.searchParams.set('copySeed', String(copySeed));
       url.searchParams.set('randomText', randomText ? '1' : '0');
       url.searchParams.set('randomEmoji', randomEmoji ? '1' : '0');
@@ -137,7 +137,7 @@ function App() {
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [page]);
-  const record = `?page=${page + 1}&capture=1&palette=${palette}${format === 'landscape' ? '&format=landscape' : ''}${page === 7 ? `&copySeed=${copySeed}&randomText=${randomText ? 1 : 0}&randomEmoji=${randomEmoji ? 1 : 0}` : ''}`;
+  const record = `?page=${page + 1}&capture=1&palette=${palette}${format === 'landscape' ? '&format=landscape' : ''}${page >= 7 ? `&copySeed=${copySeed}&randomText=${randomText ? 1 : 0}&randomEmoji=${randomEmoji ? 1 : 0}` : ''}`;
   return <main className={`motion-edition${capture ? ' edition-capture' : ''} edition-${format}`} data-ready={sceneReady} data-palette={palette}>
     {!capture && <>
       <header className="edition-top"><a href={projectCaseUrl('torras-little-ice')} className="edition-back">↖ Little Ice <span>/ Studies & extensions</span></a>
@@ -154,7 +154,7 @@ function App() {
       <div className="edition-transport"><div><button aria-label={paused ? '播放' : '暂停'} onClick={() => setPaused(value => !value)}>{paused ? '▷' : 'Ⅱ'}</button><button onClick={restart}>重播 ↻</button></div>
         <div className="edition-seek"><label htmlFor="plate-timeline">取帧</label><input id="plate-timeline" type="range" aria-label="逐帧时间轴" min="0" max="30000" step="1" value={seek} onChange={event => { setSeek(Number(event.target.value)); setPaused(true); }} /><input className="edition-time" type="number" aria-label="取帧时间（秒）" min="0" max="30" step="0.016" value={Number((seek / 1000).toFixed(3))} onChange={event => { setSeek(Math.max(0, Math.min(30000, Number(event.target.value) * 1000))); setPaused(true); }} /><span>s</span></div>
         <span className="edition-size">{format === 'portrait' ? '1080 × 1440' : '1440 × 1080'}</span></div>
-      {page === 7 && <div className="edition-copy-controls" role="group" aria-label="文字与 Emoji 随机组合">
+      {page >= 7 && <div className="edition-copy-controls" role="group" aria-label="文字与 Emoji 随机组合">
         <label><input type="checkbox" checked={randomText} onChange={event => setRandomText(event.target.checked)} />随机文案</label>
         <label><input type="checkbox" checked={randomEmoji} onChange={event => setRandomEmoji(event.target.checked)} />随机 Emoji</label>
         <button disabled={!randomText && !randomEmoji} onClick={() => setCopySeed(value => value === 2147483647 ? 1 : value + 1)}>换一组 ↻</button>
