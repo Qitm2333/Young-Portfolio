@@ -9,6 +9,8 @@ import { WeekdayEdition } from './WeekdayEdition';
 import { ArrayEdition } from './ArrayEdition';
 import { ColumnEdition } from './ColumnEdition';
 import { FreeEdition } from './FreeEdition';
+import { CurvedEdition } from './CurvedEdition';
+import type { CurveStudy } from './curvedField';
 import '../inline-notes/style.css';
 import './style.css';
 
@@ -32,6 +34,13 @@ const initialPage = PLATES.findIndex(plate => plate.page === Math.max(1, Math.mi
 const initialTime = Math.max(0, Math.min(30000, Number(params.get('time')) || 0));
 type Format = 'portrait' | 'landscape';
 type Palette = 'olive' | 'mint';
+type OrbitStudy = 'original' | CurveStudy;
+const ORBIT_STUDIES = [
+  { id: 'arc', label: '04-A', title: 'Off the page' },
+  { id: 'wave', label: '04-B', title: 'Soft currents' },
+  { id: 'eddy', label: '04-C', title: 'Another way around' },
+  { id: 'original', label: '04', title: '原版' },
+] as const;
 const PALETTES = [
   { id: 'olive', label: '橄榄绿', colors: ['#58782e', '#454a3f', '#f2f2ef'] },
   { id: 'mint', label: '薄荷 × 明黄', colors: ['#2bce90', '#ffd45c', '#f5f1ee'] },
@@ -43,9 +52,9 @@ function savedPalette(): Palette {
   catch { return 'olive'; }
 }
 
-function Frame({ page, format, paused, ready, seek, revision, copySeed, randomText, randomEmoji }: {
+function Frame({ page, format, paused, ready, seek, revision, copySeed, randomText, randomEmoji, orbitStudy }: {
   page: number; format: Format; paused: boolean; ready: boolean; seek: number; revision: number;
-  copySeed: number; randomText: boolean; randomEmoji: boolean;
+  copySeed: number; randomText: boolean; randomEmoji: boolean; orbitStudy: OrbitStudy;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
@@ -72,11 +81,12 @@ function Frame({ page, format, paused, ready, seek, revision, copySeed, randomTe
   return <div className="motion-frame" ref={host} style={{ aspectRatio: `${width} / ${height}` }}>
     <article className={`motion-plate is-${plate.id === 'words' ? 'inline' : plate.id} is-capture format-${format}`} data-plate={plate.id} aria-label={plate.title}
       style={{ width, height, transform: `scale(${scale})`, visibility: ready && scale ? 'visible' : 'hidden' } as CSSProperties}>
-      <div className="plate-scene" key={`${page}-${format}-${revision}`}>
+      <div className="plate-scene" key={`${page}-${format}-${revision}-${orbitStudy}`}>
         {ready && plate.id === 'words' && <Words paused={stopped} reduced={reduced} seek={seek} />}
         {ready && plate.id === 'stream' && <Stream passage={STREAM_COPY} emphasis={STREAM_EMPHASIS} seed={21} paused={stopped} reduced={reduced} editing={false} active initialTime={seek} seek={seek} />}
         {ready && plate.id === 'weekdays' && <WeekdayEdition {...shared} />}
-        {ready && plate.id === 'orbit' && <Orbit {...shared} initialPaper edition />}
+        {ready && plate.id === 'orbit' && (orbitStudy === 'original' ? <Orbit {...shared} initialPaper edition />
+          : <CurvedEdition study={orbitStudy} width={width} height={height} paused={stopped} reduced={reduced} seek={seek} />)}
         {ready && plate.id === 'christmas' && <Christmas {...shared} fontFamily="Weekday Mono" />}
         {ready && plate.id === 'array' && <ArrayEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} />}
         {ready && plate.id === 'column' && <ColumnEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} />}
@@ -102,6 +112,7 @@ function App() {
   const [copySeed, setCopySeed] = useState(() => (Number(params.get('copySeed')) | 0) || 17);
   const [randomText, setRandomText] = useState(params.get('randomText') !== '0');
   const [randomEmoji, setRandomEmoji] = useState(params.get('randomEmoji') !== '0');
+  const [orbitStudy, setOrbitStudy] = useState<OrbitStudy>(() => ORBIT_STUDIES.find(study => study.id === params.get('orbit'))?.id ?? 'original');
   useEffect(() => {
     let live = true;
     void Promise.all([document.fonts.load('300 66px "Weekday Mono"'), document.fonts.load('italic 300 66px "Weekday Mono"')])
@@ -121,6 +132,7 @@ function App() {
     url.searchParams.set('page', String(plate.page));
     if (format === 'landscape') url.searchParams.set('format', format); else url.searchParams.delete('format');
     url.searchParams.set('palette', palette);
+    if (plate.id === 'orbit' && orbitStudy !== 'original') url.searchParams.set('orbit', orbitStudy); else url.searchParams.delete('orbit');
     if (hasCopyControls) {
       url.searchParams.set('copySeed', String(copySeed));
       url.searchParams.set('randomText', randomText ? '1' : '0');
@@ -128,7 +140,7 @@ function App() {
     } else ['copySeed', 'randomText', 'randomEmoji'].forEach(key => url.searchParams.delete(key));
     history.replaceState(null, '', url);
     try { localStorage.setItem('little-ice-edition-palette', palette); } catch { /* The URL also preserves the selection. */ }
-  }, [page, format, palette, copySeed, randomText, randomEmoji]);
+  }, [page, format, palette, copySeed, randomText, randomEmoji, orbitStudy]);
   const restart = () => { setSeek(0); setRevision(value => value + 1); setPaused(false); };
   const select = (next: number) => { setPage(next); setSeek(0); setRevision(value => value + 1); };
   useEffect(() => {
@@ -142,7 +154,7 @@ function App() {
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [page]);
-  const record = `?page=${plate.page}&capture=1&palette=${palette}${format === 'landscape' ? '&format=landscape' : ''}${hasCopyControls ? `&copySeed=${copySeed}&randomText=${randomText ? 1 : 0}&randomEmoji=${randomEmoji ? 1 : 0}` : ''}`;
+  const record = `?page=${plate.page}&capture=1&palette=${palette}${format === 'landscape' ? '&format=landscape' : ''}${plate.id === 'orbit' && orbitStudy !== 'original' ? `&orbit=${orbitStudy}` : ''}${hasCopyControls ? `&copySeed=${copySeed}&randomText=${randomText ? 1 : 0}&randomEmoji=${randomEmoji ? 1 : 0}` : ''}`;
   return <main className={`motion-edition${capture ? ' edition-capture' : ''} edition-${format}`} data-ready={sceneReady} data-palette={palette}>
     {!capture && <>
       <header className="edition-top"><a href={projectCaseUrl('torras-little-ice')} className="edition-back">↖ Little Ice <span>/ Studies & extensions</span></a>
@@ -153,8 +165,10 @@ function App() {
           <button aria-pressed={format === 'landscape'} onClick={() => setFormat('landscape')}>4:3 <span>横版</span></button>
         </div><a href={record} target="_blank" rel="noreferrer">录制画面 ↗</a></div></div>
       <nav className="edition-plates" aria-label="动效图版">{PLATES.map((plate, index) => <button key={plate.id} data-backup={plate.backup || undefined} aria-current={page === index ? 'page' : undefined} onClick={() => select(index)}><span>{plate.number}</span>{plate.title}{plate.backup && <small>backup</small>}</button>)}</nav>
+      {plate.id === 'orbit' && <nav className="edition-studies" aria-label="04 构图实验">{ORBIT_STUDIES.map(study => <button key={study.id} aria-pressed={orbitStudy === study.id}
+        onClick={() => { setOrbitStudy(study.id); setSeek(0); setRevision(value => value + 1); }}><span>{study.label}</span>{study.title}</button>)}</nav>}
     </>}
-    <div className="edition-stage"><Frame page={page} format={format} paused={paused} ready={sceneReady} seek={seek} revision={revision} copySeed={copySeed} randomText={randomText} randomEmoji={randomEmoji} /></div>
+    <div className="edition-stage"><Frame page={page} format={format} paused={paused} ready={sceneReady} seek={seek} revision={revision} copySeed={copySeed} randomText={randomText} randomEmoji={randomEmoji} orbitStudy={orbitStudy} /></div>
     {!capture && <>
       <div className="edition-transport"><div><button aria-label={paused ? '播放' : '暂停'} onClick={() => setPaused(value => !value)}>{paused ? '▷' : 'Ⅱ'}</button><button onClick={restart}>重播 ↻</button></div>
         <div className="edition-seek"><label htmlFor="plate-timeline">取帧</label><input id="plate-timeline" type="range" aria-label="逐帧时间轴" min="0" max="30000" step="1" value={seek} onChange={event => { setSeek(Number(event.target.value)); setPaused(true); }} /><input className="edition-time" type="number" aria-label="取帧时间（秒）" min="0" max="30" step="0.016" value={Number((seek / 1000).toFixed(3))} onChange={event => { setSeek(Math.max(0, Math.min(30000, Number(event.target.value) * 1000))); setPaused(true); }} /><span>s</span></div>

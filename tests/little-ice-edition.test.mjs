@@ -7,6 +7,49 @@ after(() => server.close());
 const { createFreeLine, freeWindow, freeCells, createFreeLayout, freeAutoAge, FREE_CUE_INTERVAL, FREE_SHEET_ROWS } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/freeCanvas.ts');
 const { createFreeCamera, freeCameraAt, freeReleaseVelocity, FREE_AUTO_SCROLL_SPEED } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/freeCamera.ts');
 const { createArrayWave } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/arrayWave.ts');
+const { createCurveField, curveAt, onCurve, bendContour, curvedWindow, curvedGestureTime, curvedDrift, pathCoordinates } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/curvedField.ts');
+const { createCurvedScore } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/CurvedEdition.tsx');
+
+test('curved editions fill both formats and preserve material spacing around each curved baseline', () => {
+  for (const study of ['arc', 'wave', 'eddy']) for (const [width, height] of [[1080, 1440], [1440, 1080]]) {
+    const lanes = createCurveField(study, width, height);
+    assert.ok(lanes.length >= 12 && lanes.length <= 30);
+    assert.ok(lanes.filter(lane => lane.symbol).length >= 6);
+    for (const lane of lanes) {
+      const { curve, anchor } = lane;
+      const p = curveAt(curve, anchor);
+      assert.ok(Math.abs(Math.hypot(p.tx, p.ty) - 1) < 1e-10);
+      const offset = onCurve(curve, anchor, 30);
+      assert.ok(Math.abs(Math.hypot(offset.x - p.x, offset.y - p.y) - 30) < 1e-8);
+      const next = curveAt(curve, anchor + .01);
+      assert.ok(Math.abs(Math.hypot(next.x - p.x, next.y - p.y) - .01) < 1e-5);
+      // A symbol centre remains on the same path as its adjacent type.
+      const contour = bendContour(curve, anchor, [0, 0, 12, 20], 1);
+      const [x, y] = pathCoordinates(contour);
+      assert.ok(Math.abs(x - p.x) < .006 && Math.abs(y - p.y) < .006);
+      assert.ok(!curvedWindow(curve, anchor, 150).includes('NaN'));
+    }
+  }
+});
+
+test('curved gestures keep fixed-size contents clear and close without a concentration jump', () => {
+  for (const width of [40, 200, 386]) for (const lane of [0, 3, 8]) {
+    const score = createCurvedScore(width, lane);
+    const open = score.pose(score.openDuration + 100);
+    assert.ok(open.innerEdge * .43 * 2 - width >= 35.8);
+    const boundary = score.duration;
+    const before = score.pose(boundary - 1), rest = score.pose(-1);
+    assert.ok(Math.abs(before.openness - rest.openness) < .001);
+    assert.ok(Math.abs(before.extension - rest.extension) < .01);
+    // Arbitrary seeks return the same material pose and automatic cue.
+    const age = curvedGestureTime(17000, lane, score.duration);
+    const pose = score.pose(age);
+    score.pose(curvedGestureTime(25000, lane, score.duration));
+    assert.deepEqual(score.pose(age), pose);
+    const delta = curvedDrift(17001, lane) - curvedDrift(17000, lane);
+    assert.ok(Math.abs(delta) < .035);
+  }
+});
 
 test('the wavefront stays straight through staggered cells and keeps its sweep duration in both formats', () => {
   for (const [width, height] of [[1080, 1440], [1440, 1080]]) {
