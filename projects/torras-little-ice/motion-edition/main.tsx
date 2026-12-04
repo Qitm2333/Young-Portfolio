@@ -2,10 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { createRoot } from 'react-dom/client';
 import { projectCaseUrl } from '../../../src/data/projectResources';
 import { Stream } from '../inline-notes/stream';
-import { Weekdays } from '../inline-notes/weekdays';
 import { Orbit } from '../inline-notes/orbit';
 import { Christmas } from '../inline-notes/christmas';
 import { Words } from './Words';
+import { WeekdayEdition } from './WeekdayEdition';
 import '../inline-notes/style.css';
 import './style.css';
 
@@ -55,7 +55,7 @@ function Frame({ page, format, paused, ready, seek, revision }: {
       <div className="plate-scene" key={`${page}-${format}-${revision}`}>
         {ready && page === 0 && <Words paused={stopped} reduced={reduced} seek={seek} />}
         {ready && page === 1 && <Stream passage={STREAM_COPY} seed={21} paused={stopped} reduced={reduced} editing={false} active initialTime={seek} seek={seek} />}
-        {ready && page === 2 && <Weekdays {...shared} />}
+        {ready && page === 2 && <WeekdayEdition {...shared} />}
         {ready && page === 3 && <Orbit {...shared} initialPaper />}
         {ready && page === 4 && <Christmas {...shared} fontFamily="Weekday Mono" />}
       </div>
@@ -118,4 +118,8 @@ function App() {
   </main>;
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+// Keep the existing root when Vite updates this standalone entry in place.
+const root = (import.meta.hot?.data.root as ReturnType<typeof createRoot> | undefined)
+  ?? createRoot(document.getElementById('root')!);
+if (import.meta.hot) import.meta.hot.data.root = root;
+root.render(<App />);

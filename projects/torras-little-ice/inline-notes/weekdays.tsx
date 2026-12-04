@@ -112,10 +112,10 @@ function sampleScene(scene: Scene, time: number) {
     eyeRoundness: (1 - (1 - 17 / 28) * eyeProgress) * blink, closing, rest };
 }
 
-export function Weekdays({ active, paused, reduced, seek, initialTime, capture, onPause, reviewing, onSeek }: {
+export function Weekdays({ active, paused, reduced, seek, initialTime, capture, onPause, reviewing, onSeek, onDayChange }: {
   active: boolean; paused: boolean; reduced: boolean; seek: number; initialTime: number;
   capture: boolean; onPause: () => void;
-  reviewing: boolean; onSeek: (time: number) => void;
+  reviewing: boolean; onSeek: (time: number) => void; onDayChange?: (day: number) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const shape = useRef<SVGPathElement>(null);
@@ -131,6 +131,7 @@ export function Weekdays({ active, paused, reduced, seek, initialTime, capture, 
   const [auto, setAuto] = useState(() => new URLSearchParams(location.search).get('auto') !== '0');
   const [view, setView] = useState({ day: Math.max(0, Math.min(4, Number(new URLSearchParams(location.search).get('day')) || 0)), index: 0, serial: 0 });
   const initialDay = useRef(view.day);
+  useEffect(() => { onDayChange?.(view.day); }, [view.day, onDayChange]);
   const faces = useMemo(() => {
     const saved = new Map(readFaces().map(entry => [entry.id, entry]));
     return WEEK.map(day => day.faces.map(entry => saved.get(entry.id) ?? entry));

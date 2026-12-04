@@ -33,6 +33,20 @@
 .motion-plate .weekday-code, .motion-plate .code-end { font-size: 67px; }
 .motion-plate .weekday-stage { margin: 20px 0 10px; }
 .motion-plate .code-day { padding-left: 1.15em; }
+.motion-plate.is-weekdays.is-capture .plate-scene { inset: 0; }
+.weekday-edition { position: absolute; inset: 0; }
+.weekday-primary { position: absolute; top: 188px; left: 104px; width: 780px; }
+.motion-plate .weekday-primary .weekday-panel { padding: 0; min-height: 0; }
+.motion-plate .weekday-primary .weekday-composition { width: 100%; margin: 0; max-width: none; }
+.motion-plate .weekday-primary .weekday-code, .motion-plate .weekday-primary .code-end { font-size: 64px; }
+.weekday-echo { position: absolute; display: flex; align-items: center; justify-content: center; transform: translate(-50%, -50%); }
+.echo-first { left: 365px; top: 752px; opacity: .48; }
+.echo-second { left: 650px; top: 858px; opacity: .74; }
+.weekday-reply { position: absolute; left: 480px; top: 1000px; width: 510px; font: 300 64px/1.32 "Weekday Mono", monospace; letter-spacing: -.065em; }
+.weekday-reply-action { display: flex; align-items: center; justify-content: flex-end; gap: 20px; min-height: 132px; white-space: nowrap; }
+.weekday-reply-action > span:first-child { font-size: 54px; font-style: italic; }
+.weekday-reply-end { text-align: right; padding-right: 16px; }
+.motion-plate .weekday-reply-symbol { flex-shrink: 0; cursor: default; }
 .edition-words { display: grid; place-items: center; flex: 1; padding: 0 64px; }
 .edition-passage { font-size: 66px; line-height: 1.35; letter-spacing: -.065em; text-align: center; }
 .edition-passage-line { display: flex; justify-content: center; align-items: center; gap: .25em; min-height: 2.15em; white-space: nowrap; }
@@ -54,6 +68,11 @@
 .motion-plate .tree-snow { fill: #58782e; }
 .motion-plate.format-landscape .plate-scene { inset: 105px 0; }
 .motion-plate.format-landscape .weekday-composition { width: 810px; }
+.motion-plate.format-landscape .weekday-primary { top: 170px; left: 110px; }
+.motion-plate.format-landscape .weekday-primary .weekday-composition { width: 100%; }
+.motion-plate.format-landscape .echo-first { left: 1030px; top: 325px; }
+.motion-plate.format-landscape .echo-second { left: 1170px; top: 495px; }
+.motion-plate.format-landscape .weekday-reply { left: 825px; top: 680px; }
 .motion-plate.format-landscape.is-capture .stream-canvas { padding-bottom: 55px; }
 .motion-plate.format-landscape .stream-field { font-size: 108px; line-height: 1.35; }
 .motion-plate.format-landscape .orbit-world { width: 1120px; top: 50%; }
