@@ -75,8 +75,7 @@ export function WeekdayEdition(props: ComponentProps<typeof Weekdays>) {
   return <div className="weekday-edition" ref={host}>
     <div className="weekday-primary"><Weekdays {...props} onDayChange={setDay} softDayChanges
       leadIn={0} onDayFrame={paint} renderComposition={({ dayControl, face }) => <div className="weekday-code weekday-program" aria-label="If today, a little state of mind">
-        <div className="weekday-program-line code-condition"><span className="code-keyword">if</span> (today ===</div>
-        <div className="weekday-program-line code-day">{dayControl}<span>) {'{'}</span></div>
+        <div className="weekday-program-line code-condition"><span className="code-keyword">if</span> (today === <span className="code-day">{dayControl}<span>) {'{'}</span></span></div>
         <div className="weekday-program-line weekday-indent"><span className="weekday-field-name">energy</span><span className="weekday-assignment"> = </span><span className="weekday-energy">{field('energy')}</span><span className="weekday-syntax">;</span></div>
         <div className="weekday-program-line weekday-indent"><span className="weekday-field-name">plans</span><span className="weekday-assignment"> = </span><span className="weekday-plans">{field('plans')}</span><span className="weekday-syntax">;</span></div>
         <div className="weekday-program-line weekday-indent weekday-mood-line"><span className="weekday-mood-key"><span className="weekday-field-name">mood</span><span className="weekday-assignment"> = </span></span>{face}<span className="weekday-syntax">;</span></div>

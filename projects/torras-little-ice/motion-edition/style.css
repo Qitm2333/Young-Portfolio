@@ -65,6 +65,7 @@
 .weekday-program-line { display: flex; align-items: center; height: 85px; white-space: pre; }
 .weekday-program .code-day, .weekday-indent { padding-left: 48px; }
 .weekday-program .code-day { gap: 0; }
+.weekday-program .code-condition .code-day { padding-left: 0; align-items: center; }
 .weekday-program .soft-text { flex-shrink: 0; }
 .weekday-energy, .weekday-plans, .weekday-pace, .weekday-take, .weekday-action { font-family: "Weekday Mono", monospace; font-weight: 300; color: color-mix(in srgb, var(--edition-ink) 86%, var(--edition-paper)); }
 .weekday-energy { color: var(--edition-accent); }
