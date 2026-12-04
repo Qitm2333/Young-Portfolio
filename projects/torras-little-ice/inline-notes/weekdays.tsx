@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { createMotionSampler, DEFAULT_SETTINGS } from '../hex-flow/motion';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createMotionSampler, DEFAULT_SETTINGS, REST_HEX_EXTENTS } from '../hex-flow/motion';
 import { faceReleaseAt, type FaceRebound } from '../playground/layoutMotion';
 import { FaceShow, faceAccent, faceDuration, readFaces, type FaceCue, type FaceEntry } from '../playground/Faces';
 import { faceEnvelope, paintFaceClip } from '../playground/faceGeometry';
@@ -119,14 +119,16 @@ function sampleScene(scene: Scene, time: number) {
 }
 
 export function Weekdays({ active, paused, reduced, seek, initialTime, capture, onPause, reviewing, onSeek, onDayChange,
-  softDayChanges = false, onDayFrame, leadIn = 300 }: {
+  softDayChanges = false, onDayFrame, leadIn = 300, renderComposition }: {
   active: boolean; paused: boolean; reduced: boolean; seek: number; initialTime: number;
   capture: boolean; onPause: () => void;
   reviewing: boolean; onSeek: (time: number) => void; onDayChange?: (day: number) => void;
   softDayChanges?: boolean; onDayFrame?: (frame: WeekdayFrame) => void;
   leadIn?: number;
+  renderComposition?: (parts: { day: number; dayControl: ReactNode; face: ReactNode }) => ReactNode;
 }) {
   const host = useRef<HTMLDivElement>(null);
+  const faceSlot = useRef<HTMLDivElement>(null);
   const shape = useRef<SVGPathElement>(null);
   const eyes = useRef<SVGGElement>(null);
   const sceneRef = useRef<Scene | null>(null);
@@ -218,6 +220,14 @@ export function Weekdays({ active, paused, reduced, seek, initialTime, capture, 
       }
       const root = host.current;
       if (!root || !shape.current || !eyes.current) return;
+      if (faceSlot.current) {
+        // The inline slot follows the actual contour, while the measuring stage
+        // stays fixed. Changing a sentence must never resize its glyphs.
+        const width = (2 * (REST_HEX_EXTENTS.halfWidth + Math.max(0, state.pose.extension)) * SCALE + 16) * fit;
+        faceSlot.current.style.width = `${width}px`;
+        root.style.transform = `translateX(${(width - root.clientWidth) / 2}px)`;
+        faceSlot.current.dataset.width = width.toFixed(3);
+      }
       root.dataset.phase = state.rest ? 'rest' : state.closing ? 'closing' : 'opening';
       root.dataset.day = WEEK[scene.day].name;
       root.dataset.time = String(Math.round(time));
@@ -271,18 +281,15 @@ export function Weekdays({ active, paused, reduced, seek, initialTime, capture, 
     };
     document.addEventListener('visibilitychange', resume); resume();
     return () => { cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', resume); };
-  }, [active, paused, reduced, ready, auto, faces, reviewing, leadIn]);
+  }, [active, paused, reduced, ready, auto, faces, reviewing, leadIn, fit]);
 
   useLayoutEffect(() => { if (ready) paintNow.current(); }, [view, ready]);
 
-  return <section id="weekdays-panel" role="tabpanel" aria-labelledby="weekdays-tab" className="weekday-panel" hidden={!active}>
-    <div className="weekday-composition" data-ready={ready}>
-      <div className="weekday-code" aria-label={`If today is ${WEEK[view.day].name.toLowerCase()}`}>
-        <div className="code-condition"><span className="code-keyword">if</span> (today ===</div>
-        <div className="code-day"><button onClick={() => restart.current((view.day + 1) % WEEK.length)} aria-label="Next weekday">{softDayChanges ? <SoftText ref={dayText} labels={DAY_LABELS} initial={initialDay.current} /> : DAY_LABELS[view.day]}</button><span>) {'{'}</span></div>
-      </div>
-      <div className="weekday-stage" ref={host} style={{ height: DESIGN_HEIGHT * fit, '--font-size': `${FONT_SIZE}px` } as CSSProperties}>
-        <div className="weekday-natural" style={{ width: DESIGN_WIDTH, height: DESIGN_HEIGHT, transform: `translateX(-50%) scale(${fit})` }}>
+  const dayControl = <button onClick={() => restart.current((view.day + 1) % WEEK.length)} aria-label="Next weekday">{softDayChanges ? <SoftText ref={dayText} labels={DAY_LABELS} initial={initialDay.current} /> : DAY_LABELS[view.day]}</button>;
+  const face = <div className="weekday-stage" ref={host} style={{ height: DESIGN_HEIGHT * fit, '--font-size': `${FONT_SIZE}px` } as CSSProperties}>
+        <div className="weekday-natural" style={{ width: DESIGN_WIDTH, height: DESIGN_HEIGHT,
+          ...(renderComposition ? { top: '50%', transformOrigin: 'center', transform: `translate(-50%, -50%) scale(${fit})` }
+            : { transform: `translateX(-50%) scale(${fit})` }) }}>
           <FaceShow cue={cue} />
           <svg viewBox={`0 0 ${DESIGN_WIDTH} ${DESIGN_HEIGHT}`} aria-hidden="true">
             <defs><path ref={shape} id="weekday-contour" /></defs>
@@ -293,8 +300,18 @@ export function Weekdays({ active, paused, reduced, seek, initialTime, capture, 
           </svg>
           <button className="weekday-hit" aria-label={`Replay ${WEEK[view.day].name.toLowerCase()} faces`} onClick={() => restart.current(view.day)} />
         </div>
-      </div>
-      <div className="code-end" aria-hidden="true">{'}'}</div>
+      </div>;
+  return <section id="weekdays-panel" role="tabpanel" aria-labelledby="weekdays-tab" className="weekday-panel" hidden={!active}>
+    <div className="weekday-composition" data-ready={ready}>
+      {renderComposition ? renderComposition({ day: view.day, dayControl,
+        face: <div className="weekday-face-slot" ref={faceSlot}>{face}</div> }) : <>
+        <div className="weekday-code" aria-label={`If today is ${WEEK[view.day].name.toLowerCase()}`}>
+          <div className="code-condition"><span className="code-keyword">if</span> (today ===</div>
+          <div className="code-day">{dayControl}<span>) {'{'}</span></div>
+        </div>
+        {face}
+        <div className="code-end" aria-hidden="true">{'}'}</div>
+      </>}
     </div>
     {!capture && <footer className="weekday-controls">
       <nav className="weekday-selector" aria-label="Weekdays">{WEEK.map((day, index) => <button key={day.name} aria-label={day.name} aria-pressed={view.day === index} onClick={() => restart.current(index)}>{day.short}</button>)}</nav>

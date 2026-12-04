@@ -57,16 +57,31 @@
 .motion-plate .code-day { padding-left: 1.15em; }
 .motion-plate.is-weekdays.is-capture .plate-scene { inset: 0; }
 .weekday-edition { position: absolute; inset: 0; }
-.weekday-primary { position: absolute; top: 188px; left: 104px; width: 780px; }
+.weekday-primary { position: absolute; top: 150px; left: 84px; width: 912px; }
 .motion-plate .weekday-primary .weekday-panel { padding: 0; min-height: 0; }
 .motion-plate .weekday-primary .weekday-composition { width: 100%; margin: 0; max-width: none; }
-.motion-plate .weekday-primary .weekday-code, .motion-plate .weekday-primary .code-end { font-size: 64px; }
-.motion-plate .weekday-primary .weekday-stage { width: 880px; margin: 84px 0 82px -4px; transform: scale(1.12); transform-origin: center; }
-.weekday-reply { position: absolute; right: 90px; top: 1024px; width: 616px; text-align: right; font: 300 64px/1.18 "Weekday Mono", monospace; letter-spacing: -.065em; color: var(--edition-secondary); }
-.weekday-reply-action { display: flex; align-items: center; justify-content: flex-end; gap: 18px; min-height: 116px; white-space: nowrap; }
-.weekday-reply-action > .soft-text { flex-shrink: 0; font-size: 64px; font-style: italic; }
-.weekday-reply-action .soft-text > span { left: auto; right: 0; }
-.weekday-reply-end { flex-shrink: 0; color: var(--edition-faint); }
+.motion-plate .weekday-primary .weekday-code { font-size: 48px; }
+.weekday-program { font: 100 48px/1.3 "Edition Thin", "Weekday Mono", monospace; letter-spacing: -.065em; }
+.weekday-program-line { display: flex; align-items: center; height: 85px; white-space: pre; }
+.weekday-program .code-day, .weekday-indent { padding-left: 48px; }
+.weekday-program .code-day { gap: 0; }
+.weekday-program .soft-text { flex-shrink: 0; }
+.weekday-energy, .weekday-plans, .weekday-pace, .weekday-take, .weekday-action { font-family: "Weekday Mono", monospace; font-weight: 300; color: color-mix(in srgb, var(--edition-ink) 86%, var(--edition-paper)); }
+.weekday-energy { color: var(--edition-accent); }
+.weekday-plans, .weekday-action { font-style: italic; }
+.weekday-field-name { color: color-mix(in srgb, var(--edition-ink) 66%, var(--edition-paper)); }
+.weekday-assignment, .weekday-syntax { color: color-mix(in srgb, var(--edition-ink) 40%, var(--edition-paper)); }
+.weekday-mood-line { height: 112px; }
+.weekday-mood-key { flex-shrink: 0; }
+.weekday-face-slot { position: relative; flex-shrink: 0; width: 90px; height: 112px; margin: 0 14px 0 8px; }
+.motion-plate .weekday-primary .weekday-stage { width: 680px; height: 112px !important; margin: 0; color: var(--edition-accent); }
+.weekday-face-slot .weekday-hit { left: 25%; width: 50%; }
+.weekday-face-slot .face-show { color: var(--edition-ink); }
+.weekday-reply { position: absolute; right: 84px; top: 860px; width: 912px; text-align: right; }
+.weekday-reply .weekday-program-line { justify-content: flex-end; }
+.weekday-reply .soft-text > span { left: auto; right: 0; }
+.weekday-reply-action { gap: 8px; }
+.weekday-reply-action .weekday-action { margin-right: 8px; }
 .motion-plate .weekday-reply-symbol { flex-shrink: 0; cursor: default; }
 .edition-words { display: grid; place-items: center; flex: 1; padding: 0 64px; }
 .edition-passage { font: 100 66px/1.35 "Edition Thin", "Weekday Mono", monospace; letter-spacing: -.065em; text-align: center; color: color-mix(in srgb, var(--edition-ink) 38%, var(--edition-paper)); }
@@ -78,12 +93,10 @@
 .motion-plate .stream-field { font: 100 68px/1.82 "Edition Thin", "Weekday Mono", monospace; letter-spacing: -.065em; color: color-mix(in srgb, var(--edition-ink) 22%, var(--edition-paper)); }
 .motion-plate .stream-emphasis { color: color-mix(in srgb, var(--edition-ink) 78%, var(--edition-paper)); font-family: "Weekday Mono", monospace; font-weight: 300; }
 .motion-plate .stream-symbol { color: var(--edition-accent); }
-.motion-plate.is-weekdays .weekday-code, .motion-plate.is-weekdays .code-end,
-.motion-plate.is-weekdays .weekday-reply { font-family: "Edition Thin", "Weekday Mono", monospace; font-weight: 100; color: color-mix(in srgb, var(--edition-ink) 44%, var(--edition-paper)); }
+.motion-plate.is-weekdays .weekday-code,
+.motion-plate.is-weekdays .weekday-reply { font-family: "Edition Thin", "Weekday Mono", monospace; font-weight: 100; color: color-mix(in srgb, var(--edition-ink) 52%, var(--edition-paper)); }
 .motion-plate.is-weekdays .code-keyword { font-family: "Weekday Mono", monospace; font-weight: 300; color: color-mix(in srgb, var(--edition-accent) 78%, var(--edition-paper)); }
 .motion-plate.is-weekdays .code-day button { font-family: "Weekday Mono", monospace; font-weight: 300; color: var(--edition-accent); }
-.motion-plate.is-weekdays .weekday-reply-action > .soft-text { color: var(--edition-ink); font-family: "Weekday Mono", monospace; font-weight: 300; }
-.motion-plate.is-weekdays .code-end, .motion-plate.is-weekdays .weekday-reply-end { color: color-mix(in srgb, var(--edition-ink) 23%, var(--edition-paper)); }
 .motion-plate .orbit-panel { min-height: 0; flex: 1; }
 .motion-plate.is-orbit.is-capture .plate-scene { inset: 0; }
 .motion-plate.is-capture .orbit-art { min-height: 0; height: 100%; background: var(--edition-paper); --orbit-ink: var(--edition-ink); --orbit-accent: var(--edition-accent); }
@@ -133,10 +146,11 @@
 .free-cell .free-emoji { font-family: "Apple Color Emoji", "Segoe UI Emoji", sans-serif; font-size: 42px; font-style: normal; letter-spacing: 0; opacity: .8; }
 .motion-plate.format-landscape .plate-scene { inset: 105px 0; }
 .motion-plate.format-landscape .weekday-composition { width: 810px; }
-.motion-plate.format-landscape .weekday-primary { top: 170px; left: 110px; }
+.motion-plate.format-landscape .weekday-primary { top: 85px; left: 100px; }
 .motion-plate.format-landscape .weekday-primary .weekday-composition { width: 100%; }
-.motion-plate.format-landscape .weekday-primary .weekday-stage { width: 920px; margin: 40px 0 46px; transform: scale(1.08); }
-.motion-plate.format-landscape .weekday-reply { right: 105px; top: 692px; }
+.motion-plate.format-landscape .weekday-program-line { height: 72px; }
+.motion-plate.format-landscape .weekday-mood-line { height: 104px; }
+.motion-plate.format-landscape .weekday-reply { right: 100px; top: 640px; }
 .motion-plate.format-landscape.is-capture .stream-canvas { padding: 0; }
 .motion-plate.format-landscape .stream-field { font-size: 64px; line-height: 1.65; }
 .motion-plate.format-landscape .orbit-world { width: 1120px; top: 50%; }
@@ -161,12 +175,11 @@
 [data-palette="mint"] .edition-passage-line:nth-child(even) .inline-symbol,
 [data-palette="mint"] .stream-row:nth-child(even) .stream-symbol { color: var(--edition-secondary); }
 [data-palette="mint"] .word-text.is-italic,
-[data-palette="mint"] .weekday-reply-action > .soft-text { color: var(--edition-accent); }
+[data-palette="mint"] .weekday-action { color: var(--edition-accent); }
 [data-palette="mint"] .motion-plate .code-keyword { color: var(--edition-secondary); }
 [data-palette="mint"] .motion-plate .weekday-stage { color: var(--edition-accent); }
 [data-palette="mint"] .weekday-natural .face-show { color: var(--edition-ink); }
 [data-palette="mint"] .motion-plate .weekday-reply { color: var(--edition-ink); }
-[data-palette="mint"] .motion-plate .weekday-reply-end { color: var(--edition-secondary); }
 [data-palette="mint"] .orbit-track-1, [data-palette="mint"] .orbit-track-3,
 [data-palette="mint"] .orbit-track-5 { --orbit-accent: var(--edition-secondary); }
 [data-palette="mint"] .tree-star, [data-palette="mint"] .tree-row:nth-of-type(3n) { color: var(--edition-secondary); }

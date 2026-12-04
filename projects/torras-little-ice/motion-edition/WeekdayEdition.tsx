@@ -4,28 +4,39 @@ import { makeInlineMotion } from '../inline-notes/motion';
 import { SoftText, type SoftTextHandle } from '../inline-notes/SoftText';
 
 const DAYS = [
-  { action: 'daydream', symbol: '🌙' },
-  { action: 'keep.going', symbol: '✨' },
-  { action: 'breathe', symbol: '🫧' },
-  { action: 'wander', symbol: '☀️' },
-  { action: 'play', symbol: '🎵' },
+  { energy: '2%', plans: 'five more minutes', pace: 'slow', take: 'a little break', action: 'daydream', symbol: '🌙' },
+  { energy: '38%', plans: 'one thing at a time', pace: 'steady', take: 'one small step', action: 'keep.going', symbol: '🌱' },
+  { energy: '50%', plans: 'a tiny reset', pace: 'easy', take: 'a deep breath', action: 'breathe', symbol: '🫧' },
+  { energy: '78%', plans: 'somewhere new', pace: 'curious', take: 'a little detour', action: 'wander', symbol: '☀️' },
+  { energy: '100%', plans: 'no more plans', pace: 'off duty', take: 'the evening off', action: 'play', symbol: '🎵' },
 ];
-const ACTIONS = DAYS.map(day => day.action);
+const LABELS = {
+  energy: DAYS.map(day => `"${day.energy}"`),
+  plans: DAYS.map(day => `"${day.plans}"`),
+  pace: DAYS.map(day => `"${day.pace}"`),
+  take: DAYS.map(day => `"${day.take}"`),
+  action: DAYS.map(day => day.action),
+};
+type Field = keyof typeof LABELS;
+const DELAYS: Record<Field, number> = { energy: 80, plans: 160, pace: 240, take: 320, action: 360 };
+const OUTPUT_DELAY = 180;
+const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
-/** A diagonal reply to the live weekday, using the original M-2 symbol motion. */
+/** Two small pieces of live code, sharing the existing Face scene clock. */
 export function WeekdayEdition(props: ComponentProps<typeof Weekdays>) {
   const [day, setDay] = useState(() => Math.max(0, Math.min(4, Number(new URLSearchParams(location.search).get('day')) || 0)));
   const initialDay = useRef(day);
   const host = useRef<HTMLDivElement>(null);
   const symbol = useRef<HTMLSpanElement>(null);
-  const action = useRef<SoftTextHandle>(null);
-  const motion = useMemo(() => makeInlineMotion(96), []);
+  const fields = useRef<Partial<Record<Field, SoftTextHandle>>>({});
+  const motion = useMemo(() => makeInlineMotion(52), []);
   const paint = (clock: WeekdayFrame) => {
-    action.current?.paint(clock);
-    // Open with the new captions and first face; keep the reply visible through
-    // all three expressions, then finish the return alongside the final face.
-    const hold = Math.max(0, clock.closingAt - clock.openingAt - motion.sampler.openDuration);
-    const age = clock.time < clock.closingAt ? clock.time - clock.openingAt
+    for (const field of Object.keys(LABELS) as Field[]) {
+      fields.current[field]?.paint({ ...clock, progress: props.reduced ? 1 : clamp((clock.time - DELAYS[field]) / 520) });
+    }
+    const openingAt = clock.openingAt + OUTPUT_DELAY;
+    const hold = Math.max(0, clock.closingAt - openingAt - motion.sampler.openDuration);
+    const age = clock.time < clock.closingAt ? clock.time - openingAt
       : motion.sampler.openDuration + hold
         + (clock.time - clock.closingAt) * motion.sampler.closeDuration / clock.closeDuration;
     if (host.current) {
@@ -33,8 +44,9 @@ export function WeekdayEdition(props: ComponentProps<typeof Weekdays>) {
       host.current.dataset.openingAt = String(clock.openingAt);
       host.current.dataset.closingAt = String(clock.closingAt);
       host.current.dataset.duration = String(clock.duration);
-      host.current.dataset.phase = clock.time < clock.openingAt ? 'rest'
-        : clock.time < motion.sampler.openDuration + clock.openingAt ? 'opening'
+      host.current.dataset.day = String(clock.to);
+      host.current.dataset.phase = clock.time < openingAt ? 'rest'
+        : clock.time < motion.sampler.openDuration + openingAt ? 'opening'
         : clock.time < clock.closingAt ? 'hold' : clock.time < clock.duration - 120 ? 'closing' : 'rest';
     }
     const node = symbol.current;
@@ -44,11 +56,12 @@ export function WeekdayEdition(props: ComponentProps<typeof Weekdays>) {
     node.dataset.active = String(frame.active);
     node.querySelectorAll('path').forEach(path => path.setAttribute('d', frame.path));
     const emoji = node.querySelector<HTMLElement>('.symbol-emoji')!;
-    // Days advance only after this reply has closed. Also restore the right
-    // glyph when seeking directly into an open reply or changing the format.
     if (emoji.textContent !== DAYS[clock.to].symbol) emoji.textContent = DAYS[clock.to].symbol;
     emoji.style.opacity = String(frame.reveal);
   };
+  const field = (name: Field) => <SoftText
+    ref={handle => { if (handle) fields.current[name] = handle; else delete fields.current[name]; }}
+    labels={LABELS[name]} initial={initialDay.current} />;
   const rest = motion.frame(-1, 0);
   const replySymbol = <span className="inline-symbol weekday-reply-symbol" aria-hidden="true" ref={symbol}
       style={{ width: rest.width, height: motion.height }}>
@@ -61,10 +74,20 @@ export function WeekdayEdition(props: ComponentProps<typeof Weekdays>) {
     </span>;
   return <div className="weekday-edition" ref={host}>
     <div className="weekday-primary"><Weekdays {...props} onDayChange={setDay} softDayChanges
-      leadIn={0} onDayFrame={paint} /></div>
-    <div className="weekday-reply" aria-label={`Else, ${DAYS[day].action}`}>
-      <div><span className="code-keyword">else</span> {'{'}</div>
-      <div className="weekday-reply-action"><SoftText ref={action} labels={ACTIONS} initial={initialDay.current} />{replySymbol}<span className="weekday-reply-end">{'}'}</span></div>
+      leadIn={0} onDayFrame={paint} renderComposition={({ dayControl, face }) => <div className="weekday-code weekday-program" aria-label="If today, a little state of mind">
+        <div className="weekday-program-line code-condition"><span className="code-keyword">if</span> (today ===</div>
+        <div className="weekday-program-line code-day">{dayControl}<span>) {'{'}</span></div>
+        <div className="weekday-program-line weekday-indent"><span className="weekday-field-name">energy</span><span className="weekday-assignment"> = </span><span className="weekday-energy">{field('energy')}</span><span className="weekday-syntax">;</span></div>
+        <div className="weekday-program-line weekday-indent"><span className="weekday-field-name">plans</span><span className="weekday-assignment"> = </span><span className="weekday-plans">{field('plans')}</span><span className="weekday-syntax">;</span></div>
+        <div className="weekday-program-line weekday-indent weekday-mood-line"><span className="weekday-mood-key"><span className="weekday-field-name">mood</span><span className="weekday-assignment"> = </span></span>{face}<span className="weekday-syntax">;</span></div>
+        <div className="weekday-program-line weekday-syntax">{'}'}</div>
+      </div>} /></div>
+    <div className="weekday-reply weekday-program" aria-label={`Else, ${DAYS[day].action}`}>
+      <div className="weekday-program-line"><span className="code-keyword">else</span> {'{'}</div>
+      <div className="weekday-program-line"><span className="weekday-field-name">pace</span><span className="weekday-assignment"> = </span><span className="weekday-pace">{field('pace')}</span><span className="weekday-syntax">;</span></div>
+      <div className="weekday-program-line"><span className="weekday-field-name">take</span><span className="weekday-syntax">(</span><span className="weekday-take">{field('take')}</span><span className="weekday-syntax">);</span></div>
+      <div className="weekday-program-line weekday-reply-action"><span className="weekday-action">{field('action')}</span>{replySymbol}<span className="weekday-syntax">;</span></div>
+      <div className="weekday-program-line weekday-syntax">{'}'}</div>
     </div>
   </div>;
 }
