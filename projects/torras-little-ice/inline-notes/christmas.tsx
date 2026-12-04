@@ -43,9 +43,9 @@ function makeBranch(width: number): Branch {
   return { sampler, width, open: sampler.frame('open', sampler.openDuration) };
 }
 
-export function Christmas({ active, paused, reduced, seek, initialTime, capture, onPause, reviewing, onSeek }: {
+export function Christmas({ active, paused, reduced, seek, initialTime, capture, onPause, reviewing, onSeek, fontFamily }: {
   active: boolean; paused: boolean; reduced: boolean; seek: number; initialTime: number;
-  capture: boolean; onPause: () => void; reviewing: boolean; onSeek: (time: number) => void;
+  capture: boolean; onPause: () => void; reviewing: boolean; onSeek: (time: number) => void; fontFamily?: string;
 }) {
   const stage = useRef<HTMLElement>(null);
   const rowNodes = useRef(new Map<number, { row: SVGGElement; contour: SVGPathElement; copies: SVGTextElement[]; face: SVGGElement }>());
@@ -83,12 +83,20 @@ export function Christmas({ active, paused, reduced, seek, initialTime, capture,
   }, []);
 
   useLayoutEffect(() => {
-    const ctx = document.createElement('canvas').getContext('2d')!;
-    setMetrics(WISHES.map(words => words.map((word, index) => {
-      ctx.font = index === FACE_ROW ? FACE_FONT : TEXT_FONT;
-      return ctx.measureText(word).width;
-    })));
-  }, []);
+    let live = true;
+    const textFont = fontFamily ? `300 30px "${fontFamily}", monospace` : TEXT_FONT;
+    const measure = () => {
+      if (!live) return;
+      const ctx = document.createElement('canvas').getContext('2d')!;
+      setMetrics(WISHES.map(words => words.map((word, index) => {
+        ctx.font = index === FACE_ROW ? FACE_FONT : textFont;
+        return ctx.measureText(word).width;
+      })));
+    };
+    measure();
+    if (fontFamily) void document.fonts.load(textFont).then(measure);
+    return () => { live = false; };
+  }, [fontFamily]);
 
   const paint = (time: number) => {
     lastTime.current = time;
@@ -167,7 +175,8 @@ export function Christmas({ active, paused, reduced, seek, initialTime, capture,
           if (node) rowNodes.current.set(index, { row: node, contour: node.querySelector('.tree-contour')!,
             copies: [...node.querySelectorAll<SVGTextElement>('.tree-copy > text')], face: node.querySelector('.tree-copy')! });
           else rowNodes.current.delete(index);
-        }} transform={`translate(280 ${Y_START + index * LINE_HEIGHT})`} className={`tree-row${index === FACE_ROW ? ' tree-face' : ''}`}>
+        }} transform={`translate(280 ${Y_START + index * LINE_HEIGHT})`} className={`tree-row${index === FACE_ROW ? ' tree-face' : ''}`}
+          style={fontFamily && index !== FACE_ROW ? { fontFamily, fontWeight: 300 } : undefined}>
           <g className="tree-path-pair" transform={`scale(${index === 0 ? .145 : SCALE})`} fill="none" stroke="currentColor" strokeWidth={index === 0 ? 9 : 1.65 / SCALE} strokeLinecap="round" strokeLinejoin="round">
             <defs><path className="tree-contour" id={`tree-contour-${index}`} d={rest.path} /></defs>
             <use href={`#tree-contour-${index}`} /><use href={`#tree-contour-${index}`} transform="rotate(180)" />

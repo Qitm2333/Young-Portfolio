@@ -14,6 +14,12 @@
 - 入口：`inline-notes/index.html`，资源 ID：`little-ice-inline-notes`。五个 Tab：字里行间、滚动文字、星期与表情、圆周字轨、圣诞树。以六边形与括号组织文字和 emoji，独立播放和暂停。
 - 配置、序列检查入口和文件分工见 [`inline-notes/README.md`](inline-notes/README.md)。
 
+## 字里行间 · 动态图版
+
+- 入口：`motion-edition/index.html`，资源 ID：`little-ice-motion-edition`。面向小红书发布的五张独立动效图版，统一白底、细等宽字和橄榄绿。
+- 默认 1080 × 1440（3:4 竖版），保留 1440 × 1080（4:3 横版）切换、纯画面录制、暂停、重播与精确取帧。
+- 直接复用互动实验的已验收动效，发布排版独立维护。入口参数及文件分工见 [`motion-edition/README.md`](motion-edition/README.md)。
+
 ## 六边形 · 分合
 
 - 入口：`hex-flow/index.html`，资源 ID：`little-ice-hex-flow`。

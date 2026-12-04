@@ -121,10 +121,13 @@ export function Stream({ passage, seed, paused, reduced, editing, active, initia
       // Reserve the largest opening once. The lane's cycle never changes
       // length while a symbol is playing, which would shift every word.
       const items = [...node.querySelectorAll<HTMLElement>('.stream-word')];
+      // Publication previews scale the entire artwork. Keep lane widths in
+      // layout pixels so preview and native-resolution recording wrap alike.
+      const displayScale = node.offsetWidth ? node.getBoundingClientRect().width / node.offsetWidth : 1;
       const width = items.reduce((total, item) => {
         const text = item.querySelector<HTMLElement>(':scope > span');
         const symbol = item.querySelector('button');
-        return total + (text?.getBoundingClientRect().width ?? 0) + (symbol ? motion.maxWidth : 0)
+        return total + (text?.getBoundingClientRect().width ?? 0) / (displayScale || 1) + (symbol ? motion.maxWidth : 0)
           + (text && symbol ? metrics.size * .1 : 0);
       }, Math.max(0, items.length - 1) * metrics.size * .16 + metrics.size * .7);
       widths.set(index, Math.ceil(width));

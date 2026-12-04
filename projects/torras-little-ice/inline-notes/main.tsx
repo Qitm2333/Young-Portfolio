@@ -56,7 +56,7 @@ function App() {
   const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [focus, setFocus] = useState(capture);
   const [ready, setReady] = useState(false);
-  const [measure, setMeasure] = useState({ width: 1000, size: 44, tracking: -.88 });
+  const [measure, setMeasure] = useState({ width: 1000, size: 44, tracking: -2.42, family: '"Weekday Mono", ui-monospace, monospace', weight: '300' });
   const [scrub, setScrub] = useState(initialTime);
   const passageRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<HTMLTextAreaElement>(null);
@@ -75,7 +75,7 @@ function App() {
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d')!;
     return balanceLines(words, measure.width, measure.size * .25, word => {
-      context.font = `${word.italic ? 'italic ' : ''}300 ${measure.size}px "Inline Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif`;
+      context.font = `${word.italic ? 'italic ' : ''}${measure.weight} ${measure.size}px ${measure.family}`;
       const textWidth = context.measureText(word.text).width + Math.max(0, [...word.text].length - 1) * measure.tracking;
       return textWidth + (word.emoji ? motion.maxWidth + measure.size * .18 : 0);
     });
@@ -86,12 +86,12 @@ function App() {
     const measureText = () => {
       if (!node.clientWidth) return;
       const style = getComputedStyle(node);
-      setMeasure({ width: node.clientWidth, size: parseFloat(style.fontSize), tracking: parseFloat(style.letterSpacing) || 0 });
+      setMeasure({ width: node.clientWidth, size: parseFloat(style.fontSize), tracking: parseFloat(style.letterSpacing) || 0, family: style.fontFamily, weight: style.fontWeight });
     };
     const observer = new ResizeObserver(measureText);
     observer.observe(node); measureText();
     let active = true;
-    void Promise.all([document.fonts.load('300 44px "Inline Inter Tight"'), document.fonts.load('italic 300 44px "Inline Inter Tight"')])
+    void Promise.all([document.fonts.load('300 44px "Weekday Mono"'), document.fonts.load('italic 300 44px "Weekday Mono"')])
       .then(() => document.fonts.ready).then(() => { if (active) { measureText(); setReady(true); } });
     return () => { active = false; observer.disconnect(); };
   }, []);

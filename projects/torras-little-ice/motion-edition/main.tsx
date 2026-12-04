@@ -1,0 +1,121 @@
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { createRoot } from 'react-dom/client';
+import { projectCaseUrl } from '../../../src/data/projectResources';
+import { Stream } from '../inline-notes/stream';
+import { Weekdays } from '../inline-notes/weekdays';
+import { Orbit } from '../inline-notes/orbit';
+import { Christmas } from '../inline-notes/christmas';
+import { Words } from './Words';
+import '../inline-notes/style.css';
+import './style.css';
+
+const PLATES = [
+  { id: 'words', title: 'In between', section: 'words, with a little room.' },
+  { id: 'stream', title: 'In motion', section: 'nothing stays still.' },
+  { id: 'weekdays', title: 'If / Else', section: 'a different kind of weekday.' },
+  { id: 'orbit', title: 'In orbit', section: 'again, but different.' },
+  { id: 'christmas', title: 'A little wish', section: 'a little wish for you.' },
+] as const;
+const STREAM_COPY = 'Coffee, daydreams, a little music.\nFlowers, love letters, slow Sundays.\nThe moon, the ocean, somewhere.\nA butterfly, a bike, nowhere to be.';
+const params = new URLSearchParams(location.search);
+const capture = params.get('capture') === '1';
+const initialPage = Math.max(0, Math.min(PLATES.length - 1, (Math.floor(Number(params.get('page'))) || 1) - 1));
+const initialTime = Math.max(0, Math.min(30000, Number(params.get('time')) || 0));
+type Format = 'portrait' | 'landscape';
+
+function Frame({ page, format, paused, ready, seek, revision }: {
+  page: number; format: Format; paused: boolean; ready: boolean; seek: number; revision: number;
+}) {
+  const host = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0);
+  const [onscreen, setOnscreen] = useState(true);
+  const width = format === 'portrait' ? 1080 : 1440;
+  const height = format === 'portrait' ? 1440 : 1080;
+  const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useLayoutEffect(() => {
+    const node = host.current!;
+    const measure = () => setScale(node.clientWidth / width);
+    const observer = new ResizeObserver(measure); observer.observe(node); measure();
+    const visibility = new IntersectionObserver(([entry]) => setOnscreen(entry.isIntersecting)); visibility.observe(node);
+    return () => { observer.disconnect(); visibility.disconnect(); };
+  }, [width]);
+  useEffect(() => {
+    const media = matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReduced(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  const stopped = paused || !onscreen;
+  const shared = { active: true, paused: stopped, reduced, seek, initialTime: seek, capture: true, onPause() {}, reviewing: false, onSeek() {} };
+  const plate = PLATES[page];
+  return <div className="motion-frame" ref={host} style={{ aspectRatio: `${width} / ${height}` }}>
+    <article className={`motion-plate is-${plate.id === 'words' ? 'inline' : plate.id} is-capture format-${format}`} data-plate={plate.id}
+      style={{ width, height, transform: `scale(${scale})`, visibility: ready && scale ? 'visible' : 'hidden' } as CSSProperties}>
+      <header className="plate-heading"><span>between the words.</span><span>{String(page + 1).padStart(2, '0')} / 05</span></header>
+      <div className="plate-scene" key={`${page}-${format}-${revision}`}>
+        {ready && page === 0 && <Words paused={stopped} reduced={reduced} seek={seek} />}
+        {ready && page === 1 && <Stream passage={STREAM_COPY} seed={21} paused={stopped} reduced={reduced} editing={false} active initialTime={seek} seek={seek} />}
+        {ready && page === 2 && <Weekdays {...shared} />}
+        {ready && page === 3 && <Orbit {...shared} initialPaper />}
+        {ready && page === 4 && <Christmas {...shared} fontFamily="Weekday Mono" />}
+      </div>
+      <footer className="plate-footer"><span>{plate.section}</span><span>Young ↗</span></footer>
+    </article>
+  </div>;
+}
+
+function App() {
+  const [page, setPage] = useState(initialPage);
+  const [format, setFormat] = useState<Format>(params.get('format') === 'landscape' ? 'landscape' : 'portrait');
+  const [paused, setPaused] = useState(params.get('paused') === '1');
+  const [seek, setSeek] = useState(initialTime);
+  const [revision, setRevision] = useState(0);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void Promise.all([document.fonts.load('300 66px "Weekday Mono"'), document.fonts.load('italic 300 66px "Weekday Mono"')])
+      .then(() => document.fonts.ready).then(() => { if (live) setReady(true); });
+    return () => { live = false; };
+  }, []);
+  useEffect(() => {
+    const url = new URL(location.href);
+    url.searchParams.set('page', String(page + 1));
+    if (format === 'landscape') url.searchParams.set('format', format); else url.searchParams.delete('format');
+    history.replaceState(null, '', url);
+  }, [page, format]);
+  const restart = () => { setSeek(0); setRevision(value => value + 1); setPaused(false); };
+  const select = (next: number) => { setPage(next); setSeek(0); setRevision(value => value + 1); };
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => {
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement) return;
+      if (event.code === 'Space') { event.preventDefault(); setPaused(value => !value); }
+      if (event.code === 'KeyR') restart();
+      if (event.code === 'ArrowRight') select((page + 1) % PLATES.length);
+      if (event.code === 'ArrowLeft') select((page + PLATES.length - 1) % PLATES.length);
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [page]);
+  const record = `?page=${page + 1}&capture=1${format === 'landscape' ? '&format=landscape' : ''}`;
+  return <main className={`motion-edition${capture ? ' edition-capture' : ''} edition-${format}`} data-ready={ready}>
+    {!capture && <>
+      <header className="edition-top"><a href={projectCaseUrl('torras-little-ice')} className="edition-back">↖ Little Ice <span>/ Studies & extensions</span></a>
+        <a className="edition-study-link" href="../inline-notes/index.html">互动实验 ↗</a></header>
+      <div className="edition-intro"><div><p className="edition-kicker">MOTION EDITION / 01</p><h1>Between the words<span>.</span></h1></div>
+        <div className="edition-tools"><div className="edition-formats" aria-label="画幅比例">
+          <button aria-pressed={format === 'portrait'} onClick={() => setFormat('portrait')}>3:4 <span>竖版</span></button>
+          <button aria-pressed={format === 'landscape'} onClick={() => setFormat('landscape')}>4:3 <span>横版</span></button>
+        </div><a href={record} target="_blank" rel="noreferrer">录制画面 ↗</a></div></div>
+      <nav className="edition-plates" aria-label="动效图版">{PLATES.map((plate, index) => <button key={plate.id} aria-current={page === index ? 'page' : undefined} onClick={() => select(index)}><span>{String(index + 1).padStart(2, '0')}</span>{plate.title}</button>)}</nav>
+    </>}
+    <div className="edition-stage"><Frame page={page} format={format} paused={paused} ready={ready} seek={seek} revision={revision} /></div>
+    {!capture && <>
+      <div className="edition-transport"><div><button aria-label={paused ? '播放' : '暂停'} onClick={() => setPaused(value => !value)}>{paused ? '▷' : 'Ⅱ'}</button><button onClick={restart}>重播 ↻</button></div>
+        <div className="edition-seek"><label htmlFor="plate-timeline">取帧</label><input id="plate-timeline" type="range" aria-label="逐帧时间轴" min="0" max="30000" step="1" value={seek} onChange={event => { setSeek(Number(event.target.value)); setPaused(true); }} /><input className="edition-time" type="number" aria-label="取帧时间（秒）" min="0" max="30" step="0.016" value={Number((seek / 1000).toFixed(3))} onChange={event => { setSeek(Math.max(0, Math.min(30000, Number(event.target.value) * 1000))); setPaused(true); }} /><span>s</span></div>
+        <span className="edition-size">{format === 'portrait' ? '1080 × 1440' : '1440 × 1080'}</span></div>
+      <footer className="edition-status"><span>{ready ? '字体已就绪' : '字体准备中…'}</span><span>Space 暂停 · R 重播 · ← → 翻页</span></footer>
+    </>}
+  </main>;
+}
+
+createRoot(document.getElementById('root')!).render(<App />);

@@ -73,9 +73,9 @@ function manualOrbit(time: number, manual: Manual, index: number, closingAt: num
   };
 }
 
-export function Orbit({ active, paused, reduced, seek, initialTime, capture, onPause, reviewing, onSeek }: {
+export function Orbit({ active, paused, reduced, seek, initialTime, capture, onPause, reviewing, onSeek, initialPaper = false }: {
   active: boolean; paused: boolean; reduced: boolean; seek: number; initialTime: number;
-  capture: boolean; onPause: () => void; reviewing: boolean; onSeek: (time: number) => void;
+  capture: boolean; onPause: () => void; reviewing: boolean; onSeek: (time: number) => void; initialPaper?: boolean;
 }) {
   const layers = useRef(new Map<number, HTMLDivElement>());
   const stage = useRef<HTMLElement>(null);
@@ -86,7 +86,7 @@ export function Orbit({ active, paused, reduced, seek, initialTime, capture, onP
   const speeds = useRef(new Map<number, number>());
   const carried = useRef(new Map<number, number>());
   const lastTime = useRef(initialTime);
-  const [paper, setPaper] = useState(false);
+  const [paper, setPaper] = useState(initialPaper);
   const motion = useMemo(() => TRACKS.map(makeTrack), []);
 
   useLayoutEffect(() => { forced.current.clear(); carried.current.clear(); }, [seek]);
