@@ -1,0 +1,3 @@
+.soft-text { display: inline-block; position: relative; vertical-align: baseline; overflow: visible; }
+.soft-text::before { content: '\200b'; }
+.soft-text > span { position: absolute; top: 0; left: 0; width: max-content; white-space: pre; pointer-events: none; }

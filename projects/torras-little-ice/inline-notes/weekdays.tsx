@@ -3,6 +3,7 @@ import { createMotionSampler, DEFAULT_SETTINGS } from '../hex-flow/motion';
 import { faceReleaseAt, type FaceRebound } from '../playground/layoutMotion';
 import { FaceShow, faceAccent, faceDuration, readFaces, type FaceCue, type FaceEntry } from '../playground/Faces';
 import { faceEnvelope, paintFaceClip } from '../playground/faceGeometry';
+import { SoftText, type SoftTextFrame, type SoftTextHandle } from './SoftText';
 import './weekdays.css';
 
 const SCALE = .64;
@@ -44,6 +45,7 @@ const WEEK = [
     { id: 'friday-free', text: '(ﾉ◕ヮ◕)ﾉ ✧', motion: 'wave' },
   ] },
 ] satisfies { name: string; short: string; faces: FaceEntry[] }[];
+const DAY_LABELS = WEEK.map(day => `"${day.name}"`);
 
 type Sampler = ReturnType<typeof createMotionSampler>;
 type Segment = {
@@ -112,10 +114,11 @@ function sampleScene(scene: Scene, time: number) {
     eyeRoundness: (1 - (1 - 17 / 28) * eyeProgress) * blink, closing, rest };
 }
 
-export function Weekdays({ active, paused, reduced, seek, initialTime, capture, onPause, reviewing, onSeek, onDayChange }: {
+export function Weekdays({ active, paused, reduced, seek, initialTime, capture, onPause, reviewing, onSeek, onDayChange, softDayChanges = false, onDayFrame }: {
   active: boolean; paused: boolean; reduced: boolean; seek: number; initialTime: number;
   capture: boolean; onPause: () => void;
   reviewing: boolean; onSeek: (time: number) => void; onDayChange?: (day: number) => void;
+  softDayChanges?: boolean; onDayFrame?: (frame: SoftTextFrame) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const shape = useRef<SVGPathElement>(null);
@@ -131,6 +134,10 @@ export function Weekdays({ active, paused, reduced, seek, initialTime, capture, 
   const [auto, setAuto] = useState(() => new URLSearchParams(location.search).get('auto') !== '0');
   const [view, setView] = useState({ day: Math.max(0, Math.min(4, Number(new URLSearchParams(location.search).get('day')) || 0)), index: 0, serial: 0 });
   const initialDay = useRef(view.day);
+  const previousDay = useRef(view.day);
+  const dayText = useRef<SoftTextHandle>(null);
+  const captionCallback = useRef(onDayFrame);
+  captionCallback.current = onDayFrame;
   useEffect(() => { onDayChange?.(view.day); }, [view.day, onDayChange]);
   const faces = useMemo(() => {
     const saved = new Map(readFaces().map(entry => [entry.id, entry]));
@@ -171,6 +178,7 @@ export function Weekdays({ active, paused, reduced, seek, initialTime, capture, 
   useEffect(() => {
     clock.current = seek; pending.current = null;
     sceneRef.current = buildScene(initialDay.current, faces, widths.current);
+    previousDay.current = initialDay.current;
     lastView.current = ''; paintNow.current();
   }, [seek, faces]);
 
@@ -178,6 +186,7 @@ export function Weekdays({ active, paused, reduced, seek, initialTime, capture, 
     if (!ready) return;
     let raf = 0, previous = 0;
     const startDay = (day: number, time = 0, carry?: FaceRebound) => {
+      previousDay.current = sceneRef.current?.day ?? day;
       sceneRef.current = buildScene(day, faces, widths.current, carry);
       clock.current = time; pending.current = null; lastView.current = '';
     };
@@ -189,6 +198,9 @@ export function Weekdays({ active, paused, reduced, seek, initialTime, capture, 
         scene = sceneRef.current!; time = clock.current;
       }
       const state = sampleScene(scene, time);
+      const caption = { from: previousDay.current, to: scene.day, progress: reduced ? 1 : clamp(time / 520) };
+      dayText.current?.paint(caption);
+      captionCallback.current?.(caption);
       // A requested day takes over at the current expression's inward turn,
       // carrying its compressed contour and tangent into the next throw.
       const key = `${scene.day}:${state.index}`;
@@ -223,7 +235,9 @@ export function Weekdays({ active, paused, reduced, seek, initialTime, capture, 
     restart.current = day => {
       initialDay.current = day;
       if (reduced || paused || sampleScene(sceneRef.current!, clock.current).rest) {
-        startDay(day, reduced ? 1000 : 0); paint();
+        startDay(day, reduced ? 1000 : 0);
+        if (paused || reduced) previousDay.current = day;
+        paint();
       } else pending.current = day;
     };
     const animate = (now: number) => {
@@ -257,7 +271,7 @@ export function Weekdays({ active, paused, reduced, seek, initialTime, capture, 
     <div className="weekday-composition" data-ready={ready}>
       <div className="weekday-code" aria-label={`If today is ${WEEK[view.day].name.toLowerCase()}`}>
         <div className="code-condition"><span className="code-keyword">if</span> (today ===</div>
-        <div className="code-day"><button onClick={() => restart.current((view.day + 1) % WEEK.length)} aria-label="Next weekday">"{WEEK[view.day].name}"</button><span>) {'{'}</span></div>
+        <div className="code-day"><button onClick={() => restart.current((view.day + 1) % WEEK.length)} aria-label="Next weekday">{softDayChanges ? <SoftText ref={dayText} labels={DAY_LABELS} initial={initialDay.current} /> : DAY_LABELS[view.day]}</button><span>) {'{'}</span></div>
       </div>
       <div className="weekday-stage" ref={host} style={{ height: DESIGN_HEIGHT * fit, '--font-size': `${FONT_SIZE}px` } as CSSProperties}>
         <div className="weekday-natural" style={{ width: DESIGN_WIDTH, height: DESIGN_HEIGHT, transform: `translateX(-50%) scale(${fit})` }}>
