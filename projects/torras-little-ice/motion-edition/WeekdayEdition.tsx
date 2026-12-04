@@ -1,7 +1,6 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
-import { Weekdays } from '../inline-notes/weekdays';
+import { useMemo, useRef, useState, type ComponentProps } from 'react';
+import { Weekdays, type WeekdayFrame } from '../inline-notes/weekdays';
 import { makeInlineMotion } from '../inline-notes/motion';
-import { useArtClock } from '../inline-notes/useArtClock';
 import { SoftText, type SoftTextHandle } from '../inline-notes/SoftText';
 
 const DAYS = [
@@ -21,27 +20,35 @@ export function WeekdayEdition(props: ComponentProps<typeof Weekdays>) {
   const symbol = useRef<HTMLSpanElement>(null);
   const action = useRef<SoftTextHandle>(null);
   const motion = useMemo(() => makeInlineMotion(96), []);
-  useLayoutEffect(() => {
-    if ((props.paused || props.reduced) && symbol.current) {
-      symbol.current.querySelector<HTMLElement>('.symbol-emoji')!.textContent = DAYS[day].symbol;
+  const paint = (clock: WeekdayFrame) => {
+    action.current?.paint(clock);
+    // Open with the new captions and first face; keep the reply visible through
+    // all three expressions, then finish the return alongside the final face.
+    const hold = Math.max(0, clock.closingAt - clock.openingAt - motion.sampler.openDuration);
+    const age = clock.time < clock.closingAt ? clock.time - clock.openingAt
+      : motion.sampler.openDuration + hold
+        + (clock.time - clock.closingAt) * motion.sampler.closeDuration / clock.closeDuration;
+    if (host.current) {
+      host.current.dataset.time = String(clock.time);
+      host.current.dataset.openingAt = String(clock.openingAt);
+      host.current.dataset.closingAt = String(clock.closingAt);
+      host.current.dataset.duration = String(clock.duration);
+      host.current.dataset.phase = clock.time < clock.openingAt ? 'rest'
+        : clock.time < motion.sampler.openDuration + clock.openingAt ? 'opening'
+        : clock.time < clock.closingAt ? 'hold' : clock.time < clock.duration - 120 ? 'closing' : 'rest';
     }
-  }, [day, props.paused, props.reduced, props.seek]);
-  const paint = (time: number) => {
-    const local = time % 9600;
     const node = symbol.current;
     if (!node) return;
-    const age = local >= 3950 ? local - 3950 : time >= 9600 ? local - 3950 + 9600 : -1;
-    const frame = motion.frame(props.reduced ? 1000 : age, 1200, props.reduced);
+    const frame = motion.frame(props.reduced ? 1000 : age, hold, props.reduced);
     node.style.width = `${frame.width}px`;
     node.dataset.active = String(frame.active);
     node.querySelectorAll('path').forEach(path => path.setAttribute('d', frame.path));
     const emoji = node.querySelector<HTMLElement>('.symbol-emoji')!;
-    // Change the set only while its symbol is shut, never swap a visible glyph.
-    if (frame.reveal < .01 || props.reduced) emoji.textContent = DAYS[day].symbol;
+    // Days advance only after this reply has closed. Also restore the right
+    // glyph when seeking directly into an open reply or changing the format.
+    if (emoji.textContent !== DAYS[clock.to].symbol) emoji.textContent = DAYS[clock.to].symbol;
     emoji.style.opacity = String(frame.reveal);
   };
-  useArtClock({ active: props.active, paused: props.paused, reduced: props.reduced,
-    seek: props.seek, initialTime: props.initialTime, paint, stats: host });
   const rest = motion.frame(-1, 0);
   const replySymbol = <span className="inline-symbol weekday-reply-symbol" aria-hidden="true" ref={symbol}
       style={{ width: rest.width, height: motion.height }}>
@@ -53,11 +60,11 @@ export function WeekdayEdition(props: ComponentProps<typeof Weekdays>) {
       <span className="symbol-emoji" style={{ fontSize: motion.emojiSize }}>{DAYS[initialDay.current].symbol}</span>
     </span>;
   return <div className="weekday-edition" ref={host}>
-    <div className="weekday-primary"><Weekdays {...props} onDayChange={setDay} softDayChanges onDayFrame={frame => action.current?.paint(frame)} /></div>
+    <div className="weekday-primary"><Weekdays {...props} onDayChange={setDay} softDayChanges
+      leadIn={0} onDayFrame={paint} /></div>
     <div className="weekday-reply" aria-label={`Else, ${DAYS[day].action}`}>
       <div><span className="code-keyword">else</span> {'{'}</div>
-      <div className="weekday-reply-action"><SoftText ref={action} labels={ACTIONS} initial={initialDay.current} />{replySymbol}</div>
-      <div className="weekday-reply-end">{'}'}</div>
+      <div className="weekday-reply-action"><SoftText ref={action} labels={ACTIONS} initial={initialDay.current} />{replySymbol}<span className="weekday-reply-end">{'}'}</span></div>
     </div>
   </div>;
 }

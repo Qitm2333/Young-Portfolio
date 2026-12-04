@@ -53,6 +53,9 @@ type Segment = {
   start: number; closingAt: number; end: number; rebound?: FaceRebound;
 };
 type Scene = { day: number; segments: Segment[]; duration: number };
+export type WeekdayFrame = SoftTextFrame & {
+  time: number; duration: number; openingAt: number; closingAt: number; closeDuration: number;
+};
 
 /** Carry the accepted Face spring through its inward turning point. */
 function reboundAt(segment: Segment): FaceRebound {
@@ -62,8 +65,9 @@ function reboundAt(segment: Segment): FaceRebound {
     orbitVelocity: (sample(turn + .5).phaseNow - sample(turn - .5).phaseNow) * 1000 };
 }
 
-function buildScene(day: number, faces: FaceEntry[][], widths: Map<string, number>, carry?: FaceRebound): Scene {
-  let start = carry ? 0 : 300;
+function buildScene(day: number, faces: FaceEntry[][], widths: Map<string, number>, carry?: FaceRebound,
+  leadIn = 300): Scene {
+  let start = carry ? 0 : leadIn;
   let rebound = carry;
   const segments = faces[day].map((entry, index, entries): Segment => {
     const textWidth = widths.get(entry.text) ?? entry.text.length * FONT_SIZE * .58;
@@ -114,11 +118,13 @@ function sampleScene(scene: Scene, time: number) {
     eyeRoundness: (1 - (1 - 17 / 28) * eyeProgress) * blink, closing, rest };
 }
 
-export function Weekdays({ active, paused, reduced, seek, initialTime, capture, onPause, reviewing, onSeek, onDayChange, softDayChanges = false, onDayFrame }: {
+export function Weekdays({ active, paused, reduced, seek, initialTime, capture, onPause, reviewing, onSeek, onDayChange,
+  softDayChanges = false, onDayFrame, leadIn = 300 }: {
   active: boolean; paused: boolean; reduced: boolean; seek: number; initialTime: number;
   capture: boolean; onPause: () => void;
   reviewing: boolean; onSeek: (time: number) => void; onDayChange?: (day: number) => void;
-  softDayChanges?: boolean; onDayFrame?: (frame: SoftTextFrame) => void;
+  softDayChanges?: boolean; onDayFrame?: (frame: WeekdayFrame) => void;
+  leadIn?: number;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const shape = useRef<SVGPathElement>(null);
@@ -169,25 +175,25 @@ export function Weekdays({ active, paused, reduced, seek, initialTime, capture, 
         }
       }));
       baseFit.current = DESIGN_WIDTH / furthest; measure();
-      sceneRef.current = buildScene(initialDay.current, faces, widths.current);
+      sceneRef.current = buildScene(initialDay.current, faces, widths.current, undefined, leadIn);
       setReady(true);
     });
     return () => { live = false; observer.disconnect(); };
-  }, [faces]);
+  }, [faces, leadIn]);
 
   useEffect(() => {
     clock.current = seek; pending.current = null;
-    sceneRef.current = buildScene(initialDay.current, faces, widths.current);
+    sceneRef.current = buildScene(initialDay.current, faces, widths.current, undefined, leadIn);
     previousDay.current = initialDay.current;
     lastView.current = ''; paintNow.current();
-  }, [seek, faces]);
+  }, [seek, faces, leadIn]);
 
   useEffect(() => {
     if (!ready) return;
     let raf = 0, previous = 0;
     const startDay = (day: number, time = 0, carry?: FaceRebound) => {
       previousDay.current = sceneRef.current?.day ?? day;
-      sceneRef.current = buildScene(day, faces, widths.current, carry);
+      sceneRef.current = buildScene(day, faces, widths.current, carry, leadIn);
       clock.current = time; pending.current = null; lastView.current = '';
     };
     const paint = () => {
@@ -200,7 +206,9 @@ export function Weekdays({ active, paused, reduced, seek, initialTime, capture, 
       const state = sampleScene(scene, time);
       const caption = { from: previousDay.current, to: scene.day, progress: reduced ? 1 : clamp(time / 520) };
       dayText.current?.paint(caption);
-      captionCallback.current?.(caption);
+      const final = scene.segments.at(-1)!;
+      captionCallback.current?.({ ...caption, time, duration: scene.duration,
+        openingAt: scene.segments[0].start, closingAt: final.closingAt, closeDuration: final.sampler.closeDuration });
       // A requested day takes over at the current expression's inward turn,
       // carrying its compressed contour and tangent into the next throw.
       const key = `${scene.day}:${state.index}`;
@@ -263,7 +271,7 @@ export function Weekdays({ active, paused, reduced, seek, initialTime, capture, 
     };
     document.addEventListener('visibilitychange', resume); resume();
     return () => { cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', resume); };
-  }, [active, paused, reduced, ready, auto, faces, reviewing]);
+  }, [active, paused, reduced, ready, auto, faces, reviewing, leadIn]);
 
   useLayoutEffect(() => { if (ready) paintNow.current(); }, [view, ready]);
 

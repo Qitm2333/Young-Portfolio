@@ -39,11 +39,11 @@
 .motion-plate .weekday-primary .weekday-panel { padding: 0; min-height: 0; }
 .motion-plate .weekday-primary .weekday-composition { width: 100%; margin: 0; max-width: none; }
 .motion-plate .weekday-primary .weekday-code, .motion-plate .weekday-primary .code-end { font-size: 64px; }
-.weekday-reply { position: absolute; left: 480px; top: 1000px; width: 510px; font: 300 64px/1.32 "Weekday Mono", monospace; letter-spacing: -.065em; }
-.weekday-reply-action { display: flex; align-items: center; justify-content: flex-end; gap: 20px; min-height: 132px; white-space: nowrap; }
-.weekday-reply-action > span:first-child { font-size: 54px; font-style: italic; }
+.weekday-reply { position: absolute; right: 90px; top: 1008px; width: 616px; text-align: right; font: 300 64px/1.18 "Weekday Mono", monospace; letter-spacing: -.065em; color: #454a3f; }
+.weekday-reply-action { display: flex; align-items: center; justify-content: flex-end; gap: 18px; min-height: 116px; white-space: nowrap; }
+.weekday-reply-action > .soft-text { flex-shrink: 0; font-size: 64px; font-style: italic; }
 .weekday-reply-action .soft-text > span { left: auto; right: 0; }
-.weekday-reply-end { text-align: right; padding-right: 16px; }
+.weekday-reply-end { flex-shrink: 0; color: #7b8271; }
 .motion-plate .weekday-reply-symbol { flex-shrink: 0; cursor: default; }
 .edition-words { display: grid; place-items: center; flex: 1; padding: 0 64px; }
 .edition-passage { font-size: 66px; line-height: 1.35; letter-spacing: -.065em; text-align: center; }
@@ -68,7 +68,7 @@
 .motion-plate.format-landscape .weekday-composition { width: 810px; }
 .motion-plate.format-landscape .weekday-primary { top: 170px; left: 110px; }
 .motion-plate.format-landscape .weekday-primary .weekday-composition { width: 100%; }
-.motion-plate.format-landscape .weekday-reply { left: 825px; top: 680px; }
+.motion-plate.format-landscape .weekday-reply { right: 105px; top: 700px; }
 .motion-plate.format-landscape.is-capture .stream-canvas { padding-bottom: 55px; }
 .motion-plate.format-landscape .stream-field { font-size: 108px; line-height: 1.35; }
 .motion-plate.format-landscape .orbit-world { width: 1120px; top: 50%; }
