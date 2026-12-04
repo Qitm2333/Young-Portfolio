@@ -6,6 +6,24 @@ const server = await createServer({ logLevel: 'silent', server: { middlewareMode
 after(() => server.close());
 const { createFreeLine, freeWindow, freeCells, createFreeLayout, freeAutoAge, FREE_CUE_INTERVAL, FREE_SHEET_ROWS } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/freeCanvas.ts');
 const { createFreeCamera, freeCameraAt, freeReleaseVelocity, FREE_AUTO_SCROLL_SPEED } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/freeCamera.ts');
+const { createArrayWave } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/arrayWave.ts');
+
+test('the wavefront stays straight through staggered cells and keeps its sweep duration in both formats', () => {
+  for (const [width, height] of [[1080, 1440], [1440, 1080]]) {
+    const { lanes, stagger, sweepDuration } = createArrayWave(width, height);
+    const cells = lanes.flat();
+    assert.equal(new Set(cells.map(cell => cell.id)).size, cells.length);
+    assert.ok(lanes.every(lane => lane.length));
+    const phases = lanes.map(lane => lane[0].x + lane[0].y / (176 / 136));
+    lanes.forEach((lane, i) => lane.forEach(cell =>
+      assert.ok(Math.abs(cell.x + cell.y / (176 / 136) - phases[i]) < 1e-8)));
+    phases.slice(1).forEach((phase, i) => assert.ok(Math.abs(phase - phases[i] - 136) < 1e-8));
+    assert.equal(sweepDuration, (Math.ceil(width / 136) + Math.ceil(height / 88) + 2) * 88);
+    assert.ok(Math.abs(stagger * (lanes.length - 1) - sweepDuration) < 1e-8);
+    // Reversing the score changes travel direction, not the shape of its front.
+    lanes.forEach((_, i) => assert.ok(Math.abs(i * stagger + (lanes.length - 1 - i) * stagger - sweepDuration) < 1e-8));
+  }
+});
 
 test('downward drift is slow, deterministic when seeking, and independent of sampling frequency', () => {
   const camera = createFreeCamera();

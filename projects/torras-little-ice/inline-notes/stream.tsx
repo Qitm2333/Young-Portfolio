@@ -74,9 +74,9 @@ function StreamSymbol({ word, motion, register, trigger }: {
   </button>;
 }
 
-export function Stream({ passage, seed, paused, reduced, editing, active, initialTime, seek }: {
+export function Stream({ passage, seed, paused, reduced, editing, active, initialTime, seek, emphasis = [] }: {
   passage: string; seed: number; paused: boolean; reduced: boolean; editing: boolean; active: boolean;
-  initialTime: number; seek: number;
+  initialTime: number; seek: number; emphasis?: readonly string[];
 }) {
   const area = useRef<HTMLDivElement>(null);
   const tracks = useRef(new Map<number, HTMLDivElement>());
@@ -204,7 +204,7 @@ export function Stream({ passage, seed, paused, reduced, editing, active, initia
           {Array.from({ length: copies[rowIndex] ?? 3 }, (_, copy) => <div key={copy} className="stream-group" aria-hidden={copy !== 0 || undefined}
             ref={node => { if (copy === 0) { if (node) groups.current.set(rowIndex, node); else groups.current.delete(rowIndex); } }}
             >{row.map(word => <span className="stream-word" key={word.id}>
-              {word.text && <span className={word.italic ? 'is-italic' : ''}>{word.text}</span>}
+              {word.text && <span className={`${word.italic ? 'is-italic' : ''}${emphasis.includes(word.text.toLowerCase().replace(/[^a-z]/g, '')) ? ' stream-emphasis' : ''}`}>{word.text}</span>}
               {word.emoji && <StreamSymbol word={word} motion={motion} register={node => { const key = `${copy}:${word.id}`; if (node) { node.tabIndex = copy === 0 ? 0 : -1; symbols.current.set(key, node); } else symbols.current.delete(key); }} trigger={() => {
                 if (paused || reduced) return;
                 if (symbols.current.get(`${copy}:${word.id}`)?.dataset.active === 'true') return;

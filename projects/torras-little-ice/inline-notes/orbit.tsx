@@ -73,9 +73,9 @@ function manualOrbit(time: number, manual: Manual, index: number, closingAt: num
   };
 }
 
-export function Orbit({ active, paused, reduced, seek, initialTime, capture, onPause, reviewing, onSeek, initialPaper = false }: {
+export function Orbit({ active, paused, reduced, seek, initialTime, capture, onPause, reviewing, onSeek, initialPaper = false, edition = false }: {
   active: boolean; paused: boolean; reduced: boolean; seek: number; initialTime: number;
-  capture: boolean; onPause: () => void; reviewing: boolean; onSeek: (time: number) => void; initialPaper?: boolean;
+  capture: boolean; onPause: () => void; reviewing: boolean; onSeek: (time: number) => void; initialPaper?: boolean; edition?: boolean;
 }) {
   const layers = useRef(new Map<number, HTMLDivElement>());
   const stage = useRef<HTMLElement>(null);
@@ -102,11 +102,15 @@ export function Orbit({ active, paused, reduced, seek, initialTime, capture, onP
         canvas.width = canvas.height = 1000 * ratio;
         const context = canvas.getContext('2d')!;
         context.scale(ratio, ratio); context.translate(500, 500);
-        context.fillStyle = paper ? '#292c25' : '#f1f0e8';
-        context.font = `300 ${16 + index * .65}px "Weekday Mono", monospace`;
+        context.fillStyle = edition ? getComputedStyle(stage.current!).getPropertyValue('--edition-ink').trim() : paper ? '#292c25' : '#f1f0e8';
         context.textAlign = 'center'; context.textBaseline = 'middle';
         // Two quiet fragments per ring leave room for the opening brackets.
         track.words.forEach((word, group) => {
+          const focus = edition && (index === 1 && group === 0 || index === 4 && group === 1);
+          context.font = edition
+            ? `${group === 1 ? 'italic ' : ''}${focus ? 300 : 100} ${32 + index * .65}px "${focus ? 'Weekday Mono' : 'Edition Thin'}", monospace`
+            : `300 ${16 + index * .65}px "Weekday Mono", monospace`;
+          context.globalAlpha = edition ? focus ? .82 : .32 : 1;
           const letters = [...word];
           const widths = letters.map(letter => context.measureText(letter).width + .7);
           const width = widths.reduce((sum, value) => sum + value, 0);
@@ -119,9 +123,9 @@ export function Orbit({ active, paused, reduced, seek, initialTime, capture, onP
         });
       });
     };
-    draw(); void document.fonts.load('300 18px "Weekday Mono"').then(draw);
+    draw(); void document.fonts.load(edition ? '100 24px "Edition Thin"' : '300 18px "Weekday Mono"').then(draw);
     return () => { live = false; };
-  }, [active, paper]);
+  }, [active, paper, edition]);
 
   const autoOrbit = (time: number, index: number) => {
     const track = TRACKS[index];

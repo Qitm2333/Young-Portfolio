@@ -3,11 +3,9 @@ import { createMotionSampler, DEFAULT_SETTINGS } from '../hex-flow/motion';
 import { useArtClock } from '../inline-notes/useArtClock';
 import { CUBE_IDLE_SPEED, CUBE_OPEN_SPIN_DURATION, createCubeCoast, openingSpin, returnAngularSpeed } from '../playground/cubeSpin';
 import { columnCubeOutline } from './columnCube';
+import { createArrayWave } from './arrayWave';
 
 const SCALE = .38;
-const COLUMN_PITCH = 136;
-const ROW_PITCH = 88;
-const STAGGER = 88;
 const LEAD_IN = 240;
 const HOLD = 520;
 const REST = 340;
@@ -48,23 +46,14 @@ export function ArrayEdition({ width, height, paused, reduced, seek }: {
 }) {
   const host = useRef<HTMLElement>(null);
   const nodes = useRef(new Map<number, LaneNodes>());
-  const lanes = useMemo(() => {
-    const columns = Math.ceil(width / COLUMN_PITCH) + 2;
-    const rows = Math.ceil(height / ROW_PITCH) + 2;
-    const groups = Array.from({ length: columns + rows - 1 }, () => [] as {
-      id: number; x: number; y: number; glyph: string; ink: boolean;
-    }[]);
-    for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++) {
-      groups[row + column].push({ id: row * columns + column,
-        x: width / 2 + (column - (columns - 1) / 2) * COLUMN_PITCH + (row % 2 ? .25 : -.25) * COLUMN_PITCH,
-        y: height / 2 + (row - (rows - 1) / 2) * ROW_PITCH,
-        glyph: GLYPHS[(row * 5 + column * 7) % GLYPHS.length],
-        ink: (row + column * 3) % 7 === 0,
-      });
-    }
-    return groups;
+  const { lanes, stagger } = useMemo(() => {
+    const wave = createArrayWave(width, height);
+    return { stagger: wave.stagger, lanes: wave.lanes.map(lane => lane.map(cell => ({ ...cell,
+      glyph: cell.id % 43 === 11 ? '🌱' : cell.id % 47 === 23 ? '🍋' : GLYPHS[(cell.row * 5 + cell.column * 7) % GLYPHS.length],
+      ink: (cell.row + cell.column * 3) % 7 === 0,
+    }))) };
   }, [width, height]);
-  const period = LEAD_IN + (lanes.length - 1) * STAGGER + gestureDuration + REST;
+  const period = LEAD_IN + (lanes.length - 1) * stagger + gestureDuration + REST;
   const paint = (time: number) => {
     const cycle = Math.floor(time / period);
     const local = time % period;
@@ -77,8 +66,8 @@ export function ArrayEdition({ width, height, paused, reduced, seek }: {
     for (let lane = 0; lane < lanes.length; lane++) {
       const node = nodes.current.get(lane);
       if (!node) continue;
-      const delay = LEAD_IN + (reverse ? lanes.length - 1 - lane : lane) * STAGGER;
-      const previousDelay = LEAD_IN + (reverse ? lane : lanes.length - 1 - lane) * STAGGER;
+      const delay = LEAD_IN + (reverse ? lanes.length - 1 - lane : lane) * stagger;
+      const previousDelay = LEAD_IN + (reverse ? lane : lanes.length - 1 - lane) * stagger;
       const interval = period + delay - previousDelay;
       const age = local - delay;
       const spinning = !reduced && (age < CUBE_OPEN_SPIN_DURATION || age >= gestureDuration);
@@ -100,7 +89,7 @@ export function ArrayEdition({ width, height, paused, reduced, seek }: {
       // It cannot fade through the lines or change size at the end of a wave.
       node.clip.setAttribute('x', String(-room / 2));
       node.clip.setAttribute('width', String(room));
-      node.group.setAttribute('opacity', String(.34 + .66 * smooth(pose.extension / spread)));
+      node.group.setAttribute('opacity', String(.2 + .8 * smooth(pose.extension / spread)));
       node.group.dataset.phase = spinning ? age < 0 ? 'rest' : age < CUBE_OPEN_SPIN_DURATION ? 'spin' : 'coast'
         : closing ? 'closing' : openingAge < sampler.openDuration ? 'opening' : 'hold';
       node.group.dataset.angle = angle.toFixed(5);
@@ -116,7 +105,7 @@ export function ArrayEdition({ width, height, paused, reduced, seek }: {
         <path id={`array-cube-${lane}`} d={columnCubeOutline(0)} />
         <clipPath id={`array-clip-${lane}`} clipPathUnits="userSpaceOnUse"><rect x="0" y="-22" width="0" height="44" /></clipPath>
       </g>)}</defs>
-      {lanes.map((cells, lane) => <g key={lane} opacity=".34" ref={group => {
+      {lanes.map((cells, lane) => <g key={lane} opacity=".2" data-lane={lane} ref={group => {
         if (group) nodes.current.set(lane, { group,
           path: group.ownerSVGElement!.querySelector(`#array-contour-${lane}`)!,
           cube: group.ownerSVGElement!.querySelector(`#array-cube-${lane}`)!,
@@ -125,12 +114,12 @@ export function ArrayEdition({ width, height, paused, reduced, seek }: {
         else nodes.current.delete(lane);
       }}>{cells.map(cell => <g key={cell.id} transform={`translate(${cell.x} ${cell.y})`}
         className={cell.ink ? 'array-cell array-cell-ink' : 'array-cell'}>
-        <g transform={`scale(${SCALE})`} fill="none" stroke="currentColor" strokeWidth={1.65 / SCALE}
+        <g transform={`scale(${SCALE})`} fill="none" stroke="currentColor" strokeWidth={2 / SCALE}
           strokeLinecap="round" strokeLinejoin="round">
           <use className="array-cube" href={`#array-cube-${lane}`} />
           <g className="array-brackets"><use href={`#array-contour-${lane}`} /><use href={`#array-contour-${lane}`} transform="rotate(180)" /></g>
         </g>
-        <g clipPath={`url(#array-clip-${lane})`}><text textAnchor="middle" dominantBaseline="central">{cell.glyph}</text></g>
+        <g clipPath={`url(#array-clip-${lane})`}><text className={/\p{Extended_Pictographic}/u.test(cell.glyph) ? 'array-emoji' : undefined} textAnchor="middle" dominantBaseline="central">{cell.glyph}</text></g>
       </g>)}</g>)}
     </svg>
   </section>;

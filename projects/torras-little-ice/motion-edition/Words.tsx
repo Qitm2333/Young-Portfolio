@@ -38,7 +38,7 @@ export function Words({ paused, reduced, seek }: { paused: boolean; reduced: boo
   return <section ref={host} className="edition-words" aria-label={COPY}>
     <div className="edition-passage">{lines.map((line, index) => <div className="edition-passage-line" key={index}>
       {line.map(word => <span className="word" key={word.id}>
-        <span className={`word-text${word.italic ? ' is-italic' : ''}`}>{word.text}</span>
+        <span className={`word-text${word.italic ? ' is-italic' : ''}${word.emoji ? ' word-focus' : ''}`}>{word.text}</span>
         {word.emoji && <button className="inline-symbol" ref={node => { if (node) nodes.current.set(word.id, node); else nodes.current.delete(word.id); }}
           tabIndex={-1} aria-hidden="true" style={{ width: rest.width, height: motion.height }}>
           <svg className="symbol-contour" width="100%" height="100%"><g className="symbol-centre"><g transform={`scale(${motion.scale})`}

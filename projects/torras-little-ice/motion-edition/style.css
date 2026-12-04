@@ -22,9 +22,12 @@
 .edition-formats button { min-height: 40px; color: #939987; border-bottom: 1px solid transparent; }
 .edition-formats button[aria-pressed=true] { color: #252723; border-bottom-color: #7b8e65; }
 .edition-formats button span { font-size: 10px; margin-left: 5px; }
-.edition-plates { display: flex; gap: 30px; margin: 27px 0 24px; overflow-x: auto; scrollbar-width: none; }
-.edition-plates button { display: flex; gap: 8px; align-items: baseline; min-height: 42px; flex-shrink: 0; color: var(--edition-faint); font-size: 11px; border-bottom: 1px solid transparent; }
+.edition-plates { display: flex; gap: 22px; margin: 27px 0 24px; overflow-x: auto; scrollbar-width: none; }
+.edition-plates button { position: relative; display: flex; gap: 8px; align-items: baseline; min-height: 42px; flex-shrink: 0; color: var(--edition-faint); font-size: 11px; border-bottom: 1px solid transparent; }
 .edition-plates button > span { font-size: 9px; color: #929986; }
+.edition-plates button small { position: absolute; left: 22px; bottom: 7px; font-size: 7px; color: #929986; }
+.edition-plates button[data-backup] { color: #929986; }
+.edition-plates button[data-backup] + button:not([data-backup]) { margin-left: 12px; }
 .edition-plates button[aria-current=page] { color: #252723; border-color: #71845c; }
 .edition-stage { width: min(100%, 640px); margin: 0 auto; }
 .edition-landscape .edition-stage { width: min(100%, 960px); }
@@ -66,19 +69,29 @@
 .weekday-reply-end { flex-shrink: 0; color: var(--edition-faint); }
 .motion-plate .weekday-reply-symbol { flex-shrink: 0; cursor: default; }
 .edition-words { display: grid; place-items: center; flex: 1; padding: 0 64px; }
-.edition-passage { font-size: 66px; line-height: 1.35; letter-spacing: -.065em; text-align: center; }
+.edition-passage { font: 100 66px/1.35 "Edition Thin", "Weekday Mono", monospace; letter-spacing: -.065em; text-align: center; color: color-mix(in srgb, var(--edition-ink) 38%, var(--edition-paper)); }
+.edition-passage .word-focus { color: color-mix(in srgb, var(--edition-ink) 85%, var(--edition-paper)); font-family: "Weekday Mono", monospace; font-weight: 300; }
 .edition-passage-line { display: flex; justify-content: center; align-items: center; gap: .25em; min-height: 2.15em; white-space: nowrap; }
 .motion-plate .inline-symbol { color: var(--edition-accent); }
 .motion-plate .is-italic { font-style: italic; }
-.motion-plate.is-capture .stream-canvas { min-height: 0; height: 100%; flex: 1; padding: 0 0 125px; justify-content: flex-end; }
-.motion-plate .stream-field { font-family: "Weekday Mono", ui-monospace, monospace; font-size: 108px; letter-spacing: -.065em; line-height: 1.5; }
+.motion-plate.is-capture .stream-canvas { min-height: 0; height: 100%; flex: 1; padding: 0; justify-content: center; }
+.motion-plate .stream-field { font: 100 68px/1.82 "Edition Thin", "Weekday Mono", monospace; letter-spacing: -.065em; color: color-mix(in srgb, var(--edition-ink) 22%, var(--edition-paper)); }
+.motion-plate .stream-emphasis { color: color-mix(in srgb, var(--edition-ink) 78%, var(--edition-paper)); font-family: "Weekday Mono", monospace; font-weight: 300; }
 .motion-plate .stream-symbol { color: var(--edition-accent); }
+.motion-plate.is-weekdays .weekday-code, .motion-plate.is-weekdays .code-end,
+.motion-plate.is-weekdays .weekday-reply { font-family: "Edition Thin", "Weekday Mono", monospace; font-weight: 100; color: color-mix(in srgb, var(--edition-ink) 44%, var(--edition-paper)); }
+.motion-plate.is-weekdays .code-keyword { font-family: "Weekday Mono", monospace; font-weight: 300; color: color-mix(in srgb, var(--edition-accent) 78%, var(--edition-paper)); }
+.motion-plate.is-weekdays .code-day button { font-family: "Weekday Mono", monospace; font-weight: 300; color: var(--edition-accent); }
+.motion-plate.is-weekdays .weekday-reply-action > .soft-text { color: var(--edition-ink); font-family: "Weekday Mono", monospace; font-weight: 300; }
+.motion-plate.is-weekdays .code-end, .motion-plate.is-weekdays .weekday-reply-end { color: color-mix(in srgb, var(--edition-ink) 23%, var(--edition-paper)); }
 .motion-plate .orbit-panel { min-height: 0; flex: 1; }
 .motion-plate.is-orbit.is-capture .plate-scene { inset: 0; }
 .motion-plate.is-capture .orbit-art { min-height: 0; height: 100%; background: var(--edition-paper); --orbit-ink: var(--edition-ink); --orbit-accent: var(--edition-accent); }
 .motion-plate .orbit-world { width: 1160px; top: 53%; }
-.motion-plate .orbit-ring-layer canvas { opacity: calc(.35 + var(--orbit-emphasis) * .25); }
-.motion-plate .orbit-guide { opacity: calc(.13 + var(--orbit-emphasis) * .025); }
+.motion-plate .orbit-ring-layer canvas { opacity: 1; }
+.motion-plate .orbit-ring-layer .orbit-guide { opacity: calc(.09 + var(--orbit-emphasis) * .025); }
+.motion-plate .orbit-symbol { color: var(--edition-accent); }
+.motion-plate .orbit-contour { opacity: calc(.24 + var(--orbit-emphasis) * .76); stroke-width: 2px; }
 .motion-plate .christmas-panel { background: var(--edition-paper); --tree-ink: var(--edition-accent); --tree-white: var(--edition-ink); min-height: 0; flex: 1; }
 .motion-plate.is-capture .christmas-art { min-height: 0; height: 100%; }
 .motion-plate.is-capture .christmas-svg { width: 900px; }
@@ -91,7 +104,8 @@
 .array-cell-ink { color: var(--edition-secondary); }
 .array-field [data-form="brackets"] .array-cube { visibility: hidden; }
 .array-field g:not([data-form="brackets"]) > .array-cell .array-brackets { visibility: hidden; }
-.array-cell text { fill: currentColor; font: 300 26px "Weekday Mono", "Avenir Next", sans-serif; letter-spacing: -.07em; white-space: pre; }
+.array-cell text { fill: currentColor; font: 100 26px "Edition Thin", "Weekday Mono", sans-serif; letter-spacing: -.07em; white-space: pre; }
+.array-cell .array-emoji { font-family: "Apple Color Emoji", "Segoe UI Emoji", sans-serif; font-size: 24px; font-weight: 400; letter-spacing: 0; }
 .edition-column { position: absolute; inset: 0; overflow: hidden; }
 .motion-plate.is-column.is-capture .plate-scene { inset: 0; }
 .motion-plate.is-density.is-capture .plate-scene { inset: 0; }
@@ -123,8 +137,8 @@
 .motion-plate.format-landscape .weekday-primary .weekday-composition { width: 100%; }
 .motion-plate.format-landscape .weekday-primary .weekday-stage { width: 920px; margin: 40px 0 46px; transform: scale(1.08); }
 .motion-plate.format-landscape .weekday-reply { right: 105px; top: 692px; }
-.motion-plate.format-landscape.is-capture .stream-canvas { padding-bottom: 55px; }
-.motion-plate.format-landscape .stream-field { font-size: 108px; line-height: 1.35; }
+.motion-plate.format-landscape.is-capture .stream-canvas { padding: 0; }
+.motion-plate.format-landscape .stream-field { font-size: 64px; line-height: 1.65; }
 .motion-plate.format-landscape .orbit-world { width: 1120px; top: 50%; }
 .motion-plate.format-landscape .christmas-svg { width: 675px; }
 .edition-transport { width: min(100%, 640px); display: flex; justify-content: space-between; align-items: center; margin: 18px auto 0; gap: 20px; font-size: 10px; color: #737b67; }
