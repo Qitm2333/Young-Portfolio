@@ -53,7 +53,7 @@ export const WeekdayField = forwardRef<WeekdayFieldHandle>(function WeekdayField
     <div className="weekday-paper-row paper-middle-one">{'else if (day === "TUESDAY") { keep.going(); }'}</div>
     <div className="weekday-paper-row paper-middle-two"><span>{'  small.steps += '}</span>{output}<span>{';  // one thing at a time'}</span></div>
     <div className="weekday-paper-row paper-middle-three">{'// WEDNESDAY: '}<em>halfway there</em>{';  breathe.in();'}</div>
-    <div className="weekday-paper-row paper-bottom">{'if (friday) { plans.clear();  ' }<em>see you outside</em>{'; }'}</div>
+    <div className="weekday-paper-row paper-bottom"><span className="weekday-line-neighbour neighbour-before">{'// a little more room'}</span><span className="weekday-signature">{'// vibe design'}</span>{'  plans.clear();  '}<em>see you outside</em></div>
     <div className="weekday-paper-row paper-bottom-edge">{'// tomorrow can wait;  return a little more room;'}</div>
   </div>;
 });

@@ -76,8 +76,9 @@
 .paper-middle-one { top: 605px; left: -255px; }
 .paper-middle-two { top: 690px; left: 118px; }
 .paper-middle-three { top: 775px; left: -95px; }
-.paper-bottom { top: 1285px; left: -90px; }
+.paper-bottom { top: 1285px; left: 84px; }
 .paper-bottom-edge { top: 1370px; left: -280px; }
+.weekday-signature { font-family: "Edition Thin", "Weekday Mono", monospace; font-weight: 100; color: color-mix(in srgb, var(--edition-ink) 38%, var(--edition-paper)); }
 .motion-plate .weekday-field-symbol { flex-shrink: 0; margin: 0 10px; opacity: .65; color: color-mix(in srgb, var(--edition-accent) 55%, var(--edition-paper)); }
 .weekday-field-symbol .symbol-emoji { opacity: 0; }
 .weekday-program .code-day, .weekday-indent { padding-left: 48px; }
@@ -90,6 +91,7 @@
 .weekday-pace, .weekday-take { font-family: "Weekday Mono", monospace; font-weight: 300; color: color-mix(in srgb, var(--edition-ink) 86%, var(--edition-paper)); }
 .weekday-take { font-style: italic; }
 .weekday-field-name { font-family: "Weekday Mono", monospace; font-weight: 300; color: color-mix(in srgb, var(--edition-ink) 78%, var(--edition-paper)); }
+.weekday-today { font-family: "Weekday Mono", monospace; font-weight: 300; color: var(--edition-ink); }
 .weekday-plan-line .weekday-field-name, .weekday-mood-key .weekday-field-name { font-family: "Weekday Mono", monospace; font-weight: 300; color: var(--edition-ink); }
 .weekday-assignment, .weekday-syntax { color: color-mix(in srgb, var(--edition-ink) 72%, var(--edition-paper)); }
 .weekday-mood-line { height: 112px; }
@@ -178,7 +180,7 @@
 .motion-plate.format-landscape .paper-middle-one { top: 477px; left: -130px; }
 .motion-plate.format-landscape .paper-middle-two { top: 549px; left: 230px; }
 .motion-plate.format-landscape .paper-middle-three { display: none; }
-.motion-plate.format-landscape .paper-bottom { top: 1000px; left: -80px; }
+.motion-plate.format-landscape .paper-bottom { top: 1000px; left: 100px; }
 .motion-plate.format-landscape .paper-bottom-edge { display: none; }
 .motion-plate.format-landscape.is-capture .stream-canvas { padding: 0; }
 .motion-plate.format-landscape .stream-field { font-size: 64px; line-height: 1.65; }
