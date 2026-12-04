@@ -3,7 +3,7 @@ import { createMotionSampler, DEFAULT_SETTINGS, REST_HEX_EXTENTS } from '../hex-
 import { useArtClock } from '../inline-notes/useArtClock';
 import { CUBE_IDLE_SPEED, CUBE_OPEN_SPIN_DURATION, createCubeCoast, openingSpin, returnAngularSpeed } from '../playground/cubeSpin';
 import { columnCubeOutline } from './columnCube';
-import { ColumnMarginCopy, ColumnSideCopy } from './ColumnSurround';
+import { ColumnMarginCopy, ColumnSideCopy, createColumnCopy, type ColumnCopyOptions } from './ColumnSurround';
 
 const LINES = ['in', 'our', '"own time"', '〜(￣▽￣〜)', '< a little >', '"back & forth"', '& round again', '(〜￣▽￣)〜', '< less hurry >', '"more feeling"', '& a little play', 'in', 'between'];
 const FACES = new Set([3, 7]);
@@ -40,12 +40,14 @@ export function createColumnRowScore(width: number) {
 }
 
 /** A vertical score. Every line has one clock for its cube, contour and copy. */
-export function ColumnEdition({ width, height, paused, reduced, seek, surrounded = false }: {
+export function ColumnEdition({ width, height, paused, reduced, seek, surrounded = false, copySeed = 17, randomText = true, randomEmoji = true }: {
   width: number; height: number; paused: boolean; reduced: boolean; seek: number; surrounded?: boolean;
+  copySeed?: number; randomText?: boolean; randomEmoji?: boolean;
 }) {
   const host = useRef<HTMLElement>(null);
   const nodes = useRef(new Map<number, RowNodes>());
   const [metrics, setMetrics] = useState(() => LINES.map(line => line.length * FONT_SIZE * .6));
+  const copy = useMemo(() => createColumnCopy({ seed: copySeed, randomText, randomEmoji } satisfies ColumnCopyOptions), [copySeed, randomText, randomEmoji]);
   useLayoutEffect(() => {
     setMetrics(LINES.map((_, i) => nodes.current.get(i)!.group.querySelector<SVGTextElement>('.column-main-copy')!.getComputedTextLength()));
   }, []);
@@ -108,7 +110,7 @@ export function ColumnEdition({ width, height, paused, reduced, seek, surrounded
     aria-label={surrounded ? 'A dense field of words is pushed aside by a column of unfolding brackets, then flows back as they close.'
       : 'A vertical column of rotating cubes unfolds into words, then gathers back in a rhythmic wave.'}>
     <svg className="column-field" viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
-      {surrounded && <ColumnMarginCopy height={height} pitch={pitch} />}
+      {surrounded && <ColumnMarginCopy height={height} pitch={pitch} copy={copy} />}
       {LINES.map((line, i) => <g key={i} className={`column-row${FACES.has(i) ? ' column-face' : ''}`}
         transform={`translate(${width / 2} ${height / 2 + (i - (LINES.length - 1) / 2) * pitch})`} ref={group => {
           if (group) nodes.current.set(i, { group, cube: group.querySelector('.column-cube')!, brackets: group.querySelector('.column-brackets')!,
@@ -122,7 +124,7 @@ export function ColumnEdition({ width, height, paused, reduced, seek, surrounded
           <g className="column-brackets" visibility="hidden"><use href={`#column-path-${i}`} /><use href={`#column-path-${i}`} transform="rotate(180)" /></g>
         </g>
         <g clipPath={`url(#column-clip-${i})`}><text className="column-main-copy" textAnchor="middle" dominantBaseline="central">{line}</text></g>
-        {surrounded && <ColumnSideCopy index={i} restEdge={REST_HEX_EXTENTS.halfWidth * SCALE + 24} />}
+        {surrounded && <ColumnSideCopy index={i} restEdge={REST_HEX_EXTENTS.halfWidth * SCALE + 24} copy={copy} />}
       </g>)}
     </svg>
   </section>;

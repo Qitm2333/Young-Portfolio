@@ -1,3 +1,5 @@
+@font-face { font-family: "Edition Thin"; src: url('./fonts/IBMPlexMono-Thin.ttf') format('truetype'); font-style: normal; font-weight: 100; font-display: swap; }
+@font-face { font-family: "Edition Thin"; src: url('./fonts/IBMPlexMono-ThinItalic.ttf') format('truetype'); font-style: italic; font-weight: 100; font-display: swap; }
 :root { font-family: "Weekday Mono", "PingFang SC", ui-monospace, monospace; font-weight: 300; background: #e7e8e2; color: #252723; color-scheme: light; }
 .motion-edition {
   --edition-paper: #f2f2ef;
@@ -26,6 +28,12 @@
 .edition-plates button[aria-current=page] { color: #252723; border-color: #71845c; }
 .edition-stage { width: min(100%, 640px); margin: 0 auto; }
 .edition-landscape .edition-stage { width: min(100%, 960px); }
+.edition-copy-controls { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; width: min(100%, 640px); margin: 8px auto; color: #69725e; font-size: 11px; }
+.edition-landscape .edition-copy-controls { width: min(100%, 960px); }
+.edition-copy-controls label { display: flex; align-items: center; gap: 7px; min-height: 40px; cursor: pointer; }
+.edition-copy-controls input { width: 13px; height: 13px; accent-color: #58782e; }
+.edition-copy-controls button { min-height: 40px; margin-left: auto; color: #4e643b; }
+.edition-copy-controls button:disabled { opacity: .35; cursor: default; }
 .motion-edition[data-palette="mint"] {
   --edition-paper: #f5f1ee;
   --edition-ink: #273b32;
@@ -91,12 +99,12 @@
 .column-row text { fill: currentColor; font: 300 48px "Weekday Mono", monospace; letter-spacing: -.065em; white-space: pre; }
 .column-face { color: var(--edition-secondary); }
 .column-face text { font-family: "Avenir Next", "PingFang SC", sans-serif; letter-spacing: 0; }
-.column-row .column-side-copy text, .column-margin-copy text { fill: var(--edition-muted); font: 300 48px "Weekday Mono", monospace; letter-spacing: -.065em; white-space: pre; }
+.column-row .column-side-copy text, .column-margin-copy text { fill: var(--edition-muted); font: 100 48px "Edition Thin", "Weekday Mono", monospace; letter-spacing: -.065em; white-space: pre; }
 .column-row .column-copy-italic text, .column-margin-copy .column-copy-italic { font-style: italic; }
-.column-side-copy .column-copy-tone-0 { fill: color-mix(in srgb, var(--edition-ink) 17%, var(--edition-paper)); }
-.column-side-copy .column-copy-tone-1 { fill: color-mix(in srgb, var(--edition-ink) 29%, var(--edition-paper)); }
-.column-side-copy .column-copy-tone-2 { fill: color-mix(in srgb, var(--edition-ink) 45%, var(--edition-paper)); }
-.column-side-copy .column-copy-focus { fill: var(--edition-ink); stroke: var(--edition-ink); stroke-width: .45px; paint-order: stroke fill; }
+.column-side-copy .column-copy-tone-0 { fill: color-mix(in srgb, var(--edition-ink) 13%, var(--edition-paper)); }
+.column-side-copy .column-copy-tone-1 { fill: color-mix(in srgb, var(--edition-ink) 22%, var(--edition-paper)); }
+.column-side-copy .column-copy-focus { fill: color-mix(in srgb, var(--edition-ink) 70%, var(--edition-paper)); }
+.column-side-copy .column-copy-emoji { font-family: "Apple Color Emoji", "Segoe UI Emoji", sans-serif; font-size: 40px; font-style: normal; font-weight: 400; opacity: .65; }
 .motion-plate.is-free.is-capture .plate-scene { inset: 0; }
 .edition-free { position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: none; user-select: none; }
 .edition-free[data-dragging="true"] { cursor: grabbing; }
