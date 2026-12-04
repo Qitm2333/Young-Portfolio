@@ -6,15 +6,20 @@ import { Orbit } from '../inline-notes/orbit';
 import { Christmas } from '../inline-notes/christmas';
 import { Words } from './Words';
 import { WeekdayEdition } from './WeekdayEdition';
+import { ArrayEdition } from './ArrayEdition';
+import { ColumnEdition } from './ColumnEdition';
 import '../inline-notes/style.css';
 import './style.css';
 
 const PLATES = [
-  { id: 'words', title: 'In between', section: 'words, with a little room.' },
-  { id: 'stream', title: 'In motion', section: 'nothing stays still.' },
-  { id: 'weekdays', title: 'If / Else', section: 'a different kind of weekday.' },
-  { id: 'orbit', title: 'In orbit', section: 'again, but different.' },
-  { id: 'christmas', title: 'A little wish', section: 'a little wish for you.' },
+  { id: 'words', title: 'In between' },
+  { id: 'stream', title: 'In motion' },
+  { id: 'weekdays', title: 'If / Else' },
+  { id: 'orbit', title: 'In orbit' },
+  { id: 'christmas', title: 'A little wish' },
+  { id: 'array', title: 'In waves' },
+  { id: 'column', title: 'In our own time' },
+  { id: 'density', title: 'Make room' },
 ] as const;
 const STREAM_COPY = 'Coffee, daydreams, a little music.\nFlowers, love letters, slow Sundays.\nThe moon, the ocean, somewhere.\nA butterfly, a bike, nowhere to be.';
 const params = new URLSearchParams(location.search);
@@ -49,17 +54,18 @@ function Frame({ page, format, paused, ready, seek, revision }: {
   const shared = { active: true, paused: stopped, reduced, seek, initialTime: seek, capture: true, onPause() {}, reviewing: false, onSeek() {} };
   const plate = PLATES[page];
   return <div className="motion-frame" ref={host} style={{ aspectRatio: `${width} / ${height}` }}>
-    <article className={`motion-plate is-${plate.id === 'words' ? 'inline' : plate.id} is-capture format-${format}`} data-plate={plate.id}
+    <article className={`motion-plate is-${plate.id === 'words' ? 'inline' : plate.id} is-capture format-${format}`} data-plate={plate.id} aria-label={plate.title}
       style={{ width, height, transform: `scale(${scale})`, visibility: ready && scale ? 'visible' : 'hidden' } as CSSProperties}>
-      <header className="plate-heading"><span>between the words.</span><span>{String(page + 1).padStart(2, '0')} / 05</span></header>
       <div className="plate-scene" key={`${page}-${format}-${revision}`}>
         {ready && page === 0 && <Words paused={stopped} reduced={reduced} seek={seek} />}
         {ready && page === 1 && <Stream passage={STREAM_COPY} seed={21} paused={stopped} reduced={reduced} editing={false} active initialTime={seek} seek={seek} />}
         {ready && page === 2 && <WeekdayEdition {...shared} />}
         {ready && page === 3 && <Orbit {...shared} initialPaper />}
         {ready && page === 4 && <Christmas {...shared} fontFamily="Weekday Mono" />}
+        {ready && page === 5 && <ArrayEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} />}
+        {ready && page === 6 && <ColumnEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} />}
+        {ready && page === 7 && <ColumnEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} surrounded />}
       </div>
-      <footer className="plate-footer"><span>{plate.section}</span><span>Young ↗</span></footer>
     </article>
   </div>;
 }

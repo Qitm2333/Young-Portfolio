@@ -21,12 +21,6 @@
 .edition-landscape .edition-stage { width: min(100%, 960px); }
 .motion-frame { width: 100%; overflow: hidden; position: relative; background: #f2f2ef; box-shadow: 0 3px 22px #22271908; }
 .motion-plate { position: absolute; top: 0; left: 0; min-height: 0; transform-origin: left top; overflow: hidden; isolation: isolate; background: #f2f2ef; color: #252723; font-family: "Weekday Mono", ui-monospace, monospace; font-weight: 300; }
-.plate-heading, .plate-footer { position: absolute; display: flex; justify-content: space-between; align-items: baseline; left: 64px; right: 64px; font-size: 17px; letter-spacing: -.025em; z-index: 2; color: #7b8271; pointer-events: none; }
-.plate-heading { top: 58px; }
-.plate-heading > span:first-child { color: #58782e; }
-.plate-heading > span:last-child { font-size: 14px; }
-.plate-footer { bottom: 56px; font-size: 14px; }
-.plate-footer > span:last-child { color: #58782e; }
 .plate-scene { position: absolute; inset: 110px 0; display: flex; flex-direction: column; }
 .motion-plate.is-capture .weekday-panel { min-height: 0; padding: 0 84px; flex: 1; }
 .motion-plate .weekday-composition { width: 100%; max-width: 810px; padding: 0; margin: auto; }
@@ -65,6 +59,23 @@
 .motion-plate.is-capture .christmas-svg { width: 900px; }
 .motion-plate .tree-year { font: 300 21px "Weekday Mono", monospace; fill: #7b8271; }
 .motion-plate .tree-snow { fill: #58782e; }
+.edition-array { position: absolute; inset: 0; overflow: hidden; }
+.motion-plate.is-array.is-capture .plate-scene { inset: 0; }
+.array-field { display: block; width: 100%; height: 100%; overflow: hidden; }
+.array-cell { color: #58782e; }
+.array-cell-ink { color: #454a3f; }
+.array-field [data-form="brackets"] .array-cube { visibility: hidden; }
+.array-field g:not([data-form="brackets"]) > .array-cell .array-brackets { visibility: hidden; }
+.array-cell text { fill: currentColor; font: 300 26px "Weekday Mono", "Avenir Next", sans-serif; letter-spacing: -.07em; white-space: pre; }
+.edition-column { position: absolute; inset: 0; overflow: hidden; }
+.motion-plate.is-column.is-capture .plate-scene { inset: 0; }
+.motion-plate.is-density.is-capture .plate-scene { inset: 0; }
+.column-field { display: block; width: 100%; height: 100%; color: #58782e; }
+.column-row text { fill: currentColor; font: 300 48px "Weekday Mono", monospace; letter-spacing: -.065em; white-space: pre; }
+.column-face { color: #454a3f; }
+.column-face text { font-family: "Avenir Next", "PingFang SC", sans-serif; letter-spacing: 0; }
+.column-row .column-side-copy text, .column-margin-copy text { fill: #777d6e; font: 300 48px "Weekday Mono", monospace; letter-spacing: -.065em; white-space: pre; }
+.column-row .column-copy-italic text, .column-margin-copy .column-copy-italic { font-style: italic; }
 .motion-plate.format-landscape .plate-scene { inset: 105px 0; }
 .motion-plate.format-landscape .weekday-composition { width: 810px; }
 .motion-plate.format-landscape .weekday-primary { top: 170px; left: 110px; }
