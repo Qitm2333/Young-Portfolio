@@ -27,6 +27,17 @@ const capture = params.get('capture') === '1';
 const initialPage = Math.max(0, Math.min(PLATES.length - 1, (Math.floor(Number(params.get('page'))) || 1) - 1));
 const initialTime = Math.max(0, Math.min(30000, Number(params.get('time')) || 0));
 type Format = 'portrait' | 'landscape';
+type Palette = 'olive' | 'mint';
+const PALETTES = [
+  { id: 'olive', label: '橄榄绿', colors: ['#58782e', '#454a3f', '#f2f2ef'] },
+  { id: 'mint', label: '薄荷 × 明黄', colors: ['#2bce90', '#ffd45c', '#f5f1ee'] },
+] as const;
+function savedPalette(): Palette {
+  const requested = params.get('palette');
+  if (requested === 'olive' || requested === 'mint') return requested;
+  try { return localStorage.getItem('little-ice-edition-palette') === 'mint' ? 'mint' : 'olive'; }
+  catch { return 'olive'; }
+}
 
 function Frame({ page, format, paused, ready, seek, revision }: {
   page: number; format: Format; paused: boolean; ready: boolean; seek: number; revision: number;
@@ -73,6 +84,7 @@ function Frame({ page, format, paused, ready, seek, revision }: {
 function App() {
   const [page, setPage] = useState(initialPage);
   const [format, setFormat] = useState<Format>(params.get('format') === 'landscape' ? 'landscape' : 'portrait');
+  const [palette, setPalette] = useState<Palette>(savedPalette);
   const [paused, setPaused] = useState(params.get('paused') === '1');
   const [seek, setSeek] = useState(initialTime);
   const [revision, setRevision] = useState(0);
@@ -87,8 +99,10 @@ function App() {
     const url = new URL(location.href);
     url.searchParams.set('page', String(page + 1));
     if (format === 'landscape') url.searchParams.set('format', format); else url.searchParams.delete('format');
+    url.searchParams.set('palette', palette);
     history.replaceState(null, '', url);
-  }, [page, format]);
+    try { localStorage.setItem('little-ice-edition-palette', palette); } catch { /* The URL also preserves the selection. */ }
+  }, [page, format, palette]);
   const restart = () => { setSeek(0); setRevision(value => value + 1); setPaused(false); };
   const select = (next: number) => { setPage(next); setSeek(0); setRevision(value => value + 1); };
   useEffect(() => {
@@ -102,8 +116,8 @@ function App() {
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [page]);
-  const record = `?page=${page + 1}&capture=1${format === 'landscape' ? '&format=landscape' : ''}`;
-  return <main className={`motion-edition${capture ? ' edition-capture' : ''} edition-${format}`} data-ready={ready}>
+  const record = `?page=${page + 1}&capture=1&palette=${palette}${format === 'landscape' ? '&format=landscape' : ''}`;
+  return <main className={`motion-edition${capture ? ' edition-capture' : ''} edition-${format}`} data-ready={ready} data-palette={palette}>
     {!capture && <>
       <header className="edition-top"><a href={projectCaseUrl('torras-little-ice')} className="edition-back">↖ Little Ice <span>/ Studies & extensions</span></a>
         <a className="edition-study-link" href="../inline-notes/index.html">互动实验 ↗</a></header>
@@ -119,6 +133,12 @@ function App() {
       <div className="edition-transport"><div><button aria-label={paused ? '播放' : '暂停'} onClick={() => setPaused(value => !value)}>{paused ? '▷' : 'Ⅱ'}</button><button onClick={restart}>重播 ↻</button></div>
         <div className="edition-seek"><label htmlFor="plate-timeline">取帧</label><input id="plate-timeline" type="range" aria-label="逐帧时间轴" min="0" max="30000" step="1" value={seek} onChange={event => { setSeek(Number(event.target.value)); setPaused(true); }} /><input className="edition-time" type="number" aria-label="取帧时间（秒）" min="0" max="30" step="0.016" value={Number((seek / 1000).toFixed(3))} onChange={event => { setSeek(Math.max(0, Math.min(30000, Number(event.target.value) * 1000))); setPaused(true); }} /><span>s</span></div>
         <span className="edition-size">{format === 'portrait' ? '1080 × 1440' : '1440 × 1080'}</span></div>
+      <div className="edition-palette" role="group" aria-label="颜色方案"><span>配色</span>
+        {PALETTES.map(option => <button key={option.id} aria-pressed={palette === option.id} onClick={() => setPalette(option.id)}>
+          <span className="palette-swatches" aria-hidden="true">{option.colors.map(color => <i key={color} style={{ background: color }} />)}</span>
+          {option.label}
+        </button>)}
+      </div>
       <footer className="edition-status"><span>{ready ? '字体已就绪' : '字体准备中…'}</span><span>Space 暂停 · R 重播 · ← → 翻页</span></footer>
     </>}
   </main>;
