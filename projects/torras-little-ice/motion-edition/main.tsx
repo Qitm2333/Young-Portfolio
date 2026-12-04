@@ -8,6 +8,7 @@ import { Words } from './Words';
 import { WeekdayEdition } from './WeekdayEdition';
 import { ArrayEdition } from './ArrayEdition';
 import { ColumnEdition } from './ColumnEdition';
+import { FreeEdition } from './FreeEdition';
 import '../inline-notes/style.css';
 import './style.css';
 
@@ -20,6 +21,7 @@ const PLATES = [
   { id: 'array', title: 'In waves' },
   { id: 'column', title: 'In our own time' },
   { id: 'density', title: 'Make room' },
+  { id: 'free', title: 'Let it drift' },
 ] as const;
 const STREAM_COPY = 'Coffee, daydreams, a little music.\nFlowers, love letters, slow Sundays.\nThe moon, the ocean, somewhere.\nA butterfly, a bike, nowhere to be.';
 const params = new URLSearchParams(location.search);
@@ -76,6 +78,7 @@ function Frame({ page, format, paused, ready, seek, revision }: {
         {ready && page === 5 && <ArrayEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} />}
         {ready && page === 6 && <ColumnEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} />}
         {ready && page === 7 && <ColumnEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} surrounded />}
+        {ready && page === 8 && <FreeEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} />}
       </div>
     </article>
   </div>;

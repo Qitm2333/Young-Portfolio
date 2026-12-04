@@ -16,7 +16,7 @@
 
 ## 字里行间 · 动态图版
 
-- 入口：`motion-edition/index.html`，资源 ID：`little-ice-motion-edition`。面向小红书发布的八张独立动效图版，统一白底、细等宽字和橄榄绿，保留满版阵列、纵向 Cube 开合及挤开文字等延展。
+- 入口：`motion-edition/index.html`，资源 ID：`little-ice-motion-edition`。面向小红书发布的九张独立动效图版，统一纸纹白底、细字和橄榄绿，保留满版阵列、纵向 Cube 开合、挤开文字及无限纸面等延展。
 - 默认 1080 × 1440（3:4 竖版），保留 1440 × 1080（4:3 横版）切换、纯画面录制、暂停、重播与精确取帧。
 - 直接复用互动实验的已验收动效，发布排版独立维护。入口参数及文件分工见 [`motion-edition/README.md`](motion-edition/README.md)。
 
