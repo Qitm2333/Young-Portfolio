@@ -39,7 +39,8 @@
 .motion-plate .weekday-primary .weekday-panel { padding: 0; min-height: 0; }
 .motion-plate .weekday-primary .weekday-composition { width: 100%; margin: 0; max-width: none; }
 .motion-plate .weekday-primary .weekday-code, .motion-plate .weekday-primary .code-end { font-size: 64px; }
-.weekday-reply { position: absolute; right: 90px; top: 1008px; width: 616px; text-align: right; font: 300 64px/1.18 "Weekday Mono", monospace; letter-spacing: -.065em; color: #454a3f; }
+.motion-plate .weekday-primary .weekday-stage { width: 880px; margin: 84px 0 82px -4px; transform: scale(1.12); transform-origin: center; }
+.weekday-reply { position: absolute; right: 90px; top: 1024px; width: 616px; text-align: right; font: 300 64px/1.18 "Weekday Mono", monospace; letter-spacing: -.065em; color: #454a3f; }
 .weekday-reply-action { display: flex; align-items: center; justify-content: flex-end; gap: 18px; min-height: 116px; white-space: nowrap; }
 .weekday-reply-action > .soft-text { flex-shrink: 0; font-size: 64px; font-style: italic; }
 .weekday-reply-action .soft-text > span { left: auto; right: 0; }
@@ -68,7 +69,8 @@
 .motion-plate.format-landscape .weekday-composition { width: 810px; }
 .motion-plate.format-landscape .weekday-primary { top: 170px; left: 110px; }
 .motion-plate.format-landscape .weekday-primary .weekday-composition { width: 100%; }
-.motion-plate.format-landscape .weekday-reply { right: 105px; top: 700px; }
+.motion-plate.format-landscape .weekday-primary .weekday-stage { width: 920px; margin: 40px 0 46px; transform: scale(1.08); }
+.motion-plate.format-landscape .weekday-reply { right: 105px; top: 692px; }
 .motion-plate.format-landscape.is-capture .stream-canvas { padding-bottom: 55px; }
 .motion-plate.format-landscape .stream-field { font-size: 108px; line-height: 1.35; }
 .motion-plate.format-landscape .orbit-world { width: 1120px; top: 50%; }
