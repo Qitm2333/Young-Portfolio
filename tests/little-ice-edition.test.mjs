@@ -101,12 +101,41 @@ test('the drifting reading field keeps shared baselines, uneven anchors, and bot
   assert.ok(sheet.filter(cell => !cell.symbol).every(cell => cell.x - cell.halfWidth >= 0 && cell.x + cell.halfWidth <= 1080));
   assert.ok(sheet.filter(cell => !cell.symbol).length <= sheet.length * .4);
   assert.ok(!sheet.some(cell => ['In', 'No', 'Particular', 'Order'].includes(cell.word)));
+});
+
+test('automatic gestures use slightly closer, uneven cues without interrupting one another or synchronizing sheets', () => {
+  const firstStarts = [];
   for (const column of [-3, 0, 4]) for (const tileY of [-2, 0, 5]) {
     const symbols = Array.from({ length: FREE_SHEET_ROWS }, (_, row) => createFreeLine(column, tileY * FREE_SHEET_ROWS + row)).flat().filter(cell => cell.symbol);
-    for (let time = 0; time < FREE_CUE_INTERVAL * 8; time += 400) {
-      assert.equal(symbols.filter(cell => freeAutoAge(cell, time) < FREE_CUE_INTERVAL).length, 1);
+    const starts = [];
+    for (let time = 0; time < FREE_CUE_INTERVAL * 24; time += 100) {
+      const active = symbols.map(cell => ({ cell, age: freeAutoAge(cell, time) })).filter(({ age }) => Number.isFinite(age));
+      assert.equal(active.length, 1);
+      assert.ok(active[0].age >= 0);
+      const start = time - active[0].age;
+      if (!starts.length || Math.abs(start - starts.at(-1)) > .001) starts.push(start);
+      // Seeking later and then returning must preserve the same cue and pose age.
+      freeAutoAge(active[0].cell, time + 100000);
+      assert.equal(freeAutoAge(active[0].cell, time), active[0].age);
+    }
+    const gaps = starts.slice(1).map((start, i) => start - starts[i]);
+    assert.ok(gaps.every(gap => gap >= 6900 && gap <= 7900));
+    assert.ok(new Set(gaps.map(Math.round)).size > 8);
+    const mean = gaps.reduce((sum, gap) => sum + gap, 0) / gaps.length;
+    assert.ok(mean > 7300 && mean < 7500);
+    firstStarts.push(starts[0]);
+    for (const start of starts.slice(1)) {
+      // Across the exact boundary the old gesture has had its full interval;
+      // the new one starts at zero, even if it happens to select the same mark.
+      const before = symbols.map(cell => freeAutoAge(cell, start - .001)).filter(Number.isFinite);
+      const after = symbols.map(cell => freeAutoAge(cell, start + .001)).filter(Number.isFinite);
+      assert.equal(before.length, 1);
+      assert.equal(after.length, 1);
+      assert.ok(before[0] > 6899);
+      assert.ok(after[0] < .002);
     }
   }
+  assert.equal(new Set(firstStarts.map(Math.round)).size, firstStarts.length);
 });
 
 test('opening shifts nearby words continuously and returns without integration drift', () => {

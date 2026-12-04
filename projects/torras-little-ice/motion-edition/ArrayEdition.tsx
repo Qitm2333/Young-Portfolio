@@ -9,7 +9,15 @@ const SCALE = .38;
 const LEAD_IN = 240;
 const HOLD = 520;
 const REST = 340;
-const GLYPHS = [':)', '+', '♡', '~', 'ᴗ_ᴗ', '∞', '✧', ':D', '♪', '++', '˙꒳˙', '...'];
+// Compact expressions fit the existing opening without crowding the next cell.
+const GLYPHS = [
+  '•ᴗ•', 'ᴗ_ᴗ', '¬_¬', '˙꒳˙', 'ᵔ◡ᵔ', '◕‿◕',
+  '˘ω˘', '≧▽≦', '´▽`', '´ω`', '>ᴗ<', 'o_o',
+  'ಠ_ಠ', 'ಥ_ಥ', 'T_T', '-_-', 'º_º', '•́︿•̀',
+  '눈_눈', 'ಠ‿ಠ', '◔_◔', '•̀ᴗ•́', 'ᵕ‿ᵕ', '￣▽￣',
+  'ᕕᐛᕗ', 'ง˙ᴗ˙ง', '⊙_⊙', '◡‿◡', 'ᵒᗜᵒ', '´◡`',
+  '♡', '✧', '∞', '♪', '≖‿≖', '˘⌣˘', '◉_◉',
+];
 const smooth = (value: number) => {
   const t = Math.max(0, Math.min(1, value));
   return t * t * (3 - 2 * t);

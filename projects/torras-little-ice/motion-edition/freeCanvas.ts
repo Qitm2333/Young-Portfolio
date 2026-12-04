@@ -4,7 +4,7 @@ export const FREE_SCALE = .43;
 export const FREE_CONTENT_PADDING = 18;
 export const FREE_GLYPHS = ['in', 'between', 'a little room', 'let it drift', 'no rush', '🌱', '🍋', '🦋'] as const;
 export const FREE_CONTENT_WIDTHS = [44, 180, 334, 308, 180, 44, 44, 44];
-export const FREE_CUE_INTERVAL = 8400;
+export const FREE_CUE_INTERVAL = 7400;
 // An uneven reading path, with the same shared baselines as the quiet copy.
 // Each mark owns the copy around it rather than floating in an empty field.
 const SCORE = [
@@ -60,12 +60,19 @@ export function createFreeLine(column: number, row: number, copySeed = 0) {
   }];
 }
 
-/** Only one mark per sheet performs a gesture at a time. */
+/** Independent sheet phases and bounded cue jitter keep the paper off a shared beat.
+ * The shortest gap is 6.9s, leaving room for a complete gesture and its rest. */
 export function freeAutoAge(cell: ReturnType<typeof createFreeLine>[number], time: number) {
-  const cue = Math.floor(time / FREE_CUE_INTERVAL);
+  if (!cell.symbol) return Infinity;
   const sheet = Math.floor(cell.row / SCORE.length);
+  const phase = randomFor(cell.column - 101, sheet + 61)() * FREE_CUE_INTERVAL;
+  const start = (cue: number) => cue * FREE_CUE_INTERVAL + phase
+    + (randomFor(cell.column + cue * 37, sheet + cue * 23 + 401)() - .5) * 500;
+  let cue = Math.floor((time - phase) / FREE_CUE_INTERVAL);
+  if (time < start(cue)) cue--;
+  else if (time >= start(cue + 1)) cue++;
   const pick = Math.floor(randomFor(cell.column + cue * 29, sheet + cue * 17)() * symbolCount);
-  return cell.autoIndex === pick ? time % FREE_CUE_INTERVAL : FREE_CUE_INTERVAL;
+  return cell.autoIndex === pick ? time - start(cue) : Infinity;
 }
 
 export function freeWindow(x: number, y: number, width: number, height: number) {

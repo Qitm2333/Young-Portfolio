@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type ComponentProps } from 'react';
 import { Weekdays, type WeekdayFrame } from '../inline-notes/weekdays';
 import { makeInlineMotion } from '../inline-notes/motion';
 import { SoftText, type SoftTextHandle } from '../inline-notes/SoftText';
+import { CodeLine, WeekdayField, type WeekdayFieldHandle } from './WeekdayField';
 
 const DAYS = [
   { energy: '2%', plans: 'five more minutes', pace: 'slow', take: 'a little break', action: 'daydream', symbol: '🌙' },
@@ -22,15 +23,17 @@ const DELAYS: Record<Field, number> = { energy: 80, plans: 160, pace: 240, take:
 const OUTPUT_DELAY = 180;
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
-/** Two small pieces of live code, sharing the existing Face scene clock. */
+/** The active branches sit inside a continuous, quieter code field. */
 export function WeekdayEdition(props: ComponentProps<typeof Weekdays>) {
   const [day, setDay] = useState(() => Math.max(0, Math.min(4, Number(new URLSearchParams(location.search).get('day')) || 0)));
   const initialDay = useRef(day);
   const host = useRef<HTMLDivElement>(null);
   const symbol = useRef<HTMLSpanElement>(null);
   const fields = useRef<Partial<Record<Field, SoftTextHandle>>>({});
+  const paper = useRef<WeekdayFieldHandle>(null);
   const motion = useMemo(() => makeInlineMotion(52), []);
   const paint = (clock: WeekdayFrame) => {
+    paper.current?.paint(clock, props.reduced);
     for (const field of Object.keys(LABELS) as Field[]) {
       fields.current[field]?.paint({ ...clock, progress: props.reduced ? 1 : clamp((clock.time - DELAYS[field]) / 520) });
     }
@@ -73,20 +76,21 @@ export function WeekdayEdition(props: ComponentProps<typeof Weekdays>) {
       <span className="symbol-emoji" style={{ fontSize: motion.emojiSize }}>{DAYS[initialDay.current].symbol}</span>
     </span>;
   return <div className="weekday-edition" ref={host}>
+    <WeekdayField ref={paper} />
     <div className="weekday-primary"><Weekdays {...props} onDayChange={setDay} softDayChanges
       leadIn={0} onDayFrame={paint} renderComposition={({ dayControl, face }) => <div className="weekday-code weekday-program" aria-label="If today, a little state of mind">
-        <div className="weekday-program-line code-condition"><span className="code-keyword">if</span> (today === <span className="code-day">{dayControl}<span>) {'{'}</span></span></div>
-        <div className="weekday-program-line weekday-indent"><span className="weekday-field-name">energy</span><span className="weekday-assignment"> = </span><span className="weekday-energy">{field('energy')}</span><span className="weekday-syntax">;</span></div>
-        <div className="weekday-program-line weekday-indent"><span className="weekday-field-name">plans</span><span className="weekday-assignment"> = </span><span className="weekday-plans">{field('plans')}</span><span className="weekday-syntax">;</span></div>
-        <div className="weekday-program-line weekday-indent weekday-mood-line"><span className="weekday-mood-key"><span className="weekday-field-name">mood</span><span className="weekday-assignment"> = </span></span>{face}<span className="weekday-syntax">;</span></div>
-        <div className="weekday-program-line weekday-syntax">{'}'}</div>
+        <CodeLine className="code-condition" before={'return today;'} after={'// a slow start, perhaps'}><span className="code-keyword">if</span> (today === <span className="code-day">{dayControl}<span>) {'{'}</span></span></CodeLine>
+        <CodeLine className="weekday-indent" before={'sleep();'} after={<>coffee.refill(); <em>// not quite awake</em></>}><span className="weekday-field-name">energy</span><span className="weekday-assignment"> = </span><span className="weekday-energy">{field('energy')}</span><span className="weekday-syntax">;</span></CodeLine>
+        <CodeLine className="weekday-indent weekday-plan-line" before={'// later'} after={'// nothing urgent today'}><span className="weekday-field-name">plans</span><span className="weekday-assignment"> = </span><span className="weekday-plans">{field('plans')}</span><span className="weekday-syntax">;</span></CodeLine>
+        <CodeLine className="weekday-indent weekday-mood-line" before={'status = idle;'} after={<>let the day <em>find its rhythm</em>;</>}><span className="weekday-mood-key"><span className="weekday-field-name">mood</span><span className="weekday-assignment"> = </span></span>{face}<span className="weekday-syntax">;</span></CodeLine>
+        <CodeLine before={'next();'} after={'// no need to do it all at once'}><span className="weekday-syntax">{'}'}</span></CodeLine>
       </div>} /></div>
     <div className="weekday-reply weekday-program" aria-label={`Else, ${DAYS[day].action}`}>
-      <div className="weekday-program-line"><span className="code-keyword">else</span> {'{'}</div>
-      <div className="weekday-program-line"><span className="weekday-field-name">pace</span><span className="weekday-assignment"> = </span><span className="weekday-pace">{field('pace')}</span><span className="weekday-syntax">;</span></div>
-      <div className="weekday-program-line"><span className="weekday-field-name">take</span><span className="weekday-syntax">(</span><span className="weekday-take">{field('take')}</span><span className="weekday-syntax">);</span></div>
-      <div className="weekday-program-line weekday-reply-action"><span className="weekday-action">{field('action')}</span>{replySymbol}<span className="weekday-syntax">;</span></div>
-      <div className="weekday-program-line weekday-syntax">{'}'}</div>
+      <CodeLine before={'// THURSDAY: leave the window open;'} after={'next();'}><span className="code-keyword">else</span> {'{'}</CodeLine>
+      <CodeLine before={<>a little less hurry; <em>a little more sky</em>;</>} after={'// easy'}><span className="weekday-field-name">pace</span><span className="weekday-assignment"> = </span><span className="weekday-pace">{field('pace')}</span><span className="weekday-syntax">;</span></CodeLine>
+      <CodeLine before={'pause.notifications(); // just for a moment'} after={'// breathe'}><span className="weekday-field-name">take</span><span className="weekday-syntax">(</span><span className="weekday-take">{field('take')}</span><span className="weekday-syntax">);</span></CodeLine>
+      <CodeLine className="weekday-reply-action" before={<>nothing.to.prove(); <em>nowhere else to be</em>;</>} after={'// stay'}><span className="weekday-action">{field('action')}</span>{replySymbol}<span className="weekday-syntax">;</span></CodeLine>
+      <CodeLine before={'// save a little something for yourself'} after={'return;'}><span className="weekday-syntax">{'}'}</span></CodeLine>
     </div>
   </div>;
 }
