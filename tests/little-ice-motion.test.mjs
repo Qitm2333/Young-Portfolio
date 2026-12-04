@@ -9,6 +9,54 @@ const { stepLayoutSpring, faceReleaseAt } = await server.ssrLoadModule('/project
 const { StringMotion, stringProfile, stringSpan } = await server.ssrLoadModule('/projects/torras-little-ice/playground/stringMotion.ts');
 const { StringWorld, slackSag } = await server.ssrLoadModule('/projects/torras-little-ice/playground/stringWorld.ts');
 const { createPlayer, DEFAULT_CONTROLS } = await server.ssrLoadModule('/projects/torras-little-ice/playground/player.ts');
+const { faceEnvelope, faceContour, faceClipContour } = await server.ssrLoadModule('/projects/torras-little-ice/playground/faceGeometry.ts');
+
+test('Face clips at zero padding without ever scaling the text', () => {
+  const probe = createMotionSampler(DEFAULT_SETTINGS);
+  const offset = probe.frame('open', probe.openDuration, 0).innerEdge;
+  const slope = (probe.frame('open', probe.openDuration, 400).innerEdge - offset) / 400;
+  for (const scale of [.3, .64]) for (const [width, height] of [[42, 29], [352, 67]]) {
+    for (const motion of ['sway', 'wave', 'blink', 'bounce', 'breathe', 'dash']) {
+      const bounds = faceEnvelope(width, height, motion);
+      const content = Math.max(width + 40, bounds.x * 2 + 24);
+      const spread = (content / (2 * scale) - offset + 2) / slope;
+      const sampler = createMotionSampler({ ...DEFAULT_SETTINGS, variant: 'velocity-spring-2', spread });
+      let visibleOnOpening = false, fullyVisible = false;
+      for (const leg of ['open', 'close']) {
+        const duration = leg === 'open' ? sampler.openDuration : sampler.closeDuration;
+        for (let time = 0; time <= duration; time += 8) {
+          const pose = sampler.frame(leg, time);
+          const p = Math.max(0, Math.min(1, pose.extension / Math.max(12, Math.min(spread * .55, 120))));
+          const eyeProgress = p * p * (3 - 2 * p);
+          const eyeX = 19 + Math.max(0, offset + slope * Math.max(0, pose.extension) - 5 / scale - 19) * eyeProgress;
+          const eyeSize = 1 - .25 * eyeProgress;
+          const polygon = faceClipContour(pose.path, bounds, scale, 1, eyeX, eyeSize, pose.extension, 3.35);
+          const rows = polygon.slice(0, polygon.length / 2);
+          const center = rows[rows.length >> 1].x;
+          if (leg === 'open' && time < sampler.openingPeak && center > 2) visibleOnOpening = true;
+          if (leg === 'open' && rows.every(point => point.x >= bounds.x)) fullyVisible = true;
+          // Independently check every painted contour point against the clip
+          // polygon, including the bands between its vertices.
+          for (const [a, b, c] of faceContour(pose.path)) for (let i = 0; i <= 16; i++) {
+            const t = i / 16;
+            const x = Math.abs((1 - t) ** 2 * a.x + 2 * (1 - t) * t * b.x + t * t * c.x) * scale;
+            const y = ((1 - t) ** 2 * a.y + 2 * (1 - t) * t * b.y + t * t * c.y) * scale;
+            for (const py of [y, -y]) {
+              const row = rows.findIndex(point => point.y >= py);
+              if (row <= 0) continue;
+              const a = rows[row - 1], b = rows[row];
+              const edge = a.x + (b.x - a.x) * (py - a.y) / (b.y - a.y);
+              assert.ok(edge === 0 || edge + 1.675 * scale <= x + 1e-5, `${motion} ${leg} ${time}: clip stays clear of contour`);
+            }
+          }
+          for (const point of rows) assert.ok(point.x === 0 || point.x <= (eyeX - 8.5 * eyeSize) * scale + 1e-5);
+        }
+      }
+      assert.ok(visibleOnOpening, `${motion}: reveals during opening`);
+      assert.ok(fullyVisible, `${motion}: the full action has room at rest`);
+    }
+  }
+});
 
 test('width changes keep momentum, rebound gently, and settle independently of frame rate', () => {
   const follow = hz => {
@@ -331,6 +379,37 @@ test('mobile padding fits brackets and natural content by the same scale', t => 
       player.destroy();
     }
   }
+});
+
+test('Face keeps one responsive scale while short and long entries change bracket width', t => {
+  const step = playerClock(t);
+  let visual;
+  const stage = { clientWidth: 358, clientHeight: 400, dataset: {}, style: { setProperty() {} } };
+  const node = { setAttribute() {} };
+  const controls = { ...DEFAULT_CONTROLS, padding: 0 };
+  const player = createPlayer(stage, node, node, {
+    cube: false, face: true, elasticWidth: true, initiallyOpen: false, controls,
+    onPhase() {}, onVisual(next) { visual = next; },
+  });
+  player.update(controls, 82, 350);
+  const fit = visual.fit;
+  player.open();
+  for (let i = 0; i < 250; i++) step(1000 / 120);
+  const shortStretch = visual.stretch;
+  for (const content of [350, 75, 250, 82]) {
+    player.update(controls, content, 350);
+    for (let i = 0; i < 200; i++) {
+      step(1000 / 120);
+      assert.equal(visual.fit, fit, 'anticipation and width spring never change the font scale');
+    }
+    if (content === 350) assert.ok(visual.stretch > shortStretch * 2, 'brackets still follow content width');
+  }
+  player.close();
+  for (let i = 0; i < 400; i++) {
+    step(1000 / 120);
+    assert.equal(visual.fit, fit, 'return never restores a different font scale');
+  }
+  player.destroy();
 });
 
 test('String return time changes main travel, leaves spring settling free, and stays local to String', t => {

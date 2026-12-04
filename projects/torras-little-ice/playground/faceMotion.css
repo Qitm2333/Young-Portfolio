@@ -18,8 +18,8 @@
 .face-characters[data-motion="bounce"] { --action: face-bounce; --action-curve: cubic-bezier(.34,.05,.42,1); }
 .face-characters[data-motion="breathe"] { --action: face-breathe; transform-origin: 40% 75%; }
 .face-characters[data-motion="dash"] { --action: face-dash; }
-@keyframes face-in { from { opacity: .47; transform: scaleY(.38); } to { opacity: 1; transform: none; } }
-@keyframes face-out { from { opacity: 1; transform: none; } to { opacity: .47; transform: scaleY(.38); } }
+@keyframes face-in { from { opacity: .47; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes face-out { from { opacity: 1; transform: none; } to { opacity: .47; transform: translateY(4px); } }
 @keyframes face-sway { 0%, 100% { transform: none; } 24% { transform: translateX(-7px) rotate(-5deg); } 61% { transform: translateX(6px) rotate(4.5deg); } 86% { transform: translateX(-1px) rotate(-.7deg); } }
 @keyframes face-wave { 0%, 100% { transform: none; } 34% { transform: translateY(-9px) rotate(4deg); } 68% { transform: translateY(2px) rotate(-2deg); } }
 @keyframes face-blink { 0%, 25%, 50%, 65%, 86%, 100% { transform: none; } 36% { transform: scaleY(.21); } 74% { transform: scaleY(.34); } }

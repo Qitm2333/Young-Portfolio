@@ -86,12 +86,13 @@ function faceText(entry: FaceEntry | undefined) {
     style={{ '--wave-offset': `${(i / Math.max(2, characters.length - 1)) * waveTravel}ms` } as CSSProperties}>{glyph}</span>);
 }
 
-export function FaceShow({ cue }: { cue: FaceCue | null }) {
+export function FaceShow({ cue, layoutEntries = [] }: { cue: FaceCue | null; layoutEntries?: FaceEntry[] }) {
   const entry = cue?.entry;
   const motion = entry && timing(entry);
   return <div className="effects face-show" data-measure aria-hidden="true">
-    <span className="fit-source" data-fit-source>{faceText(entry)}</span>
-    {cue?.next && <span className="fit-source" data-fit-next>{faceText(cue.next)}</span>}
+    <span className="fit-source" data-fit-source data-motion={entry?.motion}>{faceText(entry)}</span>
+    {layoutEntries.map(entry => <span className="fit-source" data-fit-layout data-motion={entry.motion} key={entry.id}>{faceText(entry)}</span>)}
+    {cue?.next && <span className="fit-source" data-fit-next data-motion={cue.next.motion}>{faceText(cue.next)}</span>}
     {cue && motion && <span className="face-slot" key={cue.serial} style={{ '--cue-length': `${motion[3]}ms`, '--cue-start': `${cue.start}ms`,
       '--action-length': `${motion[4]}ms`, '--action-delay': `${motion[5]}ms` } as CSSProperties}
       data-arrive={cue.arrive} data-depart={Boolean(cue.next)}>

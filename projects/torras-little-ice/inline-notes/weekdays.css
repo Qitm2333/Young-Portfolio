@@ -20,7 +20,7 @@
 .weekday-hit { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 20px; touch-action: manipulation; }
 .weekday-natural .face-show { position: absolute; left: 50%; top: 50%; width: max-content; white-space: pre; padding-inline: 20px;
   color: inherit; opacity: var(--reveal, 0); font: 400 calc(var(--font-size) * 1.12)/1.3 "Avenir Next", "PingFang SC", system-ui, sans-serif;
-  transform: translate(-50%, -50%) scale(var(--face-pack, 1)); pointer-events: none; }
+  transform: translate(-50%, -50%); pointer-events: none; }
 .weekday-natural .fit-source { position: absolute; inset: 0 auto auto 0; width: max-content; visibility: hidden; }
 .code-end { margin: 0; }
 .weekday-controls { width: min(100%, 810px); margin: 30px auto 0; display: flex; align-items: center; justify-content: space-between; gap: 24px; color: #939889; }

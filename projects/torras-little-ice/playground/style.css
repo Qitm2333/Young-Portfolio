@@ -52,7 +52,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .signal-value { display: block; }
 .canvas-text[data-phase="closing"] .reading { opacity: calc(var(--reveal) * var(--reveal)); }
 @keyframes float { 0%, 100% { transform: translate(-2px, 5px) rotate(-6deg); } 50% { transform: translate(4px, -6px) rotate(6deg); } }
-.face-show { padding-inline: 20px; white-space: pre; font: 400 calc(var(--font-size) * 1.12)/1.3 "Avenir Next", "PingFang SC", system-ui, sans-serif; transform: translate(-50%, -50%) scale(calc(var(--scene-fit, 1) * var(--face-pack, 1))); }
+.face-show { padding-inline: 20px; white-space: pre; font: 400 calc(var(--font-size) * 1.12)/1.3 "Avenir Next", "PingFang SC", system-ui, sans-serif; transform: translate(-50%, -50%) scale(var(--scene-fit, 1)); }
 .cube-field { width: 318px; }
 .fallback-cube { position: absolute; left: 50%; top: 50%; width: calc(138px * var(--shape-scale)); height: calc(160px * var(--shape-scale)); translate: -50% -50%; opacity: var(--cube-ink); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: conic-gradient(from 120deg at 50% 50%, #df532d 0 33.33%, #f77950 0 66.66%, #ffa07c 0); }
 .canvas-cube[data-phase="rest"] .fallback-cube { animation: fallback-turn 4s ease-in-out infinite alternate; }

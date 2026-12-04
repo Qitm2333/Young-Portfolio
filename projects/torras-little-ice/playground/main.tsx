@@ -8,6 +8,7 @@ import { StringField, type StringFieldHandle } from './StringField';
 import { createGiftPainter, GiftScene } from './GiftScene';
 import { FACE_LEAD, FaceEditor, FaceShow, faceAccent, faceDuration, glyphs, readFaces, saveFaces, type FaceCue, type FaceEntry } from './Faces';
 import type { RotationAxis } from './cube';
+import { measureFaceContent } from './faceGeometry';
 import './style.css';
 
 const en = new URLSearchParams(location.search).get('lang') === 'en';
@@ -181,7 +182,8 @@ function StudyScene({ mode, controls, typography, textOptions, faces, onFacesCha
         const style = getComputedStyle(box);
         const reserve = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
         const naturalWidth = Math.max(intrinsic.offsetWidth, nextFace?.offsetWidth ?? 0);
-        controller.current?.update(controls, naturalWidth + reserve);
+        controller.current?.update(controls, mode.id === 'face' ? measureFaceContent(box, Boolean(faceCue?.anticipate)) : naturalWidth + reserve,
+          mode.id === 'face' ? measureFaceContent(box, false, true) : undefined);
       } else {
         controller.current?.update(controls, box.offsetWidth);
       }
@@ -192,7 +194,7 @@ function StudyScene({ mode, controls, typography, textOptions, faces, onFacesCha
     if (intrinsic) { observer.observe(intrinsic); observer.observe(root); }
     if (nextFace) observer.observe(nextFace);
     return () => observer.disconnect();
-  }, [mode, controls, value, faceCue, typography]);
+  }, [mode, controls, value, faceCue, typography, faces]);
 
   useLayoutEffect(() => {
     const player = controller.current;
@@ -324,7 +326,7 @@ function StudyScene({ mode, controls, typography, textOptions, faces, onFacesCha
       <div className="canvas-index" aria-hidden="true">0{modes.indexOf(mode) + 1} / 0{modes.length}</div>
       <div className="canvas-name" aria-hidden="true">{mode.label}</div>
       <Effects mode={mode} visual={visual} rotationAxis={rotationAxis} />
-      {mode.id === 'face' && <FaceShow cue={faceCue} />}
+      {mode.id === 'face' && <FaceShow cue={faceCue} layoutEntries={faces} />}
       {mode.id === 'gift' && <div className="gift-field" data-measure aria-hidden="true" />}
       {mode.id === 'string' && <StringField ref={string} playing={phase === 'open'} label={en ? 'Pluck the string' : '拨动弦线'}
         dropLabel={en ? 'Drop a block' : '落下一块积木'} hint={en ? 'Tap above to drop · Drag the string' : '点击上方落下积木 · 拖动弦线'}
@@ -420,7 +422,7 @@ function App() {
       faces={faces} onFacesChange={setFaces} separateFaces={separateFaces} onSeparateFacesChange={setSeparateFaces}>
     <div className="settings">
       <label>{en ? 'Bracket padding' : '内容与括号间距'}
-        <input type="range" min={8} max={64} step={1} value={controls.padding} onChange={event => setPadding({ ...padding, [mode.id]: event.currentTarget.valueAsNumber })} />
+        <input type="range" min={0} max={64} step={1} value={controls.padding} onChange={event => setPadding({ ...padding, [mode.id]: event.currentTarget.valueAsNumber })} />
         <output>{controls.padding} px</output>
       </label>
       <label>{en ? 'Content font size' : '内容字号'}

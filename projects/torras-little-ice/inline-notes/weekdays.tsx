@@ -2,13 +2,15 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { createMotionSampler, DEFAULT_SETTINGS } from '../hex-flow/motion';
 import { faceReleaseAt, type FaceRebound } from '../playground/layoutMotion';
 import { FaceShow, faceAccent, faceDuration, readFaces, type FaceCue, type FaceEntry } from '../playground/Faces';
+import { faceEnvelope, paintFaceClip } from '../playground/faceGeometry';
 import './weekdays.css';
 
 const SCALE = .64;
 const DESIGN_WIDTH = 780;
 const DESIGN_HEIGHT = 232;
 const FONT_SIZE = 46;
-const PADDING = 32;
+const PADDING = new URLSearchParams(location.search).has('padding')
+  ? Math.max(0, Math.min(64, Number(new URLSearchParams(location.search).get('padding')) || 0)) : 32;
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 const ease = (x: number) => { const t = clamp(x); return t * t * (3 - 2 * t); };
 const probe = createMotionSampler({ ...DEFAULT_SETTINGS, variant: 'velocity-spring-2' });
@@ -64,7 +66,9 @@ function buildScene(day: number, faces: FaceEntry[][], widths: Map<string, numbe
   const segments = faces[day].map((entry, index, entries): Segment => {
     const textWidth = widths.get(entry.text) ?? entry.text.length * FONT_SIZE * .58;
     // Reserve room for both eye dots, the glyph motion, and actual content padding.
-    const spread = Math.max(1, ((textWidth + PADDING * 2 + 38) / (2 * SCALE) - innerOffset + 2) / innerSlope);
+    const envelope = faceEnvelope(textWidth, FONT_SIZE * 1.12 * 1.3, entry.motion);
+    const contentWidth = Math.max(textWidth + 40, envelope.x * 2 + 24);
+    const spread = Math.max(1, ((contentWidth + PADDING * 2) / (2 * SCALE) - innerOffset + 2) / innerSlope);
     const sampler = createMotionSampler({ ...DEFAULT_SETTINGS, variant: 'velocity-spring-2', spread });
     const accent = faceAccent(entry);
     const releaseDelay = rebound ? 95 : 0;
@@ -99,16 +103,13 @@ function sampleScene(scene: Scene, time: number) {
   const actionTime = openingTime >= peak ? accent.peak + openingTime - peak
     : accent.start + (accent.peak - accent.start) * (progress + .22 * Math.sin(Math.PI * progress) * progress * (1 - progress));
   const eyeProgress = rest ? 0 : ease(Math.max(0, pose.extension) / Math.max(12, Math.min(spread * .55, 120)));
-  const eyeTarget = innerOffset + innerSlope * Math.max(0, pose.extension) - 18 / SCALE;
+  const eyeTarget = innerOffset + innerSlope * Math.max(0, pose.extension) - (PADDING + 5) / SCALE;
   const eyeX = 19 + Math.max(0, eyeTarget - 19) * eyeProgress;
-  const room = Math.max(0, (eyeX - 8.5) * SCALE - 7) * 2;
-  const reveal = rest ? 0 : closing ? 1 - ease(closingTime / 140)
-    : ease((local - 22) / (peak * .32)) * ease((room / textWidth - .012) / .40);
+  const reveal = rest ? 0 : 1;
   // Only a closed, resting capsule blinks. All timelines share this clock.
   const blink = rest ? 1 - .88 * Math.exp(-(((time % 4200 - 180) / 48) ** 2)) : 1;
   return { segment, index: actualIndex, pose, actionTime, reveal, eyeX, eyeSize: 1 - .25 * eyeProgress,
-    eyeRoundness: (1 - (1 - 17 / 28) * eyeProgress) * blink, closing, rest,
-    pack: closing ? 1 - .24 * ease(closingTime / 140) : 1 };
+    eyeRoundness: (1 - (1 - 17 / 28) * eyeProgress) * blink, closing, rest };
 }
 
 export function Weekdays({ active, paused, reduced, seek, initialTime, capture, onPause, reviewing, onSeek }: {
@@ -209,7 +210,8 @@ export function Weekdays({ active, paused, reduced, seek, initialTime, capture, 
       }
       root.style.setProperty('--face-clock', `${state.actionTime}ms`);
       root.style.setProperty('--reveal', String(state.reveal));
-      root.style.setProperty('--face-pack', String(state.pack));
+      paintFaceClip(root, state.pose.path, SCALE, 1, state.eyeX, state.eyeSize,
+        state.rest ? 0 : state.pose.extension, 2.6);
       shape.current.setAttribute('d', state.pose.path);
       for (const [index, eye] of [...eyes.current.children].entries()) {
         eye.setAttribute('transform', `translate(${(index ? 1 : -1) * state.eyeX} 0) scale(${state.eyeSize})`);

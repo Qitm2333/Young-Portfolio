@@ -2,6 +2,7 @@ import { calculatedOvershoot, createMotionSampler, DEFAULT_SETTINGS, type Motion
 import type { GiftFrame } from './GiftScene';
 import { calibratedContactSpeed, CUBE_MAIN_RETURN_DURATION, CUBE_OPEN_SPIN_DURATION, CUBE_SPIN_DAMPING, returnAngularSpeed, type CubeSpeedCurve } from './cubeSpin';
 import { faceReleaseAt, stepLayoutSpring, type FaceRebound } from './layoutMotion';
+import { paintFaceClip } from './faceGeometry';
 import { stringRecoilClock, stringSpan, type StringFrame } from './stringMotion';
 import type { StringRelease } from './stringWorld';
 
@@ -13,7 +14,6 @@ export type ReturnModel = Extract<MotionVariant, 'velocity-spring' | 'velocity-s
 export const DEFAULT_CONTROLS = { padding: 32, fontSize: 36, stringReturnTime: DEFAULT_SETTINGS.closingDuration, stringClearReturnTime: 600, cubeReturnTime: CUBE_MAIN_RETURN_DURATION, cubeContactSpeed: 0, cubeSpinDamping: CUBE_SPIN_DAMPING, cubeSpeedCurve: 'trajectory' as CubeSpeedCurve, returnModel: 'velocity-spring-2' as ReturnModel, returnSpeedLimit: DEFAULT_SETTINGS.returnSpeedLimit };
 export type Controls = typeof DEFAULT_CONTROLS;
 type FaceAccent = { start: number; peak: number };
-const FACE_MOTION_RESERVE = 24;
 const clamp = (x: number, min = 0, max = 1) => Math.max(min, Math.min(max, x));
 const ease = (x: number) => { const p = clamp(x); return p * p * (3 - 2 * p); };
 const probe = createMotionSampler(DEFAULT_SETTINGS);
@@ -45,7 +45,7 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
   paintString?: (frame: StringFrame) => void;
 }) {
   let phase: Phase = options.initiallyOpen ? 'open' : 'rest';
-  let contentWidth = 0, controls = options.controls;
+  let contentWidth = 0, layoutContentWidth = 0, controls = options.controls;
   let layout: Layout = { width: 640, height: 400, scale: .35, fit: 1 };
   let goal = 150, width = 150, velocity = 0, closingWidth = 150;
   let stringPull = 0;
@@ -112,7 +112,10 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     // width keeps resizing continuous and does not squeeze the content first.
     // A cargo throw changes closingWidth, but must retain the scale used at the
     // outward turn so its stretched span carries straight into the return.
-    Object.assign(layout, fitBracketLayout(layout.width, width));
+    // Face uses the widest entry for one stable responsive scale throughout a
+    // playlist. Anticipating the next width must not resize the current glyphs.
+    const fitWidth = options.face ? spreadForContent(layout.width, layoutContentWidth, controls.padding) : width;
+    Object.assign(layout, fitBracketLayout(layout.width, fitWidth));
     const leg = returning ? 'close' : 'open';
     const release = phase === 'opening' && faceRebound ? faceReleaseAt(elapsed, faceRebound) : undefined;
     const clock = rest ? 0 : phase === 'open' ? sampler.openDuration : returning ? closingClock() : release?.clock ?? elapsed;
@@ -133,16 +136,12 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     // own the entire opening/closing silhouette; the solid never stretches.
     const cube = options.cube && (phase === 'rest' || phase === 'aligning') ? 1 : 0;
     const stretch = rest ? 0 : pose.extension;
-    const eyeProgress = rest ? 0 : ease(Math.max(0, pose.extension) / Math.max(12, Math.min(goal * .55, 120)));
+    const eyeProgress = rest ? 0 : ease(Math.max(0, pose.extension) / Math.max(12, Math.min(width * .55, 120)));
     const eyeTarget = innerOffset + innerSlope * Math.max(0, pose.extension) - (controls.padding + 5) * layout.fit / layout.scale;
     const eyeX = 19 + Math.max(0, eyeTarget - 19) * eyeProgress;
     const eyeSize = 1 - .25 * eyeProgress;
-    const faceWidth = Math.max(1, contentWidth - FACE_MOTION_RESERVE) * layout.fit;
-    const eyeRoom = Math.max(0, (eyeX - 8.5 * eyeSize) * layout.scale - 8 * layout.fit) * 2;
-    const reveal = rest ? 0 : returning ? 1 - ease(elapsed / 155) : phase === 'open' ? 1
-    : options.cube ? ease((elapsed - 205) / 360) : options.face
-        ? ease((elapsed - 22) / (sampler.openingPeak * .32)) * ease((eyeRoom / faceWidth - .012) / .40)
-        : ease((elapsed - 280) / 240);
+    const reveal = rest ? 0 : options.face ? 1 : returning ? 1 - ease(elapsed / 155) : phase === 'open' ? 1
+    : options.cube ? ease((elapsed - 205) / 360) : ease((elapsed - 280) / 240);
     path.setAttribute('d', pose.path);
     contour.setAttribute('transform', `translate(${layout.width / 2} ${layout.height / 2}) scale(${layout.scale})`);
     stage.style.setProperty('--aperture', `${aperture}px`);
@@ -155,7 +154,7 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
     stage.style.setProperty('--eye-size', String(eyeSize));
     if (options.face) {
       stage.style.setProperty('--eye-roundness', String(1 - (1 - 17 / 28) * eyeProgress));
-      stage.style.setProperty('--face-pack', String(returning ? 1 - .24 * ease(elapsed / 155) : 1));
+      paintFaceClip(stage, pose.path, layout.scale, layout.fit, eyeX, eyeSize, rest ? 0 : pose.extension, 3.35);
     }
     stage.style.setProperty('--contour-ink', String(options.cube ? 1 - cube : 1));
     stage.style.setProperty('--cube-ink', options.cube ? String(cube) : '0');
@@ -333,7 +332,9 @@ export function createPlayer(stage: HTMLElement, path: SVGPathElement, contour: 
       activate('close', false, undefined, { elapsed: release.elapsed, now: performance.now(), stringRecoil: true });
     },
     align() { if (phase === 'rest') { elapsed = 0; last = performance.now(); handoff = 'open'; setPhase('aligning'); render(); request(); } },
-    update(next: Controls, measuredWidth: number) { controls = next; contentWidth = measuredWidth; retarget(); },
+    update(next: Controls, measuredWidth: number, measuredLayoutWidth = measuredWidth) {
+      controls = next; contentWidth = measuredWidth; layoutContentWidth = measuredLayoutWidth; retarget();
+    },
     pullString(offset: number) {
       if (!options.paintString || phase !== 'open') return;
       const gap = settledGap(width, layout.scale);
