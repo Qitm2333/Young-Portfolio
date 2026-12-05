@@ -36,7 +36,8 @@ const PLATES = [
 const STREAM_COPY = 'Coffee, and nowhere else to be.\nA little daydream, a little room.\nLet the afternoon take its time.\nFollow a butterfly, somewhere.\nNothing urgent, nothing missing.\nLeave a little room for things to grow.\nThe moon, and the long way back.';
 const STREAM_EMPHASIS = ['coffee', 'room', 'time', 'somewhere', 'nothing', 'grow', 'moon'];
 const params = new URLSearchParams(location.search);
-const capture = params.get('capture') === '1';
+const exportFrames = params.get('export') === 'frames';
+const capture = params.get('capture') === '1' || exportFrames;
 // Display order can change without breaking saved recording URLs.
 const requestedPage = Math.floor(Number(params.get('page'))) || 1;
 // The retired 09 URL opens its original motion inside the combined 08.
@@ -61,7 +62,7 @@ const RADIAL_STUDIES = [
   { id: 'piston', label: '11-B', title: 'In and out' },
 ] as const;
 const PALETTES = [
-  { id: 'olive', label: '橄榄绿', colors: ['#58782e', '#454a3f', '#f2f2ef'] },
+  { id: 'olive', label: '橄榄绿', colors: ['#58782e', '#454a3f', '#fafaf7'] },
   { id: 'mint', label: '薄荷 × 明黄', colors: ['#2bce90', '#ffd45c', '#f5f1ee'] },
 ] as const;
 function savedPalette(): Palette {
@@ -126,7 +127,7 @@ function App() {
   const needsThin = !plate.backup;
   const [format, setFormat] = useState<Format>(params.get('format') === 'landscape' ? 'landscape' : 'portrait');
   const [palette, setPalette] = useState<Palette>(savedPalette);
-  const [paused, setPaused] = useState(params.get('paused') === '1');
+  const [paused, setPaused] = useState(exportFrames || params.get('paused') === '1');
   const [seek, setSeek] = useState(initialTime);
   const [revision, setRevision] = useState(0);
   const [ready, setReady] = useState(false);
@@ -134,7 +135,7 @@ function App() {
   const [copySeed, setCopySeed] = useState(() => (Number(params.get('copySeed')) | 0) || 17);
   const [randomText, setRandomText] = useState(params.get('randomText') !== '0');
   const [randomEmoji, setRandomEmoji] = useState(params.get('randomEmoji') !== '0');
-  const [orbitStudy, setOrbitStudy] = useState<OrbitStudy>(() => ORBIT_STUDIES.find(study => study.id === params.get('orbit'))?.id ?? 'original');
+  const [orbitStudy, setOrbitStudy] = useState<OrbitStudy>(() => ORBIT_STUDIES.find(study => study.id === params.get('orbit'))?.id ?? 'arc');
   const [kineticStudy, setKineticStudy] = useState<KineticStudy>(() => requestedPage === 11 || params.get('kinetic') === 'relay' ? 'relay' : 'closer');
   const [radialStudy, setRadialStudy] = useState<RadialStudy>(params.get('radial') === 'piston' ? 'piston' : 'spin');
   useEffect(() => {
@@ -156,7 +157,7 @@ function App() {
     url.searchParams.set('page', String(plate.page));
     if (format === 'landscape') url.searchParams.set('format', format); else url.searchParams.delete('format');
     url.searchParams.set('palette', palette);
-    if (plate.id === 'orbit' && orbitStudy !== 'original') url.searchParams.set('orbit', orbitStudy); else url.searchParams.delete('orbit');
+    if (plate.id === 'orbit') url.searchParams.set('orbit', orbitStudy); else url.searchParams.delete('orbit');
     if (plate.id === 'closer' && kineticStudy === 'relay') url.searchParams.set('kinetic', kineticStudy); else url.searchParams.delete('kinetic');
     if (plate.id === 'radial' && radialStudy === 'piston') url.searchParams.set('radial', radialStudy); else url.searchParams.delete('radial');
     if (hasCopyControls) {
@@ -180,7 +181,7 @@ function App() {
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [page]);
-  const record = `?page=${plate.page}&capture=1&palette=${palette}${format === 'landscape' ? '&format=landscape' : ''}${plate.id === 'orbit' && orbitStudy !== 'original' ? `&orbit=${orbitStudy}` : ''}${plate.id === 'closer' && kineticStudy === 'relay' ? '&kinetic=relay' : ''}${plate.id === 'radial' && radialStudy === 'piston' ? '&radial=piston' : ''}${hasCopyControls ? `&copySeed=${copySeed}&randomText=${randomText ? 1 : 0}&randomEmoji=${randomEmoji ? 1 : 0}` : ''}`;
+  const record = `?page=${plate.page}&capture=1&palette=${palette}${format === 'landscape' ? '&format=landscape' : ''}${plate.id === 'orbit' ? `&orbit=${orbitStudy}` : ''}${plate.id === 'closer' && kineticStudy === 'relay' ? '&kinetic=relay' : ''}${plate.id === 'radial' && radialStudy === 'piston' ? '&radial=piston' : ''}${hasCopyControls ? `&copySeed=${copySeed}&randomText=${randomText ? 1 : 0}&randomEmoji=${randomEmoji ? 1 : 0}` : ''}`;
   return <main className={`motion-edition${capture ? ' edition-capture' : ''} edition-${format}`} data-ready={sceneReady} data-palette={palette}>
     {!capture && <>
       <header className="edition-top"><a href={projectCaseUrl('torras-little-ice')} className="edition-back">↖ Little Ice <span>/ Studies & extensions</span></a>
@@ -216,6 +217,12 @@ function App() {
       </div>
       <footer className="edition-status"><span>{sceneReady ? '字体已就绪' : '字体准备中…'}</span><span>Space 暂停 · R 重播 · ← → 翻页</span></footer>
     </>}
+    {exportFrames && <aside aria-label="逐帧导出控制" style={{ position: 'fixed', left: 12, top: 16, width: 140, zIndex: 10, fontSize: 12 }}>
+      <label htmlFor="export-time">导出时间（毫秒）</label>
+      <input id="export-time" type="number" aria-label="导出时间（毫秒）" min="0" max="30000" step="any" value={seek}
+        style={{ display: 'block', width: 130, marginTop: 8, padding: 6, border: '1px solid #89907f' }}
+        onChange={event => { setSeek(Math.max(0, Math.min(30000, Number(event.target.value)))); setPaused(true); }} />
+    </aside>}
   </main>;
 }
 

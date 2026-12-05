@@ -5,7 +5,7 @@ import { createServer } from 'vite';
 const server = await createServer({ logLevel: 'silent', server: { middlewareMode: true }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
 after(() => server.close());
 const { createFreeLine, freeWindow, freeCells, createFreeLayout, freeAutoAge, FREE_CUE_INTERVAL, FREE_SHEET_ROWS } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/freeCanvas.ts');
-const { createFreeCamera, freeCameraAt, freeReleaseVelocity, FREE_AUTO_SCROLL_SPEED } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/freeCamera.ts');
+const { createFreeCamera, freeCameraAt, freeReleaseVelocity, FREE_AUTO_SCROLL_SPEED, FREE_INTRO_SWIPES } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/freeCamera.ts');
 const { createArrayWave } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/arrayWave.ts');
 const { createCurveField, curveAt, onCurve, bendContour, curvedWindow, curvedGestureTime, curvedDrift, pathCoordinates } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/curvedField.ts');
 const { createCurvedScore } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/CurvedEdition.tsx');
@@ -303,15 +303,41 @@ test('the wavefront stays straight through staggered cells and keeps its sweep d
   }
 });
 
-test('downward drift is slow, deterministic when seeking, and independent of sampling frequency', () => {
+test('intro swipes and downward drift are deterministic when seeking and independent of sampling frequency', () => {
   const camera = createFreeCamera();
   const sought = freeCameraAt(createFreeCamera(12000), 12000);
   for (const fps of [30, 60, 144]) {
     for (let frame = 0; frame < fps * 12; frame++) freeCameraAt(camera, frame * 1000 / fps);
     assert.deepEqual(freeCameraAt(camera, 12000), sought);
   }
-  assert.equal(sought.y, -12 * FREE_AUTO_SCROLL_SPEED);
-  assert.equal(sought.x, 0);
+  assert.equal(freeCameraAt(camera, 500).y, -.5 * FREE_AUTO_SCROLL_SPEED);
+  assert.equal(freeCameraAt(camera, 500).x, 0);
+  assert.ok(sought.y < -12 * FREE_AUTO_SCROLL_SPEED - 400);
+  assert.ok(Math.abs(sought.vx) < 1e-10);
+  assert.ok(Math.abs(sought.vy + FREE_AUTO_SCROLL_SPEED) < 1e-10);
+});
+
+test('the paper swipes right/down then left/down with continuous release and decaying momentum', () => {
+  const camera = createFreeCamera();
+  const first = freeCameraAt(camera, 1000), second = freeCameraAt(camera, 2500);
+  // The paper moves opposite to its camera coordinates.
+  assert.ok(first.vx < -900 && first.vy < -500);
+  assert.ok(second.vx > 900 && second.vy < -500);
+  for (const swipe of FREE_INTRO_SWIPES) {
+    for (const time of [swipe.start, swipe.start + swipe.duration]) {
+      const before = freeCameraAt(camera, time - .001), at = freeCameraAt(camera, time), after = freeCameraAt(camera, time + .001);
+      assert.ok(Math.hypot(after.x - before.x, after.y - before.y) < .01);
+      assert.ok(Math.hypot(after.vx - before.vx, after.vy - before.vy) < .012);
+      assert.ok(Math.abs((after.x - before.x) / .000002 - at.vx) < .01);
+      assert.ok(Math.abs((after.y - before.y) / .000002 - at.vy) < .01);
+    }
+    const release = swipe.start + swipe.duration;
+    assert.ok(Math.abs(freeCameraAt(camera, release + 500).vx) < Math.abs(freeCameraAt(camera, release).vx));
+  }
+  // Taking over during the first stroke prevents the second scripted swipe.
+  const position = freeCameraAt(camera, 1100);
+  const manual = { ...position, vx: -100, vy: -60, at: 1100, mode: 'coast' };
+  assert.ok(freeCameraAt(manual, 2500).vx < 0);
 });
 
 test('a release inherits direction and speed, then coasts without a position or velocity jump', () => {

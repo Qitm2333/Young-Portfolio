@@ -1,0 +1,21 @@
+{
+  "width": 2160,
+  "height": 2880,
+  "viewport": { "width": 2880, "height": 2880 },
+  "crop": [360, 0, 2520, 2880],
+  "fps": 60,
+  "frameCount": 360,
+  "palette": "olive",
+  "plans": [
+    { "page": 1, "number": "01", "name": "In-Between", "still": 132 },
+    { "page": 2, "number": "02", "name": "In-Motion", "still": 126 },
+    { "page": 3, "number": "03", "name": "If-Else", "still": 108 },
+    { "page": 4, "number": "04", "name": "Off-The-Page", "still": 132, "params": { "orbit": "arc" } },
+    { "page": 6, "number": "05", "name": "In-Waves", "still": 132 },
+    { "page": 8, "number": "06", "name": "Make-Room", "still": 150, "params": { "copySeed": 17, "randomText": 1, "randomEmoji": 1 } },
+    { "page": 9, "number": "07", "name": "Let-It-Drift", "still": 252, "params": { "copySeed": 17, "randomText": 1, "randomEmoji": 1 } },
+    { "page": 10, "number": "08", "name": "All-At-Once", "still": 174 },
+    { "page": 12, "number": "10", "name": "One-More-Thing", "still": 192 },
+    { "page": 13, "number": "11", "name": "Another-Angle", "still": 126 }
+  ]
+}
