@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useArtClock } from '../inline-notes/useArtClock';
+import { REST_HEX_EXTENTS } from '../hex-flow/motion';
 import { faceActionTiming } from '../playground/Faces';
 import { faceEnvelope } from '../playground/faceGeometry';
 import { growthFaceClock } from './growthFaceMotion';
@@ -10,7 +11,13 @@ const glyphs = GROWTH_FACES.map(face => Array.from(segmenter.segment(face.text))
 const actions = GROWTH_FACES.map(faceActionTiming);
 const set = (node: Element, key: string, value: string) => { if (node.getAttribute(key) !== value) node.setAttribute(key, value); };
 type FaceMetric = { width: number; height: number; offsets: number[] };
-type Nodes = { group: SVGGElement; contour: SVGPathElement; clip: SVGRectElement; action: SVGGElement };
+type Nodes = { group: SVGGElement; contour: SVGPathElement; clip: SVGRectElement; action: SVGGElement; left: SVGGElement; right: SVGGElement };
+const MARGINS = [
+  ['well, hello', 'there you are'], ['a little wave', 'and away we go'],
+  ['take your time', 'no hurry here'], ['room for one', 'more little thing'],
+  ['somewhere', 'in good company'], ['a new thought', 'passes through'],
+  ['off we go', 'follow along'], ['nothing urgent', 'just like that'],
+];
 
 export function GrowthEdition({ width, height, paused, reduced, seek }: {
   width: number; height: number; paused: boolean; reduced: boolean; seek: number;
@@ -51,6 +58,11 @@ export function GrowthEdition({ width, height, paused, reduced, seek }: {
       set(node.group, 'transform', `translate(${width / 2} ${height / 2 + born.y - travel})`);
       const pose = reduced ? score.open : frame.pose;
       set(node.contour, 'd', pose.path);
+      const shoulder = (REST_HEX_EXTENTS.halfWidth + pose.extension) * SCALE + 32;
+      // The margins ride on the same row and shoulder. No separate tween can
+      // lag behind an opening, rebound, or the upward travelling impulse.
+      set(node.left, 'transform', `translate(${-shoulder} 0)`);
+      set(node.right, 'transform', `translate(${shoulder} 0)`);
       const room = Math.max(0, pose.innerEdge * SCALE * 2 - 8);
       set(node.clip, 'x', String(-room / 2));
       set(node.clip, 'width', String(room));
@@ -73,13 +85,15 @@ export function GrowthEdition({ width, height, paused, reduced, seek }: {
         const face = growthFaceIndex(index);
         const entry = GROWTH_FACES[face], action = actions[face];
         return <g key={index} data-generation={index} data-motion={entry.motion} className={`growth-row growth-tone-${index % 3}`} ref={group => {
-          if (group) nodes.current.set(index, { group, contour: group.querySelector('defs path')!, clip: group.querySelector('clipPath rect')!, action: group.querySelector('.growth-action')! });
+          if (group) nodes.current.set(index, { group, contour: group.querySelector('defs path')!, clip: group.querySelector('clipPath rect')!, action: group.querySelector('.growth-action')!, left: group.querySelector('.growth-margin-left')!, right: group.querySelector('.growth-margin-right')! });
           else nodes.current.delete(index);
         }}>
           <defs><path id={`growth-path-${index}`} d={scores[face].rest.path} /><clipPath id={`growth-clip-${index}`}><rect x="0" y={-envelopes[face].y - 2} width="0" height={envelopes[face].y * 2 + 4} /></clipPath></defs>
           <g transform={`scale(${SCALE})`} fill="none" stroke="currentColor" strokeWidth={2.2 / SCALE} strokeLinecap="round" strokeLinejoin="round">
             <use href={`#growth-path-${index}`} /><use href={`#growth-path-${index}`} transform="rotate(180)" />
           </g>
+          <g className={`growth-margin growth-margin-left${index % 2 ? ' growth-margin-italic' : ''}`}><text textAnchor="end" dominantBaseline="central">{MARGINS[index % MARGINS.length][0]}</text></g>
+          <g className={`growth-margin growth-margin-right${index % 2 ? '' : ' growth-margin-italic'}`}><text dominantBaseline="central">{MARGINS[index % MARGINS.length][1]}</text></g>
           <g clipPath={`url(#growth-clip-${index})`} className={`growth-face growth-face-${face % 3}`}>
             <g className="face-characters growth-action" data-motion={entry.motion} style={{ '--action-length': `${action.duration}ms`, '--action-delay': `${action.start}ms` } as CSSProperties}>
               {glyphs[face].map((glyph, i) => <text className="growth-glyph face-glyph" key={i} x={metrics[face].offsets[i] - metrics[face].width / 2} dominantBaseline="central"

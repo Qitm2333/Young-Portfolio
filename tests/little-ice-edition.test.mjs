@@ -13,6 +13,129 @@ const { createKineticRows, kineticTiming, kineticStrip, createKineticMotion, KIN
 const { createGrowthMotion, growthCamera, growthBirth, growthWindow, growthFaceIndex, GROWTH_STEP, GROWTH_PITCH, GROWTH_SCALE, GROWTH_RIPPLE_DELAY, GROWTH_FACES } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/growthScore.ts');
 const { growthFaceClock } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/growthFaceMotion.ts');
 const { faceActionTiming } = await server.ssrLoadModule('/projects/torras-little-ice/playground/Faces.tsx');
+const { createRadialScore, radialTime, RADIAL_AXES, RADIAL_BEAT, RADIAL_PERIOD, RADIAL_SCALE, RADIAL_ROOM } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/radialScore.ts');
+
+test('sixty-degree arms share a seed, keep turning in one direction, and loop without an angular seam', () => {
+  assert.deepEqual(RADIAL_AXES, [0, 60, 120]);
+  let previous = 0;
+  for (let time = 0; time < RADIAL_PERIOD; time += 8) {
+    const pose = radialTime(time);
+    assert.ok(pose.rotation <= previous + 1e-9);
+    assert.ok(pose.rotation >= previous - 1.6);
+    previous = pose.rotation;
+  }
+  assert.ok(Math.abs(radialTime(RADIAL_PERIOD - .001).rotation + 3960 - radialTime(RADIAL_PERIOD).rotation) < 1e-5);
+  const arms = RADIAL_AXES.map((_, i) => createRadialScore(i));
+  for (const [i, arm] of arms.entries()) {
+    assert.deepEqual(arm.at(0), arm.rest);
+    assert.equal(arm.visible(0), i === 0);
+    assert.ok(Math.abs(arm.open.innerEdge * RADIAL_SCALE * 2 - RADIAL_ROOM - 36) < .2);
+    assert.deepEqual(arm.open, arms[0].open, 'all six shoulders must settle on the same radius');
+    assert.equal(arm.shoulder(arm.open.extension), arms[0].shoulder(arms[0].open.extension));
+    assert.equal(arm.visible(arm.contact + 1), i === 0);
+    const pose = arm.at(2000);
+    arm.at(4500);
+    assert.deepEqual(arm.at(2000), pose);
+    assert.deepEqual(arm.at(RADIAL_BEAT + 2000), pose);
+    assert.deepEqual(arm.at(RADIAL_BEAT - .001), arm.rest);
+  }
+});
+
+test('radial closing gathers rotation before contact and coasts into the next open beat', () => {
+  const arm = createRadialScore(0);
+  const speed = time => -(radialTime(time + .5).rotation - radialTime(time - .5).rotation) * 1000;
+  const heldSpeed = speed(2000);
+  assert.ok(heldSpeed >= 5 && heldSpeed <= 10, 'the open composition should keep drifting gently');
+  let peak = { time: 0, speed: 0 };
+  for (let time = arm.closeAt; time < arm.closeAt + 1000; time += 2) {
+    const velocity = speed(time);
+    if (velocity > peak.speed) peak = { time, speed: velocity };
+  }
+  assert.ok(peak.time > arm.closeAt && peak.time < arm.contact, 'rotation must gather while the arms are pulling inward');
+  assert.ok(speed(arm.contact) > heldSpeed * 15, 'the shared seed must inherit the turn at contact');
+  assert.ok(speed(arm.contact + 250) < speed(arm.contact));
+  let previousSpeed = speed(arm.contact);
+  for (let time = arm.contact + 2; time < arm.contact + 1200; time += 2) {
+    const nextSpeed = speed(time);
+    assert.ok(nextSpeed <= previousSpeed + 1e-7, 'the merged seed must not pick up speed again during its coast');
+    previousSpeed = nextSpeed;
+  }
+  for (const seam of [arm.closeAt, peak.time, arm.contact, 3920, RADIAL_BEAT]) {
+    assert.ok(Math.abs(speed(seam - .01) - speed(seam + .01)) < .1, `angular speed jumps at ${seam}ms`);
+  }
+  assert.ok(Math.abs(speed(RADIAL_BEAT - 10) - speed(RADIAL_BEAT + 10)) < 1e-6);
+});
+
+test('A opens with a faster turn, then slows continuously to its held rotation speed', () => {
+  const arm = createRadialScore(0);
+  const speed = time => -(radialTime(time + .1).rotation - radialTime(time - .1).rotation) * 5000;
+  const peakAt = arm.entry + 80;
+  assert.ok(speed(peakAt) > 30 && speed(peakAt) < 50);
+  let previous = speed(peakAt);
+  for (let time = peakAt + 2; time <= 1800; time += 2) {
+    const next = speed(time);
+    assert.ok(next <= previous + 1e-7 && next >= 8 - 1e-7);
+    previous = next;
+  }
+  assert.ok(Math.abs(speed(1800) - 8) < 1e-7);
+  for (const seam of [arm.entry, peakAt, arm.entry + 1280, arm.beatDuration]) {
+    assert.ok(Math.abs(speed(seam - .01) - speed(seam + .01)) < .1);
+  }
+});
+
+test('the piston edition keeps its open contour through three partial returns before the final fold', () => {
+  const arms = RADIAL_AXES.map((_, i) => createRadialScore(i, 'piston'));
+  const arm = arms[0];
+  let previousExtension = arm.at(arm.pistonStart).extension, previousDirection = 0, reversals = 0;
+  for (let time = arm.pistonStart; time < arm.closeAt; time += 8) {
+    const pose = arm.at(time);
+    assert.equal(pose.openness, 1, 'a partial return must not regrow the contour');
+    assert.ok(pose.extension >= arm.open.extension * .65 && pose.extension <= arm.open.extension + .01);
+    assert.ok(pose.innerEdge * RADIAL_SCALE > 150, 'keep the central contents clear');
+    assert.ok(Math.abs(pose.extension - previousExtension) < 6, 'the piston must move without a width jump');
+    for (const other of arms.slice(1)) assert.deepEqual(other.at(time), pose);
+    const direction = Math.sign(pose.extension - previousExtension);
+    if (direction && previousDirection && direction !== previousDirection) reversals++;
+    if (direction) previousDirection = direction;
+    previousExtension = pose.extension;
+  }
+  assert.equal(reversals, 5, 'three inward strokes alternate with three outward strokes');
+  assert.ok(arm.at(arm.pistonStart + 32).extension < arm.at(arm.pistonStart).extension - 1,
+    'the first inward stroke must start directly from the opening peak');
+  assert.ok(Math.abs(arm.at(arm.pistonStart + 1).extension - arm.at(arm.pistonStart - 1).extension) < .1,
+    'the opening peak must hand off without a width jump');
+  assert.ok(Math.abs(arm.at(arm.closeAt).extension - arm.open.extension) < .01);
+  assert.ok(Math.abs(arm.at(arm.closeAt - 1).extension - arm.open.extension) < .1);
+  assert.ok(arm.at(arm.closeAt + 32).extension < arm.open.extension);
+  assert.equal(arm.at(arm.contact + 1).openness, 0);
+  assert.deepEqual(arm.at(arm.beatDuration - 1), arm.rest);
+  const loopEnd = arm.beatDuration * 30;
+  assert.ok(Math.abs(radialTime(loopEnd - .001, 'piston').rotation + 2880) < 1e-5);
+  assert.ok(Math.abs(radialTime(loopEnd, 'piston').rotation) < 1e-9);
+  const drift = -(radialTime(2000, 'piston').rotation - radialTime(1000, 'piston').rotation);
+  assert.ok(drift > 0 && drift < 6);
+  const sought = arm.at(2300);
+  arm.at(10000);
+  assert.deepEqual(arm.at(2300), sought);
+});
+
+test('the piston seed inherits A’s angular impulse and damping without changing its open drift', () => {
+  const a = createRadialScore(0, 'spin'), b = createRadialScore(0, 'piston');
+  const speed = (time, study) => -(radialTime(time + .1, study).rotation - radialTime(time - .1, study).rotation) * 5000;
+  assert.ok(Math.abs(speed(2000, 'piston') - 4) < 1e-7);
+  for (let offset = -300; offset <= 1200; offset += 8) {
+    const aImpulse = speed(a.contact + offset, 'spin') - 8;
+    const bImpulse = speed(b.contact + offset, 'piston') - 4;
+    assert.ok(Math.abs(aImpulse - bImpulse) < 1e-6, `piston momentum differs from A at contact ${offset}ms`);
+  }
+  // Six captions can repeat before the complete rotational loop does. Neither
+  // that boundary nor the following opening may reset the hexagon's angle.
+  for (const seam of [b.contact, b.contact + 1100, b.beatDuration, b.beatDuration * 6]) {
+    const before = radialTime(seam - .01, 'piston'), after = radialTime(seam + .01, 'piston');
+    assert.ok(after.rotation <= before.rotation && before.rotation - after.rotation < .01);
+    assert.ok(Math.abs(speed(seam - .01, 'piston') - speed(seam + .01, 'piston')) < .1);
+  }
+});
 
 test('the growing conversation uses all six Face actions and accents the opening peak', () => {
   assert.equal(new Set(GROWTH_FACES.map(face => face.motion)).size, 6);

@@ -12,7 +12,10 @@ import { FreeEdition } from './FreeEdition';
 import { CurvedEdition } from './CurvedEdition';
 import { KineticEdition } from './KineticEdition';
 import { GrowthEdition } from './GrowthEdition';
+import { RadialEdition } from './RadialEdition';
+import type { KineticStudy } from './kineticScore';
 import type { CurveStudy } from './curvedField';
+import type { RadialStudy } from './radialScore';
 import '../inline-notes/style.css';
 import './style.css';
 
@@ -27,15 +30,18 @@ const PLATES = [
   { id: 'density', title: 'Make room', number: '06', page: 8, backup: false },
   { id: 'free', title: 'Let it drift', number: '07', page: 9, backup: false },
   { id: 'closer', title: 'All at once', number: '08', page: 10, backup: false },
-  { id: 'relay', title: 'Out of line', number: '09', page: 11, backup: false },
   { id: 'growth', title: 'One more thing', number: '10', page: 12, backup: false },
+  { id: 'radial', title: 'Another angle', number: '11', page: 13, backup: false },
 ] as const;
 const STREAM_COPY = 'Coffee, and nowhere else to be.\nA little daydream, a little room.\nLet the afternoon take its time.\nFollow a butterfly, somewhere.\nNothing urgent, nothing missing.\nLeave a little room for things to grow.\nThe moon, and the long way back.';
 const STREAM_EMPHASIS = ['coffee', 'room', 'time', 'somewhere', 'nothing', 'grow', 'moon'];
 const params = new URLSearchParams(location.search);
 const capture = params.get('capture') === '1';
 // Display order can change without breaking saved recording URLs.
-const initialPage = PLATES.findIndex(plate => plate.page === Math.max(1, Math.min(PLATES.length, Math.floor(Number(params.get('page'))) || 1)));
+const requestedPage = Math.floor(Number(params.get('page'))) || 1;
+// The retired 09 URL opens its original motion inside the combined 08.
+const matchedPage = PLATES.findIndex(plate => plate.page === (requestedPage === 11 ? 10 : requestedPage));
+const initialPage = matchedPage < 0 ? PLATES.findIndex(plate => plate.page === 1) : matchedPage;
 const initialTime = Math.max(0, Math.min(30000, Number(params.get('time')) || 0));
 type Format = 'portrait' | 'landscape';
 type Palette = 'olive' | 'mint';
@@ -45,6 +51,14 @@ const ORBIT_STUDIES = [
   { id: 'wave', label: '04-B', title: 'Soft currents' },
   { id: 'eddy', label: '04-C', title: 'Another way around' },
   { id: 'original', label: '04', title: '原版' },
+] as const;
+const KINETIC_STUDIES = [
+  { id: 'closer', label: '08-A', title: 'All at once' },
+  { id: 'relay', label: '08-B', title: 'Out of line' },
+] as const;
+const RADIAL_STUDIES = [
+  { id: 'spin', label: '11-A', title: 'Another angle' },
+  { id: 'piston', label: '11-B', title: 'In and out' },
 ] as const;
 const PALETTES = [
   { id: 'olive', label: '橄榄绿', colors: ['#58782e', '#454a3f', '#f2f2ef'] },
@@ -57,9 +71,9 @@ function savedPalette(): Palette {
   catch { return 'olive'; }
 }
 
-function Frame({ page, format, paused, ready, seek, revision, copySeed, randomText, randomEmoji, orbitStudy }: {
+function Frame({ page, format, paused, ready, seek, revision, copySeed, randomText, randomEmoji, orbitStudy, kineticStudy, radialStudy }: {
   page: number; format: Format; paused: boolean; ready: boolean; seek: number; revision: number;
-  copySeed: number; randomText: boolean; randomEmoji: boolean; orbitStudy: OrbitStudy;
+  copySeed: number; randomText: boolean; randomEmoji: boolean; orbitStudy: OrbitStudy; kineticStudy: KineticStudy; radialStudy: RadialStudy;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
@@ -86,7 +100,7 @@ function Frame({ page, format, paused, ready, seek, revision, copySeed, randomTe
   return <div className="motion-frame" ref={host} style={{ aspectRatio: `${width} / ${height}` }}>
     <article className={`motion-plate is-${plate.id === 'words' ? 'inline' : plate.id} is-capture format-${format}`} data-plate={plate.id} aria-label={plate.title}
       style={{ width, height, transform: `scale(${scale})`, visibility: ready && scale ? 'visible' : 'hidden' } as CSSProperties}>
-      <div className="plate-scene" key={`${page}-${format}-${revision}-${orbitStudy}`}>
+      <div className="plate-scene" key={`${page}-${format}-${revision}-${orbitStudy}-${kineticStudy}-${radialStudy}`}>
         {ready && plate.id === 'words' && <Words paused={stopped} reduced={reduced} seek={seek} />}
         {ready && plate.id === 'stream' && <Stream passage={STREAM_COPY} emphasis={STREAM_EMPHASIS} seed={21} paused={stopped} reduced={reduced} editing={false} active initialTime={seek} seek={seek} />}
         {ready && plate.id === 'weekdays' && <WeekdayEdition {...shared} />}
@@ -97,8 +111,9 @@ function Frame({ page, format, paused, ready, seek, revision, copySeed, randomTe
         {ready && plate.id === 'column' && <ColumnEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} />}
         {ready && plate.id === 'density' && <ColumnEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} surrounded copySeed={copySeed} randomText={randomText} randomEmoji={randomEmoji} />}
         {ready && plate.id === 'free' && <FreeEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} copySeed={copySeed} randomText={randomText} randomEmoji={randomEmoji} />}
-        {ready && (plate.id === 'closer' || plate.id === 'relay') && <KineticEdition study={plate.id} width={width} height={height} paused={stopped} reduced={reduced} seek={seek} />}
+        {ready && plate.id === 'closer' && <KineticEdition study={kineticStudy} width={width} height={height} paused={stopped} reduced={reduced} seek={seek} />}
         {ready && plate.id === 'growth' && <GrowthEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} />}
+        {ready && plate.id === 'radial' && <RadialEdition study={radialStudy} width={width} height={height} paused={stopped} reduced={reduced} seek={seek} />}
       </div>
     </article>
   </div>;
@@ -120,6 +135,8 @@ function App() {
   const [randomText, setRandomText] = useState(params.get('randomText') !== '0');
   const [randomEmoji, setRandomEmoji] = useState(params.get('randomEmoji') !== '0');
   const [orbitStudy, setOrbitStudy] = useState<OrbitStudy>(() => ORBIT_STUDIES.find(study => study.id === params.get('orbit'))?.id ?? 'original');
+  const [kineticStudy, setKineticStudy] = useState<KineticStudy>(() => requestedPage === 11 || params.get('kinetic') === 'relay' ? 'relay' : 'closer');
+  const [radialStudy, setRadialStudy] = useState<RadialStudy>(params.get('radial') === 'piston' ? 'piston' : 'spin');
   useEffect(() => {
     let live = true;
     void Promise.all([document.fonts.load('300 66px "Weekday Mono"'), document.fonts.load('italic 300 66px "Weekday Mono"')])
@@ -140,6 +157,8 @@ function App() {
     if (format === 'landscape') url.searchParams.set('format', format); else url.searchParams.delete('format');
     url.searchParams.set('palette', palette);
     if (plate.id === 'orbit' && orbitStudy !== 'original') url.searchParams.set('orbit', orbitStudy); else url.searchParams.delete('orbit');
+    if (plate.id === 'closer' && kineticStudy === 'relay') url.searchParams.set('kinetic', kineticStudy); else url.searchParams.delete('kinetic');
+    if (plate.id === 'radial' && radialStudy === 'piston') url.searchParams.set('radial', radialStudy); else url.searchParams.delete('radial');
     if (hasCopyControls) {
       url.searchParams.set('copySeed', String(copySeed));
       url.searchParams.set('randomText', randomText ? '1' : '0');
@@ -147,7 +166,7 @@ function App() {
     } else ['copySeed', 'randomText', 'randomEmoji'].forEach(key => url.searchParams.delete(key));
     history.replaceState(null, '', url);
     try { localStorage.setItem('little-ice-edition-palette', palette); } catch { /* The URL also preserves the selection. */ }
-  }, [page, format, palette, copySeed, randomText, randomEmoji, orbitStudy]);
+  }, [page, format, palette, copySeed, randomText, randomEmoji, orbitStudy, kineticStudy, radialStudy]);
   const restart = () => { setSeek(0); setRevision(value => value + 1); setPaused(false); };
   const select = (next: number) => { setPage(next); setSeek(0); setRevision(value => value + 1); };
   useEffect(() => {
@@ -161,7 +180,7 @@ function App() {
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [page]);
-  const record = `?page=${plate.page}&capture=1&palette=${palette}${format === 'landscape' ? '&format=landscape' : ''}${plate.id === 'orbit' && orbitStudy !== 'original' ? `&orbit=${orbitStudy}` : ''}${hasCopyControls ? `&copySeed=${copySeed}&randomText=${randomText ? 1 : 0}&randomEmoji=${randomEmoji ? 1 : 0}` : ''}`;
+  const record = `?page=${plate.page}&capture=1&palette=${palette}${format === 'landscape' ? '&format=landscape' : ''}${plate.id === 'orbit' && orbitStudy !== 'original' ? `&orbit=${orbitStudy}` : ''}${plate.id === 'closer' && kineticStudy === 'relay' ? '&kinetic=relay' : ''}${plate.id === 'radial' && radialStudy === 'piston' ? '&radial=piston' : ''}${hasCopyControls ? `&copySeed=${copySeed}&randomText=${randomText ? 1 : 0}&randomEmoji=${randomEmoji ? 1 : 0}` : ''}`;
   return <main className={`motion-edition${capture ? ' edition-capture' : ''} edition-${format}`} data-ready={sceneReady} data-palette={palette}>
     {!capture && <>
       <header className="edition-top"><a href={projectCaseUrl('torras-little-ice')} className="edition-back">↖ Little Ice <span>/ Studies & extensions</span></a>
@@ -174,8 +193,12 @@ function App() {
       <nav className="edition-plates" aria-label="动效图版">{PLATES.map((plate, index) => <button key={plate.id} data-backup={plate.backup || undefined} aria-current={page === index ? 'page' : undefined} onClick={() => select(index)}><span>{plate.number}</span>{plate.title}{plate.backup && <small>backup</small>}</button>)}</nav>
       {plate.id === 'orbit' && <nav className="edition-studies" aria-label="04 构图实验">{ORBIT_STUDIES.map(study => <button key={study.id} aria-pressed={orbitStudy === study.id}
         onClick={() => { setOrbitStudy(study.id); setSeek(0); setRevision(value => value + 1); }}><span>{study.label}</span>{study.title}</button>)}</nav>}
+      {plate.id === 'closer' && <nav className="edition-studies" aria-label="08 入退场方式">{KINETIC_STUDIES.map(study => <button key={study.id} aria-pressed={kineticStudy === study.id}
+        onClick={() => { setKineticStudy(study.id); setSeek(0); setRevision(value => value + 1); }}><span>{study.label}</span>{study.title}</button>)}</nav>}
+      {plate.id === 'radial' && <nav className="edition-studies" aria-label="11 动作方式">{RADIAL_STUDIES.map(study => <button key={study.id} aria-pressed={radialStudy === study.id}
+        onClick={() => { setRadialStudy(study.id); setSeek(0); setRevision(value => value + 1); }}><span>{study.label}</span>{study.title}</button>)}</nav>}
     </>}
-    <div className="edition-stage"><Frame page={page} format={format} paused={paused} ready={sceneReady} seek={seek} revision={revision} copySeed={copySeed} randomText={randomText} randomEmoji={randomEmoji} orbitStudy={orbitStudy} /></div>
+    <div className="edition-stage"><Frame page={page} format={format} paused={paused} ready={sceneReady} seek={seek} revision={revision} copySeed={copySeed} randomText={randomText} randomEmoji={randomEmoji} orbitStudy={orbitStudy} kineticStudy={kineticStudy} radialStudy={radialStudy} /></div>
     {!capture && <>
       <div className="edition-transport"><div><button aria-label={paused ? '播放' : '暂停'} onClick={() => setPaused(value => !value)}>{paused ? '▷' : 'Ⅱ'}</button><button onClick={restart}>重播 ↻</button></div>
         <div className="edition-seek"><label htmlFor="plate-timeline">取帧</label><input id="plate-timeline" type="range" aria-label="逐帧时间轴" min="0" max="30000" step="1" value={seek} onChange={event => { setSeek(Number(event.target.value)); setPaused(true); }} /><input className="edition-time" type="number" aria-label="取帧时间（秒）" min="0" max="30" step="0.016" value={Number((seek / 1000).toFixed(3))} onChange={event => { setSeek(Math.max(0, Math.min(30000, Number(event.target.value) * 1000))); setPaused(true); }} /><span>s</span></div>

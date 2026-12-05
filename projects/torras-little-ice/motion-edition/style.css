@@ -167,6 +167,20 @@
 .growth-tone-2 .growth-face { fill: var(--edition-accent); }
 .growth-row .growth-action[data-motion] { transform-box: view-box; transform-origin: 0px 0px; }
 .growth-row .growth-action .face-glyph { transform-box: fill-box; transform-origin: center; }
+.growth-margin text { fill: color-mix(in srgb, var(--edition-ink) 23%, var(--edition-paper)); font: 100 32px "Edition Thin", "Weekday Mono", monospace; letter-spacing: -.065em; white-space: pre; }
+.growth-margin-italic text { font-style: italic; fill: color-mix(in srgb, var(--edition-ink) 32%, var(--edition-paper)); }
+.growth-tone-1 .growth-margin text { fill: color-mix(in srgb, var(--edition-ink) 16%, var(--edition-paper)); }
+.motion-plate.is-radial.is-capture .plate-scene { inset: 0; }
+.edition-radial { position: absolute; inset: 0; overflow: hidden; }
+.radial-field { display: block; width: 100%; height: 100%; }
+.radial-mark { color: color-mix(in srgb, var(--edition-accent) 88%, var(--edition-paper)); }
+.radial-emoji-accents { pointer-events: none; }
+.radial-emoji-accents text { font: 400 32px "Apple Color Emoji", "Segoe UI Emoji", sans-serif; letter-spacing: 0; }
+.radial-axis text { fill: color-mix(in srgb, var(--edition-ink) 65%, var(--edition-paper)); font: 100 48px "Edition Thin", "Weekday Mono", monospace; letter-spacing: -.065em; white-space: pre; }
+.radial-axis-1 text { font-style: italic; }
+.radial-axis-2 text { fill: color-mix(in srgb, var(--edition-ink) 38%, var(--edition-paper)); }
+.radial-centre { fill: var(--edition-ink); font: 300 64px "Weekday Mono", monospace; letter-spacing: -.065em; }
+.radial-centre-emoji { font-family: "Apple Color Emoji", "Segoe UI Emoji", sans-serif; font-size: 56px; font-weight: 400; letter-spacing: 0; }
 .motion-plate .christmas-panel { background: var(--edition-paper); --tree-ink: var(--edition-accent); --tree-white: var(--edition-ink); min-height: 0; flex: 1; }
 .motion-plate.is-capture .christmas-art { min-height: 0; height: 100%; }
 .motion-plate.is-capture .christmas-svg { width: 900px; }
