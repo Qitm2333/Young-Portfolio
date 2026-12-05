@@ -4,7 +4,7 @@ import argparse
 import json
 import subprocess
 import time
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import numpy as np
@@ -19,8 +19,19 @@ def smooth(values):
 
 
 def prepare_frame(source, target, crop):
-    with Image.open(source) as image:
-        rgb = np.array(image.convert('RGB').crop(crop), dtype=np.float32)
+    if source.exists():
+        with Image.open(source) as image:
+            rgb = np.array(image.convert('RGB').crop(crop), dtype=np.float32)
+    else:
+        top = source.with_name(f'{source.stem}-top.jpg')
+        bottom = source.with_name(f'{source.stem}-bottom.jpg')
+        with Image.open(top) as upper, Image.open(bottom) as lower:
+            if upper.size != (2880, 1440) or lower.size != upper.size:
+                raise ValueError(f'Unexpected viewport tile dimensions: {upper.size}, {lower.size}')
+            image = Image.new('RGB', (2880, 2880))
+            image.paste(upper, (0, 0))
+            image.paste(lower, (0, 1440))
+            rgb = np.array(image.crop(crop), dtype=np.float32)
     # Source capture had a slight near-white green/yellow bias. Keep dark ink and
     # saturated colours unchanged; raise neutral R/B by at most 1/2 code values.
     light = rgb.mean(2)
@@ -49,10 +60,11 @@ def encode_plan(plan, spec, frames_root, output, encoder, watch):
         time.sleep(0.5)
     frames = root / 'frames'
     frames.mkdir(exist_ok=True)
-    for index in range(spec['frameCount']):
-        target = frames / f'{index:04}.png'
-        if not target.exists():
-            prepare_frame(root / 'full' / f'{index:04}.jpg', target, spec['crop'])
+    with ThreadPoolExecutor(max_workers=3) as preparation:
+        pending = [preparation.submit(prepare_frame, root / 'full' / f'{index:04}.jpg', frames / f'{index:04}.png', spec['crop'])
+                   for index in range(spec['frameCount']) if not (frames / f'{index:04}.png').exists()]
+        for future in as_completed(pending):
+            future.result()
     subprocess.run([str(encoder), 'encode', str(frames), str(stem), str(spec['fps']), str(plan['still'])], check=True)
     # Keep pairing EXIF while avoiding another near-white RGB -> YCbCr round trip.
     with Image.open(jpg) as old:

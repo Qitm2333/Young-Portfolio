@@ -12,6 +12,7 @@ import { FreeEdition } from './FreeEdition';
 import { CurvedEdition } from './CurvedEdition';
 import { KineticEdition } from './KineticEdition';
 import { GrowthEdition } from './GrowthEdition';
+import { GROWTH_STEP, GROWTH_STEP_MIN, GROWTH_STEP_MAX, growthStep } from './growthScore';
 import { RadialEdition } from './RadialEdition';
 import type { KineticStudy } from './kineticScore';
 import type { CurveStudy } from './curvedField';
@@ -72,9 +73,10 @@ function savedPalette(): Palette {
   catch { return 'olive'; }
 }
 
-function Frame({ page, format, paused, ready, seek, revision, copySeed, randomText, randomEmoji, orbitStudy, kineticStudy, radialStudy }: {
+function Frame({ page, format, paused, ready, seek, revision, copySeed, randomText, randomEmoji, orbitStudy, kineticStudy, radialStudy, growthInterval }: {
   page: number; format: Format; paused: boolean; ready: boolean; seek: number; revision: number;
   copySeed: number; randomText: boolean; randomEmoji: boolean; orbitStudy: OrbitStudy; kineticStudy: KineticStudy; radialStudy: RadialStudy;
+  growthInterval: number;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
@@ -113,7 +115,7 @@ function Frame({ page, format, paused, ready, seek, revision, copySeed, randomTe
         {ready && plate.id === 'density' && <ColumnEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} surrounded copySeed={copySeed} randomText={randomText} randomEmoji={randomEmoji} />}
         {ready && plate.id === 'free' && <FreeEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} copySeed={copySeed} randomText={randomText} randomEmoji={randomEmoji} />}
         {ready && plate.id === 'closer' && <KineticEdition study={kineticStudy} width={width} height={height} paused={stopped} reduced={reduced} seek={seek} />}
-        {ready && plate.id === 'growth' && <GrowthEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} />}
+        {ready && plate.id === 'growth' && <GrowthEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} interval={growthInterval} />}
         {ready && plate.id === 'radial' && <RadialEdition study={radialStudy} width={width} height={height} paused={stopped} reduced={reduced} seek={seek} />}
       </div>
     </article>
@@ -138,6 +140,7 @@ function App() {
   const [orbitStudy, setOrbitStudy] = useState<OrbitStudy>(() => ORBIT_STUDIES.find(study => study.id === params.get('orbit'))?.id ?? 'arc');
   const [kineticStudy, setKineticStudy] = useState<KineticStudy>(() => requestedPage === 11 || params.get('kinetic') === 'relay' ? 'relay' : 'closer');
   const [radialStudy, setRadialStudy] = useState<RadialStudy>(params.get('radial') === 'piston' ? 'piston' : 'spin');
+  const [growthInterval, setGrowthInterval] = useState(() => params.has('growthInterval') ? growthStep(Number(params.get('growthInterval'))) : GROWTH_STEP);
   useEffect(() => {
     let live = true;
     void Promise.all([document.fonts.load('300 66px "Weekday Mono"'), document.fonts.load('italic 300 66px "Weekday Mono"')])
@@ -160,6 +163,7 @@ function App() {
     if (plate.id === 'orbit') url.searchParams.set('orbit', orbitStudy); else url.searchParams.delete('orbit');
     if (plate.id === 'closer' && kineticStudy === 'relay') url.searchParams.set('kinetic', kineticStudy); else url.searchParams.delete('kinetic');
     if (plate.id === 'radial' && radialStudy === 'piston') url.searchParams.set('radial', radialStudy); else url.searchParams.delete('radial');
+    if (plate.id === 'growth') url.searchParams.set('growthInterval', String(growthInterval)); else url.searchParams.delete('growthInterval');
     if (hasCopyControls) {
       url.searchParams.set('copySeed', String(copySeed));
       url.searchParams.set('randomText', randomText ? '1' : '0');
@@ -167,7 +171,12 @@ function App() {
     } else ['copySeed', 'randomText', 'randomEmoji'].forEach(key => url.searchParams.delete(key));
     history.replaceState(null, '', url);
     try { localStorage.setItem('little-ice-edition-palette', palette); } catch { /* The URL also preserves the selection. */ }
-  }, [page, format, palette, copySeed, randomText, randomEmoji, orbitStudy, kineticStudy, radialStudy]);
+  }, [page, format, palette, copySeed, randomText, randomEmoji, orbitStudy, kineticStudy, radialStudy, growthInterval]);
+  const changeGrowthInterval = (value: number) => {
+    setGrowthInterval(growthStep(value));
+    setSeek(0);
+    setRevision(value => value + 1);
+  };
   const restart = () => { setSeek(0); setRevision(value => value + 1); setPaused(false); };
   const select = (next: number) => { setPage(next); setSeek(0); setRevision(value => value + 1); };
   useEffect(() => {
@@ -181,8 +190,9 @@ function App() {
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [page]);
-  const record = `?page=${plate.page}&capture=1&palette=${palette}${format === 'landscape' ? '&format=landscape' : ''}${plate.id === 'orbit' ? `&orbit=${orbitStudy}` : ''}${plate.id === 'closer' && kineticStudy === 'relay' ? '&kinetic=relay' : ''}${plate.id === 'radial' && radialStudy === 'piston' ? '&radial=piston' : ''}${hasCopyControls ? `&copySeed=${copySeed}&randomText=${randomText ? 1 : 0}&randomEmoji=${randomEmoji ? 1 : 0}` : ''}`;
-  return <main className={`motion-edition${capture ? ' edition-capture' : ''} edition-${format}`} data-ready={sceneReady} data-palette={palette}>
+  const record = `?page=${plate.page}&capture=1&palette=${palette}${format === 'landscape' ? '&format=landscape' : ''}${plate.id === 'orbit' ? `&orbit=${orbitStudy}` : ''}${plate.id === 'closer' && kineticStudy === 'relay' ? '&kinetic=relay' : ''}${plate.id === 'radial' && radialStudy === 'piston' ? '&radial=piston' : ''}${plate.id === 'growth' ? `&growthInterval=${growthInterval}` : ''}${hasCopyControls ? `&copySeed=${copySeed}&randomText=${randomText ? 1 : 0}&randomEmoji=${randomEmoji ? 1 : 0}` : ''}`;
+  return <main className={`motion-edition${capture ? ' edition-capture' : ''}${exportFrames ? ' edition-frame-export' : ''} edition-${format}`} data-ready={sceneReady} data-palette={palette}
+    style={exportFrames ? { width: format === 'portrait' ? 2160 : 2880 } : undefined}>
     {!capture && <>
       <header className="edition-top"><a href={projectCaseUrl('torras-little-ice')} className="edition-back">↖ Little Ice <span>/ Studies & extensions</span></a>
         <a className="edition-study-link" href="../inline-notes/index.html">互动实验 ↗</a></header>
@@ -199,11 +209,19 @@ function App() {
       {plate.id === 'radial' && <nav className="edition-studies" aria-label="11 动作方式">{RADIAL_STUDIES.map(study => <button key={study.id} aria-pressed={radialStudy === study.id}
         onClick={() => { setRadialStudy(study.id); setSeek(0); setRevision(value => value + 1); }}><span>{study.label}</span>{study.title}</button>)}</nav>}
     </>}
-    <div className="edition-stage"><Frame page={page} format={format} paused={paused} ready={sceneReady} seek={seek} revision={revision} copySeed={copySeed} randomText={randomText} randomEmoji={randomEmoji} orbitStudy={orbitStudy} kineticStudy={kineticStudy} radialStudy={radialStudy} /></div>
+    <div className="edition-stage"><Frame page={page} format={format} paused={paused} ready={sceneReady} seek={seek} revision={revision} copySeed={copySeed} randomText={randomText} randomEmoji={randomEmoji} orbitStudy={orbitStudy} kineticStudy={kineticStudy} radialStudy={radialStudy} growthInterval={growthInterval} /></div>
     {!capture && <>
       <div className="edition-transport"><div><button aria-label={paused ? '播放' : '暂停'} onClick={() => setPaused(value => !value)}>{paused ? '▷' : 'Ⅱ'}</button><button onClick={restart}>重播 ↻</button></div>
         <div className="edition-seek"><label htmlFor="plate-timeline">取帧</label><input id="plate-timeline" type="range" aria-label="逐帧时间轴" min="0" max="30000" step="1" value={seek} onChange={event => { setSeek(Number(event.target.value)); setPaused(true); }} /><input className="edition-time" type="number" aria-label="取帧时间（秒）" min="0" max="30" step="0.016" value={Number((seek / 1000).toFixed(3))} onChange={event => { setSeek(Math.max(0, Math.min(30000, Number(event.target.value) * 1000))); setPaused(true); }} /><span>s</span></div>
         <span className="edition-size">{format === 'portrait' ? '1080 × 1440' : '1440 × 1080'}</span></div>
+      {plate.id === 'growth' && <div className="edition-growth-controls" role="group" aria-label="One more thing 节奏">
+        <label htmlFor="growth-interval">弹出间隔</label>
+        <input id="growth-interval" type="range" aria-label="弹出间隔" min={GROWTH_STEP_MIN} max={GROWTH_STEP_MAX} step="50" value={growthInterval}
+          onChange={event => changeGrowthInterval(Number(event.target.value))} />
+        <input type="number" aria-label="弹出间隔（毫秒）" min={GROWTH_STEP_MIN} max={GROWTH_STEP_MAX} step="50" value={growthInterval}
+          onChange={event => changeGrowthInterval(Number(event.target.value))} /><span>ms</span>
+        <small>本次开始展开 → 下一次开始展开</small>
+      </div>}
       {hasCopyControls && <div className="edition-copy-controls" role="group" aria-label="文字与 Emoji 随机组合">
         <label><input type="checkbox" checked={randomText} onChange={event => setRandomText(event.target.checked)} />随机文案</label>
         <label><input type="checkbox" checked={randomEmoji} onChange={event => setRandomEmoji(event.target.checked)} />随机 Emoji</label>
@@ -222,6 +240,8 @@ function App() {
       <input id="export-time" type="number" aria-label="导出时间（毫秒）" min="0" max="30000" step="any" value={seek}
         style={{ display: 'block', width: 130, marginTop: 8, padding: 6, border: '1px solid #89907f' }}
         onChange={event => { setSeek(Math.max(0, Math.min(30000, Number(event.target.value)))); setPaused(true); }} />
+      <button onClick={() => window.scrollTo(0, 0)}>导出上半帧</button>
+      <button onClick={() => window.scrollTo(0, document.documentElement.scrollHeight - window.innerHeight)}>导出下半帧</button>
     </aside>}
   </main>;
 }

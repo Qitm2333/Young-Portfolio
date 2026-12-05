@@ -2,6 +2,10 @@ import { createMotionSampler, DEFAULT_SETTINGS } from '../hex-flow/motion';
 import type { FaceEntry } from '../playground/Faces';
 
 export const GROWTH_STEP = 1400;
+export const GROWTH_STEP_MIN = 300;
+export const GROWTH_STEP_MAX = 4000;
+export const growthStep = (value: number) => Number.isFinite(value)
+  ? Math.max(GROWTH_STEP_MIN, Math.min(GROWTH_STEP_MAX, value)) : GROWTH_STEP;
 export const GROWTH_PITCH = 238;
 export const GROWTH_SCALE = .6;
 export const GROWTH_RIPPLE_DELAY = 64;
@@ -41,25 +45,31 @@ function riseResponse(milliseconds: number, distance: number) {
 /** Each birth gives the page one upward impulse. Older faces receive it later
  * and with more damping, so momentum travels up the stack instead of moving
  * the whole composition on one rigid camera curve. */
-export function growthCamera(time: number, row = Math.floor(Math.max(0, time) / GROWTH_STEP)) {
-  const t = Math.max(0, time), generation = Math.floor(t / GROWTH_STEP);
-  const settled = Math.max(0, generation - 2);
+export function growthCamera(time: number, row?: number, interval = GROWTH_STEP) {
+  const step = growthStep(interval);
+  const t = Math.max(0, time), generation = Math.floor(t / step);
+  const sourceRow = row ?? generation;
+  // Short intervals can overlap several ripples. Keep every unfinished impulse
+  // instead of snapping older ones to their target on the next birth.
+  const settled = Math.max(0, Math.floor((t - 1000 - 6 * GROWTH_RIPPLE_DELAY) / step));
   let travel = settled * GROWTH_PITCH;
   for (let beat = settled + 1; beat <= generation; beat++) {
-    const distance = Math.min(6, Math.max(0, beat - row));
-    travel += GROWTH_PITCH * riseResponse(t - beat * GROWTH_STEP - distance * GROWTH_RIPPLE_DELAY, distance);
+    const distance = Math.min(6, Math.max(0, beat - sourceRow));
+    travel += GROWTH_PITCH * riseResponse(t - beat * step - distance * GROWTH_RIPPLE_DELAY, distance);
   }
   return travel;
 }
-export function growthWindow(time: number, height: number) {
+export function growthWindow(time: number, height: number, interval = GROWTH_STEP) {
   // A spring may cross the target more than once. Mount rows by generation,
   // not by camera position, so its rebound cannot churn the visible window.
-  const center = Math.floor(Math.max(0, time) / GROWTH_STEP);
+  const step = growthStep(interval);
+  const center = Math.floor(Math.max(0, time) / step);
   const reach = Math.ceil(height / GROWTH_PITCH / 2) + 2;
-  return { start: Math.max(0, center - reach), end: center + reach + 2 };
+  const overlapping = Math.max(0, Math.ceil((1000 + 6 * GROWTH_RIPPLE_DELAY) / step) - 1);
+  return { start: Math.max(0, center - reach - overlapping), end: center + reach + 2 };
 }
-export function growthBirth(index: number, time: number) {
-  const age = time - index * GROWTH_STEP;
+export function growthBirth(index: number, time: number, interval = GROWTH_STEP) {
+  const age = time - index * growthStep(interval);
   return { visible: age >= 0, y: index * GROWTH_PITCH };
 }
 
@@ -67,7 +77,8 @@ const probe = createMotionSampler({ ...DEFAULT_SETTINGS, variant: 'velocity-spri
 const offset = probe.frame('open', probe.openDuration, 0).innerEdge;
 const slope = (probe.frame('open', probe.openDuration, 400).innerEdge - offset) / 400;
 
-export function createGrowthMotion(width: number) {
+export function createGrowthMotion(width: number, interval = GROWTH_STEP) {
+  const step = growthStep(interval);
   const sampler = createMotionSampler({ ...DEFAULT_SETTINGS, variant: 'velocity-spring-2',
     spread: Math.max(1, ((width / 2 + 28) / GROWTH_SCALE - offset) / slope),
     openingDuration: 620, returnSpeedLimit: 430 });
@@ -79,7 +90,7 @@ export function createGrowthMotion(width: number) {
   };
   return { openDuration: sampler.openDuration, openingPeak: sampler.openingPeak, rest: pose(0), open: pose(sampler.openDuration),
     at(index: number, time: number) {
-      const openingAge = time - index * GROWTH_STEP;
+      const openingAge = time - index * step;
       return { openingAge, pose: pose(openingAge) };
     } };
 }

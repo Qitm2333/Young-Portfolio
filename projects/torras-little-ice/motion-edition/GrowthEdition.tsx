@@ -19,14 +19,14 @@ const MARGINS = [
   ['off we go', 'follow along'], ['nothing urgent', 'just like that'],
 ];
 
-export function GrowthEdition({ width, height, paused, reduced, seek }: {
-  width: number; height: number; paused: boolean; reduced: boolean; seek: number;
+export function GrowthEdition({ width, height, paused, reduced, seek, interval = GROWTH_STEP }: {
+  width: number; height: number; paused: boolean; reduced: boolean; seek: number; interval?: number;
 }) {
   const host = useRef<HTMLElement>(null);
   const nodes = useRef(new Map<number, Nodes>());
   const measure = useRef<SVGGElement>(null);
   const lastTime = useRef(seek);
-  const [window, setWindow] = useState(() => growthWindow(seek, height));
+  const [window, setWindow] = useState(() => growthWindow(seek, height, interval));
   const indices = useMemo(() => Array.from({ length: window.end - window.start + 1 }, (_, i) => window.start + i), [window]);
   const [metrics, setMetrics] = useState<FaceMetric[]>(() => glyphs.map(face => ({ width: face.length * 34, height: 76, offsets: face.map((_, i) => i * 34) })));
   useLayoutEffect(() => {
@@ -35,26 +35,27 @@ export function GrowthEdition({ width, height, paused, reduced, seek }: {
     })));
   }, []);
   const envelopes = useMemo(() => metrics.map((metric, i) => faceEnvelope(metric.width, metric.height, GROWTH_FACES[i].motion)), [metrics]);
-  const scores = useMemo(() => envelopes.map(envelope => createGrowthMotion(envelope.x * 2)), [envelopes]);
+  const scores = useMemo(() => envelopes.map(envelope => createGrowthMotion(envelope.x * 2, interval)), [envelopes, interval]);
   const paint = (time: number) => {
     lastTime.current = time;
-    const camera = reduced ? GROWTH_PITCH : growthCamera(time);
-    const next = growthWindow(reduced ? GROWTH_STEP : time, height);
+    const camera = reduced ? GROWTH_PITCH : growthCamera(time, undefined, interval);
+    const next = growthWindow(reduced ? interval : time, height, interval);
     if (next.start !== window.start || next.end !== window.end) setWindow(next);
     if (host.current) {
       host.current.dataset.time = time.toFixed(2);
       host.current.dataset.camera = camera.toFixed(3);
-      host.current.dataset.generation = String(Math.floor(time / GROWTH_STEP));
+      host.current.dataset.generation = String(Math.floor(time / interval));
+      host.current.dataset.interval = String(interval);
     }
     for (const index of indices) {
       const node = nodes.current.get(index);
       if (!node) continue;
       const face = growthFaceIndex(index), score = scores[face];
-      const born = reduced ? { visible: index < 5, y: index * GROWTH_PITCH } : growthBirth(index, time);
+      const born = reduced ? { visible: index < 5, y: index * GROWTH_PITCH } : growthBirth(index, time, interval);
       set(node.group, 'visibility', born.visible ? 'visible' : 'hidden');
       if (!born.visible) continue;
       const frame = score.at(index, time);
-      const travel = reduced ? camera : growthCamera(time, index);
+      const travel = reduced ? camera : growthCamera(time, index, interval);
       set(node.group, 'transform', `translate(${width / 2} ${height / 2 + born.y - travel})`);
       const pose = reduced ? score.open : frame.pose;
       set(node.contour, 'd', pose.path);
@@ -77,7 +78,7 @@ export function GrowthEdition({ width, height, paused, reduced, seek }: {
     }
   };
   useArtClock({ active: true, paused, reduced, seek, initialTime: seek, paint, stats: host });
-  useLayoutEffect(() => { paint(lastTime.current); }, [metrics, indices]);
+  useLayoutEffect(() => { paint(lastTime.current); }, [metrics, indices, interval]);
   return <section className="edition-growth" ref={host} aria-label="Hexagons unfold into faces as they appear. Each new face sends an upward ripple through the conversation.">
     <svg className="growth-field" viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
       <g ref={measure} visibility="hidden" className="growth-metrics">{GROWTH_FACES.map((face, i) => <text key={face.id} className={`growth-face growth-face-${i % 3}`}>{face.text}</text>)}</g>

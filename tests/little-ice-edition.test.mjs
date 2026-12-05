@@ -245,6 +245,34 @@ test('endless growth keeps a stable bounded window while bouncing and seeking', 
   }
 });
 
+test('custom birth intervals keep opening, camera ripples and visible rows on the same beat', () => {
+  for (const interval of [300, 600, 1000, 2000, 4000]) {
+    const score = createGrowthMotion(240, interval);
+    const index = 12, birth = index * interval;
+    assert.equal(growthBirth(index, birth - .001, interval).visible, false);
+    assert.equal(growthBirth(index, birth, interval).visible, true);
+    assert.deepEqual(score.at(index, birth).pose, score.rest);
+    assert.ok(score.at(index, birth + 80).pose.extension > score.rest.extension);
+    for (let beat = index; beat < index + 8; beat++) {
+      for (const row of [beat, beat - 1, beat - 6]) {
+        const at = beat * interval;
+        const before = growthCamera(at - .001, row, interval);
+        const after = growthCamera(at + .001, row, interval);
+        assert.ok(Math.abs(after - before) < .02, 'overlapping impulses must not jump at a new birth');
+        const later = growthCamera(at + 5000, row, interval);
+        assert.ok(Number.isFinite(later));
+      }
+      const time = beat * interval + interval / 2;
+      const window = growthWindow(time, 1440, interval);
+      assert.ok(window.end - window.start < 24);
+      for (let row = Math.max(0, beat - 12); row <= beat; row++) {
+        const y = 720 + row * GROWTH_PITCH - growthCamera(time, row, interval);
+        if (y > -120 && y < 1560) assert.ok(row >= window.start && row <= window.end);
+      }
+    }
+  }
+});
+
 test('curved editions fill both formats and preserve material spacing around each curved baseline', () => {
   for (const study of ['arc', 'wave', 'eddy']) for (const [width, height] of [[1080, 1440], [1440, 1080]]) {
     const lanes = createCurveField(study, width, height);
