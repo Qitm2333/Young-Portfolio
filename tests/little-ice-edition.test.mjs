@@ -9,6 +9,91 @@ const { createFreeCamera, freeCameraAt, freeReleaseVelocity, FREE_AUTO_SCROLL_SP
 const { createArrayWave } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/arrayWave.ts');
 const { createCurveField, curveAt, onCurve, bendContour, curvedWindow, curvedGestureTime, curvedDrift, pathCoordinates } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/curvedField.ts');
 const { createCurvedScore } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/CurvedEdition.tsx');
+const { createKineticRows, kineticTiming, kineticStrip, createKineticMotion, KINETIC_PERIOD, KINETIC_SCALE } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/kineticScore.ts');
+const { createGrowthMotion, growthCamera, growthBirth, growthWindow, growthFaceIndex, GROWTH_STEP, GROWTH_PITCH, GROWTH_SCALE, GROWTH_RIPPLE_DELAY } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/growthScore.ts');
+
+test('large strip arrivals approach their target without a whole-field spring reversal', () => {
+  for (const study of ['closer', 'relay']) for (const [width, height] of [[1080, 1440], [1440, 1080]]) {
+    const rows = createKineticRows(study, height);
+    for (const row of rows) {
+      const { entry } = kineticTiming(study, row.row, height);
+      const target = kineticStrip(study, row, entry + 1200, width, height);
+      let previousDistance = Infinity;
+      for (let age = 0; age <= 1200; age += 8) {
+        const pose = kineticStrip(study, row, entry + age, width, height);
+        const distance = Math.hypot(pose.x - target.x, pose.y - target.y, pose.z - target.z);
+        assert.ok(distance <= previousDistance + 1e-7, `${study} row ${row.row} reverses at ${age}ms`);
+        assert.ok(pose.scale > 0 && pose.scale <= 1);
+        assert.ok(pose.reveal >= 0 && pose.reveal <= 1);
+        previousDistance = distance;
+      }
+      const seamBefore = kineticStrip(study, row, KINETIC_PERIOD[study] - .001, width, height);
+      const seamAfter = kineticStrip(study, row, KINETIC_PERIOD[study], width, height);
+      assert.equal(seamBefore.visible, seamAfter.visible);
+      if (row.row === 0) {
+        assert.equal(seamBefore.phase, seamAfter.phase);
+        for (const key of ['x', 'y', 'z', 'rx', 'ry', 'rz', 'scale', 'reveal'])
+          assert.ok(Math.abs(seamBefore[key] - seamAfter[key]) < 1e-9);
+      }
+    }
+  }
+});
+
+test('new editions preserve measured content space and deterministic opening geometry', () => {
+  for (const width of [36, 200, 600]) {
+    const kinetic = createKineticMotion(width), growth = createGrowthMotion(width);
+    assert.ok(kinetic.open.innerEdge * KINETIC_SCALE * 2 - width >= 35.8);
+    assert.ok(growth.open.innerEdge * GROWTH_SCALE * 2 - width >= 55.8);
+    const index = 3, birth = index * GROWTH_STEP;
+    assert.equal(growthBirth(index, birth - .001).visible, false);
+    assert.equal(growthBirth(index, birth).visible, true);
+    assert.deepEqual(growth.at(index, birth).pose, growth.rest);
+    assert.ok(growth.at(index, birth + 32).pose.extension > growth.rest.extension);
+    const frame = growth.at(index, birth + 200);
+    growth.at(index, birth + 12000);
+    assert.deepEqual(growth.at(index, birth + 200), frame);
+  }
+});
+
+test('each upward impulse reaches older faces later, rebounds gently, and then holds', () => {
+  const beat = 8, at = beat * GROWTH_STEP, settled = (beat - 1) * GROWTH_PITCH;
+  assert.equal(growthCamera(at, beat), settled);
+  assert.ok(growthCamera(at + 32, beat) > settled);
+  assert.equal(growthCamera(at + 32, beat - 1), settled);
+  assert.ok(growthCamera(at + GROWTH_RIPPLE_DELAY + 32, beat - 1) > settled);
+  for (let distance = 0; distance <= 6; distance++) {
+    const row = beat - distance;
+    let peak = 0, minimumGap = Infinity;
+    for (let age = 0; age < GROWTH_STEP; age += 8) {
+      const travel = growthCamera(at + age, row);
+      peak = Math.max(peak, travel);
+      const nextY = (row + 1) * GROWTH_PITCH - growthCamera(at + age, row + 1);
+      const y = row * GROWTH_PITCH - travel;
+      minimumGap = Math.min(minimumGap, nextY - y);
+    }
+    assert.ok(peak > beat * GROWTH_PITCH);
+    assert.ok(peak - beat * GROWTH_PITCH < GROWTH_PITCH * .06);
+    assert.ok(minimumGap > 130, 'the travelling impulse must keep neighbouring faces apart');
+    assert.equal(growthCamera(at + GROWTH_STEP - 1, row), beat * GROWTH_PITCH);
+    assert.ok(Math.abs(growthCamera(at + GROWTH_STEP + .001, row) - beat * GROWTH_PITCH) < .001);
+  }
+});
+
+test('endless growth keeps a stable bounded window while bouncing and seeking', () => {
+  for (const height of [1080, 1440]) for (const time of [0, 1400, 3500, 30000, 1e8]) {
+    const window = growthWindow(time, height);
+    assert.ok(window.end - window.start < 20);
+    assert.ok(window.start >= 0);
+    const index = Math.floor(time / GROWTH_STEP);
+    assert.ok(index >= window.start && index <= window.end);
+    assert.deepEqual(growthWindow(index * GROWTH_STEP, height), growthWindow((index + 1) * GROWTH_STEP - 1, height));
+    const face = growthFaceIndex(index), camera = growthCamera(time, index);
+    growthCamera(time + 10000, index + 7);
+    assert.equal(growthCamera(time, index), camera);
+    assert.equal(growthFaceIndex(index), face);
+    assert.ok(Number.isFinite(camera));
+  }
+});
 
 test('curved editions fill both formats and preserve material spacing around each curved baseline', () => {
   for (const study of ['arc', 'wave', 'eddy']) for (const [width, height] of [[1080, 1440], [1440, 1080]]) {

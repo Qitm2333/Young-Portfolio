@@ -10,6 +10,8 @@ import { ArrayEdition } from './ArrayEdition';
 import { ColumnEdition } from './ColumnEdition';
 import { FreeEdition } from './FreeEdition';
 import { CurvedEdition } from './CurvedEdition';
+import { KineticEdition } from './KineticEdition';
+import { GrowthEdition } from './GrowthEdition';
 import type { CurveStudy } from './curvedField';
 import '../inline-notes/style.css';
 import './style.css';
@@ -24,6 +26,9 @@ const PLATES = [
   { id: 'array', title: 'In waves', number: '05', page: 6, backup: false },
   { id: 'density', title: 'Make room', number: '06', page: 8, backup: false },
   { id: 'free', title: 'Let it drift', number: '07', page: 9, backup: false },
+  { id: 'closer', title: 'All at once', number: '08', page: 10, backup: false },
+  { id: 'relay', title: 'Out of line', number: '09', page: 11, backup: false },
+  { id: 'growth', title: 'One more thing', number: '10', page: 12, backup: false },
 ] as const;
 const STREAM_COPY = 'Coffee, and nowhere else to be.\nA little daydream, a little room.\nLet the afternoon take its time.\nFollow a butterfly, somewhere.\nNothing urgent, nothing missing.\nLeave a little room for things to grow.\nThe moon, and the long way back.';
 const STREAM_EMPHASIS = ['coffee', 'room', 'time', 'somewhere', 'nothing', 'grow', 'moon'];
@@ -92,6 +97,8 @@ function Frame({ page, format, paused, ready, seek, revision, copySeed, randomTe
         {ready && plate.id === 'column' && <ColumnEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} />}
         {ready && plate.id === 'density' && <ColumnEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} surrounded copySeed={copySeed} randomText={randomText} randomEmoji={randomEmoji} />}
         {ready && plate.id === 'free' && <FreeEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} copySeed={copySeed} randomText={randomText} randomEmoji={randomEmoji} />}
+        {ready && (plate.id === 'closer' || plate.id === 'relay') && <KineticEdition study={plate.id} width={width} height={height} paused={stopped} reduced={reduced} seek={seek} />}
+        {ready && plate.id === 'growth' && <GrowthEdition width={width} height={height} paused={stopped} reduced={reduced} seek={seek} />}
       </div>
     </article>
   </div>;

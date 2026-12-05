@@ -142,6 +142,29 @@
 .curve-lane .curve-content { font-family: "Weekday Mono", monospace; font-weight: 300; fill: var(--edition-accent); }
 .curve-focus-lane .curve-content { fill: var(--edition-ink); }
 .curve-lane .curve-emoji { font: 400 40px "Apple Color Emoji", "Segoe UI Emoji", sans-serif; letter-spacing: 0; opacity: .75; }
+.motion-plate.is-closer.is-capture .plate-scene, .motion-plate.is-relay.is-capture .plate-scene { inset: 0; }
+.edition-kinetic { position: absolute; inset: 0; overflow: hidden; }
+.kinetic-stage { position: absolute; top: 50%; left: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+.kinetic-strip { position: absolute; left: -1800px; top: -64px; width: 3600px; height: 128px; transform-origin: center; backface-visibility: hidden; }
+.kinetic-ribbon { display: block; overflow: visible; }
+.kinetic-row { color: var(--edition-accent); }
+.kinetic-row text { fill: color-mix(in srgb, var(--edition-ink) 17%, var(--edition-paper)); font: 100 48px "Edition Thin", "Weekday Mono", monospace; letter-spacing: -.065em; white-space: pre; }
+.kinetic-italic text { font-style: italic; fill: color-mix(in srgb, var(--edition-ink) 24%, var(--edition-paper)); }
+.kinetic-row .kinetic-emphasis { font-family: "Weekday Mono", monospace; font-weight: 300; fill: color-mix(in srgb, var(--edition-ink) 70%, var(--edition-paper)); }
+.kinetic-row .kinetic-content { fill: color-mix(in srgb, var(--edition-accent) 70%, var(--edition-paper)); }
+.kinetic-focus .kinetic-content { font-family: "Weekday Mono", monospace; font-weight: 300; fill: var(--edition-accent); }
+.kinetic-hero .kinetic-content { fill: var(--edition-ink); }
+.kinetic-row .kinetic-emoji { font: 400 40px "Apple Color Emoji", "Segoe UI Emoji", sans-serif; letter-spacing: 0; opacity: .75; }
+.kinetic-row .kinetic-plain { fill: color-mix(in srgb, var(--edition-ink) 30%, var(--edition-paper)); }
+.motion-plate.is-growth.is-capture .plate-scene { inset: 0; }
+.edition-growth { position: absolute; inset: 0; overflow: hidden; }
+.growth-field { display: block; width: 100%; height: 100%; }
+.growth-row { color: var(--edition-accent); }
+.growth-face { fill: var(--edition-ink); font: 300 64px "Weekday Mono", monospace; letter-spacing: -.065em; white-space: pre; }
+.growth-face-1 { font-family: "Edition Thin", "Weekday Mono", monospace; font-weight: 100; }
+.growth-face-2 { font-style: italic; }
+.growth-tone-1 .growth-face { fill: color-mix(in srgb, var(--edition-ink) 72%, var(--edition-paper)); }
+.growth-tone-2 .growth-face { fill: var(--edition-accent); }
 .motion-plate .christmas-panel { background: var(--edition-paper); --tree-ink: var(--edition-accent); --tree-white: var(--edition-ink); min-height: 0; flex: 1; }
 .motion-plate.is-capture .christmas-art { min-height: 0; height: 100%; }
 .motion-plate.is-capture .christmas-svg { width: 900px; }
