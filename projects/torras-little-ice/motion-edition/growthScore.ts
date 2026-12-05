@@ -1,15 +1,28 @@
 import { createMotionSampler, DEFAULT_SETTINGS } from '../hex-flow/motion';
+import type { FaceEntry } from '../playground/Faces';
 
 export const GROWTH_STEP = 1400;
 export const GROWTH_PITCH = 238;
 export const GROWTH_SCALE = .6;
 export const GROWTH_RIPPLE_DELAY = 64;
 export const GROWTH_FACES = [
-  '(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧', '٩(ˊᗜˋ*)و', '_(:з」∠)_', '(づ｡◕‿‿◕｡)づ',
-  'ʕ •ᴥ•ʔ', '〜(￣▽￣〜)', '(╯°□°）╯︵ ┻━┻', '(｡•̀ᴗ-)✧',
-  '┬─┬ノ( º _ ºノ)', 'ヽ(•‿•)ノ', '( ˘ω˘ )', 'ε=ε=┌( >_<)┘',
-  '(*˘︶˘*).｡.:*♡', '୧( •̀ᴗ•́ )୨', 'ᕕ( ᐛ )ᕗ', '(っ˘з(˘⌣˘ )',
-];
+  { id: 'hello', text: '(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧', motion: 'wave' },
+  { id: 'delight', text: '٩(ˊᗜˋ*)و', motion: 'bounce' },
+  { id: 'lounging', text: '_(:з」∠)_', motion: 'breathe' },
+  { id: 'hug', text: '(づ｡◕‿‿◕｡)づ', motion: 'sway' },
+  { id: 'bear', text: 'ʕ •ᴥ•ʔ', motion: 'blink' },
+  { id: 'dance', text: '〜(￣▽￣〜)', motion: 'sway' },
+  { id: 'table-flip', text: '(╯°□°）╯︵ ┻━┻', motion: 'wave' },
+  { id: 'wink', text: '(｡•̀ᴗ-)✧', motion: 'blink' },
+  { id: 'tidy', text: '┬─┬ノ( º _ ºノ)', motion: 'wave' },
+  { id: 'cheer', text: 'ヽ(•‿•)ノ', motion: 'bounce' },
+  { id: 'sleepy', text: '( ˘ω˘ )', motion: 'breathe' },
+  { id: 'running', text: 'ε=ε=┌( >_<)┘', motion: 'dash' },
+  { id: 'content', text: '(*˘︶˘*).｡.:*♡', motion: 'breathe' },
+  { id: 'ready', text: '୧( •̀ᴗ•́ )୨', motion: 'bounce' },
+  { id: 'walking', text: 'ᕕ( ᐛ )ᕗ', motion: 'dash' },
+  { id: 'kiss', text: '(っ˘з(˘⌣˘ )', motion: 'sway' },
+] satisfies FaceEntry[];
 export const growthFaceIndex = (index: number) => ((index * 7) % GROWTH_FACES.length + GROWTH_FACES.length) % GROWTH_FACES.length;
 
 function riseResponse(milliseconds: number, distance: number) {
@@ -64,7 +77,7 @@ export function createGrowthMotion(width: number) {
     if (!cache.has(tick)) cache.set(tick, sampler.frame('open', Math.min(sampler.openDuration, tick / .12)));
     return cache.get(tick)!;
   };
-  return { openDuration: sampler.openDuration, rest: pose(0), open: pose(sampler.openDuration),
+  return { openDuration: sampler.openDuration, openingPeak: sampler.openingPeak, rest: pose(0), open: pose(sampler.openDuration),
     at(index: number, time: number) {
       const openingAge = time - index * GROWTH_STEP;
       return { openingAge, pose: pose(openingAge) };

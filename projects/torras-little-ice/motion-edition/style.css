@@ -165,6 +165,8 @@
 .growth-face-2 { font-style: italic; }
 .growth-tone-1 .growth-face { fill: color-mix(in srgb, var(--edition-ink) 72%, var(--edition-paper)); }
 .growth-tone-2 .growth-face { fill: var(--edition-accent); }
+.growth-row .growth-action[data-motion] { transform-box: view-box; transform-origin: 0px 0px; }
+.growth-row .growth-action .face-glyph { transform-box: fill-box; transform-origin: center; }
 .motion-plate .christmas-panel { background: var(--edition-paper); --tree-ink: var(--edition-accent); --tree-white: var(--edition-ink); min-height: 0; flex: 1; }
 .motion-plate.is-capture .christmas-art { min-height: 0; height: 100%; }
 .motion-plate.is-capture .christmas-svg { width: 900px; }

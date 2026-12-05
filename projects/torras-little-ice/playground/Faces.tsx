@@ -75,6 +75,11 @@ export function faceAccent(entry: FaceEntry) {
   const waveCenter = entry.motion === 'wave' ? waveTravel * Math.max(0, last) / (2 * Math.max(2, last)) : 0;
   return { start: delay, peak: delay + duration * peak + waveCenter };
 }
+// Publishing layouts can play the same six actions on their own scene clock.
+export function faceActionTiming(entry: FaceEntry) {
+  const [, , , , duration] = timing(entry);
+  return { ...faceAccent(entry), duration, travel: entry.motion === 'wave' ? waveTravel : 0 };
+}
 export const FACE_LEAD = 280;
 export type FaceCue = { entry: FaceEntry; next?: FaceEntry; start: number; serial: number; anticipate: boolean; arrive: boolean; index: number; total: number };
 

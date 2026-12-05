@@ -10,7 +10,34 @@ const { createArrayWave } = await server.ssrLoadModule('/projects/torras-little-
 const { createCurveField, curveAt, onCurve, bendContour, curvedWindow, curvedGestureTime, curvedDrift, pathCoordinates } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/curvedField.ts');
 const { createCurvedScore } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/CurvedEdition.tsx');
 const { createKineticRows, kineticTiming, kineticStrip, createKineticMotion, KINETIC_PERIOD, KINETIC_SCALE } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/kineticScore.ts');
-const { createGrowthMotion, growthCamera, growthBirth, growthWindow, growthFaceIndex, GROWTH_STEP, GROWTH_PITCH, GROWTH_SCALE, GROWTH_RIPPLE_DELAY } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/growthScore.ts');
+const { createGrowthMotion, growthCamera, growthBirth, growthWindow, growthFaceIndex, GROWTH_STEP, GROWTH_PITCH, GROWTH_SCALE, GROWTH_RIPPLE_DELAY, GROWTH_FACES } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/growthScore.ts');
+const { growthFaceClock } = await server.ssrLoadModule('/projects/torras-little-ice/motion-edition/growthFaceMotion.ts');
+const { faceActionTiming } = await server.ssrLoadModule('/projects/torras-little-ice/playground/Faces.tsx');
+
+test('the growing conversation uses all six Face actions and accents the opening peak', () => {
+  assert.equal(new Set(GROWTH_FACES.map(face => face.motion)).size, 6);
+  assert.ok(new Set(Array.from({ length: 8 }, (_, index) => GROWTH_FACES[growthFaceIndex(index)].motion)).size >= 5);
+  const score = createGrowthMotion(400), peak = score.openingPeak;
+  for (const face of GROWTH_FACES) {
+    const timing = faceActionTiming(face);
+    assert.equal(growthFaceClock(0, peak, timing, face.motion), timing.start);
+    assert.ok(Math.abs(growthFaceClock(peak, peak, timing, face.motion) - timing.peak) < 1e-9);
+    assert.ok(Math.abs(growthFaceClock(peak + .001, peak, timing, face.motion) - growthFaceClock(peak - .001, peak, timing, face.motion)) < .005);
+    const end = timing.start + timing.duration + timing.travel;
+    const endAt = peak + end - timing.peak;
+    assert.equal(growthFaceClock(endAt + 300, peak, timing, face.motion), end);
+    // Repetition must return from a held final pose to its identical initial
+    // pose; never cut directly from an unfinished wave back to its beginning.
+    let previous = end, wraps = 0;
+    for (let age = endAt + 300; age < endAt + 6000; age += 8) {
+      const clock = growthFaceClock(age, peak, timing, face.motion);
+      assert.ok(clock >= 0 && clock <= end);
+      if (clock < previous) { assert.equal(previous, end); assert.ok(clock < 8.001); wraps++; }
+      previous = clock;
+    }
+    assert.ok(wraps >= 2);
+  }
+});
 
 test('large strip arrivals approach their target without a whole-field spring reversal', () => {
   for (const study of ['closer', 'relay']) for (const [width, height] of [[1080, 1440], [1440, 1080]]) {
