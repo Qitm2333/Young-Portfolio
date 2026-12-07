@@ -15,6 +15,10 @@ export interface Exploration {
   source: { type: 'project'; projectId: string };
 }
 export const EXPLORATIONS: Exploration[] = [
+  { id: 'loose-connections', kind: 'generative', source: { type: 'project', projectId: 'loose-connections' }, copy: {
+    zh: { title: '松散的联结', caption: '一条线，几串图形。拨动一阵风，让形状找到自己的节奏。' },
+    en: { title: 'Loose Connections', caption: 'A flowing line, loosely connected shapes, and a little room to play.' },
+  } },
   { id: 'kandinsky-in-motion', kind: 'motion', source: { type: 'project', projectId: 'v2' }, copy: {
     zh: { title: '如果康定斯基的画动起来', caption: '让圆、线与色块有自己的节奏。' },
     en: { title: 'Kandinsky, in motion', caption: 'Finding a rhythm for circles, lines, and color.' },

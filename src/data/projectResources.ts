@@ -13,6 +13,12 @@ export interface ProjectResourceDefinition {
 
 /** Standalone studies belong to a case; embeds may reuse these same entries. */
 export const PROJECT_RESOURCES: Record<string, ProjectResourceDefinition> = {
+  'loose-connections-playground': {
+    projectId: 'loose-connections',
+    title: { zh: '松散的联结 · 互动实验', en: 'Loose Connections · Playground' },
+    entry: 'projects/loose-connections/index.html',
+    legacyEntries: [],
+  },
   'young-typefaces': {
     projectId: YOUNG25_PROJECT_ID,
     title: { zh: '字体试样', en: 'Typeface trials' },

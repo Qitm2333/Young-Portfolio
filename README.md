@@ -35,6 +35,8 @@ npm run build
 
 ## 社交发布图版
 
+Explore → Generative 新增「松散的联结 / Loose Connections」：从悬挂图形概念图延伸的互动平面动效实验，支持随风、波浪、呼吸三种节奏，拖动曲线节点、重组图形、切换配色及保存 SVG。独立入口为 `projects/loose-connections/`，项目详情复用同一个模块；见 [项目说明](projects/loose-connections/README.md)。
+
 `projects/young-25/vibe-design/` 是“VibeDesign 的第一天”的独立动态画册，包含 8 张 1080 × 1440（3:4）图版。开发时访问 `/projects/young-25/vibe-design/`；构建后使用同一相对路径，叠加部署的基础路径。`?page=1&capture=1` 打开隐藏工具栏的单张录制画面。
 
 本期顺序和元信息在 `src/data/vibeDesign.ts`，构图和动效位于本期目录，复用共享字体、光学校正与 SVG 人物。未来新一期按所属项目独立组织，通过资源表进入构建；Mac 可逐帧导出并验证 JPG / MOV 配对的 Live Photo，再导入照片相册；生成媒体保存在仓库外。详细维护与导出方式见 [图版说明](projects/young-25/vibe-design/README.md)。
