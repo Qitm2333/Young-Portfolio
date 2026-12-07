@@ -6,7 +6,7 @@ const segment = (x1: number, y1: number, x2: number, y2: number, width: number) 
   return `M${x1 + x} ${y1 - y}L${x2 + x} ${y2 - y}L${x2 - x} ${y2 + y}L${x1 - x} ${y1 + y}Z`;
 };
 
-/** Shared filled contours: the print edition and extruded cards have the same silhouette. */
+/** Filled contours for the unlettered graphic forms. */
 export function glyphPaths(piece: Piece): GlyphPath[] {
   switch (piece.shape) {
     case 'arch': return [{ d: 'M-43 48 A43 43 0 0 1 43 48 Q43 52 39 52 H26 Q22 52 22 48 A22 22 0 0 0-22 48 Q-22 52-26 52 H-39 Q-43 52-43 48Z', transform: piece.flip ? 'rotate(180 0 25)' : undefined }];
