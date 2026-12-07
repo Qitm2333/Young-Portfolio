@@ -22,6 +22,22 @@ Explore → Generative 中的独立生成式平面动效项目。项目 ID 为 `
 - 离屏或页面隐藏时停止动画循环；系统减少动态效果时默认暂停，仍可手动播放。图形支持 Enter / 空格重新组合；Tab 01 用左右键选择所属串，再按 Enter / 空格重新组合。所有工具可通过键盘操作。
 - `useEmbedSize` 与项目详情共享自然高度通信。嵌入与独立页使用同一个入口，语言读取 `lang=zh|en`。
 
+## 悬挂演绎
+
+01 内增加子页，保留原始悬挂及其默认参数。保留编号便于对照：02 环形纵深、03 仰视回旋、03-2 斜视回旋、04 偏心平衡、07 近景切片、08 长成书签、09 横向拉入；05、06 已移除。
+
+- 02 绕悬挂圆环所在平面的法线旋转，挂绳仍保持重力方向；默认 17° 为接近水平主线的正视效果。可选正视、低视角、高视角并微调角度。
+- 03 镜头从正下方向上看两圈水平圆环，外圈八串、内圈六串都挂满图形；绳链自然下垂，向上的风造成轻微向外散开。03-2 保留斜向仰视。
+- 02 / 07 暴露焦平面、景深模糊、雾感及前景失焦开关。每串按当前相机距离连续计算高斯扩散与远端透色，以预乘透明覆盖合成，避免黑色轮廓。07 默认焦平面较靠后，前景可以失焦。
+- 02 / 03 / 03-2 的旋转速度独立于风力；归零后逐渐停转。04 可以拖动图形，拨动各层支架，松开后阻尼回摆。
+- 08 从一枚图形逐段接入，每次出现都带有落下、绳链拉紧和回弹；细线向下一段伸展，轻质尾端跟随当前最下方图形。
+- 09 以顶部挂点为驱动，侧向加速时下端滞后，刹停时继续向前摆，再逐渐衰减。其关节使用较轻的阻尼，保留惯性余摆。
+- 新子页提供重新演绎及 24 秒进度条；拖动进度会暂停并从初始状态重算，支持关键帧对照。24 秒后仍保留环境微风。
+
+`hanging=depth|below|oblique|balance|close|grow|entrance` 记录子页。`view`、`focus`、`dof`、`mist`、`spin`、`nearBlur` 记录空间面板参数，刷新后恢复。渲染与运动分别位于 `hanging/HangingStudies.tsx`、`hanging/variations.ts`，共享原始图形轮廓和关节链。
+
+验证：`node --test tests/loose-connections-studies.test.mjs tests/loose-connections-space.test.mjs tests/loose-connections-motion.test.mjs`，以及 `npm run test:content`、`npx tsc --noEmit`、`npm run build`。
+
 ## 花体混排
 
 `HangingTypography.tsx` 使用细宋体「松散的联结」做瘦长、倾斜的标题，搭配较小的 Pinyon Script “A little freedom” 落款。竖版标题向右错落两行，保留左侧空白；横版收成一行，花体移到右下。文字静止、无纹理，可通过「花体混排」开关隐藏。Noto Serif SC 标题字子集与 Pinyon Script 随项目保存，分别附 `fonts/NotoSerifSC-OFL.txt` 与 `fonts/PinyonScript-OFL.txt` 授权。

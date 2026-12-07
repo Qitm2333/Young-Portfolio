@@ -13,7 +13,7 @@ type Props = {
 type Pigment = { texture: THREE.CanvasTexture };
 
 /** Opaque pigment lives inside actual contour meshes, avoiding transparent texture fringes. */
-async function pigment(piece: Piece, palette: Palette): Promise<Pigment> {
+export async function pigment(piece: Piece, palette: Palette): Promise<Pigment> {
   const fill = geometryPaint(palette, palette.colors[piece.color]);
   const gradient = document.getElementById(`lc-${palette.id}-${piece.color}`)?.outerHTML ?? '';
   const grain = palette.id === 'bloom' ? document.getElementById('lc-pastel-pigment')?.outerHTML ?? '' : '';
@@ -30,7 +30,7 @@ async function pigment(piece: Piece, palette: Palette): Promise<Pigment> {
   return { texture };
 }
 
-function contours(piece: Piece) {
+export function contours(piece: Piece) {
   const paths = glyphPaths(piece).map(path => `<path fill="#fff" d="${path.d}"${path.transform ? ` transform="${path.transform}"` : ''}/>`).join('');
   return new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg">${paths}</svg>`).paths.flatMap(path =>
     SVGLoader.createShapes(path).map(shape => {

@@ -36,9 +36,9 @@ export function windBellAngles(time: number, strand: number, joint: number, wind
 export const restingBell = () => ({ pitch: 0, yaw: 0, roll: 0, pitchV: 0, yawV: 0, rollV: 0 });
 
 /** A damped joint; small integration steps also keep the fastest tempo stable. */
-export function stepWindBell(state: ReturnType<typeof restingBell>, target: ReturnType<typeof windBellAngles>, dt: number, joint: number, light = false) {
-  const stiffness = light ? 24 : joint < 0 ? 8 : 9 - Math.min(joint, 5) * .6;
-  const damping = 2 * Math.sqrt(stiffness) * (light ? .32 : .78);
+export function stepWindBell(state: ReturnType<typeof restingBell>, target: ReturnType<typeof windBellAngles>, dt: number, joint: number, light = false, dampingRatio = light ? .32 : .78, stiffnessScale = 1) {
+  const stiffness = (light ? 24 : joint < 0 ? 8 : 9 - Math.min(joint, 5) * .6) * stiffnessScale;
+  const damping = 2 * Math.sqrt(stiffness) * dampingRatio;
   const steps = Math.max(1, Math.ceil(dt * 120));
   const step = dt / steps;
   for (let i = 0; i < steps; i++) for (const axis of ['pitch', 'yaw', 'roll'] as const) {
@@ -83,7 +83,7 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
     const tip = new THREE.Group();
     tip.position.y = -9 * scale;
     parent.add(tip);
-    return { joints, tip, states: joints.map(restingBell), scale, index };
+    return { base, joints, tip, states: joints.map(restingBell), scale, index };
   });
   function place(rise: number) {
     roots.forEach((root, i) => {
@@ -91,15 +91,21 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
       root.position.set(x - width / 2, height / 2 - hangingBaseY(x, width, height, rise), Math.sin(x / width * Math.PI) * 14);
     });
   }
-  function step(time: number, dt: number, wind: number, motion: Motion) {
+  function step(time: number, dt: number, wind: number, motion: Motion, drive?: (strand: number, joint: number) => { roll?: number; pitch?: number }, dynamics?: { damping: number; stiffness: number }) {
     roots.forEach((root, i) => {
       const state = rootStates[i];
-      stepWindBell(state, windBellAngles(time, i, -1, wind, motion), dt, -1);
+      const target = windBellAngles(time, i, -1, wind, motion);
+      const force = drive?.(i, -1);
+      target.roll += force?.roll ?? 0; target.pitch += force?.pitch ?? 0;
+      stepWindBell(state, target, dt, -1, false, dynamics?.damping, dynamics?.stiffness);
       root.rotation.set(state.pitch, 0, state.roll, 'YXZ');
     });
     cards.forEach((card, i) => {
       const state = states[i];
-      stepWindBell(state, windBellAngles(time, card.strandIndex, card.joint, wind, motion), dt, card.joint);
+      const target = windBellAngles(time, card.strandIndex, card.joint, wind, motion);
+      const force = drive?.(card.strandIndex, card.joint);
+      target.roll += force?.roll ?? 0; target.pitch += force?.pitch ?? 0;
+      stepWindBell(state, target, dt, card.joint, false, dynamics?.damping, dynamics?.stiffness);
       pivots[i].rotation.set(state.pitch, 0, state.roll, 'YXZ');
       faces[i].rotation.y = state.yaw;
     });
@@ -120,5 +126,19 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
     });
   }
   place(rise);
-  return { cards, roots, pivots, faces, states, tassels, place, step };
+  function reset() {
+    [...rootStates, ...states, ...tassels.flatMap(tail => tail.states)].forEach(state => Object.assign(state, restingBell()));
+    step(0, 0, 0, 'breeze');
+  }
+  function push(strand: number, pitch: number, roll: number) {
+    rootStates[strand].pitchV += pitch;
+    rootStates[strand].rollV += roll;
+    cards.forEach((card, i) => {
+      if (card.strandIndex === strand) {
+        states[i].pitchV += pitch * .3 / (card.joint + 1);
+        states[i].rollV += roll * .3 / (card.joint + 1);
+      }
+    });
+  }
+  return { cards, roots, pivots, faces, states, tassels, place, step, reset, push };
 }
