@@ -121,8 +121,9 @@ function FlowArtwork({ format, palette, composition, seed, typography, motion, s
     <defs>
       <PrintDefinitions palette={palette} />
     </defs>
-    <Paper width={width} height={height} />
+    <Paper width={width} height={height} palette={palette} />
     <path ref={line} d={initial.thread} fill="none" stroke={palette.compositionColors[0]} strokeWidth="1.6" opacity=".55" />
+    <g filter={palette.id === 'bloom' ? 'url(#lc-pastel-pigment)' : undefined}>
     {forms.map((piece, i) => {
       const color = compositionColor(palette, composition, i);
       const outline = composition !== 'crop' && i % 7 === 5;
@@ -131,10 +132,11 @@ function FlowArtwork({ format, palette, composition, seed, typography, motion, s
           aria-label={zh ? `变换图形 ${i + 1}` : `Change form ${i + 1}`} onClick={() => remix(i)}
           onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); remix(i); } }}
           stroke={outline ? color : undefined} strokeWidth={outline ? 1.8 : undefined} strokeLinejoin="round">
-          <Glyph piece={piece} color={outline ? 'none' : color} />
+          <Glyph piece={piece} color={outline ? 'none' : color} palette={palette} />
         </g>
       </g>;
     })}
+    </g>
     {typography && <g aria-label={initialLetters.map(item => item.letter).join('')} className="lc-collage-type">
       {initialLetters.map(({ letter, pose }, i) => <g key={i} ref={node => { letters.current[i] = node; }} transform={transform(pose)}>
         <path d={LETTER_PATHS[letter]} transform="translate(-50 -75)" fillRule="evenodd"

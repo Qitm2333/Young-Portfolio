@@ -97,16 +97,18 @@ export function Experiments({ study, format, palette, seed, typography, motion, 
     if (item.kind === 'word') return word(item.text!, item.outline ? 'none' : color);
     if (item.kind === 'letter') return <path d={LETTER_PATHS[item.text!]} transform="translate(-50 -75)" fill={color} fillRule="evenodd" />;
     const piece = FORMS[item.form!];
-    return <g transform={`translate(0 ${-centerY(piece)})`}><Glyph piece={piece} color={item.outline ? 'none' : color} /></g>;
+    return <g transform={`translate(0 ${-centerY(piece)})`}><Glyph piece={piece} color={item.outline ? 'none' : color} palette={palette} /></g>;
   };
   return <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} className="lc-canvas lc-experiment-canvas" aria-label={zh ? '抽象图形与几何字母的动态设计实验' : 'Motion studies in abstract forms and geometric lettering'}
     onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={() => { interaction.current.active = false; }}>
     <defs><PrintDefinitions palette={palette} /></defs>
-    <Paper width={width} height={height} />
+    <Paper width={width} height={height} palette={palette} />
     {study === 'orbit' && <g fill="none" stroke={palette.ink} opacity=".18" strokeWidth="1">{[.19, .365, .55].map(radius => <circle key={radius} cx={width * .51} cy={height * .54} r={unit * radius} />)}</g>}
+    <g filter={palette.id === 'bloom' ? 'url(#lc-pastel-pigment)' : undefined}>
     {items.map((item, i) => <g key={i} ref={node => { refs.current[i] = node; }} transform={transform(item, i)}
       stroke={item.outline ? palette.compositionColors[item.color] : undefined} strokeWidth={item.outline ? 1.6 : undefined} strokeLinejoin="round"
       role="button" tabIndex={0} aria-label={zh ? `变换元素 ${i + 1}` : `Remix element ${i + 1}`} onClick={remix} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); remix(); } }}>{artwork(item)}</g>)}
+    </g>
     {[[.14, .16], [.84, .85]].map(([u, v], i) => <g key={i} data-anchor="true" className="lc-anchor" transform={`translate(${u * width} ${v * height})`}><circle data-hit="true" r="28" fill="transparent" /><circle r="7" fill={palette.compositionColors[i === 0 ? 2 : 0]} /></g>)}
   </svg>;
 }

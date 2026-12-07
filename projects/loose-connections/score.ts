@@ -22,8 +22,39 @@ export const PALETTES = [
     compositionColors: ['#4ba8d6', '#19553f', '#cc3427', '#eda049', '#b8d5df'],
     wash: ['#58a8cf', '#d5e7e5', '#f7f6ee'], dots: ['#2d88bb', '#68acc5'],
   },
+  {
+    id: 'porcelain', name: ['柔瓷花园', 'Porcelain garden'], paper: '#fcf4f1', ink: '#52665f',
+    colors: ['#ee8c83', '#f5dc43', '#74bca5', '#54b8d6', '#f1b77e'],
+    compositionColors: ['#74bca5', '#ee8c83', '#54b8d6', '#f5dc43', '#f1b77e'],
+    wash: ['#c3dfed', '#dcebd9', '#fcf4f1'], dots: ['#b8c9d4', '#c1d3bf'],
+    shades: [
+      ['#f9cdc7', '#f3aba1', '#ee8c83', '#d97d85'],
+      ['#fff0a0', '#f7e66c', '#f5dc43', '#dfc84b'],
+      ['#d2e9d6', '#a6d6bd', '#74bca5', '#60a48f'],
+      ['#d6eff5', '#9fd7e7', '#54b8d6', '#4b9fbd'],
+      ['#ffe8ce', '#f8cfa5', '#f1b77e', '#dda272'],
+    ],
+  },
+  {
+    id: 'bloom', name: ['粉彩纸绘', 'Pastel on paper'], paper: '#fffefa', ink: '#5f888b',
+    colors: ['#e9a3ac', '#d9d35b', '#9bc878', '#559fbb', '#f2a15c'],
+    compositionColors: ['#559fbb', '#9bc878', '#f2a15c', '#e9a3ac', '#d9d35b'],
+    wash: ['#fffefa', '#fffefa', '#fffefa'], dots: ['#e7ede5', '#e7ede5'],
+    shades: [
+      ['#ce738e', '#e9a3ac', '#f8d9da', '#fff7f4'],
+      ['#b7bd3e', '#e1d85b', '#f3edb4', '#fffef0'],
+      ['#74ac48', '#a4cc76', '#d8e8be', '#f8fbef'],
+      ['#16769e', '#65adc1', '#c9e7e4', '#f6fbf7'],
+      ['#ef893a', '#f6b76f', '#fbe0b4', '#fff9ee'],
+    ],
+  },
 ] as const;
 export type Palette = typeof PALETTES[number];
+export function geometryPaint(palette: Palette | undefined, color: string) {
+  if (palette?.id !== 'porcelain' && palette?.id !== 'bloom') return color;
+  const index = (palette.colors as readonly string[]).indexOf(color);
+  return index < 0 ? color : `url(#lc-${palette.id}-${index})`;
+}
 export const COMPOSITIONS: Composition[] = ['drift', 'gather', 'crop', 'touch'];
 // The same silhouettes and color roles recur in every composition.
 export const FORMS: Piece[] = [

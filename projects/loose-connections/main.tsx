@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowDownToLine, ArrowLeft, ArrowUpRight, Pause, Play, RotateCcw, Shuffle } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeft, ArrowUpRight, Pause, Play, RotateCcw, Shuffle, Sparkles } from 'lucide-react';
 import { useEmbedSize } from '../../project-embeds/shared/useEmbedSize';
 import { Glyph } from './Glyph';
 import { FreeArtwork } from './FreeArtwork';
@@ -8,6 +8,7 @@ import { Experiments } from './Experiments';
 import { NetworkArtwork } from './NetworkArtwork';
 import { STUDIES, initialStudy, type Study } from './studies';
 import { Paper, PrintDefinitions } from './Print';
+import { HangingTypography } from './HangingTypography';
 import { ORIGINAL, PALETTES, pieceHeight, randomStrand, waveY, hangingSway, hangingX, FORMATS, compositionScale, COMPOSITIONS, type Composition, type Format, type Motion, type Strand } from './score';
 import './style.css';
 
@@ -31,14 +32,15 @@ function App() {
   const size = FORMATS[format];
   const [study, setStudy] = useState<Study>(initialStudy(params.get('study')));
   const [typography, setTypography] = useState(params.get('type') !== '0');
+  const [softLight, setSoftLight] = useState(params.get('glow') !== '0');
   const [composition, setComposition] = useState<Composition>(params.get('study') === 'slices' ? 'touch' : COMPOSITIONS.includes(params.get('composition') as Composition) ? params.get('composition') as Composition : 'drift');
   const [motion, setMotion] = useState<Motion>('breeze');
-  const [palette, setPalette] = useState(params.get('palette') === 'blue' ? 1 : 0);
+  const [palette, setPalette] = useState(() => Math.max(0, PALETTES.findIndex(item => item.id === params.get('palette'))));
   const [paused, setPaused] = useState(reduced.matches);
   const [speed, setSpeed] = useState(1);
   const [amount, setAmount] = useState(62);
-  const [rise, setRise] = useState(62);
-  const [wind, setWind] = useState(62);
+  const [rise, setRise] = useState(10);
+  const [wind, setWind] = useState(55);
   const [seed, setSeed] = useState(0);
   const [resetRevision, setResetRevision] = useState(0);
   const [edition, setEdition] = useState(1);
@@ -61,7 +63,7 @@ function App() {
   function reset() {
     time.current = 0;
     drag.current = { active: false, x: 0, y: 0, strength: 0, velocity: 0, lastX: 0 };
-    setMotion('breeze'); setSpeed(1); setAmount(62); setRise(62); setWind(62); setPalette(0);
+    setMotion('breeze'); setSpeed(1); setAmount(62); setRise(10); setWind(55); setPalette(0); setSoftLight(true);
     setSeed(0); setOverrides({}); setEdition(1); setPaused(reduced.matches);
     setResetRevision(value => value + 1);
   }
@@ -87,12 +89,13 @@ function App() {
     url.searchParams.set('study', study);
     url.searchParams.set('composition', composition);
     url.searchParams.set('type', typography ? '1' : '0');
+    url.searchParams.set('glow', softLight ? '1' : '0');
     url.searchParams.set('palette', PALETTES[palette].id);
     history.replaceState(null, '', url);
     drag.current.active = false;
     drag.current.strength = 0;
     drag.current.velocity = 0;
-  }, [format, palette, study, composition, typography]);
+  }, [format, palette, study, composition, typography, softLight]);
 
   useEffect(() => {
     const update = () => setPaused(reduced.matches);
@@ -212,13 +215,24 @@ function App() {
         aria-label={zh ? `重新组合第 ${i + 1} 串图形` : `Remix strand ${i + 1}`}
         onClick={() => changeStrand(i)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); changeStrand(i); } }} className="lc-glyph">
         <title>{zh ? '点一下，换一种组合' : 'Click to find another combination'}</title>
-        <Glyph piece={piece} color={colors.colors[piece.color]} />
+        <Glyph piece={piece} color={colors.colors[piece.color]} palette={colors} />
       </g>
       <g transform={`translate(0 ${gap + pieceHeight(piece)})`}>{renderPieces(strand, i, j + 1)}</g>
     </g>;
   }
 
   return <div ref={root} className={`lc-app${embedded ? ' lc-embedded' : ''}`} style={{ '--lc-paper': '#f7f7f2', '--lc-ink': '#2d342f', '--lc-accent': study !== 'hanging' ? colors.compositionColors[0] : colors.colors[0] } as React.CSSProperties}>
+    <svg className="lc-postprocess-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="lc-soft-light" x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
+          <feGaussianBlur in="SourceGraphic" stdDeviation=".45" result="softBase" />
+          <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="diffusion" />
+          <feComposite in="softBase" in2="diffusion" operator="arithmetic" k1="0" k2=".82" k3=".18" k4="0" result="softEdges" />
+          <feBlend in="softEdges" in2="diffusion" mode="screen" result="glow" />
+          <feComposite in="softEdges" in2="glow" operator="arithmetic" k1="0" k2=".8" k3=".2" k4="0" />
+        </filter>
+      </defs>
+    </svg>
     <header className="lc-header">
       <a href={`${import.meta.env.BASE_URL}#/explore`} target={embedded ? '_top' : undefined}><ArrowLeft size={14} /> Explore <span>/ Generative</span></a>
       <span className="lc-header-note">AN ONGOING PLAYGROUND</span>
@@ -239,20 +253,27 @@ function App() {
           </div>
           {study === 'free' && <div className="lc-compositions" role="group" aria-label={zh ? '构图实验' : 'Composition studies'}>{COMPOSITIONS.map((item, i) => <button key={item} aria-pressed={composition === item} onClick={() => setComposition(item)}><span>0{i + 1}</span>{(zh ? ['涌流', '环游', '越界', '相切'] : ['Current', 'Orbit', 'Overflow', 'Touching'])[i]}</button>)}</div>}
           {((study === 'free' && !touching) || study === 'orbit') && <button className="lc-type-toggle" aria-pressed={typography} onClick={() => setTypography(value => !value)}><span>Aa</span>{zh ? '文字拼贴' : 'Cut-out type'}</button>}
+          {study === 'hanging' && <button className="lc-type-toggle" aria-pressed={typography} onClick={() => setTypography(value => !value)}><span>Aa</span>{zh ? '花体混排' : 'Mixed type'}</button>}
+          <button className="lc-soft-light-toggle" aria-pressed={softLight} onClick={() => setSoftLight(value => !value)} title={zh ? '切换柔光后处理，对比原画' : 'Toggle soft light post-processing'}><Sparkles size={13} />{zh ? '柔光' : 'Soft light'}</button>
           <span className="lc-dimensions">{size.width} × {size.height}</span>
         </div>
         <div ref={stage} className={`lc-stage lc-${format}`}>
+        <div className="lc-postprocess" data-soft-light={softLight}>
         {study === 'network' ? <NetworkArtwork key={`${seed}-${resetRevision}`} format={format} palette={colors} seed={seed} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} onRemix={() => setEdition(value => value + 1)} /> : study === 'orbit' ? <Experiments key={`${study}-${seed}-${resetRevision}`} study={study} format={format} palette={colors} seed={seed} typography={typography} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} onRemix={() => setEdition(value => value + 1)} /> : study === 'free' ? <FreeArtwork key={`${seed}-${resetRevision}`} format={format} palette={colors} composition={composition} seed={seed} typography={typography} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} onRemix={() => setEdition(value => value + 1)} /> : <svg ref={svg} viewBox={`0 0 ${size.width} ${size.height}`} className="lc-canvas" aria-label={zh ? '彩色图形悬挂在一条流动的曲线上，拖动圆点可以拨动曲线' : 'Colorful shapes hang from a flowing line. Drag the dots to move the line.'} onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={() => { drag.current.active = false; }}>
           <defs><linearGradient id="lc-thread" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={size.width} y2="0"><stop stopColor={colors.colors[3]} /><stop offset=".35" stopColor={colors.colors[1]} /><stop offset=".67" stopColor={colors.colors[1]} /><stop offset="1" stopColor={colors.colors[0]} /></linearGradient>
             <PrintDefinitions palette={colors} />
           </defs>
-          <Paper width={size.width} height={size.height} />
+          <Paper width={size.width} height={size.height} palette={colors} />
+          {typography && <HangingTypography format={format} palette={colors} />}
           <path ref={curve} fill="none" stroke="url(#lc-thread)" strokeWidth="2.3" />
+          <g filter={colors.id === 'bloom' ? 'url(#lc-pastel-pigment)' : undefined}>
           {strands.map((strand, i) => <g key={`${seed}-${count}-${i}`} ref={node => { anchors.current[i] = node; }} transform={`translate(${hangingX(size.width, i, count)} ${waveY(hangingX(size.width, i, count), size.width, size.height, time.current, rise, wind, motion)}) scale(${scales[i]})`}>
             <g data-anchor="true" className="lc-anchor"><circle data-hit="true" r="24" fill="transparent" /><circle r="9.5" fill={colors.colors[[1, 3, 0, 1, 3][i]]} /></g>
             {renderPieces(strand, i)}
           </g>)}
+          </g>
         </svg>}
+        </div>
         </div>
         <div className="lc-stage-caption"><span className="lc-live-dot" data-paused={paused} />{paused ? (zh ? '这一刻，停一停' : 'A moment, held still') : study === 'network' ? (zh ? '轻轻牵动一个色块 · 点击换色，拖动牵线' : 'A color block, a little pull · Click to recolor, drag its threads') : touching ? (zh ? '色彩与形状，轻轻变化 · 点击图形，试试另一种组合' : 'Color and form, gently shifting · Click a motif to change it') : study !== 'hanging' ? (zh ? '同一组形状，另一种可能 · 拖动圆点，让画面游移' : 'Same forms, another possibility · Drag a dot to move the composition') : (zh ? '拖动圆点，拨动一阵风 · 点图形，换个组合' : 'Drag a dot to stir the air · Click a shape to remix')}</div>
       </section>

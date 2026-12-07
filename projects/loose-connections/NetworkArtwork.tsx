@@ -141,7 +141,7 @@ export function NetworkArtwork({ format, palette, seed, motion, speed, amount, p
     onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={() => { drag.current.active = false; }}>
     <defs><PrintDefinitions palette={palette} /></defs>
     <rect width={width} height={height} fill={palette.paper} />
-    <g opacity=".12"><Paper width={width} height={height} /></g>
+    <g opacity=".12"><Paper width={width} height={height} palette={palette} /></g>
     <g fill="none" stroke={palette.ink} strokeWidth="1.05" opacity=".29" pointerEvents="none">
       {EDGES.map(([a, b], i) => { const from = attachment(initial[a], initial[b]), to = attachment(initial[b], initial[a]);
         return <line key={i} ref={n => { links.current[i] = n; }} x1={from.x} y1={from.y} x2={to.x} y2={to.y} />;

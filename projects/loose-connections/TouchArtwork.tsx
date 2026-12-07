@@ -109,7 +109,8 @@ export function TouchArtwork({ format, palette, seed, motion, speed, amount, pau
   return <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} className="lc-canvas lc-free-canvas"
     aria-label={zh ? '以色彩对比、几何组合与留白为主体的平面作品，图形轻微移动' : 'A graphic composition of contrasting color, geometric forms and negative space, with subtle motion'}>
     <defs><PrintDefinitions palette={palette} /></defs>
-    <Paper width={width} height={height} />
+    <Paper width={width} height={height} palette={palette} />
+    <g filter={palette.id === 'bloom' ? 'url(#lc-pastel-pigment)' : undefined}>
     {marks.map((item, i) => {
       const family = FAMILIES[item.shape] ?? [item.shape];
       const piece: Piece = { shape: family[(overrides[i] ?? 0) % family.length], size: 1, color: item.color };
@@ -120,9 +121,10 @@ export function TouchArtwork({ format, palette, seed, motion, speed, amount, pau
           aria-label={interactive ? (zh ? `替换图形 ${i + 1}` : `Change form ${i + 1}`) : undefined}
           onClick={interactive ? () => change(i) : undefined}
           onKeyDown={interactive ? event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); change(i); } } : undefined}>
-          <Glyph piece={piece} color={palette.compositionColors[item.color]} />
+          <Glyph piece={piece} color={palette.compositionColors[item.color]} palette={palette} />
         </g>
       </g>;
     })}
+    </g>
   </svg>;
 }

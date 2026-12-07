@@ -2,14 +2,30 @@ import React from 'react';
 import paperGrain from './assets/paper-grain.png?inline';
 import type { Palette } from './score';
 
-/** All print effects live in the background, below the solid vector artwork. */
+/** Shared backgrounds and palette-specific pigment definitions. */
 export function PrintDefinitions({ palette }: { palette: Palette }) {
   const blue = palette.id === 'blue';
+  const porcelain = palette.id === 'porcelain';
+  const bloom = palette.id === 'bloom';
   return <>
+    {bloom && <>
+      {palette.shades.map((stops, i) => <radialGradient key={i} id={`lc-bloom-${i}`} cx=".83" cy=".76" r=".98">
+        <stop stopColor={stops[0]} /><stop offset=".28" stopColor={stops[1]} /><stop offset=".65" stopColor={stops[2]} /><stop offset="1" stopColor={stops[3]} />
+      </radialGradient>)}
+      <filter id="lc-pastel-pigment" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="3" seed="23" result="pigment" />
+        <feColorMatrix in="pigment" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  2.5 0 0 0 -.45" result="coverage" />
+        <feComposite in="SourceGraphic" in2="coverage" operator="in" />
+      </filter>
+    </>}
+    {porcelain && palette.shades.map((stops, i) => <linearGradient key={i} id={`lc-porcelain-${i}`} x1=".15" y1="0" x2=".72" y2="1">
+      <stop stopColor={stops[0]} /><stop offset=".2" stopColor={stops[1]} /><stop offset=".56" stopColor={stops[2]} /><stop offset="1" stopColor={stops[3]} />
+    </linearGradient>)}
     <linearGradient id="lc-background" x1="0" y1="0" x2="0" y2="1">
       <stop stopColor={palette.wash[0]} />
-      <stop offset={blue ? '.22' : '.25'} stopColor={palette.wash[1]} />
-      <stop offset={blue ? '.56' : '.48'} stopColor={palette.paper} />
+      <stop offset={porcelain ? '.38' : blue ? '.22' : '.25'} stopColor={palette.wash[1]} />
+      {porcelain && <stop offset=".66" stopColor="#fffdf7" />}
+      <stop offset={porcelain ? '.94' : blue ? '.56' : '.48'} stopColor={palette.paper} />
       <stop offset="1" stopColor={palette.paper} />
     </linearGradient>
     <linearGradient id="lc-dot-color" x1="0" y1="0" x2="0" y2="1">
@@ -36,13 +52,15 @@ export function PrintDefinitions({ palette }: { palette: Palette }) {
   </>;
 }
 
-export function Paper({ width, height }: { width: number; height: number }) {
+export function Paper({ width, height, palette }: { width: number; height: number; palette?: Palette }) {
+  const porcelain = palette?.id === 'porcelain';
+  const bloom = palette?.id === 'bloom';
   return <g aria-hidden="true" pointerEvents="none">
     <rect width={width} height={height} fill="url(#lc-background)" />
-    <g mask="url(#lc-fade-mask)">
+    <g mask="url(#lc-fade-mask)" opacity={porcelain || bloom ? 0 : 1}>
       <rect width={width} height={height} fill="url(#lc-dot-color)" mask="url(#lc-dot-mask)" opacity=".72" />
       <rect width={width} height={height} fill="white" filter="url(#lc-background-stipple)" opacity=".38" />
     </g>
-    <rect width={width} height={height} fill="url(#lc-paper-fiber)" opacity=".1" style={{ mixBlendMode: 'multiply' }} />
+    <rect width={width} height={height} fill="url(#lc-paper-fiber)" opacity={bloom ? .035 : porcelain ? .025 : .1} style={{ mixBlendMode: 'multiply' }} />
   </g>;
 }
