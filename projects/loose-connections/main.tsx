@@ -11,7 +11,7 @@ import { Paper, PrintDefinitions } from './Print';
 import { HangingTypography } from './HangingTypography';
 import { HangingSpace } from './HangingSpace';
 import { HangingStudies } from './hanging/HangingStudies';
-import { DEFAULT_SETTINGS, DURATION, HANGING_VARIATIONS, initialVariation, type StudySettings, type HangingVariation } from './hanging/variations';
+import { defaultSettings, DURATION, HANGING_VARIATIONS, initialVariation, type StudySettings, type HangingVariation } from './hanging/variations';
 import { ORIGINAL, PALETTES, pieceHeight, randomStrand, hangingBaseY, hangingX, FORMATS, compositionScale, COMPOSITIONS, type Composition, type Format, type Motion, type Strand } from './score';
 import './style.css';
 
@@ -30,10 +30,18 @@ function App() {
   const size = FORMATS[format];
   const [study, setStudy] = useState<Study>(initialStudy(params.get('study')));
   const [hanging, setHanging] = useState<HangingVariation>(initialVariation(params.get('hanging')));
-  const [studySettings, setStudySettings] = useState<StudySettings>(() => {
+  const [settingsByVariation, setSettingsByVariation] = useState<Record<HangingVariation, StudySettings>>(() => {
+    const defaults = defaultSettings(hanging);
     const number = (name: string, fallback: number, min: number, max: number) => { const value = params.get(name); return value !== null && Number.isFinite(Number(value)) ? Math.max(min, Math.min(max, Number(value))) : fallback; };
-    return { angle: number('view', DEFAULT_SETTINGS.angle, -45, 45), focus: number('focus', params.get('hanging') === 'close' ? 50 : DEFAULT_SETTINGS.focus, -450, 450), depth: number('dof', DEFAULT_SETTINGS.depth, 0, 100), mist: number('mist', DEFAULT_SETTINGS.mist, 0, 100), rotation: number('spin', 1, 0, 3), facing: number('facing', DEFAULT_SETTINGS.facing, 0, 100), nearBlur: params.get('nearBlur') !== '0' };
+    return {
+      ...Object.fromEntries(HANGING_VARIATIONS.map(item => [item.id, defaultSettings(item.id)])),
+      [hanging]: { angle: number('view', defaults.angle, -45, 45), focus: number('focus', defaults.focus, -450, 450), depth: number('dof', defaults.depth, 0, 100), mist: number('mist', defaults.mist, 0, 100), rotation: number('spin', defaults.rotation, 0, 3), facing: number('facing', defaults.facing, 0, 100), nearBlur: params.get('nearBlur') !== '0' },
+    } as Record<HangingVariation, StudySettings>;
   });
+  const studySettings = settingsByVariation[hanging];
+  function setStudySettings(update: StudySettings | ((previous: StudySettings) => StudySettings)) {
+    setSettingsByVariation(previous => ({ ...previous, [hanging]: typeof update === 'function' ? update(previous[hanging]) : update }));
+  }
   const [seek, setSeek] = useState({ time: 0, revision: 0 });
   const [playhead, setPlayhead] = useState(0);
   const [typography, setTypography] = useState(params.get('type') !== '0');
@@ -61,8 +69,6 @@ function App() {
   useEmbedSize(root);
 
   function chooseHanging(value: HangingVariation) {
-    if (value === 'close' && hanging !== 'close') setStudySettings(previous => ({ ...previous, focus: 50 }));
-    if (value === 'depth' && hanging === 'close') setStudySettings(previous => ({ ...previous, focus: 150 }));
     setHanging(value); setPlayhead(0); setSeek(previous => ({ time: 0, revision: previous.revision + 1 }));
   }
   function replay() {
@@ -75,7 +81,7 @@ function App() {
     setEdition(value => value + 1);
   }
   function reset() {
-    setStudySettings({ ...DEFAULT_SETTINGS });
+    setStudySettings(defaultSettings(hanging));
     setMotion('breeze'); setSpeed(2); setAmount(62); setRise(0); setWind(100); setPalette(0); setSoftLight(true);
     setSeed(0); setOverrides({}); setEdition(1); setPaused(reduced.matches);
     setResetRevision(value => value + 1);

@@ -118,17 +118,49 @@ test('all remaining studies stay finite at fast tempo in both aspect ratios', ()
 test('the orbit remains in its original plane and suspension gravity stays vertical throughout a turn', () => {
   const study = createVariation('depth', 'portrait', ORIGINAL, 0);
   study.reset();
+  study.group.updateMatrixWorld(true);
+  const headings = study.mounts.map(mount => mount.getWorldQuaternion(new Quaternion()));
   const axis = new Vector3(0, 1, -.24).normalize();
   for (let frame = 1; frame <= 1800; frame++) {
     study.update(frame / 60, 1 / 60, 0, 'breeze', 0, 3);
     assert.ok(axis.clone().applyQuaternion(study.group.quaternion).distanceTo(axis) < 1e-10);
     if (frame % 120 === 0) {
       study.group.updateMatrixWorld(true);
-      for (const mount of study.mounts) {
+      for (const [i, mount] of study.mounts.entries()) {
         const down = mount.localToWorld(new Vector3(0, -10, 0)).sub(position(mount)).normalize();
         assert.ok(down.distanceTo(new Vector3(0, -1, 0)) < 1e-10);
+        assert.ok(mount.getWorldQuaternion(new Quaternion()).angleTo(headings[i]) < 1e-7,
+          'moving the suspension around the ring must not force a full twist into the cord');
       }
     }
+  }
+});
+
+test('02 keeps readable silhouettes through a full orbit with weak camera tendency and strong wind', () => {
+  for (const format of ['portrait', 'landscape']) {
+    const height = format === 'portrait' ? 1440 : 1080;
+    const distance = height / (2 * Math.tan(12 * Math.PI / 180));
+    const camera = new Vector3(0, distance * Math.sin(17 * Math.PI / 180), distance * Math.cos(17 * Math.PI / 180));
+    const study = createVariation('depth', format, ORIGINAL, 0);
+    study.reset(); study.group.updateMatrixWorld(true);
+    const springs = study.rig.faces.map(face => new FacingSpring(face));
+    springs.forEach(spring => spring.reset(camera, 25));
+    const initial = springs.map(spring => spring.artwork.getWorldQuaternion(new Quaternion()));
+    let motion = 0;
+    for (let frame = 1; frame <= 3600; frame++) {
+      study.update(frame / 60, 1 / 60, 100, 'breeze', 0, 3);
+      study.group.updateMatrixWorld(true);
+      springs.forEach(spring => spring.step(camera, 1 / 60, 25));
+      if (frame % 30) continue;
+      springs.forEach((spring, i) => {
+        const direction = camera.clone().sub(position(spring.artwork)).normalize();
+        const normal = new Vector3(0, 0, 1).transformDirection(spring.artwork.matrixWorld);
+        assert.ok(Math.abs(normal.dot(direction)) > .75,
+          `${format}, ${frame / 60}s, card ${i}: the projected face must not collapse into a sliver`);
+        motion = Math.max(motion, spring.artwork.getWorldQuaternion(new Quaternion()).angleTo(initial[i]));
+      });
+    }
+    assert.ok(motion > .1, 'wind still turns the paper in three dimensions');
   }
 });
 

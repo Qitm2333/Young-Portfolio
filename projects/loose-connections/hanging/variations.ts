@@ -17,6 +17,10 @@ export type NewVariation = Exclude<HangingVariation, 'original'>;
 export const initialVariation = (id: string | null): HangingVariation => HANGING_VARIATIONS.find(item => item.id === id)?.id ?? 'original';
 export type StudySettings = { angle: number; focus: number; depth: number; mist: number; rotation: number; facing: number; nearBlur: boolean };
 export const DEFAULT_SETTINGS: StudySettings = { angle: 17, focus: 150, depth: 65, mist: 40, rotation: 1, facing: 70, nearBlur: true };
+export function defaultSettings(variation: HangingVariation): StudySettings {
+  if (variation === 'depth') return { ...DEFAULT_SETTINGS, focus: 255, depth: 9, mist: 81, rotation: 3, facing: 25 };
+  return { ...DEFAULT_SETTINGS, focus: variation === 'close' ? 50 : DEFAULT_SETTINGS.focus };
+}
 export const DURATION = 24;
 export const BIRTHS = [0, 3.2, 6.6, 10.2, 14];
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
@@ -130,8 +134,7 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
   }
   const tailTarget = new THREE.Vector3(), faceQuaternion = new THREE.Quaternion(), rootQuaternion = new THREE.Quaternion();
   const ringAxis = new THREE.Vector3(0, 1, -.24).normalize();
-  const inverseOrbit = new THREE.Quaternion(), upright = new THREE.Quaternion();
-  const verticalAxis = new THREE.Vector3(0, 1, 0);
+  const inverseOrbit = new THREE.Quaternion();
   let interaction = 0, interactionV = 0;
   function interact(dx: number) { interactionV = THREE.MathUtils.clamp(interactionV + dx * .008, -2, 2); rig.push(0, 0, dx * .002); }
   function update(time: number, dt: number, wind: number, motion: Motion, _variation: number, rotation = 1) {
@@ -153,8 +156,9 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
         group.quaternion.setFromAxisAngle(ringAxis, spin);
         inverseOrbit.copy(group.quaternion).invert();
         mounts.forEach((mount, i) => {
-          upright.setFromAxisAngle(verticalAxis, spin + Math.cos(i / mounts.length * Math.PI * 2 + Math.PI / 8) * .17);
-          mount.quaternion.copy(inverseOrbit).multiply(upright);
+          // A moving suspension point carries the cord around, without twisting it
+          // through a full turn. Wind and the facing spring turn the paper freely.
+          mount.quaternion.copy(inverseOrbit).multiply(orientations[i]);
         });
       } else group.rotation.y = spin;
     }
