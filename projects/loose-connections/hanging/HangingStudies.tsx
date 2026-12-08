@@ -5,11 +5,13 @@ import { FORMATS, pieceHeight, type Format, type Motion, type Palette, type Stra
 import { FocusLayer } from './FocusLayer';
 import { FacingSpring } from './FacingSpring';
 import { createVariation, BIRTHS, ease, type StudySettings, type NewVariation } from './variations';
+import type { PhysicsSettings } from './physics';
 
 type Props = {
   variation: NewVariation; format: Format; strands: Strand[]; palette: Palette;
   rise: number; wind: number; motion: Motion; speed: number; paused: boolean; zh: boolean;
-  settings: StudySettings; seek: { time: number; revision: number }; onTime: (time: number) => void;
+  settings: StudySettings; physics: PhysicsSettings; seek: { time: number; revision: number }; onTime: (time: number) => void;
+  onAnchorDrag: () => void;
   onReady: (ready: boolean) => void; onRemix: (index: number) => void;
 };
 
@@ -29,7 +31,7 @@ export function HangingStudies(props: Props) {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(24, width / height, 1, 12000);
     const distance = height / (2 * Math.tan(THREE.MathUtils.degToRad(12)));
-    const study = createVariation(props.variation, props.format, props.strands, props.rise);
+    const study = createVariation(props.variation, props.format, props.strands, props.rise, () => config.current.physics);
     function view() {
       if (props.variation === 'below') { camera.fov = 70; camera.updateProjectionMatrix(); camera.position.set(0, -d * .85, 0); camera.up.set(0, 0, -1); }
       else if (props.variation === 'oblique') camera.position.set(0, -d * .9, distance * .85);
@@ -80,10 +82,17 @@ export function HangingStudies(props: Props) {
       mesh.position.y = -(from + to) / 2 * scale; mesh.scale.set(.425 * scale, (to - from) * scale, .425 * scale); parent.add(mesh); return mesh;
     }
     const heads: THREE.Mesh[] = [];
+    let anchorHandle: THREE.Mesh | undefined;
     study.mounts.forEach((mount, i) => {
       const scale = study.scaleOf(i);
       const bead = new THREE.Mesh(beadGeometry, dotMaterials[[1, 3, 0, 1, 3][i % 5]]);
       bead.scale.setScalar(9.5 * scale); mount.add(bead);
+      if (props.variation === 'playground') {
+        const material = new THREE.MeshBasicMaterial({ color: props.palette.colors[1], side: THREE.DoubleSide, transparent: true, opacity: .5, toneMapped: false });
+        const handleGeometry = new THREE.RingGeometry(16 * scale, 17.5 * scale, 64);
+        supportGeometry.push(handleGeometry); materials.push(material);
+        anchorHandle = new THREE.Mesh(handleGeometry, material); mount.add(anchorHandle);
+      }
       heads.push(filament(study.rig.roots[i], 15, 43, scale));
       const tail = study.rig.tassels[i];
       tail.joints.forEach((joint, j) => {
@@ -99,11 +108,12 @@ export function HangingStudies(props: Props) {
     }) : [];
     const start = new THREE.Vector3(), end = new THREE.Vector3(), direction = new THREE.Vector3(), upAxis = new THREE.Vector3(0, 1, 0);
     function connect() {
-      if (props.variation === 'grow') {
-        const scale = study.scaleOf(0), bottom = -study.rig.pivots[0].position.y;
-        heads[0].position.y = -(15 * scale + bottom) / 2;
-        heads[0].scale.y = bottom - 15 * scale;
-      }
+      heads.forEach((head, strand) => {
+        const scale = study.scaleOf(strand), first = study.rig.cards.findIndex(card => card.strandIndex === strand);
+        const bottom = -study.rig.pivots[first].position.y - scale;
+        head.position.y = -(15 * scale + bottom) / 2;
+        head.scale.y = Math.max(0, bottom - 15 * scale);
+      });
       study.group.updateMatrixWorld(true);
       growingLinks.forEach(({ mesh, card, previous, index }) => {
         const progress = ease((time - BIRTHS[card.joint] + .22) / .5);
@@ -122,6 +132,9 @@ export function HangingStudies(props: Props) {
     const cardMaterials: THREE.MeshBasicMaterial[] = [];
     const hits: THREE.Mesh[] = [];
     const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
+    const anchorPoint = new THREE.Vector3(), anchorScreen = new THREE.Vector3(), dragOffset = new THREE.Vector3();
+    const dragPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+    let anchorPress = false;
     study.mounts.forEach((_, i) => ray.layers.enable(i + 1));
     let ready = false, disposed = false, visible = true, frame = 0, last = 0, time = 0, report = -1;
     let seekRevision = -1;
@@ -173,12 +186,36 @@ export function HangingStudies(props: Props) {
       scene.updateMatrixWorld(true); ray.setFromCamera(pointer, camera);
       return ray.intersectObjects(hits).find(hit => hit.object.visible && hit.object.parent?.visible && (hit.object as THREE.Mesh).material && cardMaterials[hit.object.userData.index]?.opacity > .15);
     }
+    function pickAnchor(event: PointerEvent) {
+      if (!anchorHandle) return false;
+      const rect = element.getBoundingClientRect();
+      study.mounts[0].getWorldPosition(anchorScreen); anchorScreen.project(camera);
+      const x = rect.left + (anchorScreen.x + 1) * rect.width / 2;
+      const y = rect.top + (1 - anchorScreen.y) * rect.height / 2;
+      return Math.hypot(event.clientX - x, event.clientY - y) < 22;
+    }
+    function pointOnPlane(event: PointerEvent) {
+      const rect = element.getBoundingClientRect();
+      pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2);
+      ray.setFromCamera(pointer, camera);
+      return ray.ray.intersectPlane(dragPlane, anchorPoint);
+    }
     function down(event: PointerEvent) {
+      if (pickAnchor(event) && pointOnPlane(event)) {
+        anchorPress = true; element.style.cursor = 'grabbing'; element.dataset.draggingAnchor = 'true';
+        dragOffset.copy(study.mounts[0].position).sub(anchorPoint);
+        config.current.onAnchorDrag(); element.setPointerCapture(event.pointerId); event.preventDefault(); return;
+      }
       const hit = pick(event); if (!hit) return;
       press = { index: hit.object.userData.index, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false };
       element.setPointerCapture(event.pointerId);
     }
     function move(event: PointerEvent) {
+      if (anchorPress) {
+        if (pointOnPlane(event)) study.dragAnchor(anchorPoint.add(dragOffset));
+        element.style.cursor = 'grabbing'; event.preventDefault(); return;
+      }
+      if (pickAnchor(event)) { element.style.cursor = 'grab'; return; }
       element.style.cursor = pick(event) ? 'grab' : 'default'; if (!press) return;
       const dx = event.clientX - press.x, dy = event.clientY - press.y;
       if (Math.hypot(event.clientX - press.startX, event.clientY - press.startY) > 4) press.moved = true;
@@ -189,10 +226,15 @@ export function HangingStudies(props: Props) {
       press.x = event.clientX; press.y = event.clientY;
     }
     function up(event: PointerEvent) {
+      if (anchorPress) {
+        anchorPress = false; element.dataset.draggingAnchor = 'false'; element.style.cursor = 'grab';
+        if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
+        return;
+      }
       if (press && !press.moved) config.current.onRemix(study.sources[study.rig.cards[press.index].strandIndex]);
       press = undefined; if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
     }
-    function cancel() { press = undefined; }
+    function cancel() { press = undefined; anchorPress = false; element.dataset.draggingAnchor = 'false'; }
     element.addEventListener('pointerdown', down); element.addEventListener('pointermove', move); element.addEventListener('pointerup', up);
     element.addEventListener('pointercancel', cancel); element.addEventListener('lostpointercapture', cancel);
     void Promise.all(study.rig.cards.map(async (card, i) => {

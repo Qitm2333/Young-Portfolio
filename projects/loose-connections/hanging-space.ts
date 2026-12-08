@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CordInteraction } from './hanging/CordInteraction';
+import { DEFAULT_PHYSICS, type PhysicsSettings } from './hanging/physics';
 import { FORMATS, compositionScale, hangingBaseY, hangingX, pieceHeight, type Format, type Motion, type Strand } from './score';
 
 /** Resting composition and virtual link lengths, independent of the wind. */
@@ -49,8 +50,8 @@ export function stepWindBell(state: ReturnType<typeof restingBell>, target: Retu
   }
 }
 
-/** Invisible, fixed-length links share their parents' rotation, like a hanging mobile. */
-export function createHangingRig(format: Format, strands: Strand[], rise: number) {
+/** Invisible links share their parents' rotation, with optional shared cord stretch. */
+export function createHangingRig(format: Format, strands: Strand[], rise: number, getPhysics: () => PhysicsSettings = () => DEFAULT_PHYSICS) {
   const { width, height } = FORMATS[format];
   const cards = hangingCards(format, strands, rise);
   const roots = strands.map(() => new THREE.Group());
@@ -68,6 +69,7 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
   });
   const rootStates = roots.map(restingBell);
   const states = cards.map(restingBell);
+  const extensions = cards.map(() => ({ position: 0, velocity: 0 }));
   const strandIndices = strands.map((_, strand) => cards.flatMap((card, i) => card.strandIndex === strand ? [i] : []));
   const interactions = strandIndices.map(indices => new CordInteraction(
     indices.map(i => cards[i].linkLength), indices.map(i => cards[i].piece.size ** 2), Math.min(width, height) * .7,
@@ -97,26 +99,33 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
       root.position.set(x - width / 2, height / 2 - hangingBaseY(x, width, height, rise), Math.sin(x / width * Math.PI) * 14);
     });
   }
-  function step(time: number, dt: number, wind: number, motion: Motion, drive?: (strand: number, joint: number) => { roll?: number; pitch?: number }, dynamics?: { damping: number; stiffness: number }) {
+  function step(time: number, dt: number, wind: number, motion: Motion, drive?: (strand: number, joint: number) => { roll?: number; pitch?: number; load?: number }) {
+    const physics = getPhysics();
+    const stiffness = .75 * physics.stiffness * physics.gravity;
     roots.forEach((root, i) => {
       const state = rootStates[i];
       const target = windBellAngles(time, i, -1, wind, motion);
-      const force = drive?.(i, -1);
-      target.roll += force?.roll ?? 0; target.pitch += force?.pitch ?? 0;
-      stepWindBell(state, target, dt, -1, false, dynamics?.damping, dynamics?.stiffness);
+      stepWindBell(state, target, dt, -1, false, physics.damping, stiffness);
       root.rotation.set(state.pitch, 0, state.roll, 'YXZ');
     });
     cards.forEach((card, i) => {
       const state = states[i];
       const target = windBellAngles(time, card.strandIndex, card.joint, wind, motion);
       const force = drive?.(card.strandIndex, card.joint);
-      target.roll += force?.roll ?? 0; target.pitch += force?.pitch ?? 0;
-      stepWindBell(state, target, dt, card.joint, false, dynamics?.damping, dynamics?.stiffness);
+      stepWindBell(state, target, dt, card.joint, false, physics.damping, stiffness);
+      const extension = extensions[i], targetExtension = physics.elasticity / 100 * Math.min(3, force?.load ?? 1);
+      const steps = Math.max(1, Math.ceil(dt * 120)), h = dt / steps;
+      for (let j = 0; j < steps; j++) {
+        extension.velocity += ((targetExtension - extension.position) * 24 * physics.stiffness - extension.velocity * 2 * Math.sqrt(24 * physics.stiffness) * physics.damping) * h;
+        extension.position += extension.velocity * h;
+      }
+      pivotLength(i, extension.position);
       pivots[i].rotation.set(state.pitch, 0, state.roll, 'YXZ');
       faces[i].rotation.y = state.yaw;
     });
     interactions.forEach((cord, strand) => {
-      cord.step(dt);
+      const support = drive?.(strand, -1);
+      cord.step(dt, physics.gravity * physics.stiffness, physics.damping / .5, { pitch: support?.pitch ?? 0, roll: support?.roll ?? 0 });
       roots[strand].rotateX(cord.pitch[0]); roots[strand].rotateZ(cord.roll[0]);
       strandIndices[strand].forEach((index, joint) => {
         if (joint + 1 >= cord.pitch.length) return;
@@ -142,20 +151,25 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
           yaw: 0,
         };
         const state = tassel.states[j];
-        stepWindBell(state, target, dt, j, true, .55);
+        stepWindBell(state, target, dt, j, true, physics.tailDamping, physics.stiffness * physics.gravity);
         joint.rotation.set(state.pitch, 0, state.roll, 'YXZ');
       });
     });
   }
   place(rise);
+  function pivotLength(index: number, extension: number) {
+    pivots[index].position.y = -cards[index].linkLength * (1 + Math.max(0, Math.min(.6, extension)));
+  }
   function reset() {
     interactions.forEach(cord => cord.reset());
     [...rootStates, ...states, ...tassels.flatMap(tail => tail.states)].forEach(state => Object.assign(state, restingBell()));
+    extensions.forEach(state => { state.position = 0; state.velocity = 0; });
     step(0, 0, 0, 'breeze');
   }
   function pluck(index: number, pitch: number, roll: number) {
     const card = cards[index], cord = interactions[card.strandIndex];
-    cord.pluck(card.joint, pitch, roll);
+    const inertia = getPhysics().inertia;
+    cord.pluck(card.joint, pitch * inertia, roll * inertia);
   }
   function pluckFromView(index: number, dx: number, dy: number, camera: THREE.Camera) {
     pluckDirection.set(dx, -dy, 0).applyQuaternion(camera.getWorldQuaternion(viewQuaternion));

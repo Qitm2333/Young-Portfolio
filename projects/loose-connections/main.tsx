@@ -12,6 +12,7 @@ import { HangingTypography } from './HangingTypography';
 import { HangingSpace } from './HangingSpace';
 import { HangingStudies } from './hanging/HangingStudies';
 import { defaultSettings, defaultWind, DURATION, HANGING_VARIATIONS, initialVariation, type StudySettings, type HangingVariation } from './hanging/variations';
+import { DEFAULT_PHYSICS, normalizePhysics, PHYSICS_CONTROLS, PHYSICS_STORAGE_KEY, type PhysicsSettings } from './hanging/physics';
 import { ORIGINAL, PALETTES, pieceHeight, randomStrand, hangingBaseY, hangingX, FORMATS, compositionScale, COMPOSITIONS, type Composition, type Format, type Motion, type Strand } from './score';
 import './style.css';
 
@@ -30,6 +31,16 @@ function App() {
   const size = FORMATS[format];
   const [study, setStudy] = useState<Study>(initialStudy(params.get('study')));
   const [hanging, setHanging] = useState<HangingVariation>(initialVariation(params.get('hanging')));
+  const [physics, setPhysics] = useState<PhysicsSettings>(() => {
+    let saved: unknown;
+    try { saved = JSON.parse(localStorage.getItem(PHYSICS_STORAGE_KEY) ?? 'null'); } catch { /* Use defaults if storage is unavailable. */ }
+    const initial = normalizePhysics(saved);
+    PHYSICS_CONTROLS.forEach(control => {
+      const value = params.get(`physics.${control.key}`);
+      if (value !== null && value.trim() !== '' && Number.isFinite(Number(value))) initial[control.key] = Number(value);
+    });
+    return normalizePhysics(initial);
+  });
   const [settingsByVariation, setSettingsByVariation] = useState<Record<HangingVariation, StudySettings>>(() => {
     const defaults = defaultSettings(hanging);
     const number = (name: string, fallback: number, min: number, max: number) => { const value = params.get(name); return value !== null && Number.isFinite(Number(value)) ? Math.max(min, Math.min(max, Number(value))) : fallback; };
@@ -100,6 +111,19 @@ function App() {
   }, [zh]);
 
   useEffect(() => {
+    try { localStorage.setItem(PHYSICS_STORAGE_KEY, JSON.stringify(physics)); } catch { /* In-memory settings still work. */ }
+  }, [physics]);
+
+  useEffect(() => {
+    function sync(event: StorageEvent) {
+      if (event.key !== PHYSICS_STORAGE_KEY) return;
+      try { setPhysics(normalizePhysics(JSON.parse(event.newValue ?? 'null'))); } catch { /* Ignore invalid external settings. */ }
+    }
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
+
+  useEffect(() => {
     const normalizedStudy = initialStudy(study);
     if (normalizedStudy !== study) {
       if ((study as string) === 'slices') setComposition('touch');
@@ -117,8 +141,13 @@ function App() {
     for (const [key, value] of Object.entries({ view: studySettings.angle, focus: studySettings.focus, dof: studySettings.depth, mist: studySettings.mist, spin: studySettings.rotation, spread: studySettings.spread, facing: studySettings.facing, nearBlur: studySettings.nearBlur ? 1 : 0 })) {
       if (hanging === 'original') url.searchParams.delete(key); else url.searchParams.set(key, String(value));
     }
+    PHYSICS_CONTROLS.forEach(control => {
+      const key = `physics.${control.key}`;
+      if (physics[control.key] === control.initial) url.searchParams.delete(key);
+      else url.searchParams.set(key, String(physics[control.key]));
+    });
     history.replaceState(null, '', url);
-  }, [format, palette, study, composition, typography, softLight, hanging, studySettings]);
+  }, [format, palette, study, composition, typography, softLight, hanging, studySettings, physics]);
 
   useEffect(() => {
     const update = () => setPaused(reduced.matches);
@@ -205,6 +234,10 @@ function App() {
             {HANGING_VARIATIONS.map(item => <button key={item.id} role="tab" id={`lc-hanging-${item.id}`} aria-controls="lc-hanging-preview" aria-selected={hanging === item.id} onClick={() => chooseHanging(item.id)}><span>{item.number}</span>{zh ? item.zh : item.en}</button>)}
           </nav>
           {hanging !== 'original' && <div className="lc-hanging-note"><p>{hangingStudy.note[zh ? 0 : 1]}{hanging === 'balance' ? (zh ? ' 拖动色块，带动整架回摆。' : ' Drag a form to set the whole mobile in motion.') : ''}</p><button onClick={replay}><RotateCcw size={12} />{zh ? '重新演绎' : 'Replay'}</button></div>}
+          {hanging === 'playground' ? <div className="lc-physics-panel" aria-label={zh ? '共用物理参数' : 'Shared physics settings'}>
+            <div className="lc-physics-heading"><div><span>ONE CORD, SHARED PHYSICS</span><p>{zh ? '在这里调整一次，应用于全部悬挂演绎。' : 'Tune here once. Applied to every hanging study.'}</p></div><button onClick={() => setPhysics({ ...DEFAULT_PHYSICS })}><RotateCcw size={12} />{zh ? '重置物理参数' : 'Reset physics'}</button></div>
+            <div className="lc-physics-fields">{PHYSICS_CONTROLS.map(control => <label key={control.key}>{zh ? control.zh : control.en}<output>{control.unit === '%' ? physics[control.key].toFixed(0) : physics[control.key].toFixed(2)}{control.unit}</output><input aria-label={zh ? control.zh : control.en} type="range" min={control.min} max={control.max} step={control.step} value={physics[control.key]} onChange={event => setPhysics(value => ({ ...value, [control.key]: Number(event.target.value) }))} /></label>)}</div>
+          </div> : <div className="lc-shared-physics-note"><span>{zh ? '物理参数与全部悬挂演绎共用' : 'Physics is shared across all hanging studies'}</span><button onClick={() => chooseHanging('playground')}>{zh ? '前往 00 调整' : 'Tune in 00'} <ArrowUpRight size={12} /></button></div>}
         </>}
         {study === 'hanging' && ['depth', 'below', 'oblique', 'close'].includes(hanging) && <div className="lc-spatial-controls" aria-label={zh ? '空间与景深' : 'Space and focus'}>
           {hanging === 'depth' && <div className="lc-view-presets"><span>{zh ? '视角' : 'VIEW'}</span>{[17, -10, 35].map(angle => <button key={angle} aria-pressed={studySettings.angle === angle} onClick={() => setStudySettings(value => ({ ...value, angle }))}>{angle === 17 ? (zh ? '正视' : 'Front') : angle < 0 ? (zh ? '低视角' : 'From below') : (zh ? '高视角' : 'From above')}</button>)}</div>}
@@ -248,13 +281,13 @@ function App() {
           </g>
           </g>
         </svg>}
-        {study === 'hanging' && (hanging === 'original' ? <HangingSpace key={resetRevision} format={format} strands={strands} palette={colors} rise={rise} wind={wind} motion={motion} speed={speed} paused={paused} zh={zh} onReady={setSpatialReady} onRemix={changeStrand} /> : <HangingStudies key={`${hanging}-${resetRevision}`} variation={hanging} format={format} strands={strands} palette={colors} rise={rise} wind={wind} motion={motion} speed={speed} paused={paused} zh={zh} settings={studySettings} seek={seek} onTime={setPlayhead} onReady={setSpatialReady} onRemix={changeStrand} />)}
+        {study === 'hanging' && (hanging === 'original' ? <HangingSpace key={resetRevision} format={format} strands={strands} palette={colors} rise={rise} wind={wind} motion={motion} speed={speed} paused={paused} zh={zh} physics={physics} onReady={setSpatialReady} onRemix={changeStrand} /> : <HangingStudies key={`${hanging}-${resetRevision}`} variation={hanging} format={format} strands={strands} palette={colors} rise={rise} wind={wind} motion={motion} speed={speed} paused={paused} zh={zh} settings={studySettings} physics={physics} onAnchorDrag={() => setPaused(false)} seek={seek} onTime={setPlayhead} onReady={setSpatialReady} onRemix={changeStrand} />)}
         </div>
         </div>
         {study === 'hanging' && hanging !== 'original' && <label className="lc-hanging-timeline"><span>{zh ? '演绎进度' : 'TIMELINE'}</span><input type="range" min="0" max={DURATION} step=".1" aria-label={zh ? '演绎进度' : 'Study timeline'} value={Math.min(DURATION, playhead)} onChange={event => {
           const time = Number(event.target.value); setPlayhead(time); setPaused(true); setSeek(previous => ({ time, revision: previous.revision + 1 }));
         }} /><output>{Math.min(DURATION, playhead).toFixed(1)}s</output></label>}
-        <div className="lc-stage-caption"><span className="lc-live-dot" data-paused={paused} />{paused ? (zh ? '这一刻，停一停' : 'A moment, held still') : study === 'network' ? (zh ? '轻轻牵动一个色块 · 点击换色，拖动牵线' : 'A color block, a little pull · Click to recolor, drag its threads') : touching ? (zh ? '色彩与形状，轻轻变化 · 点击图形，试试另一种组合' : 'Color and form, gently shifting · Click a motif to change it') : study !== 'hanging' ? (zh ? '同一组形状，另一种可能 · 拖动圆点，让画面游移' : 'Same forms, another possibility · Drag a dot to move the composition') : (zh ? '轻转如风铃 · 拖动图形，拨动一下 · 点一下，换种组合' : 'A little turn in the breeze · Drag a form to stir it, click to remix')}</div>
+        <div className="lc-stage-caption"><span className="lc-live-dot" data-paused={paused} />{study === 'hanging' && hanging === 'playground' ? (zh ? '拖动顶部圆点 · 松手观察回摆 · Replay 回到中心' : 'Drag the top dot · Release to watch it settle · Replay to recenter') : paused ? (zh ? '这一刻，停一停' : 'A moment, held still') : study === 'network' ? (zh ? '轻轻牵动一个色块 · 点击换色，拖动牵线' : 'A color block, a little pull · Click to recolor, drag its threads') : touching ? (zh ? '色彩与形状，轻轻变化 · 点击图形，试试另一种组合' : 'Color and form, gently shifting · Click a motif to change it') : study !== 'hanging' ? (zh ? '同一组形状，另一种可能 · 拖动圆点，让画面游移' : 'Same forms, another possibility · Drag a dot to move the composition') : (zh ? '轻转如风铃 · 拖动图形，拨动一下 · 点一下，换种组合' : 'A little turn in the breeze · Drag a form to stir it, click to remix')}</div>
       </section>
       <section className="lc-controls" aria-label={zh ? '动效控制' : 'Motion controls'}>
         <div className="lc-control-block lc-motion"><span className="lc-control-label">{zh ? '运动方式' : 'MOVEMENT'}</span><div className="lc-segmented">{modes.map((mode, i) => <button key={mode} aria-pressed={motion === mode} onClick={() => setMotion(mode)}>{(zh ? ['随风', '波浪', '呼吸'] : ['Breeze', 'Wave', 'Breathe'])[i]}</button>)}</div></div>

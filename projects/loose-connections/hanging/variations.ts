@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { createHangingRig } from '../hanging-space';
 import { FORMATS, compositionScale, pieceHeight, type Format, type Motion, type Strand } from '../score';
+import { AnchorMotion, DEFAULT_PHYSICS, supportForce, type PhysicsSettings, type SupportForce } from './physics';
 
 export const HANGING_VARIATIONS = [
+  { number: '00', id: 'playground', zh: 'Playground', en: 'Playground', note: ['拖动顶部挂点，观察下端的滞后、拉伸与回摆。这里调整的物理参数供所有悬挂演绎共用。', 'Drag the top anchor. Watch the lag, stretch and rebound. Physics settings apply to every hanging study.'] },
   { number: '01', id: 'original', zh: '原始悬挂', en: 'Original', note: ['一点联结，一点自由。', 'A little structure. A little freedom.'] },
   { number: '02', id: 'depth', zh: '环形纵深', en: 'In the round', note: ['绕进空间，让远处的色彩融进空气。', 'A circle of color, receding into the air.'] },
   { number: '03', id: 'below', zh: '仰视回旋', en: 'Looking up', note: ['抬起头，等一阵风把它慢慢转过来。', 'Look up. Let the breeze turn it slowly.'] },
@@ -21,7 +23,7 @@ export function defaultSettings(variation: HangingVariation): StudySettings {
   if (variation === 'depth') return { ...DEFAULT_SETTINGS, focus: 255, depth: 9, mist: 81, rotation: 8, facing: 25 };
   return { ...DEFAULT_SETTINGS, focus: variation === 'close' ? 50 : DEFAULT_SETTINGS.focus };
 }
-export const defaultWind = (variation: HangingVariation) => variation === 'depth' ? 60 : 100;
+export const defaultWind = (variation: HangingVariation) => variation === 'playground' ? 0 : variation === 'depth' ? 60 : 100;
 export const DURATION = 24;
 export const BIRTHS = [0, 3.2, 6.6, 10.2, 14];
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
@@ -30,7 +32,7 @@ export const entranceX = (time: number, width: number) => (ease((time - .7) / 4.
 export type Support = { parent: THREE.Object3D; points: THREE.Vector3[]; closed?: boolean; fine?: boolean };
 
 /** Each study changes the suspension or viewpoint, while sharing the original joint physics. */
-export function createVariation(id: NewVariation, format: Format, source: Strand[], rise: number) {
+export function createVariation(id: NewVariation, format: Format, source: Strand[], rise: number, getPhysics: () => PhysicsSettings = () => DEFAULT_PHYSICS) {
   const { width: w, height: h } = FORMATS[format], d = Math.min(w, h);
   const group = new THREE.Group();
   const sources: number[] = [];
@@ -43,13 +45,13 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
   const ring = id === 'depth' || id === 'below' || id === 'oblique';
   if (ring) for (let i = 0; i < (id === 'below' ? 14 : 8); i++) take(i, id !== 'depth' ? 4 : undefined);
   else if (id === 'balance') for (let i = 0; i < 4; i++) take(i, 3);
-  else if (id === 'grow' || id === 'entrance') take(0);
+  else if (id === 'grow' || id === 'entrance' || id === 'playground') take(0);
   else for (let i = 0; i < 4; i++) take(i, 3);
   if (id === 'grow') {
     while (strands[0].pieces.length < BIRTHS.length) strands[0].pieces.push({ ...source[1 % source.length].pieces[0] });
     strands[0].pieces = strands[0].pieces.slice(0, BIRTHS.length);
   }
-  const rig = createHangingRig(format, strands, rise);
+  const rig = createHangingRig(format, strands, rise, getPhysics);
   const mounts = rig.roots.map(root => {
     const mount = new THREE.Group();
     root.position.set(0, 0, 0);
@@ -122,11 +124,13 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
       carrier!.position.x = entranceX(0, w);
       line(carrier!, [point(-w * .85, mounts[0].position.y), point(w * .85, mounts[0].position.y)]);
     } else {
-      if (id === 'grow') line(group, [point(0, h * .55), mounts[0].position.clone()], true);
+      if (id === 'playground') { /* The anchor itself is the movable support. */ }
+      else if (id === 'grow') line(group, [point(0, h * .55), mounts[0].position.clone()], true);
       else line(group, [point(-w * .65, mounts[0].position.y), point(w * .65, mounts[0].position.y)]);
     }
   }
   const rest = mounts.map(mount => mount.position.clone());
+  const anchorMotion = new AnchorMotion(); anchorMotion.reset(rest[0]);
   const orientations = mounts.map(mount => mount.quaternion.clone());
   const scaleOf = (i: number) => compositionScale(format, strands[i]);
   if (id === 'grow') {
@@ -137,11 +141,16 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
   const ringAxis = new THREE.Vector3(0, 1, id === 'depth' ? -.24 : 0).normalize();
   const inverseOrbit = new THREE.Quaternion();
   const radius = new THREE.Vector3(), tangent = new THREE.Vector3(), supportAcceleration = new THREE.Vector3();
-  const inverseHeading = new THREE.Quaternion();
-  const orbitForces = mounts.map(() => ({ pitch: 0, roll: 0 }));
+  const supportHeading = new THREE.Quaternion();
+  const supportForces: SupportForce[] = mounts.map(() => ({ pitch: 0, roll: 0, load: 1 }));
+  const previousMounts = mounts.map(() => new THREE.Vector3());
+  const previousVelocities = mounts.map(() => new THREE.Vector3());
+  const measuredVelocity = new THREE.Vector3();
+  let sampledSupports = false;
   let interaction = 0, interactionV = 0;
   function interact(dx: number) { interactionV = THREE.MathUtils.clamp(interactionV + dx * .008, -2, 2); rig.push(0, 0, dx * .002); }
   function update(time: number, dt: number, wind: number, motion: Motion, _variation: number, rotation = 1, spread = 100) {
+    const physics = getPhysics();
     const strength = wind / 100;
     let localWind = wind * .62;
     // The light tail follows the last visible form, including during its growth.
@@ -175,27 +184,41 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
           .addScaledVector(tangent, angularAcceleration);
         // Effective gravity: g - a_support. The overhead view keeps its heading
         // on the rotating ring; the other views keep the cord untwisted.
-        supportAcceleration.negate(); supportAcceleration.y -= d * .7;
-        inverseHeading.copy(orientations[i]);
-        if (id === 'below') inverseHeading.premultiply(group.quaternion);
-        supportAcceleration.applyQuaternion(inverseHeading.invert());
-        orbitForces[i].pitch = Math.atan2(-supportAcceleration.z, -supportAcceleration.y);
-        orbitForces[i].roll = Math.atan2(supportAcceleration.x, Math.hypot(supportAcceleration.y, supportAcceleration.z));
+        supportHeading.copy(orientations[i]);
+        if (id === 'below') supportHeading.premultiply(group.quaternion);
+        supportForces[i] = supportForce(supportAcceleration, supportHeading, d, physics);
       });
     }
-    // Moving suspension points drive the existing damped joints, independently of wind.
-    rig.step(time, dt, id === 'entrance' ? localWind * .08 : localWind, motion,
-      ring ? (strand, joint) => {
-        const weight = joint < 0 ? .65 : .35 / strands[strand].pieces.length;
-        return { pitch: orbitForces[strand].pitch * weight, roll: orbitForces[strand].roll * weight };
-      } : id === 'entrance' ? (_strand, joint) => ({ roll: -Math.atan2(acceleration, d * .7) * (joint < 0 ? 1 : .2 / (joint + 1)) }) : undefined,
-      id === 'entrance' ? { damping: .22, stiffness: .42 } : id === 'below' ? { damping: .5, stiffness: .7 } : ring ? { damping: .42, stiffness: .75 } : undefined);
+    if (id === 'playground') {
+      anchorMotion.step(dt); mounts[0].position.copy(anchorMotion.position);
+      supportForces[0] = supportForce(anchorMotion.acceleration, orientations[0], d, physics);
+    }
+    if (id === 'entrance') {
+      carrier!.position.x = entranceX(time, w);
+      supportAcceleration.set(acceleration, 0, 0);
+      supportForces[0] = supportForce(supportAcceleration, orientations[0], d, physics);
+    }
     if (dt) { interactionV += (-interaction * 2.8 - interactionV * 1.2) * dt; interaction += interactionV * dt; }
     if (id === 'balance') beams.forEach((beam, i) => {
       beam.rotation.z = Math.sin(time * (.31 + i * .055) + i * 1.3) * .045 * strength + interaction * (i === 0 ? .18 : i === 1 ? 1 : -.7);
       beam.rotation.y = Math.sin(time * .17 + i) * .22 * strength + interaction * .5;
     });
-    if (id === 'entrance') carrier!.position.x = entranceX(time, w);
+    if (id === 'balance') {
+      group.updateMatrixWorld(true);
+      mounts.forEach((mount, i) => {
+        mount.getWorldPosition(radius);
+        if (dt > 0 && sampledSupports) {
+          measuredVelocity.subVectors(radius, previousMounts[i]).divideScalar(dt);
+          supportAcceleration.subVectors(measuredVelocity, previousVelocities[i]).divideScalar(dt).clampLength(0, d * 10);
+          supportForces[i] = supportForce(supportAcceleration, mount.getWorldQuaternion(supportHeading), d, physics);
+          previousVelocities[i].copy(measuredVelocity);
+        }
+        if (dt > 0 || !sampledSupports) previousMounts[i].copy(radius);
+      });
+      if (dt > 0) sampledSupports = true;
+    }
+    // Every support drives the same coupled chain. No prescribed per-link angles.
+    rig.step(time, dt, id === 'entrance' ? localWind * .08 : localWind, motion, strand => supportForces[strand]);
     rig.cards.forEach((card, i) => {
       if (id !== 'grow') return;
       const u = clamp((time - BIRTHS[card.joint]) / .48);
@@ -204,7 +227,7 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
       rig.faces[i].scale.setScalar(.65 + reveal * .35);
       // A newly attached form drops onto its fixed-length link, then recoils.
       const age = Math.max(0, time - BIRTHS[card.joint]);
-      rig.pivots[i].position.y = -card.linkLength + (card.joint ? 24 * scaleOf(0) * Math.exp(-age * 4.5) * Math.cos(age * 13) : 0);
+      rig.pivots[i].position.y += card.joint ? 24 * scaleOf(0) * Math.exp(-age * 4.5) * Math.cos(age * 13) : 0;
       rig.faces[i].userData.reveal = reveal;
     });
     if (id === 'grow') {
@@ -236,8 +259,15 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
     rig.reset(); interaction = 0; interactionV = 0; spin = 0; angularVelocity = 0; visibleCount = 1; previousTime = 0;
     group.rotation.set(0, 0, 0);
     mounts.forEach((mount, i) => { mount.position.copy(rest[i]); mount.quaternion.copy(orientations[i]); });
+    anchorMotion.reset(rest[0]); sampledSupports = false;
+    previousVelocities.forEach(velocity => velocity.set(0, 0, 0));
+    supportForces.forEach(force => { force.pitch = 0; force.roll = 0; force.load = 1; });
     update(0, 0, 0, 'breeze', rise);
   }
   const lookAt = new THREE.Vector3(0, id === 'oblique' ? -h * .02 : 0, 0);
-  return { id, strands, sources, rig, group, mounts, supports, carrier, scaleOf, update, reset, interact, lookAt, focus: id === 'depth' || id === 'close' };
+  function dragAnchor(position: THREE.Vector3) {
+    if (id !== 'playground') return;
+    anchorMotion.target.set(THREE.MathUtils.clamp(position.x, -w * .34, w * .34), THREE.MathUtils.clamp(position.y, h * .06, h * .42), THREE.MathUtils.clamp(position.z, -d * .25, d * .25));
+  }
+  return { id, strands, sources, rig, group, mounts, supports, carrier, scaleOf, update, reset, interact, dragAnchor, lookAt, focus: id === 'depth' || id === 'close' };
 }
