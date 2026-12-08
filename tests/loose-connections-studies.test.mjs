@@ -255,3 +255,21 @@ test('rotation in still air produces lag and centrifugal spread without a second
     assert.ok(study.rig.ropes.every(rope => rope.particles.every(p => p.velocity.length() < .05)), `${id}: settles after braking`);
   }
 });
+
+test('03 suspension follows its turning attachment without a periodic world-fixed heading', () => {
+  for (const speed of [-10, 10]) {
+    const study = createVariation('below', 'portrait', ORIGINAL, 0); study.reset();
+    const lags = [];
+    for (let f = 1; f <= 1200; f++) {
+      study.update(f / 60, 1 / 60, 0, 'breeze', 0, speed);
+      if (f >= 600 && f % 60 === 0) {
+        const anchor = position(study.mounts[0]);
+        const normal = study.rig.faces[0].getWorldDirection(new Vector3());
+        const delta = Math.atan2(normal.x, normal.z) - Math.atan2(anchor.x, anchor.z);
+        lags.push(Math.atan2(Math.sin(delta), Math.cos(delta)));
+      }
+    }
+    assert.ok(Math.max(...lags) - Math.min(...lags) < .03, 'relative heading settles instead of turning through a whole revolution');
+    assert.ok(Math.abs(lags.at(-1)) > .05 && Math.abs(lags.at(-1)) < .6, 'support-following retains torsional lag');
+  }
+});

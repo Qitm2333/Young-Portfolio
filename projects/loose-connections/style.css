@@ -43,3 +43,4 @@
 .lc-wind-panel{margin-top:-8px}.lc-wind-panel .lc-physics-heading{margin-bottom:15px}.lc-wind-presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:23px}.lc-wind-presets button{padding:8px 14px;border:1px solid #2d342f24;border-radius:2px;font-size:10px;opacity:.55}.lc-wind-presets button[aria-pressed=true]{background:#657b7019;border-color:#657b7080;opacity:1}
 .lc-wind-directions{font-size:9px;line-height:1.8;opacity:.5;margin:-8px 0 22px}
 .lc-physics-fields small{grid-column:1/-1;font-size:9px;font-weight:400;line-height:1.5;opacity:.65;margin-top:-4px}
+.lc-wind-strength{display:grid;grid-template-columns:1fr auto;gap:10px;font-size:10px;color:#2d342faa;margin-bottom:24px}.lc-wind-strength output{font:10px monospace}.lc-wind-strength input{grid-column:1/-1;width:100%;height:12px;margin:0;accent-color:#657b70}

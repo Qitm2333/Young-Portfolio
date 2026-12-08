@@ -11,8 +11,9 @@ import { Paper, PrintDefinitions } from './Print';
 import { HangingTypography } from './HangingTypography';
 import { HangingSpace } from './HangingSpace';
 import { HangingStudies } from './hanging/HangingStudies';
-import { defaultSettings, defaultWind, DURATION, HANGING_VARIATIONS, initialVariation, type StudySettings, type HangingVariation } from './hanging/variations';
-import { DEFAULT_PHYSICS, normalizePhysics, PHYSICS_CONTROLS, PHYSICS_HELP, WIND_CONTROLS, ALL_PHYSICS_CONTROLS, PHYSICS_STORAGE_KEY, type PhysicsSettings } from './hanging/physics';
+import { defaultSettings, DURATION, HANGING_VARIATIONS, initialVariation, type StudySettings, type HangingVariation } from './hanging/variations';
+import { DEFAULT_PHYSICS, ropeSettings, PHYSICS_CONTROLS, PHYSICS_HELP, WIND_CONTROLS, PHYSICS_STORAGE_KEY, type RopeSettings } from './hanging/physics';
+import { defaultStudyWind, loadRopeSettings, loadWindStudies, normalizeWindStudies, WIND_STORAGE_KEY, type StudyWind } from './hanging/settings';
 import { ORIGINAL, PALETTES, pieceHeight, randomStrand, hangingBaseY, hangingX, FORMATS, compositionScale, COMPOSITIONS, type Composition, type Format, type Motion, type Strand } from './score';
 import './style.css';
 
@@ -31,32 +32,21 @@ function App() {
   const size = FORMATS[format];
   const [study, setStudy] = useState<Study>(initialStudy(params.get('study')));
   const [hanging, setHanging] = useState<HangingVariation>(initialVariation(params.get('hanging')));
-  const [physicsState, setPhysics] = useState<PhysicsSettings>(() => {
-    let saved: unknown;
-    try {
-      const current = localStorage.getItem(PHYSICS_STORAGE_KEY);
-      saved = JSON.parse(current ?? localStorage.getItem('loose-connections-physics-v1') ?? 'null');
-      if (current === null) {
-        // Adopt the approved mechanical defaults once, retaining the saved wind setup.
-        const migrated = normalizePhysics(saved);
-        PHYSICS_CONTROLS.forEach(control => { migrated[control.key] = control.initial; });
-        saved = migrated;
-      }
-    } catch { /* Use defaults if storage is unavailable. */ }
-    const initial = normalizePhysics(saved);
-    ALL_PHYSICS_CONTROLS.forEach(control => {
-      const value = params.get(`physics.${control.key}`);
-      if (value !== null && value.trim() !== '' && Number.isFinite(Number(value))) initial[control.key] = Number(value);
-    });
-    return normalizePhysics(initial);
-  });
-  const physics = useMemo(() => normalizePhysics(physicsState), [physicsState]);
+  const [rope, setRope] = useState<RopeSettings>(() => loadRopeSettings(localStorage, params));
+  const [windByVariation, setWindByVariation] = useState(() => loadWindStudies(localStorage, params, hanging));
+  const windSettings = windByVariation[hanging];
+  const wind = windSettings.strength;
+  const physics = useMemo(() => ({ ...DEFAULT_PHYSICS, ...rope, ...windSettings }), [rope, windSettings]);
+  function setStudyWind(update: Partial<StudyWind>) {
+    setWindByVariation(previous => ({ ...previous, [hanging]: { ...previous[hanging], ...update } }));
+  }
+  function setWind(strength: number) { setStudyWind({ strength }); }
   const [settingsByVariation, setSettingsByVariation] = useState<Record<HangingVariation, StudySettings>>(() => {
     const defaults = defaultSettings(hanging);
     const number = (name: string, fallback: number, min: number, max: number) => { const value = params.get(name); return value !== null && Number.isFinite(Number(value)) ? Math.max(min, Math.min(max, Number(value))) : fallback; };
     return {
       ...Object.fromEntries(HANGING_VARIATIONS.map(item => [item.id, defaultSettings(item.id)])),
-      [hanging]: { angle: number('view', defaults.angle, -45, 45), focus: number('focus', defaults.focus, -450, 450), depth: number('dof', defaults.depth, 0, 100), mist: number('mist', defaults.mist, 0, 100), rotation: number('spin', defaults.rotation, -10, 10), spread: number('spread', defaults.spread, 0, 200), facing: number('facing', defaults.facing, 0, 100), nearBlur: params.get('nearBlur') !== '0' },
+      [hanging]: { angle: number('view', defaults.angle, -45, 45), focus: number('focus', defaults.focus, -450, 450), depth: number('dof', defaults.depth, 0, 100), mist: number('mist', defaults.mist, 0, 100), rotation: number('spin', defaults.rotation, -10, 10), facing: number('facing', defaults.facing, 0, 100), nearBlur: params.get('nearBlur') !== '0' },
     } as Record<HangingVariation, StudySettings>;
   });
   const studySettings = settingsByVariation[hanging];
@@ -74,19 +64,11 @@ function App() {
   const [speed, setSpeed] = useState(2);
   const [amount, setAmount] = useState(62);
   const [rise, setRise] = useState(0);
-  const [windByVariation, setWindByVariation] = useState(() => {
-    const values = Object.fromEntries(HANGING_VARIATIONS.map(item => [item.id, defaultWind(item.id)])) as Record<HangingVariation, number>;
-    const value = params.get('wind');
-    if (value !== null && value.trim() && Number.isFinite(Number(value))) values[hanging] = Math.max(0, Math.min(100, Number(value)));
-    return values;
-  });
-  const wind = windByVariation[hanging];
-  function setWind(value: number) { setWindByVariation(previous => ({ ...previous, [hanging]: value })); }
   function windPreset(mode: 'calm' | 'turbulent' | 'directed' | 'mixed') {
-    if (mode !== 'calm') setPhysics(previous => ({ ...previous,
+    if (mode !== 'calm') setStudyWind({
       windTurbulence: mode === 'directed' ? 0 : mode === 'mixed' ? 55 : 100,
       windDirect: mode === 'directed' ? 65 : mode === 'mixed' ? 45 : 0,
-    }));
+    });
     setWind(mode === 'calm' ? 0 : 100); setPaused(false);
   }
 
@@ -118,7 +100,7 @@ function App() {
   }
   function reset() {
     setStudySettings(defaultSettings(hanging));
-    setMotion('breeze'); setSpeed(2); setAmount(62); setRise(0); setWind(defaultWind(hanging)); setPalette(0); setSoftLight(true);
+    setMotion('breeze'); setSpeed(2); setAmount(62); setRise(0); setStudyWind(defaultStudyWind(hanging)); setPalette(0); setSoftLight(true);
     setSeed(0); setOverrides({}); setEdition(1); setPaused(reduced.matches);
     setResetRevision(value => value + 1);
     setPlayhead(0); setSeek(previous => ({ time: 0, revision: previous.revision + 1 }));
@@ -134,13 +116,19 @@ function App() {
   }, [zh]);
 
   useEffect(() => {
-    try { localStorage.setItem(PHYSICS_STORAGE_KEY, JSON.stringify(physics)); } catch { /* In-memory settings still work. */ }
-  }, [physics]);
+    try { localStorage.setItem(PHYSICS_STORAGE_KEY, JSON.stringify(rope)); } catch { /* In-memory settings still work. */ }
+  }, [rope]);
+
+  useEffect(() => {
+    try { localStorage.setItem(WIND_STORAGE_KEY, JSON.stringify(windByVariation)); } catch { /* Keep per-page wind in memory. */ }
+  }, [windByVariation]);
 
   useEffect(() => {
     function sync(event: StorageEvent) {
-      if (event.key !== PHYSICS_STORAGE_KEY) return;
-      try { setPhysics(normalizePhysics(JSON.parse(event.newValue ?? 'null'))); } catch { /* Ignore invalid external settings. */ }
+      try {
+        if (event.key === PHYSICS_STORAGE_KEY) setRope(ropeSettings(JSON.parse(event.newValue ?? 'null')));
+        if (event.key === WIND_STORAGE_KEY) setWindByVariation(normalizeWindStudies(JSON.parse(event.newValue ?? 'null')));
+      } catch { /* Ignore invalid external settings. */ }
     }
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
@@ -162,12 +150,14 @@ function App() {
     url.searchParams.set('palette', PALETTES[palette].id);
     if (study === 'hanging') url.searchParams.set('wind', String(wind)); else url.searchParams.delete('wind');
     if (hanging === 'original') url.searchParams.delete('hanging'); else url.searchParams.set('hanging', hanging);
-    for (const [key, value] of Object.entries({ view: studySettings.angle, focus: studySettings.focus, dof: studySettings.depth, mist: studySettings.mist, spin: studySettings.rotation, spread: studySettings.spread, facing: studySettings.facing, nearBlur: studySettings.nearBlur ? 1 : 0 })) {
+    for (const [key, value] of Object.entries({ view: studySettings.angle, focus: studySettings.focus, dof: studySettings.depth, mist: studySettings.mist, spin: studySettings.rotation, facing: studySettings.facing, nearBlur: studySettings.nearBlur ? 1 : 0 })) {
       if (hanging === 'original') url.searchParams.delete(key); else url.searchParams.set(key, String(value));
     }
-    ALL_PHYSICS_CONTROLS.forEach(control => {
+    url.searchParams.delete('spread');
+    const defaults = { ...DEFAULT_PHYSICS, ...defaultStudyWind(hanging) };
+    [...PHYSICS_CONTROLS, ...WIND_CONTROLS].forEach(control => {
       const key = `physics.${control.key}`;
-      if (physics[control.key] === control.initial) url.searchParams.delete(key);
+      if (physics[control.key] === defaults[control.key]) url.searchParams.delete(key);
       else url.searchParams.set(key, String(physics[control.key]));
     });
     history.replaceState(null, '', url);
@@ -259,19 +249,21 @@ function App() {
           </nav>
           {hanging !== 'original' && <div className="lc-hanging-note"><p>{hangingStudy.note[zh ? 0 : 1]}{hanging === 'balance' ? (zh ? ' 拖动色块，带动整架回摆。' : ' Drag a form to set the whole mobile in motion.') : ''}</p><button onClick={replay}><RotateCcw size={12} />{zh ? '重新演绎' : 'Replay'}</button></div>}
           {hanging === 'playground' ? <div className="lc-physics-panel" aria-label={zh ? '共用物理参数' : 'Shared physics settings'}>
-            <div className="lc-physics-heading"><div><span>ONE CORD, SHARED PHYSICS</span><p>{zh ? '在这里调整一次，应用于全部悬挂演绎。' : 'Tune here once. Applied to every hanging study.'}</p></div><button onClick={() => setPhysics({ ...DEFAULT_PHYSICS })}><RotateCcw size={12} />{zh ? '重置物理参数' : 'Reset physics'}</button></div>
-            <div className="lc-physics-fields">{PHYSICS_CONTROLS.map(control => <label key={control.key} title={PHYSICS_HELP[control.key][zh ? 0 : 1]}>{zh ? control.zh : control.en}<output>{control.unit === '%' ? physics[control.key].toFixed(0) : physics[control.key].toFixed(2)}{control.unit}</output><input aria-label={zh ? control.zh : control.en} type="range" min={control.min} max={control.max} step={control.step} value={physics[control.key]} onChange={event => setPhysics(value => ({ ...value, [control.key]: Number(event.target.value) }))} /><small>{PHYSICS_HELP[control.key][zh ? 0 : 1]}</small></label>)}</div>
+            <div className="lc-physics-heading"><div><span>ONE CORD, SHARED PHYSICS</span><p>{zh ? '在这里调整一次，应用于全部悬挂演绎。' : 'Tune here once. Applied to every hanging study.'}</p></div><button onClick={() => setRope(ropeSettings(DEFAULT_PHYSICS))}><RotateCcw size={12} />{zh ? '重置物理参数' : 'Reset physics'}</button></div>
+            <div className="lc-physics-fields">{PHYSICS_CONTROLS.map(control => <label key={control.key} title={PHYSICS_HELP[control.key][zh ? 0 : 1]}>{zh ? control.zh : control.en}<output>{control.unit === '%' ? physics[control.key].toFixed(0) : physics[control.key].toFixed(2)}{control.unit}</output><input aria-label={zh ? control.zh : control.en} type="range" min={control.min} max={control.max} step={control.step} value={physics[control.key]} onChange={event => setRope(value => ({ ...value, [control.key]: Number(event.target.value) }))} /><small>{PHYSICS_HELP[control.key][zh ? 0 : 1]}</small></label>)}</div>
           </div> : <div className="lc-shared-physics-note"><span>{zh ? '物理参数与全部悬挂演绎共用' : 'Physics is shared across all hanging studies'}</span><button onClick={() => chooseHanging('playground')}>{zh ? '前往 00 调整' : 'Tune in 00'} <ArrowUpRight size={12} /></button></div>}
-          {hanging === 'playground' && <div className="lc-physics-panel lc-wind-panel" aria-label={zh ? '风场测试' : 'Wind lab'}>
-            <div className="lc-physics-heading"><div><span>WIND LAB</span><p>{zh ? '单独试一阵风，也可以让两种风叠加。' : 'Try each wind on its own, or blend the two.'}</p></div></div>
+          <div className="lc-physics-panel lc-wind-panel" aria-label={zh ? '当前演绎的风场' : 'Wind for this study'}>
+            <div className="lc-physics-heading"><div><span>{hangingStudy.number} / WIND</span><p>{zh ? '这页的风，单独调整、单独记住。绳索参数仍与 00 共用。' : 'Wind is saved for this study. Rope physics stays shared with 00.'}</p></div><button onClick={() => setStudyWind(defaultStudyWind(hanging))}><RotateCcw size={12} />{zh ? '重置这页风场' : 'Reset this wind'}</button></div>
             <div className="lc-wind-presets" role="group" aria-label={zh ? '风场预设' : 'Wind presets'}>
               {(['calm', 'turbulent', 'directed', 'mixed'] as const).map((mode, i) => <button key={mode}
                 aria-pressed={mode === 'calm' ? wind === 0 : wind > 0 && (mode === 'turbulent' ? physics.windDirect === 0 && physics.windTurbulence > 0 : mode === 'directed' ? physics.windDirect > 0 && physics.windTurbulence === 0 : physics.windDirect > 0 && physics.windTurbulence > 0)}
                 onClick={() => windPreset(mode)}>{(zh ? ['无风', '湍流风', '定向风', '叠加'] : ['Still air', 'Turbulent', 'Directed', 'Mixed'])[i]}</button>)}
             </div>
             <p className="lc-wind-directions">{zh ? '0° 向右 · ±180° 向左 · +90° 朝向镜头 · −90° 远离镜头' : '0° right · ±180° left · +90° toward you · −90° away'}</p>
-            <div className="lc-physics-fields">{WIND_CONTROLS.map(control => <label key={control.key}>{zh ? control.zh : control.en}<output>{physics[control.key].toFixed(control.unit === '×' ? 2 : 0)}{control.unit}</output><input aria-label={zh ? control.zh : control.en} type="range" min={control.min} max={control.max} step={control.step} value={physics[control.key]} onChange={event => { const amount = Number(event.target.value); setPhysics(value => ({ ...value, [control.key]: amount })); if ((control.key === 'windDirect' || control.key === 'windTurbulence') && amount > 0 && wind === 0) setWind(100); }} /></label>)}</div>
-          </div>}
+            <label className="lc-wind-strength">{zh ? '总风力' : 'Wind strength'}<output>{wind}%</output><input aria-label={zh ? '风力' : 'Wind strength'} type="range" min="0" max="100" step="1" value={wind} onChange={event => setWind(Number(event.target.value))} /></label>
+            {hanging === 'below' && <p className="lc-wind-directions">{zh ? '径向风从圆心向外吹，随实际转速增强；减速时逐渐减弱，反转仍向外吹。总风力为 0 时关闭。' : 'Radial air flows outward with actual spin speed. It fades while braking and stays outward in reverse. Wind strength 0 turns it off.'}</p>}
+            <div className="lc-physics-fields">{WIND_CONTROLS.filter(control => control.key !== 'windRadial' || hanging === 'below').map(control => <label key={control.key}>{zh ? control.zh : control.en}<output>{physics[control.key].toFixed(control.unit === '×' ? 2 : 0)}{control.unit}</output><input aria-label={zh ? control.zh : control.en} type="range" min={control.min} max={control.max} step={control.step} value={physics[control.key]} onChange={event => { const amount = Number(event.target.value); setStudyWind({ [control.key]: amount }); if ((control.key === 'windDirect' || control.key === 'windTurbulence') && amount > 0 && wind === 0) setWind(100); }} /></label>)}</div>
+          </div>
         </>}
         {study === 'hanging' && ['depth', 'below', 'oblique', 'close'].includes(hanging) && <div className="lc-spatial-controls" aria-label={zh ? '空间与景深' : 'Space and focus'}>
           {hanging === 'depth' && <div className="lc-view-presets"><span>{zh ? '视角' : 'VIEW'}</span>{[17, -10, 35].map(angle => <button key={angle} aria-pressed={studySettings.angle === angle} onClick={() => setStudySettings(value => ({ ...value, angle }))}>{angle === 17 ? (zh ? '正视' : 'Front') : angle < 0 ? (zh ? '低视角' : 'From below') : (zh ? '高视角' : 'From above')}</button>)}</div>}
@@ -283,7 +275,6 @@ function App() {
             <button className="lc-near-blur" aria-pressed={studySettings.nearBlur} onClick={() => setStudySettings(value => ({ ...value, nearBlur: !value.nearBlur }))}>{zh ? '前景失焦' : 'Foreground blur'}</button>
           </>}
           {['depth', 'below', 'oblique'].includes(hanging) && <label>{zh ? '旋转速度' : 'Rotation'}<output>{studySettings.rotation.toFixed(1)}×</output><input aria-label={zh ? '旋转速度' : 'Rotation speed'} type="range" min="-10" max="10" step=".1" value={studySettings.rotation} onChange={event => setStudySettings(value => ({ ...value, rotation: Number(event.target.value) }))} /></label>}
-          {hanging === 'below' && <label title={zh ? '控制持续旋转时向外甩开的程度；0% 时关闭外甩，保留启停惯性。' : 'Controls outward spread while rotating. At 0%, startup and braking inertia remain.'}>{zh ? '外甩强度' : 'Outward spread'}<output>{studySettings.spread}%</output><input aria-label={zh ? '外甩强度' : 'Outward spread'} type="range" min="0" max="200" step="1" value={studySettings.spread} onChange={event => setStudySettings(value => ({ ...value, spread: Number(event.target.value) }))} /></label>}
           {['depth', 'below', 'oblique'].includes(hanging) && <label>{zh ? '迎镜倾向' : 'Facing tendency'}<output>{studySettings.facing}%</output><input aria-label={zh ? '迎镜倾向' : 'Facing tendency'} type="range" min="0" max="100" step="1" value={studySettings.facing} onChange={event => setStudySettings(value => ({ ...value, facing: Number(event.target.value) }))} /></label>}
         </div>}
         <div className="lc-scene-tools">
@@ -328,7 +319,7 @@ function App() {
         <div className="lc-control-block lc-color"><span className="lc-control-label">{zh ? '色彩' : 'PALETTE'}</span><div className="lc-palettes">{PALETTES.map((p, i) => <button key={i} aria-label={p.name[zh ? 0 : 1]} title={p.name[zh ? 0 : 1]} aria-pressed={palette === i} onClick={() => setPalette(i)} style={{ background: p.paper }}>{(study !== 'hanging' ? [p.compositionColors[0], p.compositionColors[2], p.compositionColors[1]] : [p.colors[0], p.colors[1], p.colors[3]]).map(color => <span key={color} style={{ background: color }} />)}</button>)}</div></div>
         <label className="lc-control-block lc-range"><span className="lc-control-label">{zh ? '风的速度' : 'TEMPO'}<output>{speed.toFixed(1)}×</output></span><input type="range" min=".2" max="2" step=".1" value={speed} onChange={event => setSpeed(Number(event.target.value))} /></label>
         {(study !== 'hanging' || hanging === 'original') && <label className="lc-control-block lc-range"><span className="lc-control-label">{study === 'hanging' ? (zh ? '挂点起伏' : 'HANG POINTS') : (zh ? '起伏' : 'AMPLITUDE')}<output>{study === 'hanging' ? rise : amount}%</output></span><input aria-label={study === 'hanging' ? (zh ? '挂点起伏' : 'Hang point variation') : (zh ? '起伏' : 'Amplitude')} type="range" min="0" max="100" step="1" value={study === 'hanging' ? rise : amount} onChange={event => (study === 'hanging' ? setRise : setAmount)(Number(event.target.value))} /></label>}
-        {study === 'hanging' && <label className="lc-control-block lc-range" title={hanging === 'below' ? (zh ? '控制风的起伏、摆动与轻微扭转；向外张开的程度由「外甩强度」控制。' : 'Controls fluctuating sway and gentle twisting. Outward spread has its own control.') : undefined}><span className="lc-control-label">{hanging === 'below' ? (zh ? '风力 · 扰动' : 'WIND · GUSTS') : (zh ? '风力' : 'WIND')}<output>{wind}%</output></span><input aria-label={zh ? '风力' : 'Wind strength'} type="range" min="0" max="100" step="1" value={wind} onChange={event => setWind(Number(event.target.value))} /></label>}
+
         <div className="lc-actions"><button className="lc-icon-button" onClick={() => setPaused(value => !value)} aria-label={paused ? (zh ? '播放' : 'Play') : (zh ? '暂停' : 'Pause')} title={zh ? '播放 / 暂停 · 空格' : 'Play / pause · Space'}>{paused ? <Play size={17} /> : <Pause size={17} />}</button><button className="lc-remix" onClick={shuffle}><Shuffle size={15} />{zh ? '重新组合' : 'Remix'}</button><button className="lc-icon-button" onClick={reset} aria-label={zh ? '恢复原始构图' : 'Reset composition'} title={zh ? '恢复原始构图' : 'Reset composition'}><RotateCcw size={15} /></button><button className="lc-icon-button" onClick={download} aria-label={zh ? '保存 SVG' : 'Save SVG'} title={zh ? '保存 SVG' : 'Save SVG'}><ArrowDownToLine size={17} /></button></div>
       </section>
     </main>

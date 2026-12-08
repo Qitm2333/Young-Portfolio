@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createHangingRig } from '../hanging-space';
 import { FORMATS, compositionScale, type Format, type Motion, type Strand } from '../score';
 import { AnchorMotion, DEFAULT_PHYSICS, type PhysicsSettings } from './physics';
+import { addRadialWind, sampleWind, type WindSampler } from './WindField';
 
 export const HANGING_VARIATIONS = [
   { number: '00', id: 'playground', zh: 'Playground', en: 'Playground', note: ['拖动顶部挂点，观察下端的滞后、拉伸与回摆。这里调整的物理参数供所有悬挂演绎共用。', 'Drag the top anchor. Watch the lag, stretch and rebound. Physics settings apply to every hanging study.'] },
@@ -17,13 +18,15 @@ export const HANGING_VARIATIONS = [
 export type HangingVariation = typeof HANGING_VARIATIONS[number]['id'];
 export type NewVariation = Exclude<HangingVariation, 'original'>;
 export const initialVariation = (id: string | null): HangingVariation => HANGING_VARIATIONS.find(item => item.id === id)?.id ?? 'original';
-export type StudySettings = { angle: number; focus: number; depth: number; mist: number; rotation: number; spread: number; facing: number; nearBlur: boolean };
-export const DEFAULT_SETTINGS: StudySettings = { angle: 17, focus: 150, depth: 65, mist: 40, rotation: 1, spread: 100, facing: 70, nearBlur: true };
+export type StudySettings = { angle: number; focus: number; depth: number; mist: number; rotation: number; facing: number; nearBlur: boolean };
+export const DEFAULT_SETTINGS: StudySettings = { angle: 17, focus: 150, depth: 65, mist: 40, rotation: 1, facing: 70, nearBlur: true };
 export function defaultSettings(variation: HangingVariation): StudySettings {
   if (variation === 'depth') return { ...DEFAULT_SETTINGS, focus: 255, depth: 9, mist: 81, rotation: 8, facing: 25 };
-  return { ...DEFAULT_SETTINGS, focus: variation === 'close' ? 50 : DEFAULT_SETTINGS.focus };
+  if (variation === 'below') return { ...DEFAULT_SETTINGS, rotation: 2.4 };
+  if (variation === 'oblique') return { ...DEFAULT_SETTINGS, rotation: 2 };
+  return { ...DEFAULT_SETTINGS, focus: variation === 'close' ? 50 : DEFAULT_SETTINGS.focus, depth: variation === 'close' ? 38 : DEFAULT_SETTINGS.depth };
 }
-export const defaultWind = (variation: HangingVariation) => variation === 'playground' ? 0 : variation === 'depth' ? 60 : 100;
+export const defaultWind = (variation: HangingVariation) => ({ playground: 0, original: 100, depth: 60, below: 65, oblique: 65, balance: 70, close: 60, grow: 65, entrance: 50 })[variation];
 export const DURATION = 24;
 export const BIRTHS = [0, 3.2, 6.6, 10.2, 14];
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
@@ -70,26 +73,26 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
   if (id === 'below') {
     // Both rings are horizontal; every cord's rest direction is world gravity.
     for (let circle = 0; circle < 2; circle++) {
-      const radius = d * (circle ? .135 : .29), y = h * (circle ? .13 : .045);
+      const radius = d * (circle ? .135 : .275), y = h * (circle ? .13 : .045);
       const count = circle ? 6 : 8, first = circle ? 8 : 0;
       for (let j = 0; j < count; j++) {
         const angle = j / count * Math.PI * 2 + (circle ? Math.PI / 6 : 0);
         const mount = mounts[first + j];
         mount.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
         mount.rotation.y = Math.PI / 2 - angle;
-        mount.scale.setScalar(circle ? .77 : .88);
+        mount.scale.setScalar(circle ? .92 : .84);
       }
       line(group, Array.from({ length: 97 }, (_, i) => {
         const angle = i / 96 * Math.PI * 2; return point(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
       }), false, true);
     }
   } else if (ring) {
-    const rx = (id === 'depth' ? d : w) * .285, rz = id === 'depth' ? rx / Math.sqrt(1 + .24 ** 2) : d * .245;
+    const rx = (id === 'depth' ? d * .305 : w * .285), rz = id === 'depth' ? rx / Math.sqrt(1 + .24 ** 2) : d * .245;
     group.position.y = baseline;
     mounts.forEach((mount, i) => {
       const angle = i / mounts.length * Math.PI * 2 + Math.PI / 8;
       mount.position.set(Math.cos(angle) * rx, Math.sin(angle) * rz * .24, Math.sin(angle) * rz);
-      mount.scale.setScalar(id === 'oblique' ? .88 : .84);
+      mount.scale.setScalar(id === 'oblique' ? .94 : .96);
       mount.rotation.y = id === 'oblique' ? angle : Math.cos(angle) * .17;
     });
     line(group, Array.from({ length: 97 }, (_, i) => {
@@ -97,7 +100,7 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
       return point(Math.cos(a) * rx, Math.sin(a) * rz * .24, Math.sin(a) * rz);
     }), false, true);
   } else if (id === 'balance') {
-    group.position.y = h * .25;
+    group.position.y = h * .22;
     const main = new THREE.Group(); group.add(main); beams.push(main);
     line(main, [point(-w * .2, 0), point(w * .2, 0)]);
     line(group, [point(0, h * .2), point(0, 0)], true);
@@ -109,13 +112,13 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
       for (let j = 0; j < 2; j++) {
         const index = side * 2 + j;
         branch.add(mounts[index]); mounts[index].position.set((j ? 1 : -1) * w * .085, 0, 0);
-        mounts[index].scale.setScalar(index === 0 ? 1.12 : .82);
+        mounts[index].scale.setScalar(index === 0 ? 1.22 : index === 2 ? 1.04 : .9);
       }
     }
   } else if (id === 'close') {
-    const positions = [[-.45, .26, 330, 2.35], [-.12, .17, 25, 1.12], [.19, .08, 80, 1.18], [.37, .24, -240, .77]];
+    const positions = [[-.38, .26, 285, 2.05], [-.1, .18, 25, 1.24], [.22, .08, 80, 1.36], [.4, .25, -220, .9]];
     positions.forEach(([x, y, z, scale], i) => { mounts[i].position.set(x * w, y * h, z); mounts[i].scale.setScalar(scale); });
-    line(group, [point(-w * .7, h * .3, 330), ...mounts.map(mount => mount.position.clone()), point(w * .6, h * .24, -240)]);
+    line(group, [point(-w * .7, h * .3, 285), ...mounts.map(mount => mount.position.clone()), point(w * .6, h * .24, -220)]);
   } else {
     mounts[0].position.set(0, h * (format === 'portrait' ? .31 : .35), 0);
     mounts[0].scale.setScalar(format === 'portrait' ? 1.52 : 1.22);
@@ -135,17 +138,20 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
   const scaleOf = (i: number) => compositionScale(format, strands[i]);
   const ringAxis = new THREE.Vector3(0, 1, id === 'depth' ? -.24 : 0).normalize();
   const inverseOrbit = new THREE.Quaternion();
-  const radial = new THREE.Vector3();
-  const artisticAcceleration = mounts.map(() => new THREE.Vector3());
-  let interaction = 0, interactionV = 0;
-  function interact(dx: number) { interactionV = THREE.MathUtils.clamp(interactionV + dx * .008, -2, 2); rig.push(0, 0, dx * .002); }
-  function update(time: number, dt: number, wind: number, motion: Motion, _variation: number, rotation = 1, spread = 100) {
-    const strength = wind / 100;
+  const center = new THREE.Vector3();
+  let radialStrength = 0;
+  const radialAir: WindSampler = (position, _time, target) => addRadialWind(position, center, d, angularVelocity, radialStrength, getPhysics().windRadial / 100, target);
+  const beamMotion = beams.map(() => ({ roll: 0, yaw: 0, rollV: 0, yawV: 0 }));
+  const air = new THREE.Vector3(), beamPoint = new THREE.Vector3();
+  function interact(dx: number) {
+    beamMotion.forEach((state, i) => { state.rollV += dx * .0015 * (i === 0 ? .3 : i === 1 ? 1 : -.7); state.yawV += dx * .0008; });
+  }
+  function update(time: number, dt: number, wind: number, motion: Motion, _variation: number, rotation = 1) {
     if (id === 'grow') rig.setCount(0, Math.max(1, BIRTHS.filter(birth => time >= birth).length));
     if (ring) {
-      const target = rotation * (.055 + Math.sin(time * .29) * .023 + Math.sin(time * .83) * .009);
-      angularVelocity += (target - angularVelocity) * (1 - Math.exp(-dt * .45));
-      spin += angularVelocity * dt;
+      const target = rotation * .065, response = -Math.expm1(-dt * .65);
+      spin += target * dt + (angularVelocity - target) * response / .65;
+      angularVelocity += (target - angularVelocity) * response;
       if (id === 'depth') {
         // Spin within the support plane. Its normal, and therefore the chosen view, stays fixed.
         group.quaternion.setFromAxisAngle(ringAxis, spin);
@@ -158,25 +164,30 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
           mount.quaternion.copy(inverseOrbit).multiply(orientations[i]);
         });
       }
-      mounts.forEach((_, i) => {
-        // Moving world-space pins already supply all orbital inertia.
-        // Spread is an optional artistic force: 100% adds no extra acceleration.
-        radial.copy(rest[i]).applyQuaternion(group.quaternion);
-        radial.y = 0;
-        artisticAcceleration[i].copy(radial).multiplyScalar(id === 'below' ? angularVelocity ** 2 * (spread / 100 - 1) : 0);
-      });
     }
     if (id === 'playground') {
       anchorMotion.step(dt); mounts[0].position.copy(anchorMotion.position);
     }
     if (id === 'entrance') carrier!.position.x = entranceX(time, w);
-    if (dt) { interactionV += (-interaction * 2.8 - interactionV * 1.2) * dt; interaction += interactionV * dt; }
-    if (id === 'balance') beams.forEach((beam, i) => {
-      beam.rotation.z = Math.sin(time * (.31 + i * .055) + i * 1.3) * .045 * strength + interaction * (i === 0 ? .18 : i === 1 ? 1 : -.7);
-      beam.rotation.y = Math.sin(time * .17 + i) * .22 * strength + interaction * .5;
+    if (id === 'balance' && dt > 0) beams.forEach((beam, i) => {
+      // The support responds to the same spatial air field as its hanging cords.
+      // Joint momentum remains after a swipe or after the wind switches off.
+      const state = beamMotion[i], physics = getPhysics();
+      beam.getWorldPosition(beamPoint);
+      sampleWind(beamPoint, time - dt / 2, d, wind / 100, motion, physics, air);
+      const steps = Math.ceil(dt * 120), h = dt / steps;
+      for (let j = 0; j < steps; j++) {
+        state.rollV += (air.x / d * .35 / physics.inertia - state.roll * 2.8 * physics.gravity) * h;
+        state.yawV += (air.z / d * .6 / physics.inertia - state.yaw * .85) * h;
+        const decay = Math.exp(-(physics.damping + .4) * h);
+        state.rollV *= decay; state.yawV *= decay;
+        state.roll += state.rollV * h; state.yaw += state.yawV * h;
+      }
+      beam.rotation.set(0, state.yaw, state.roll);
     });
-    rig.step(time, dt, id === 'entrance' ? wind * .05 : wind * .62, motion,
-      strand => id === 'below' ? artisticAcceleration[strand] : undefined);
+    group.getWorldPosition(center);
+    radialStrength = wind / 100;
+    rig.step(time, dt, wind, motion, id === 'below' ? radialAir : undefined);
     rig.cards.forEach((card, i) => {
       if (id !== 'grow') return;
       const u = clamp((time - BIRTHS[card.joint]) / .48);
@@ -187,13 +198,13 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
     });
   }
   function reset() {
-    rig.reset(); interaction = 0; interactionV = 0; spin = 0; angularVelocity = 0;
+    rig.reset(); spin = 0; angularVelocity = 0;
     group.rotation.set(0, 0, 0);
     mounts.forEach((mount, i) => { mount.position.copy(rest[i]); mount.quaternion.copy(orientations[i]); });
     anchorMotion.reset(rest[0]);
     if (carrier) carrier.position.x = entranceX(0, w);
     beams.forEach(beam => beam.rotation.set(0, 0, 0));
-    artisticAcceleration.forEach(acceleration => acceleration.set(0, 0, 0));
+    beamMotion.forEach(state => { state.roll = state.yaw = state.rollV = state.yawV = 0; });
     update(0, 0, 0, 'breeze', rise);
   }
   const lookAt = new THREE.Vector3(0, id === 'oblique' ? -h * .02 : 0, 0);

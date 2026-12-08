@@ -4,12 +4,54 @@ import { Vector3 } from 'three';
 import { createServer } from 'vite';
 const server = await createServer({ logLevel: 'silent', server: { middlewareMode: true }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
 after(() => server.close());
-const { sampleWind } = await server.ssrLoadModule('/projects/loose-connections/hanging/WindField.ts');
+const { sampleWind, addRadialWind } = await server.ssrLoadModule('/projects/loose-connections/hanging/WindField.ts');
 const { SurfaceSwipe } = await server.ssrLoadModule('/projects/loose-connections/hanging/SurfaceSwipe.ts');
 const { DEFAULT_PHYSICS, normalizePhysics } = await server.ssrLoadModule('/projects/loose-connections/hanging/physics.ts');
 const { createVariation } = await server.ssrLoadModule('/projects/loose-connections/hanging/variations.ts');
 const { ORIGINAL } = await server.ssrLoadModule('/projects/loose-connections/score.ts');
 const sample = (point, time, settings = {}, strength = 1) => sampleWind(point, time, 1080, strength, 'breeze', { ...DEFAULT_PHYSICS, ...settings }, new Vector3());
+
+test('radial air points outward on both sides, scales with speed, and never adds lift or flips when reversing', () => {
+  const center = new Vector3(30, 400, -50), point = center.clone().add(new Vector3(200, -300, 100));
+  const radial = (point, speed, strength = 1) => addRadialWind(point, center, 1080, speed, strength, 1, new Vector3());
+  const air = radial(point, .3);
+  assert.equal(air.y, 0);
+  assert.ok(air.dot(point.clone().sub(center)) > 0);
+  assert.ok(radial(center.clone().multiplyScalar(2).sub(point), .3).add(air).length() < 1e-9);
+  assert.deepEqual(radial(point, -.3).toArray(), air.toArray());
+  assert.ok(radial(point, .6).distanceTo(air.clone().multiplyScalar(2)) < 1e-9);
+  assert.deepEqual(radial(point, 0).toArray(), [0, 0, 0]);
+  assert.deepEqual(radial(point, .3, 0).toArray(), [0, 0, 0]);
+  assert.deepEqual(radial(center, .3).toArray(), [0, 0, 0]);
+  assert.ok(radial(center.clone().add(new Vector3(.001, -500, 0)), .3).length() < .01, 'flow stays continuous at the center');
+});
+
+test('03 radial air opens both rings through drag while preserving rigid forms, then settles after braking', () => {
+  const simulate = (gain, spin, wind = 100) => {
+    const physics = { ...DEFAULT_PHYSICS, windRadial: gain, windTurbulence: 0, windDirect: 0 };
+    const study = createVariation('below', 'portrait', ORIGINAL, 0, () => physics); study.reset();
+    for (let f = 1; f <= 600; f++) study.update(f / 60, 1 / 60, wind, 'breeze', 0, spin);
+    return study;
+  };
+  const spread = study => study.rig.ropes.map(rope => {
+    const anchor = rope.particles[0].position, radial = new Vector3(anchor.x, 0, anchor.z).normalize();
+    return rope.particles[rope.bodies.at(-1).bottom].position.clone().sub(anchor).dot(radial);
+  });
+  const natural = spread(simulate(0, 10)), outward = simulate(100, 10), reverse = spread(simulate(100, -10));
+  spread(outward).forEach((value, i) => {
+    assert.ok(value > natural[i] + 25, `strand ${i}: air opens inner and outer rings beyond natural centrifugal motion`);
+    assert.ok(Math.abs(value - reverse[i]) < .001, 'reverse rotation still blows outward');
+  });
+  assert.ok(outward.rig.states.every(state => Math.abs(state.yaw) < 1e-10), 'steady centerline radial air must not invent a once-per-orbit self-twist');
+  for (const rope of outward.rig.ropes) for (const body of rope.bodies) {
+    const span = rope.constraints.find(c => c.kind === 'paper' && c.a === body.top);
+    assert.ok(Math.abs(rope.particles[body.top].position.distanceTo(rope.particles[body.bottom].position) - span.length) < .01);
+  }
+  // Keep the wind on: stopping the support must itself fade radial air away.
+  for (let f = 601; f <= 3000; f++) outward.update(f / 60, 1 / 60, 100, 'breeze', 0, 0);
+  assert.ok(spread(outward).every(value => Math.abs(value) < .1), 'cords return to hanging vertically without disabling the wind');
+  assert.ok(outward.rig.ropes.every(rope => rope.particles.every(p => p.velocity.length() < .1)));
+});
 
 test('directional air is steady and follows horizontal, depth and elevation controls', () => {
   for (const angle of [0, 90, 180, -90]) for (const elevation of [-60, 0, 60]) {

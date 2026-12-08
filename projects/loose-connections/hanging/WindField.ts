@@ -4,6 +4,18 @@ import type { PhysicsSettings } from './physics';
 
 export type WindSampler = (position: THREE.Vector3, time: number, target: THREE.Vector3) => THREE.Vector3;
 
+/** Add horizontal air flowing away from a spinning support's center. Air speed
+ * follows actual angular speed, including the gradual start and stop. The core
+ * softens continuously to zero so crossing the axis never flips the flow. */
+export function addRadialWind(position: THREE.Vector3, center: THREE.Vector3, dimension: number, angularVelocity: number, strength: number, gain: number, target: THREE.Vector3) {
+  const x = position.x - center.x, z = position.z - center.z;
+  const core = dimension * .12;
+  const speed = dimension * Math.abs(angularVelocity) * 2.4 * strength * gain / Math.sqrt(x * x + z * z + core * core);
+  target.x += x * speed;
+  target.z += z * speed;
+  return target;
+}
+
 /** Continuous, deterministic air velocity in world space. Directional flow and
  * spatial eddies add together; neither prescribes a paper or rope angle.
  */

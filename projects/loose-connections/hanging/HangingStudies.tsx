@@ -35,7 +35,7 @@ export function HangingStudies(props: Props) {
     const distance = height / (2 * Math.tan(THREE.MathUtils.degToRad(12)));
     const study = createVariation(props.variation, props.format, props.strands, props.rise, () => config.current.physics);
     function view() {
-      if (props.variation === 'below') { camera.fov = 70; camera.updateProjectionMatrix(); camera.position.set(0, -d * .85, 0); camera.up.set(0, 0, -1); }
+      if (props.variation === 'below') { camera.fov = 70; camera.updateProjectionMatrix(); camera.position.set(0, -d * .9, 0); camera.up.set(0, 0, -1); }
       else if (props.variation === 'oblique') camera.position.set(0, -d * .9, distance * .85);
       else {
         const angle = (props.variation === 'depth' ? config.current.settings.angle : 0) * Math.PI / 180;
@@ -78,11 +78,13 @@ export function HangingStudies(props: Props) {
       support.parent.add(new THREE.Mesh(geom, material));
     });
     const heads: (() => void)[] = [];
+    const beads: THREE.Mesh[] = [];
+    const cameraOrientation = new THREE.Quaternion(), parentOrientation = new THREE.Quaternion();
     let anchorHandle: THREE.Mesh | undefined;
     study.mounts.forEach((mount, i) => {
       const scale = study.scaleOf(i);
       const bead = new THREE.Mesh(beadGeometry, dotMaterials[[1, 3, 0, 1, 3][i % 5]]);
-      bead.scale.setScalar(9.5 * scale); mount.add(bead);
+      bead.scale.setScalar(9.5 * scale); mount.add(bead); beads.push(bead);
       if (props.variation === 'playground') {
         const material = new THREE.MeshBasicMaterial({ color: props.palette.colors[1], side: THREE.DoubleSide, transparent: true, opacity: .5, toneMapped: false });
         const handleGeometry = new THREE.RingGeometry(16 * scale, 17.5 * scale, 64);
@@ -91,7 +93,7 @@ export function HangingStudies(props: Props) {
       }
       heads.push(ropeFilaments(study.rig, i, threadGeometry, ink, scale));
       const tail = study.rig.tassels[i];
-      const tip = new THREE.Mesh(beadGeometry, dotMaterials[i % 4]); tip.scale.setScalar(5.5 * scale); tail.tip.add(tip);
+      const tip = new THREE.Mesh(beadGeometry, dotMaterials[i % 4]); tip.scale.setScalar(5.5 * scale); tail.tip.add(tip); beads.push(tip);
       if (study.focus) mount.traverse(object => object.layers.set(i + 1));
     });
     const growingLinks = props.variation === 'grow' ? study.rig.cards.slice(1).map((card, i) => {
@@ -102,6 +104,12 @@ export function HangingStudies(props: Props) {
     function connect() {
       heads.forEach(update => update());
       study.group.updateMatrixWorld(true);
+      // Endpoint dots remain round in the upward view; the paper keeps its own free orientation.
+      camera.getWorldQuaternion(cameraOrientation);
+      beads.forEach(bead => {
+        bead.parent!.getWorldQuaternion(parentOrientation).invert();
+        bead.quaternion.copy(parentOrientation.multiply(cameraOrientation));
+      });
       growingLinks.forEach(({ mesh, card, previous, index }) => {
         const progress = ease((time - BIRTHS[card.joint] + .22) / .5);
         mesh.visible = progress > 0;
@@ -145,19 +153,19 @@ export function HangingStudies(props: Props) {
       const current = config.current;
       while (time < to) {
         const step = Math.min(1 / 60, to - time); time += step;
-        study.update(time, step, current.wind, current.motion, current.rise, current.settings.rotation, current.settings.spread);
+        study.update(time, step, current.wind, current.motion, current.rise, current.settings.rotation);
         orient(step);
       }
-      study.update(time, 0, current.wind, current.motion, current.rise, current.settings.rotation, current.settings.spread); reveal();
+      study.update(time, 0, current.wind, current.motion, current.rise, current.settings.rotation); reveal();
     }
     function tick(stamp: number) {
       const dt = last ? Math.min((stamp - last) / 1000, .04) : 0; last = stamp;
       const current = config.current;
       if (seekRevision !== current.seek.revision) { seekRevision = current.seek.revision; seek(current.seek.time); }
       if (!current.paused && dt) {
-        const step = dt * current.speed * .6; time += step;
-        study.update(time, step, current.wind, current.motion, current.rise, current.settings.rotation, current.settings.spread); orient(step); reveal();
-      } else study.update(time, 0, current.wind, current.motion, current.rise, current.settings.rotation, current.settings.spread);
+        const step = dt * current.speed; time += step;
+        study.update(time, step, current.wind, current.motion, current.rise, current.settings.rotation); orient(step); reveal();
+      } else study.update(time, 0, current.wind, current.motion, current.rise, current.settings.rotation);
       render(); element.dataset.motionTime = time.toFixed(3);
       if (Math.abs(time - report) > .2) { report = time; current.onTime(time); }
       if (visible && !document.hidden) frame = requestAnimationFrame(tick);

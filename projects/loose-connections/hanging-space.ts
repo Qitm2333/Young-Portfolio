@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { sampleWind } from './hanging/WindField';
+import { sampleWind, type WindSampler } from './hanging/WindField';
 import { RopeSimulation } from './hanging/RopeSimulation';
 import { DEFAULT_PHYSICS, type PhysicsSettings } from './hanging/physics';
 import { FORMATS, compositionScale, hangingBaseY, hangingX, pieceHeight, type Format, type Motion, type Strand } from './score';
@@ -39,6 +39,7 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
   const counts = indices.map(list => list.length);
   const ropes: (RopeSimulation | undefined)[] = roots.map(() => undefined);
   const headings = roots.map(() => new THREE.Quaternion());
+  const headingMotion = roots.map(() => ({ angle: 0, target: 0, velocity: 0 }));
   const twists = cards.map(() => ({ angle: 0, velocity: 0 }));
   const tassels = strands.map((strand, strandIndex) => {
     const scale = compositionScale(format, strand), index = indices[strandIndex].at(-1)!;
@@ -55,13 +56,40 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
   const anchor = new THREE.Vector3(), scaleVector = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0);
   const direction = new THREE.Vector3(), quaternion = new THREE.Quaternion(), inverse = new THREE.Quaternion();
   const windVelocity = new THREE.Vector3(), impulse = new THREE.Vector3(), viewQuaternion = new THREE.Quaternion();
+  const supportNormal = new THREE.Vector3(), supportQuaternion = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+
+  function supportHeading(root: THREE.Object3D) {
+    root.getWorldQuaternion(supportQuaternion);
+    supportNormal.set(0, 0, 1).applyQuaternion(supportQuaternion);
+    return Math.atan2(supportNormal.x, supportNormal.z);
+  }
+
+  function turnHeading(strand: number, dt: number, physics: PhysicsSettings) {
+    if (dt <= 0) return;
+    const state = headingMotion[strand], raw = supportHeading(roots[strand]);
+    const target = state.target + Math.atan2(Math.sin(raw - state.target), Math.cos(raw - state.target));
+    const steps = Math.ceil(dt * 120), h = dt / steps;
+    const stiffness = 7 / physics.inertia, damping = 1.4 * Math.sqrt(stiffness) + physics.damping * .5;
+    for (let i = 1; i <= steps; i++) {
+      const movingTarget = THREE.MathUtils.lerp(state.target, target, i / steps);
+      state.velocity += (movingTarget - state.angle) * stiffness * h;
+      state.velocity *= Math.exp(-damping * h);
+      state.angle += state.velocity * h;
+    }
+    state.target = target;
+    headings[strand].setFromAxisAngle(up, state.angle);
+  }
 
   function build(strand: number) {
     const root = roots[strand], old = ropes[strand];
     root.updateWorldMatrix(true, false); root.getWorldPosition(anchor); root.getWorldScale(scaleVector);
     const scale = compositionScale(format, strands[strand]) * scaleVector.x;
     const rope = new RopeSimulation(dimension, 4 * scale ** 2);
-    if (!old) root.getWorldQuaternion(headings[strand]);
+    if (!old) {
+      const angle = supportHeading(root);
+      Object.assign(headingMotion[strand], { angle, target: angle, velocity: 0 });
+      headings[strand].setFromAxisAngle(up, angle);
+    }
     rope.addParticle(anchor, 0, 0);
     function cord(from: number, length: number, steps: number, tail = false) {
       const list = [from];
@@ -128,6 +156,9 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
     const rope = ropes[strand]!;
     rope.bodies.forEach((body, joint) => {
       const index = indices[strand][joint], state = states[index], twist = twists[index];
+      // Extra centerline flow acts through the particle drag, without imposing
+      // a torsional moment. Mapping radial world-Z velocity to twist creates a
+      // resonant once-per-orbit self-rotation even in perfectly steady air.
       sampleWind(rope.particles[body.top].position, time, dimension, strength, motion, getPhysics(), windVelocity);
       direction.subVectors(rope.particles[body.bottom].position, rope.particles[body.top].position).normalize();
       quaternion.setFromUnitVectors(down, direction).multiply(headings[strand]);
@@ -165,16 +196,23 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
       root.position.set(x - width / 2, height / 2 - hangingBaseY(x, width, height, rise), Math.sin(x / width * Math.PI) * 14);
     });
   }
-  function step(time: number, dt: number, wind: number, motion: Motion, drive?: (strand: number) => THREE.Vector3 | undefined) {
+  function step(time: number, dt: number, wind: number, motion: Motion, extraAir?: WindSampler) {
     const physics = getPhysics(), strength = wind / 100;
+    const air: WindSampler = (position, at, target) => {
+      sampleWind(position, at, dimension, strength, motion, physics, target);
+      return extraAir ? extraAir(position, at, target) : target;
+    };
     roots.forEach((root, strand) => {
       root.rotation.set(0, 0, 0); root.updateWorldMatrix(true, false);
       const rope = ropes[strand] ?? build(strand);
+      // A turning attachment carries its torsional rest frame with it. Follow
+      // with angular momentum instead of freezing the frame in world space or
+      // locking each paper directly to the support's instantaneous rotation.
+      turnHeading(strand, dt, physics);
       root.getWorldPosition(anchor);
       rope.step(dt, anchor, {
         gravity: dimension * .7 * physics.gravity, physics, time,
-        wind: (position, at, target) => sampleWind(position, at, dimension, strength, motion, physics, target),
-        acceleration: drive?.(strand),
+        wind: air,
       });
       render(strand, dt, time, strength, motion);
     });
