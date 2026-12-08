@@ -96,6 +96,159 @@ test('rotation is independent of wind and zero rotation starts stationary', () =
   }
 });
 
+test('02 transfers orbital acceleration to still-air cords, reverses on braking and settles', () => {
+  const axis = new Vector3(0, 1, -.24).normalize();
+  for (const format of ['portrait', 'landscape']) for (const speed of [-10, 10]) {
+    const study = createVariation('depth', format, ORIGINAL, 0);
+    study.reset();
+    const indices = study.rig.cards.flatMap((card, i) => card.strandIndex === 0 ? [i] : []);
+    function offsets() {
+      study.group.updateMatrixWorld(true);
+      const anchor = position(study.mounts[0]);
+      const radius = anchor.clone().sub(study.group.position);
+      const tangent = new Vector3().crossVectors(axis, radius); tangent.y = 0; tangent.normalize();
+      radius.y = 0; radius.normalize();
+      const first = position(study.rig.pivots[indices[0]]).sub(anchor);
+      const last = position(study.rig.pivots[indices.at(-1)]).sub(anchor);
+      return { first: first.dot(tangent), last: last.dot(tangent), radial: last.dot(radius), distance: Math.hypot(last.x, last.z) };
+    }
+    study.update(1, 0, 0, 'breeze', 0, speed);
+    assert.equal(offsets().distance, 0, 'paused input changes must not move the chain');
+    advance(study, 1, 0, 0, speed);
+    let offset = offsets();
+    assert.ok(offset.first * speed < -10, `${format}/${speed}: the first form must lag behind the accelerating support`);
+    assert.ok(offset.last * speed < offset.first * speed * 2, 'lower forms must have greater displacement');
+    advance(study, 10, 0, 1, speed);
+    assert.ok(offsets().radial > 20, 'sustained rotation must spread the cord outward even without wind');
+    const spinning = snapshot(study);
+    study.update(10, 0, 0, 'breeze', 0, 0);
+    assert.deepEqual(snapshot(study), spinning, 'turning the control to zero while paused must preserve the pose');
+    advance(study, 11, 0, 10, 0);
+    offset = offsets();
+    assert.ok(offset.last * speed > 50, 'braking must carry the lower forms forward');
+    study.rig.pivots.forEach((pivot, i) => {
+      const card = study.rig.cards[i];
+      assert.ok(Math.abs(position(pivot).distanceTo(position(pivot.parent)) - card.linkLength * study.mounts[card.strandIndex].scale.x) < 1e-8);
+    });
+    advance(study, 40, 0, 11, 0);
+    assert.ok(offsets().distance < .05, 'motion must decay back to vertical after stopping');
+    study.reset(); advance(study, 10, 0, 0, speed);
+    snapshot(study).forEach((value, i) => assert.ok(Math.abs(value - spinning[i]) < 1e-8, 'rewinding must reproduce orbital inertia'));
+    study.reset(); advance(study, 5, 0, 0, 0);
+    assert.equal(offsets().distance, 0, 'zero wind and zero rotation must rest');
+  }
+});
+
+test('02 plucks the selected form locally and passes a bending wave along its cord', () => {
+  for (const format of ['portrait', 'landscape']) {
+    const study = createVariation('depth', format, ORIGINAL, 0);
+    const indices = study.rig.cards.flatMap((card, i) => card.strandIndex === 0 ? [i] : []);
+    study.reset(); study.group.updateMatrixWorld(true);
+    const anchors = study.mounts.map(position), rest = study.rig.pivots.map(position);
+    const displacement = () => indices.map(i => position(study.rig.pivots[i]).distanceTo(rest[i]));
+    function pluckAndAdvance() {
+      study.rig.pluck(indices[2], 0, 1.2);
+      study.update(1 / 120, 1 / 120, 0, 'breeze', 0, 0);
+    }
+    pluckAndAdvance();
+    const first = displacement();
+    assert.ok(first[2] > .3 && first[2] > first[0] * 20 && first[2] > first.at(-1) * 20,
+      'the picked form must move first instead of rotating the entire cord around its top');
+    assert.ok(study.rig.pivots[indices[1]].rotation.z * study.rig.pivots[indices[2]].rotation.z < 0,
+      'the adjacent links must counter-rotate and form a bend');
+    const immediate = snapshot(study);
+    study.update(1 / 120, 0, 0, 'breeze', 0, 0);
+    assert.deepEqual(snapshot(study), immediate, 'pausing must freeze the bending response');
+    advance(study, .6, 0, 1 / 120, 0);
+    const propagated = displacement();
+    assert.ok(propagated[0] > first[0] + .5 && propagated.at(-1) > first.at(-1) + .5,
+      'the disturbance must travel both up and down from the picked form');
+    study.mounts.forEach((mount, i) => assert.ok(position(mount).distanceTo(anchors[i]) < 1e-9));
+    study.rig.pivots.forEach((pivot, i) => {
+      const card = study.rig.cards[i];
+      assert.ok(Math.abs(position(pivot).distanceTo(position(pivot.parent)) - card.linkLength * study.mounts[card.strandIndex].scale.x) < 1e-8);
+      if (card.strandIndex !== 0) assert.ok(position(pivot).distanceTo(rest[i]) < 1e-9, 'other cords must remain undisturbed');
+    });
+    advance(study, 20, 0, .6, 0);
+    assert.ok(displacement().every(value => value < .01), 'the local pluck must settle without permanent deformation');
+    study.reset(); pluckAndAdvance();
+    snapshot(study).forEach((value, i) => assert.ok(Math.abs(value - immediate[i]) < 1e-9, 'reset must clear all interaction momentum'));
+    for (let frame = 1; frame <= 600; frame++) {
+      if (frame < 60) study.rig.pluck(indices[frame % indices.length], .3, frame % 2 ? 1 : -1);
+      study.update(frame * .08, .08, 60, 'breeze', 0, 8);
+    }
+    assert.ok(snapshot(study).every(Number.isFinite), 'repeated plucks must remain stable with wind and rotation');
+  }
+});
+
+test('02 keeps the light endpoint soft without coiling or snapping after repeated bottom plucks', () => {
+  for (const format of ['portrait', 'landscape']) for (const dt of [1 / 120, 1 / 60, .08]) for (const rotation of [0, -10, 8]) {
+    const study = createVariation('depth', format, ORIGINAL, 0);
+    study.reset();
+    const tail = study.rig.tassels[0], length = 54 * tail.scale;
+    let previous, peakBend = 0;
+    for (let frame = 1; frame <= Math.ceil(6 / dt); frame++) {
+      if (frame * dt < .35) study.rig.pluck(tail.index, .4, .8);
+      study.update(frame * dt, dt, rotation === 0 ? 0 : 60, 'breeze', 0, rotation);
+      const tip = tail.base.worldToLocal(position(tail.tip));
+      assert.ok(tip.y < -length * .75, 'the endpoint must hang below its attachment instead of flipping upward');
+      if (previous) assert.ok(tip.distanceTo(previous) / dt < length * 2.5, 'tail motion relative to its form must stay smooth');
+      peakBend = Math.max(peakBend, Math.hypot(tip.x, tip.z));
+      previous = tip;
+      for (const joint of tail.joints.slice(1)) {
+        assert.ok(Math.abs(position(joint).distanceTo(position(joint.parent)) - 9 * tail.scale * study.mounts[0].scale.x) < 1e-8);
+      }
+    }
+    assert.ok(peakBend > length * .05, 'the light tail must still flex independently of the form');
+    advance(study, 40, 0, Math.ceil(6 / dt) * dt, 0);
+    for (const state of tail.states) for (const value of Object.values(state)) assert.ok(Math.abs(value) < 1e-5, 'the endpoint must settle after releasing');
+    study.reset();
+    for (const state of tail.states) for (const value of Object.values(state)) assert.equal(value, 0, 'rewind must clear tail momentum');
+  }
+});
+
+test('every spatial study shares local cord bending and a stable light endpoint', () => {
+  for (const id of ids) for (const format of ['portrait', 'landscape']) for (const dt of [1 / 60, .08]) {
+    const study = createVariation(id, format, ORIGINAL, 0), control = createVariation(id, format, ORIGINAL, 0);
+    study.reset(); control.reset();
+    const start = id === 'grow' ? 16 : 0;
+    advance(study, start, 0, 0, 0); advance(control, start, 0, 0, 0);
+    const indices = study.rig.cards.flatMap((card, i) => card.strandIndex === 0 ? [i] : []);
+    const selected = indices[1];
+    study.rig.pluck(selected, 0, 1.2);
+    study.update(start + 1 / 120, 1 / 120, 0, 'breeze', 0, 0);
+    control.update(start + 1 / 120, 1 / 120, 0, 'breeze', 0, 0);
+    const offset = indices.map(i => position(study.rig.pivots[i]).distanceTo(position(control.rig.pivots[i])));
+    assert.ok(offset[1] > .3 && offset[1] > offset[0] * 20 && offset[1] > offset.at(-1) * 20, `${id}/${format}: a picked form must bend locally`);
+    const tail = study.rig.tassels[0], length = 54 * tail.scale;
+    let previous, peakBend = 0;
+    for (let frame = 1; frame <= Math.ceil(6 / dt); frame++) {
+      if (frame * dt < .35) study.rig.pluck(tail.index, .4, .8);
+      study.update(start + 1 / 120 + frame * dt, dt, 100, 'breeze', 0, -10);
+      const tip = tail.base.worldToLocal(position(tail.tip));
+      assert.ok(tip.y < -length * .75, `${id}/${format}: the endpoint must not coil upward`);
+      if (previous) assert.ok(tip.distanceTo(previous) / dt < length * 2.5, `${id}/${format}: the endpoint must move smoothly`);
+      peakBend = Math.max(peakBend, Math.hypot(tip.x, tip.z)); previous = tip;
+    }
+    assert.ok(peakBend > length * .05, `${id}/${format}: the tail must retain its own soft motion`);
+    const paused = snapshot(study), time = start + 1 / 120 + Math.ceil(6 / dt) * dt;
+    study.update(time, 0, 100, 'breeze', 0, -10);
+    assert.deepEqual(snapshot(study), paused, `${id}/${format}: pausing must freeze interaction and tail motion`);
+    advance(study, time + 35, 0, time, 0);
+    for (const state of tail.states) for (const value of Object.values(state)) assert.ok(Math.abs(value) < 1e-5, `${id}/${format}: the tail must settle`);
+  }
+});
+
+test('the growing bookmark drives its light tail from the last visible form', () => {
+  const study = createVariation('grow', 'portrait', ORIGINAL, 0);
+  study.reset();
+  for (let i = 0; i < BIRTHS.length; i++) {
+    const time = BIRTHS[i] + .2;
+    advance(study, time, 0, i ? BIRTHS[i - 1] + .2 : 0, 0);
+    assert.equal(study.rig.tassels[0].index, i);
+  }
+});
+
 test('dragging the balance mobile moves its support beams and releases into damped motion', () => {
   const study = createVariation('balance', 'portrait', ORIGINAL, 0);
   study.reset();

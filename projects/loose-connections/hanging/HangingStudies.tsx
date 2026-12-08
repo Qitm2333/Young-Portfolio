@@ -183,7 +183,7 @@ export function HangingStudies(props: Props) {
       const dx = event.clientX - press.x, dy = event.clientY - press.y;
       if (Math.hypot(event.clientX - press.startX, event.clientY - press.startY) > 4) press.moved = true;
       if (!config.current.paused) {
-        study.rig.push(study.rig.cards[press.index].strandIndex, dy * .003, dx * .004);
+        study.rig.pluckFromView(press.index, dx, dy, camera);
         if (props.variation === 'balance') study.interact(dx);
       }
       press.x = event.clientX; press.y = event.clientY;

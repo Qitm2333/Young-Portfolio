@@ -103,7 +103,7 @@ export function HangingSpace(props: Props) {
     });
     const textures = new Map<string, Promise<Pigment>>();
     const rig = createHangingRig(props.format, props.strands, props.rise);
-    const { cards, roots, faces, states, tassels } = rig;
+    const { cards, roots, faces, tassels } = rig;
     roots.forEach(root => scene.add(root));
     const filamentGeometry = new THREE.CylinderGeometry(1, 1, 1, 8);
     const filamentMaterial = new THREE.MeshBasicMaterial({ color: props.palette.ink, toneMapped: false });
@@ -189,9 +189,7 @@ export function HangingSpace(props: Props) {
       const dx = event.clientX - press.x, dy = event.clientY - press.y;
       if (Math.hypot(event.clientX - press.startX, event.clientY - press.startY) > 4) press.moved = true;
       if (!config.current.paused) {
-        states[press.index].rollV += dx * .004;
-        states[press.index].yawV += dx * .003;
-        states[press.index].pitchV += dy * .005;
+        rig.pluckFromView(press.index, dx, dy, camera);
       }
       press.x = event.clientX; press.y = event.clientY;
     }

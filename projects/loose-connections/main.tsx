@@ -11,7 +11,7 @@ import { Paper, PrintDefinitions } from './Print';
 import { HangingTypography } from './HangingTypography';
 import { HangingSpace } from './HangingSpace';
 import { HangingStudies } from './hanging/HangingStudies';
-import { defaultSettings, DURATION, HANGING_VARIATIONS, initialVariation, type StudySettings, type HangingVariation } from './hanging/variations';
+import { defaultSettings, defaultWind, DURATION, HANGING_VARIATIONS, initialVariation, type StudySettings, type HangingVariation } from './hanging/variations';
 import { ORIGINAL, PALETTES, pieceHeight, randomStrand, hangingBaseY, hangingX, FORMATS, compositionScale, COMPOSITIONS, type Composition, type Format, type Motion, type Strand } from './score';
 import './style.css';
 
@@ -35,7 +35,7 @@ function App() {
     const number = (name: string, fallback: number, min: number, max: number) => { const value = params.get(name); return value !== null && Number.isFinite(Number(value)) ? Math.max(min, Math.min(max, Number(value))) : fallback; };
     return {
       ...Object.fromEntries(HANGING_VARIATIONS.map(item => [item.id, defaultSettings(item.id)])),
-      [hanging]: { angle: number('view', defaults.angle, -45, 45), focus: number('focus', defaults.focus, -450, 450), depth: number('dof', defaults.depth, 0, 100), mist: number('mist', defaults.mist, 0, 100), rotation: number('spin', defaults.rotation, 0, 3), facing: number('facing', defaults.facing, 0, 100), nearBlur: params.get('nearBlur') !== '0' },
+      [hanging]: { angle: number('view', defaults.angle, -45, 45), focus: number('focus', defaults.focus, -450, 450), depth: number('dof', defaults.depth, 0, 100), mist: number('mist', defaults.mist, 0, 100), rotation: number('spin', defaults.rotation, -10, 10), facing: number('facing', defaults.facing, 0, 100), nearBlur: params.get('nearBlur') !== '0' },
     } as Record<HangingVariation, StudySettings>;
   });
   const studySettings = settingsByVariation[hanging];
@@ -53,7 +53,9 @@ function App() {
   const [speed, setSpeed] = useState(2);
   const [amount, setAmount] = useState(62);
   const [rise, setRise] = useState(0);
-  const [wind, setWind] = useState(100);
+  const [windByVariation, setWindByVariation] = useState(() => Object.fromEntries(HANGING_VARIATIONS.map(item => [item.id, defaultWind(item.id)])) as Record<HangingVariation, number>);
+  const wind = windByVariation[hanging];
+  function setWind(value: number) { setWindByVariation(previous => ({ ...previous, [hanging]: value })); }
   const [seed, setSeed] = useState(0);
   const [resetRevision, setResetRevision] = useState(0);
   const [edition, setEdition] = useState(1);
@@ -82,7 +84,7 @@ function App() {
   }
   function reset() {
     setStudySettings(defaultSettings(hanging));
-    setMotion('breeze'); setSpeed(2); setAmount(62); setRise(0); setWind(100); setPalette(0); setSoftLight(true);
+    setMotion('breeze'); setSpeed(2); setAmount(62); setRise(0); setWind(defaultWind(hanging)); setPalette(0); setSoftLight(true);
     setSeed(0); setOverrides({}); setEdition(1); setPaused(reduced.matches);
     setResetRevision(value => value + 1);
     setPlayhead(0); setSeek(previous => ({ time: 0, revision: previous.revision + 1 }));
@@ -213,7 +215,7 @@ function App() {
             <label>{zh ? '雾感' : 'Mist'}<output>{studySettings.mist}%</output><input aria-label={zh ? '雾感' : 'Mist'} type="range" min="0" max="100" step="1" value={studySettings.mist} onChange={event => setStudySettings(value => ({ ...value, mist: Number(event.target.value) }))} /></label>
             <button className="lc-near-blur" aria-pressed={studySettings.nearBlur} onClick={() => setStudySettings(value => ({ ...value, nearBlur: !value.nearBlur }))}>{zh ? '前景失焦' : 'Foreground blur'}</button>
           </>}
-          {['depth', 'below', 'oblique'].includes(hanging) && <label>{zh ? '旋转速度' : 'Rotation'}<output>{studySettings.rotation.toFixed(1)}×</output><input aria-label={zh ? '旋转速度' : 'Rotation speed'} type="range" min="0" max="3" step=".1" value={studySettings.rotation} onChange={event => setStudySettings(value => ({ ...value, rotation: Number(event.target.value) }))} /></label>}
+          {['depth', 'below', 'oblique'].includes(hanging) && <label>{zh ? '旋转速度' : 'Rotation'}<output>{studySettings.rotation.toFixed(1)}×</output><input aria-label={zh ? '旋转速度' : 'Rotation speed'} type="range" min="-10" max="10" step=".1" value={studySettings.rotation} onChange={event => setStudySettings(value => ({ ...value, rotation: Number(event.target.value) }))} /></label>}
           {['depth', 'below', 'oblique'].includes(hanging) && <label>{zh ? '迎镜倾向' : 'Facing tendency'}<output>{studySettings.facing}%</output><input aria-label={zh ? '迎镜倾向' : 'Facing tendency'} type="range" min="0" max="100" step="1" value={studySettings.facing} onChange={event => setStudySettings(value => ({ ...value, facing: Number(event.target.value) }))} /></label>}
         </div>}
         <div className="lc-scene-tools">

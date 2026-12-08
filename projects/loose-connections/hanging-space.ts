@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CordInteraction } from './hanging/CordInteraction';
 import { FORMATS, compositionScale, hangingBaseY, hangingX, pieceHeight, type Format, type Motion, type Strand } from './score';
 
 /** Resting composition and virtual link lengths, independent of the wind. */
@@ -67,6 +68,11 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
   });
   const rootStates = roots.map(restingBell);
   const states = cards.map(restingBell);
+  const strandIndices = strands.map((_, strand) => cards.flatMap((card, i) => card.strandIndex === strand ? [i] : []));
+  const interactions = strandIndices.map(indices => new CordInteraction(
+    indices.map(i => cards[i].linkLength), indices.map(i => cards[i].piece.size ** 2), Math.min(width, height) * .7,
+  ));
+  const pluckDirection = new THREE.Vector3(), viewQuaternion = new THREE.Quaternion(), mountInverse = new THREE.Quaternion();
   const tassels = strands.map((strand, strandIndex) => {
     const scale = compositionScale(format, strand);
     const index = cards.reduce((last, card, i) => card.strandIndex === strandIndex ? i : last, -1);
@@ -109,26 +115,53 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
       pivots[i].rotation.set(state.pitch, 0, state.roll, 'YXZ');
       faces[i].rotation.y = state.yaw;
     });
+    interactions.forEach((cord, strand) => {
+      cord.step(dt);
+      roots[strand].rotateX(cord.pitch[0]); roots[strand].rotateZ(cord.roll[0]);
+      strandIndices[strand].forEach((index, joint) => {
+        if (joint + 1 >= cord.pitch.length) return;
+        pivots[index].rotateX(cord.pitch[joint + 1] - cord.pitch[joint]);
+        pivots[index].rotateZ(cord.roll[joint + 1] - cord.roll[joint]);
+      });
+    });
     tassels.forEach((tassel, strand) => {
       const strength = Math.max(0, Math.min(100, wind)) / 100;
       const body = states[tassel.index];
+      const cord = interactions[strand];
+      const node = cards[tassel.index].joint;
+      const pitchV = body.pitchV + cord.pitchV[node], rollV = body.rollV + cord.rollV[node];
+      const speed = Math.hypot(pitchV, rollV);
+      // The tail already inherits the last form's motion. Share one bounded bend
+      // across its links; applying the full pluck to each link coils the tail up.
+      const bend = .65 * Math.tanh(speed * .65) / Math.max(speed, 1e-9) / tassel.joints.length;
       tassel.joints.forEach((joint, j) => {
         const delayed = time - j * .055;
         const target = {
-          pitch: strength * .04 * Math.sin(delayed * 1.73 + strand * 1.37) - body.pitchV * .55,
-          roll: strength * .055 * (Math.sin(delayed * 1.9 + strand * 1.37) * .75 + Math.sin(delayed * 2.71 + strand) * .25) - body.rollV * .7,
+          pitch: strength * .04 * Math.sin(delayed * 1.73 + strand * 1.37) - pitchV * bend,
+          roll: strength * .055 * (Math.sin(delayed * 1.9 + strand * 1.37) * .75 + Math.sin(delayed * 2.71 + strand) * .25) - rollV * bend,
           yaw: 0,
         };
         const state = tassel.states[j];
-        stepWindBell(state, target, dt, j, true);
+        stepWindBell(state, target, dt, j, true, .55);
         joint.rotation.set(state.pitch, 0, state.roll, 'YXZ');
       });
     });
   }
   place(rise);
   function reset() {
+    interactions.forEach(cord => cord.reset());
     [...rootStates, ...states, ...tassels.flatMap(tail => tail.states)].forEach(state => Object.assign(state, restingBell()));
     step(0, 0, 0, 'breeze');
+  }
+  function pluck(index: number, pitch: number, roll: number) {
+    const card = cards[index], cord = interactions[card.strandIndex];
+    cord.pluck(card.joint, pitch, roll);
+  }
+  function pluckFromView(index: number, dx: number, dy: number, camera: THREE.Camera) {
+    pluckDirection.set(dx, -dy, 0).applyQuaternion(camera.getWorldQuaternion(viewQuaternion));
+    const mount = roots[cards[index].strandIndex].parent;
+    if (mount) pluckDirection.applyQuaternion(mount.getWorldQuaternion(mountInverse).invert());
+    pluck(index, -pluckDirection.z * .035, pluckDirection.x * .035);
   }
   function push(strand: number, pitch: number, roll: number) {
     rootStates[strand].pitchV += pitch;
@@ -140,5 +173,5 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
       }
     });
   }
-  return { cards, roots, pivots, faces, states, tassels, place, step, reset, push };
+  return { cards, roots, pivots, faces, states, tassels, place, step, reset, push, pluck, pluckFromView };
 }
