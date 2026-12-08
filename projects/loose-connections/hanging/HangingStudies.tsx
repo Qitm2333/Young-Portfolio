@@ -144,10 +144,10 @@ export function HangingStudies(props: Props) {
       const current = config.current;
       while (time < to) {
         const step = Math.min(1 / 60, to - time); time += step;
-        study.update(time, step, current.wind, current.motion, current.rise, current.settings.rotation);
+        study.update(time, step, current.wind, current.motion, current.rise, current.settings.rotation, current.settings.spread);
         orient(step);
       }
-      study.update(time, 0, current.wind, current.motion, current.rise, current.settings.rotation); reveal();
+      study.update(time, 0, current.wind, current.motion, current.rise, current.settings.rotation, current.settings.spread); reveal();
     }
     function tick(stamp: number) {
       const dt = last ? Math.min((stamp - last) / 1000, .04) : 0; last = stamp;
@@ -155,8 +155,8 @@ export function HangingStudies(props: Props) {
       if (seekRevision !== current.seek.revision) { seekRevision = current.seek.revision; seek(current.seek.time); }
       if (!current.paused && dt) {
         const step = dt * current.speed * .6; time += step;
-        study.update(time, step, current.wind, current.motion, current.rise, current.settings.rotation); orient(step); reveal();
-      } else study.update(time, 0, current.wind, current.motion, current.rise, current.settings.rotation);
+        study.update(time, step, current.wind, current.motion, current.rise, current.settings.rotation, current.settings.spread); orient(step); reveal();
+      } else study.update(time, 0, current.wind, current.motion, current.rise, current.settings.rotation, current.settings.spread);
       render(); element.dataset.motionTime = time.toFixed(3);
       if (Math.abs(time - report) > .2) { report = time; current.onTime(time); }
       if (visible && !document.hidden) frame = requestAnimationFrame(tick);

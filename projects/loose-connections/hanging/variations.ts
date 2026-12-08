@@ -15,8 +15,8 @@ export const HANGING_VARIATIONS = [
 export type HangingVariation = typeof HANGING_VARIATIONS[number]['id'];
 export type NewVariation = Exclude<HangingVariation, 'original'>;
 export const initialVariation = (id: string | null): HangingVariation => HANGING_VARIATIONS.find(item => item.id === id)?.id ?? 'original';
-export type StudySettings = { angle: number; focus: number; depth: number; mist: number; rotation: number; facing: number; nearBlur: boolean };
-export const DEFAULT_SETTINGS: StudySettings = { angle: 17, focus: 150, depth: 65, mist: 40, rotation: 1, facing: 70, nearBlur: true };
+export type StudySettings = { angle: number; focus: number; depth: number; mist: number; rotation: number; spread: number; facing: number; nearBlur: boolean };
+export const DEFAULT_SETTINGS: StudySettings = { angle: 17, focus: 150, depth: 65, mist: 40, rotation: 1, spread: 100, facing: 70, nearBlur: true };
 export function defaultSettings(variation: HangingVariation): StudySettings {
   if (variation === 'depth') return { ...DEFAULT_SETTINGS, focus: 255, depth: 9, mist: 81, rotation: 8, facing: 25 };
   return { ...DEFAULT_SETTINGS, focus: variation === 'close' ? 50 : DEFAULT_SETTINGS.focus };
@@ -134,14 +134,14 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
     rig.tassels[0].base.position.set(0, -(44 + pieceHeight(strands[0].pieces[0]) + 14) * scaleOf(0), 0);
   }
   const tailTarget = new THREE.Vector3(), faceQuaternion = new THREE.Quaternion(), rootQuaternion = new THREE.Quaternion();
-  const ringAxis = new THREE.Vector3(0, 1, -.24).normalize();
+  const ringAxis = new THREE.Vector3(0, 1, id === 'depth' ? -.24 : 0).normalize();
   const inverseOrbit = new THREE.Quaternion();
   const radius = new THREE.Vector3(), tangent = new THREE.Vector3(), supportAcceleration = new THREE.Vector3();
   const inverseHeading = new THREE.Quaternion();
   const orbitForces = mounts.map(() => ({ pitch: 0, roll: 0 }));
   let interaction = 0, interactionV = 0;
   function interact(dx: number) { interactionV = THREE.MathUtils.clamp(interactionV + dx * .008, -2, 2); rig.push(0, 0, dx * .002); }
-  function update(time: number, dt: number, wind: number, motion: Motion, _variation: number, rotation = 1) {
+  function update(time: number, dt: number, wind: number, motion: Motion, _variation: number, rotation = 1, spread = 100) {
     const strength = wind / 100;
     let localWind = wind * .62;
     // The light tail follows the last visible form, including during its growth.
@@ -166,27 +166,30 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
           mount.quaternion.copy(inverseOrbit).multiply(orientations[i]);
         });
       }
-      if (id === 'depth') mounts.forEach((_, i) => {
+      mounts.forEach((_, i) => {
         radius.copy(rest[i]).applyQuaternion(group.quaternion);
         tangent.crossVectors(ringAxis, radius);
         // a = α × r + ω × (ω × r). Both terms act even in still air.
-        supportAcceleration.crossVectors(ringAxis, tangent).multiplyScalar(angularVelocity ** 2)
+        const outwardStrength = id === 'below' ? THREE.MathUtils.clamp(spread, 0, 200) / 100 : 1;
+        supportAcceleration.crossVectors(ringAxis, tangent).multiplyScalar(angularVelocity ** 2 * outwardStrength)
           .addScaledVector(tangent, angularAcceleration);
-        // Effective gravity in the cord's untwisted local frame: g - a_support.
+        // Effective gravity: g - a_support. The overhead view keeps its heading
+        // on the rotating ring; the other views keep the cord untwisted.
         supportAcceleration.negate(); supportAcceleration.y -= d * .7;
-        supportAcceleration.applyQuaternion(inverseHeading.copy(orientations[i]).invert());
+        inverseHeading.copy(orientations[i]);
+        if (id === 'below') inverseHeading.premultiply(group.quaternion);
+        supportAcceleration.applyQuaternion(inverseHeading.invert());
         orbitForces[i].pitch = Math.atan2(-supportAcceleration.z, -supportAcceleration.y);
         orbitForces[i].roll = Math.atan2(supportAcceleration.x, Math.hypot(supportAcceleration.y, supportAcceleration.z));
       });
     }
     // Moving suspension points drive the existing damped joints, independently of wind.
     rig.step(time, dt, id === 'entrance' ? localWind * .08 : localWind, motion,
-      id === 'depth' ? (strand, joint) => {
+      ring ? (strand, joint) => {
         const weight = joint < 0 ? .65 : .35 / strands[strand].pieces.length;
         return { pitch: orbitForces[strand].pitch * weight, roll: orbitForces[strand].roll * weight };
-      } : id === 'entrance' ? (_strand, joint) => ({ roll: -Math.atan2(acceleration, d * .7) * (joint < 0 ? 1 : .2 / (joint + 1)) }) :
-      id === 'below' ? (strand, joint) => ({ pitch: -strength * (joint < 0 ? .24 : .065) * (1 + Math.sin(time * .63 + strand * .9) * .4) }) : undefined,
-      id === 'entrance' ? { damping: .22, stiffness: .42 } : id === 'depth' ? { damping: .42, stiffness: .75 } : id === 'below' ? { damping: .5, stiffness: .7 } : undefined);
+      } : id === 'entrance' ? (_strand, joint) => ({ roll: -Math.atan2(acceleration, d * .7) * (joint < 0 ? 1 : .2 / (joint + 1)) }) : undefined,
+      id === 'entrance' ? { damping: .22, stiffness: .42 } : id === 'below' ? { damping: .5, stiffness: .7 } : ring ? { damping: .42, stiffness: .75 } : undefined);
     if (dt) { interactionV += (-interaction * 2.8 - interactionV * 1.2) * dt; interaction += interactionV * dt; }
     if (id === 'balance') beams.forEach((beam, i) => {
       beam.rotation.z = Math.sin(time * (.31 + i * .055) + i * 1.3) * .045 * strength + interaction * (i === 0 ? .18 : i === 1 ? 1 : -.7);

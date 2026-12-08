@@ -139,6 +139,98 @@ test('02 transfers orbital acceleration to still-air cords, reverses on braking 
   }
 });
 
+test('03 and 03-2 spread under rotation in still air, lag on startup and overshoot on braking', () => {
+  for (const id of ['below', 'oblique']) for (const format of ['portrait', 'landscape']) for (const speed of [-10, 10]) {
+    const study = createVariation(id, format, ORIGINAL, 0);
+    study.reset();
+    function offsets(strand) {
+      const anchor = position(study.mounts[strand]);
+      const radial = anchor.clone().sub(position(study.group)); radial.y = 0; radial.normalize();
+      const tangent = new Vector3().crossVectors(new Vector3(0, 1, 0), radial);
+      const indices = study.rig.cards.flatMap((card, i) => card.strandIndex === strand ? [i] : []);
+      const first = position(study.rig.pivots[indices[0]]).sub(anchor);
+      const last = position(study.rig.pivots[indices.at(-1)]).sub(anchor);
+      return { first: first.dot(tangent), last: last.dot(tangent), radial: last.dot(radial), spread: Math.hypot(last.x, last.z) };
+    }
+    study.update(1, 0, 0, 'breeze', 0, speed);
+    assert.equal(offsets(0).spread, 0, 'paused rotation input must not move the cord');
+    advance(study, 1, 0, 0, speed);
+    for (const strand of id === 'below' ? [0, 8] : [0]) {
+      const offset = offsets(strand);
+      assert.ok(offset.first * speed < -5, `${id}/${format}: upper forms must lag behind the support`);
+      assert.ok(offset.last * speed < offset.first * speed * 2, 'bottom forms must lag farther');
+    }
+    advance(study, 10, 0, 1, speed);
+    const spinning = snapshot(study);
+    for (let strand = 0; strand < study.mounts.length; strand++) {
+      assert.ok(offsets(strand).radial > 8, `${id}/${format}/${speed}, strand ${strand}: rotating cords must spread outward without wind`);
+    }
+    if (id === 'below') assert.ok(offsets(0).radial > offsets(8).radial * 1.5, 'the larger outer ring must throw its cords farther out');
+    study.update(10, 0, 0, 'breeze', 0, 0);
+    assert.deepEqual(snapshot(study), spinning, 'pausing must preserve the inertia pose');
+    advance(study, 11, 0, 10, 0);
+    for (const strand of id === 'below' ? [0, 8] : [0]) assert.ok(offsets(strand).last * speed > 30, 'braking must carry the lower forms forward');
+    study.rig.pivots.forEach((pivot, i) => {
+      const card = study.rig.cards[i];
+      assert.ok(Math.abs(position(pivot).distanceTo(position(pivot.parent)) - card.linkLength * study.mounts[card.strandIndex].scale.x) < 1e-8);
+    });
+    advance(study, 45, 0, 11, 0);
+    for (let strand = 0; strand < study.mounts.length; strand++) assert.ok(offsets(strand).spread < .01, 'stopping rotation must settle back to vertical');
+    study.reset(); advance(study, 10, 0, 0, speed);
+    snapshot(study).forEach((value, i) => assert.ok(Math.abs(value - spinning[i]) < 1e-8, 'rewind must reproduce rotation inertia'));
+  }
+});
+
+test('03 outward spread is adjustable independently of wind and startup inertia', () => {
+  for (const format of ['portrait', 'landscape']) {
+    const results = [];
+    for (const spread of [0, 50, 100, 200]) {
+      const study = createVariation('below', format, ORIGINAL, 0); study.reset();
+      const index = study.rig.cards.findLastIndex(card => card.strandIndex === 0);
+      function offsets() {
+        const anchor = position(study.mounts[0]), radial = anchor.clone().sub(position(study.group));
+        radial.y = 0; radial.normalize();
+        const tangent = new Vector3().crossVectors(new Vector3(0, 1, 0), radial);
+        const delta = position(study.rig.pivots[index]).sub(anchor);
+        return { radial: delta.dot(radial), tangent: delta.dot(tangent) };
+      }
+      for (let frame = 1; frame <= 600; frame++) {
+        study.update(frame / 60, 1 / 60, 0, 'breeze', 0, 10, spread);
+        if (frame === 60) assert.ok(offsets().tangent < -10, 'startup inertia remains even with outward spread disabled');
+      }
+      results.push(offsets().radial);
+      const paused = snapshot(study);
+      study.update(10, 0, 0, 'breeze', 0, 10, 0);
+      assert.deepEqual(snapshot(study), paused, 'adjusting spread while paused must preserve the pose');
+      for (let frame = 601; frame <= 2400; frame++) study.update(frame / 60, 1 / 60, 0, 'breeze', 0, 10, 0);
+      assert.ok(Math.abs(offsets().radial) < .01, 'disabling outward spread must let the cord relax while it keeps turning');
+    }
+    assert.ok(Math.abs(results[0]) < 1e-8, 'zero spread must not impose outward tilt in still air');
+    assert.ok(results[1] > 5 && results[2] > results[1] * 1.8 && results[3] > results[2] * 1.8, 'the slider must progressively increase outward spread');
+  }
+});
+
+test('03 wind sways around rest instead of imposing a persistent outward opening', () => {
+  const study = createVariation('below', 'portrait', ORIGINAL, 0); study.reset();
+  const groups = study.mounts.map((_, strand) => study.rig.cards.flatMap((card, i) => card.strandIndex === strand ? [i] : []));
+  const stats = groups.map(() => ({ min: Infinity, max: -Infinity, sum: 0, squares: 0, n: 0 }));
+  for (let frame = 1; frame <= 3600; frame++) {
+    study.update(frame / 30, 1 / 30, 100, 'breeze', 0, 0, 0);
+    if (frame < 900) continue;
+    groups.forEach((indices, strand) => {
+      const tilt = indices.reduce((sum, i) => sum + study.rig.states[i].pitch, 0), sample = stats[strand];
+      sample.min = Math.min(sample.min, tilt); sample.max = Math.max(sample.max, tilt);
+      sample.sum += tilt; sample.squares += tilt * tilt; sample.n++;
+    });
+  }
+  for (const sample of stats) {
+    assert.ok(sample.min < -.05 && sample.max > .05, 'every cord must sway in both directions');
+    assert.ok(Math.abs(sample.sum / sample.n) < Math.sqrt(sample.squares / sample.n) * .15, 'wind must not hold the cord open with a steady bias');
+  }
+  advance(study, 150, 0, 120, 0);
+  for (const state of study.rig.states) assert.ok(Math.abs(state.pitch) < 1e-6 && Math.abs(state.roll) < 1e-6, 'turning off wind must settle back to rest');
+});
+
 test('02 plucks the selected form locally and passes a bending wave along its cord', () => {
   for (const format of ['portrait', 'landscape']) {
     const study = createVariation('depth', format, ORIGINAL, 0);
@@ -319,7 +411,7 @@ test('02 keeps readable silhouettes through a full orbit with weak camera tenden
 
 test('both overhead rings are populated and all fourteen cords hang under gravity', () => {
   const study = createVariation('below', 'portrait', ORIGINAL, 0);
-  study.reset(); advance(study, 4, 0);
+  study.reset(); advance(study, 4, 0, 0, 0);
   assert.equal(study.supports.filter(support => support.closed).length, 2);
   assert.equal(study.mounts.length, 14);
   assert.ok(study.strands.every(strand => strand.pieces.length >= 4));

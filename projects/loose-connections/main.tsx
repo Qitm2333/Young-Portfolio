@@ -35,7 +35,7 @@ function App() {
     const number = (name: string, fallback: number, min: number, max: number) => { const value = params.get(name); return value !== null && Number.isFinite(Number(value)) ? Math.max(min, Math.min(max, Number(value))) : fallback; };
     return {
       ...Object.fromEntries(HANGING_VARIATIONS.map(item => [item.id, defaultSettings(item.id)])),
-      [hanging]: { angle: number('view', defaults.angle, -45, 45), focus: number('focus', defaults.focus, -450, 450), depth: number('dof', defaults.depth, 0, 100), mist: number('mist', defaults.mist, 0, 100), rotation: number('spin', defaults.rotation, -10, 10), facing: number('facing', defaults.facing, 0, 100), nearBlur: params.get('nearBlur') !== '0' },
+      [hanging]: { angle: number('view', defaults.angle, -45, 45), focus: number('focus', defaults.focus, -450, 450), depth: number('dof', defaults.depth, 0, 100), mist: number('mist', defaults.mist, 0, 100), rotation: number('spin', defaults.rotation, -10, 10), spread: number('spread', defaults.spread, 0, 200), facing: number('facing', defaults.facing, 0, 100), nearBlur: params.get('nearBlur') !== '0' },
     } as Record<HangingVariation, StudySettings>;
   });
   const studySettings = settingsByVariation[hanging];
@@ -114,7 +114,7 @@ function App() {
     url.searchParams.set('glow', softLight ? '1' : '0');
     url.searchParams.set('palette', PALETTES[palette].id);
     if (hanging === 'original') url.searchParams.delete('hanging'); else url.searchParams.set('hanging', hanging);
-    for (const [key, value] of Object.entries({ view: studySettings.angle, focus: studySettings.focus, dof: studySettings.depth, mist: studySettings.mist, spin: studySettings.rotation, facing: studySettings.facing, nearBlur: studySettings.nearBlur ? 1 : 0 })) {
+    for (const [key, value] of Object.entries({ view: studySettings.angle, focus: studySettings.focus, dof: studySettings.depth, mist: studySettings.mist, spin: studySettings.rotation, spread: studySettings.spread, facing: studySettings.facing, nearBlur: studySettings.nearBlur ? 1 : 0 })) {
       if (hanging === 'original') url.searchParams.delete(key); else url.searchParams.set(key, String(value));
     }
     history.replaceState(null, '', url);
@@ -216,6 +216,7 @@ function App() {
             <button className="lc-near-blur" aria-pressed={studySettings.nearBlur} onClick={() => setStudySettings(value => ({ ...value, nearBlur: !value.nearBlur }))}>{zh ? '前景失焦' : 'Foreground blur'}</button>
           </>}
           {['depth', 'below', 'oblique'].includes(hanging) && <label>{zh ? '旋转速度' : 'Rotation'}<output>{studySettings.rotation.toFixed(1)}×</output><input aria-label={zh ? '旋转速度' : 'Rotation speed'} type="range" min="-10" max="10" step=".1" value={studySettings.rotation} onChange={event => setStudySettings(value => ({ ...value, rotation: Number(event.target.value) }))} /></label>}
+          {hanging === 'below' && <label title={zh ? '控制持续旋转时向外甩开的程度；0% 时关闭外甩，保留启停惯性。' : 'Controls outward spread while rotating. At 0%, startup and braking inertia remain.'}>{zh ? '外甩强度' : 'Outward spread'}<output>{studySettings.spread}%</output><input aria-label={zh ? '外甩强度' : 'Outward spread'} type="range" min="0" max="200" step="1" value={studySettings.spread} onChange={event => setStudySettings(value => ({ ...value, spread: Number(event.target.value) }))} /></label>}
           {['depth', 'below', 'oblique'].includes(hanging) && <label>{zh ? '迎镜倾向' : 'Facing tendency'}<output>{studySettings.facing}%</output><input aria-label={zh ? '迎镜倾向' : 'Facing tendency'} type="range" min="0" max="100" step="1" value={studySettings.facing} onChange={event => setStudySettings(value => ({ ...value, facing: Number(event.target.value) }))} /></label>}
         </div>}
         <div className="lc-scene-tools">
@@ -260,7 +261,7 @@ function App() {
         <div className="lc-control-block lc-color"><span className="lc-control-label">{zh ? '色彩' : 'PALETTE'}</span><div className="lc-palettes">{PALETTES.map((p, i) => <button key={i} aria-label={p.name[zh ? 0 : 1]} title={p.name[zh ? 0 : 1]} aria-pressed={palette === i} onClick={() => setPalette(i)} style={{ background: p.paper }}>{(study !== 'hanging' ? [p.compositionColors[0], p.compositionColors[2], p.compositionColors[1]] : [p.colors[0], p.colors[1], p.colors[3]]).map(color => <span key={color} style={{ background: color }} />)}</button>)}</div></div>
         <label className="lc-control-block lc-range"><span className="lc-control-label">{zh ? '风的速度' : 'TEMPO'}<output>{speed.toFixed(1)}×</output></span><input type="range" min=".2" max="2" step=".1" value={speed} onChange={event => setSpeed(Number(event.target.value))} /></label>
         {(study !== 'hanging' || hanging === 'original') && <label className="lc-control-block lc-range"><span className="lc-control-label">{study === 'hanging' ? (zh ? '挂点起伏' : 'HANG POINTS') : (zh ? '起伏' : 'AMPLITUDE')}<output>{study === 'hanging' ? rise : amount}%</output></span><input aria-label={study === 'hanging' ? (zh ? '挂点起伏' : 'Hang point variation') : (zh ? '起伏' : 'Amplitude')} type="range" min="0" max="100" step="1" value={study === 'hanging' ? rise : amount} onChange={event => (study === 'hanging' ? setRise : setAmount)(Number(event.target.value))} /></label>}
-        {study === 'hanging' && <label className="lc-control-block lc-range"><span className="lc-control-label">{zh ? '风力' : 'WIND'}<output>{wind}%</output></span><input aria-label={zh ? '风力' : 'Wind strength'} type="range" min="0" max="100" step="1" value={wind} onChange={event => setWind(Number(event.target.value))} /></label>}
+        {study === 'hanging' && <label className="lc-control-block lc-range" title={hanging === 'below' ? (zh ? '控制风的起伏、摆动与轻微扭转；向外张开的程度由「外甩强度」控制。' : 'Controls fluctuating sway and gentle twisting. Outward spread has its own control.') : undefined}><span className="lc-control-label">{hanging === 'below' ? (zh ? '风力 · 扰动' : 'WIND · GUSTS') : (zh ? '风力' : 'WIND')}<output>{wind}%</output></span><input aria-label={zh ? '风力' : 'Wind strength'} type="range" min="0" max="100" step="1" value={wind} onChange={event => setWind(Number(event.target.value))} /></label>}
         <div className="lc-actions"><button className="lc-icon-button" onClick={() => setPaused(value => !value)} aria-label={paused ? (zh ? '播放' : 'Play') : (zh ? '暂停' : 'Pause')} title={zh ? '播放 / 暂停 · 空格' : 'Play / pause · Space'}>{paused ? <Play size={17} /> : <Pause size={17} />}</button><button className="lc-remix" onClick={shuffle}><Shuffle size={15} />{zh ? '重新组合' : 'Remix'}</button><button className="lc-icon-button" onClick={reset} aria-label={zh ? '恢复原始构图' : 'Reset composition'} title={zh ? '恢复原始构图' : 'Reset composition'}><RotateCcw size={15} /></button><button className="lc-icon-button" onClick={download} aria-label={zh ? '保存 SVG' : 'Save SVG'} title={zh ? '保存 SVG' : 'Save SVG'}><ArrowDownToLine size={17} /></button></div>
       </section>
     </main>
