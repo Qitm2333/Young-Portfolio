@@ -177,6 +177,34 @@ test('both overhead rings are populated and all fourteen cords hang under gravit
   });
 });
 
+test('03-2 carries suspension points around without forcing the paper to spin edge-on', () => {
+  for (const format of ['portrait', 'landscape']) {
+    const height = format === 'portrait' ? 1440 : 1080;
+    const camera = new Vector3(0, -972, height / (2 * Math.tan(12 * Math.PI / 180)) * .85);
+    const study = createVariation('oblique', format, ORIGINAL, 0);
+    study.reset(); study.group.updateMatrixWorld(true);
+    const headings = study.mounts.map(mount => mount.getWorldQuaternion(new Quaternion()));
+    advance(study, 18, 0, 0, 3);
+    study.mounts.forEach((mount, i) => assert.ok(mount.getWorldQuaternion(new Quaternion()).angleTo(headings[i]) < 1e-7,
+      'orbiting the support must leave each cord free to turn independently'));
+    study.reset(); study.group.updateMatrixWorld(true);
+    const springs = study.rig.faces.map(face => new FacingSpring(face));
+    springs.forEach(spring => spring.reset(camera, 25));
+    for (let frame = 1; frame <= 3600; frame++) {
+      study.update(frame / 60, 1 / 60, 100, 'breeze', 0, 3);
+      study.group.updateMatrixWorld(true);
+      springs.forEach(spring => spring.step(camera, 1 / 60, 25));
+      if (frame % 30) continue;
+      springs.forEach((spring, i) => {
+        const direction = camera.clone().sub(position(spring.artwork)).normalize();
+        const normal = new Vector3(0, 0, 1).transformDirection(spring.artwork.matrixWorld);
+        assert.ok(Math.abs(normal.dot(direction)) > .5,
+          `${format}, ${frame / 60}s, card ${i}: oblique silhouettes must stay readable through a full orbit`);
+      });
+    }
+  }
+});
+
 test('camera tendency has angular lag, preserves its attachment and releases back to rest', () => {
   const face = new Group(), spring = new FacingSpring(face);
   const front = new Vector3(0, 0, 1000), side = new Vector3(1000, 0, 0);

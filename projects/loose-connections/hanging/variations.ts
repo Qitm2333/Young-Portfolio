@@ -154,13 +154,15 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
       if (id === 'depth') {
         // Spin within the support plane. Its normal, and therefore the chosen view, stays fixed.
         group.quaternion.setFromAxisAngle(ringAxis, spin);
+      } else group.rotation.y = spin;
+      if (id !== 'below') {
         inverseOrbit.copy(group.quaternion).invert();
         mounts.forEach((mount, i) => {
           // A moving suspension point carries the cord around, without twisting it
           // through a full turn. Wind and the facing spring turn the paper freely.
           mount.quaternion.copy(inverseOrbit).multiply(orientations[i]);
         });
-      } else group.rotation.y = spin;
+      }
     }
     if (dt) { interactionV += (-interaction * 2.8 - interactionV * 1.2) * dt; interaction += interactionV * dt; }
     if (id === 'balance') beams.forEach((beam, i) => {
