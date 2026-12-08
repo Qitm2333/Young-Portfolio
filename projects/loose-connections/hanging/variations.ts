@@ -15,8 +15,8 @@ export const HANGING_VARIATIONS = [
 export type HangingVariation = typeof HANGING_VARIATIONS[number]['id'];
 export type NewVariation = Exclude<HangingVariation, 'original'>;
 export const initialVariation = (id: string | null): HangingVariation => HANGING_VARIATIONS.find(item => item.id === id)?.id ?? 'original';
-export type StudySettings = { angle: number; focus: number; depth: number; mist: number; rotation: number; nearBlur: boolean };
-export const DEFAULT_SETTINGS: StudySettings = { angle: 17, focus: 150, depth: 65, mist: 40, rotation: 1, nearBlur: true };
+export type StudySettings = { angle: number; focus: number; depth: number; mist: number; rotation: number; facing: number; nearBlur: boolean };
+export const DEFAULT_SETTINGS: StudySettings = { angle: 17, focus: 150, depth: 65, mist: 40, rotation: 1, facing: 70, nearBlur: true };
 export const DURATION = 24;
 export const BIRTHS = [0, 3.2, 6.6, 10.2, 14];
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
@@ -53,6 +53,8 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
   });
   const supports: Support[] = [];
   const beams: THREE.Group[] = [];
+  const carrier = id === 'entrance' ? new THREE.Group() : undefined;
+  if (carrier) group.add(carrier);
   const point = (x: number, y: number, z = 0) => new THREE.Vector3(x, y, z);
   const line = (parent: THREE.Object3D, points: THREE.Vector3[], fine = false, closed = false) => supports.push({ parent, points, fine, closed });
   const baseline = format === 'portrait' ? h * .13 : h * .22;
@@ -108,10 +110,16 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
     positions.forEach(([x, y, z, scale], i) => { mounts[i].position.set(x * w, y * h, z); mounts[i].scale.setScalar(scale); });
     line(group, [point(-w * .7, h * .3, 330), ...mounts.map(mount => mount.position.clone()), point(w * .6, h * .24, -240)]);
   } else {
-    mounts[0].position.set(id === 'entrance' ? entranceX(0, w) : 0, h * (format === 'portrait' ? .31 : .35), 0);
+    mounts[0].position.set(0, h * (format === 'portrait' ? .31 : .35), 0);
     mounts[0].scale.setScalar(format === 'portrait' ? 1.52 : 1.22);
-    if (id === 'grow') line(group, [point(0, h * .55), mounts[0].position.clone()], true);
-    else line(group, [point(-w * .65, mounts[0].position.y), point(w * .65, mounts[0].position.y)]);
+    if (id === 'entrance') {
+      carrier!.add(mounts[0]);
+      carrier!.position.x = entranceX(0, w);
+      line(carrier!, [point(-w * .85, mounts[0].position.y), point(w * .85, mounts[0].position.y)]);
+    } else {
+      if (id === 'grow') line(group, [point(0, h * .55), mounts[0].position.clone()], true);
+      else line(group, [point(-w * .65, mounts[0].position.y), point(w * .65, mounts[0].position.y)]);
+    }
   }
   const rest = mounts.map(mount => mount.position.clone());
   const orientations = mounts.map(mount => mount.quaternion.clone());
@@ -135,7 +143,7 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
     rig.step(time, dt, id === 'entrance' ? localWind * .08 : localWind, motion,
       id === 'entrance' ? (_strand, joint) => ({ roll: -Math.atan2(acceleration, d * .7) * (joint < 0 ? 1 : .2 / (joint + 1)) }) :
       id === 'below' ? (strand, joint) => ({ pitch: -strength * (joint < 0 ? .24 : .065) * (1 + Math.sin(time * .63 + strand * .9) * .4) }) : undefined,
-      id === 'entrance' ? { damping: .4, stiffness: .65 } : id === 'below' ? { damping: .5, stiffness: .7 } : undefined);
+      id === 'entrance' ? { damping: .22, stiffness: .42 } : id === 'below' ? { damping: .5, stiffness: .7 } : undefined);
     if (ring) {
       const target = rotation * (.055 + Math.sin(time * .29) * .023 + Math.sin(time * .83) * .009);
       angularVelocity += (target - angularVelocity) * (1 - Math.exp(-dt * .45));
@@ -155,7 +163,7 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
       beam.rotation.z = Math.sin(time * (.31 + i * .055) + i * 1.3) * .045 * strength + interaction * (i === 0 ? .18 : i === 1 ? 1 : -.7);
       beam.rotation.y = Math.sin(time * .17 + i) * .22 * strength + interaction * .5;
     });
-    if (id === 'entrance') mounts[0].position.x = entranceX(time, w);
+    if (id === 'entrance') carrier!.position.x = entranceX(time, w);
     rig.cards.forEach((card, i) => {
       if (id !== 'grow') return;
       const u = clamp((time - BIRTHS[card.joint]) / .48);
@@ -199,5 +207,5 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
     update(0, 0, 0, 'breeze', rise);
   }
   const lookAt = new THREE.Vector3(0, id === 'oblique' ? -h * .02 : 0, 0);
-  return { id, strands, sources, rig, group, mounts, supports, scaleOf, update, reset, interact, lookAt, focus: id === 'depth' || id === 'close' };
+  return { id, strands, sources, rig, group, mounts, supports, carrier, scaleOf, update, reset, interact, lookAt, focus: id === 'depth' || id === 'close' };
 }

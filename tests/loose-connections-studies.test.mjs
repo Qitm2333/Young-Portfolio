@@ -7,6 +7,8 @@ const server = await createServer({ logLevel: 'silent', server: { middlewareMode
 after(() => server.close());
 const { ORIGINAL } = await server.ssrLoadModule('/projects/loose-connections/score.ts');
 const { HANGING_VARIATIONS, BIRTHS, createVariation, initialVariation } = await server.ssrLoadModule('/projects/loose-connections/hanging/variations.ts');
+const { FacingSpring } = await server.ssrLoadModule('/projects/loose-connections/hanging/FacingSpring.ts');
+const { Group, Quaternion } = await import('three');
 const ids = HANGING_VARIATIONS.filter(item => item.id !== 'original').map(item => item.id);
 const position = object => object.getWorldPosition(new Vector3());
 function advance(study, until, wind = 100, from = 0, rotation = 1) {
@@ -50,17 +52,19 @@ test('a top pull leaves the bottom behind during acceleration, then carries it p
     const study = createVariation('entrance', format, ORIGINAL, 0);
     study.reset(); advance(study, 2.4, 0);
     let anchor = position(study.mounts[0]);
+    assert.ok(study.carrier.position.x < -100, `${format}: support and anchor enter together`);
+    assert.ok(position(study.mounts[0]).x < 0, `${format}: the attachment point must still be entering`);
     let first = position(study.rig.pivots[0]), last = position(study.rig.pivots.at(-1));
     assert.ok(last.x < first.x && first.x < anchor.x, `${format}: bottom must lag behind the mount`);
-    advance(study, 4.8, 0, 2.4);
+    advance(study, 5.1, 0, 2.4);
     anchor = position(study.mounts[0]); first = position(study.rig.pivots[0]); last = position(study.rig.pivots.at(-1));
     assert.ok(last.x > first.x && first.x > anchor.x, `${format}: braking must carry the bottom forward`);
     study.rig.pivots.forEach((pivot, i) => {
       const expected = study.rig.cards[i].linkLength * study.mounts[0].scale.x;
       assert.ok(Math.abs(position(pivot).distanceTo(position(pivot.parent)) - expected) < 1e-8);
     });
-    advance(study, 20, 0, 4.8);
-    assert.ok(Math.abs(position(study.rig.pivots.at(-1)).x) < .1);
+    advance(study, 20, 0, 5.1);
+    assert.ok(Math.abs(position(study.rig.pivots.at(-1)).x) < 2, `${format}: residual motion should settle`);
   }
 });
 
@@ -139,4 +143,45 @@ test('both overhead rings are populated and all fourteen cords hang under gravit
     const delta = position(pivot).sub(position(pivot.parent));
     assert.ok(Math.abs(delta.x) < 1e-8 && Math.abs(delta.z) < 1e-8 && delta.y < 0, `joint ${i} must drop vertically`);
   });
+});
+
+test('camera tendency has angular lag, preserves its attachment and releases back to rest', () => {
+  const face = new Group(), spring = new FacingSpring(face);
+  const front = new Vector3(0, 0, 1000), side = new Vector3(1000, 0, 0);
+  spring.reset(front, 70);
+  const rest = spring.artwork.quaternion.clone();
+  spring.step(side, 0, 70);
+  assert.ok(rest.equals(spring.artwork.quaternion));
+  spring.step(side, 1 / 60, 70);
+  const first = spring.artwork.quaternion.angleTo(rest);
+  assert.ok(first > 0 && first < .01, 'no instantaneous camera lock');
+  for (let i = 0; i < 300; i++) spring.step(side, 1 / 60, 70);
+  const normal = new Vector3(0, 0, 1).applyQuaternion(spring.artwork.quaternion);
+  assert.ok(normal.x > .9 && normal.z > .05, 'faces toward camera but retains an oblique angle');
+  assert.deepEqual(face.position.toArray(), [0, 0, 0]);
+  for (let i = 0; i < 900; i++) spring.step(side, 1 / 60, 0);
+  assert.ok(spring.artwork.quaternion.angleTo(new Quaternion()) < .01);
+});
+
+test('rotating camera springs stay finite, rewind deterministically and leave gravity links unchanged', () => {
+  for (const id of ['depth', 'below', 'oblique']) {
+    const study = createVariation(id, 'portrait', ORIGINAL, 0);
+    const camera = id === 'below' ? new Vector3(0, -918, 0) : new Vector3(0, -300, 3000);
+    const springs = study.rig.faces.map(face => new FacingSpring(face));
+    function run() {
+      study.reset(); study.group.updateMatrixWorld(true);
+      springs.forEach(spring => spring.reset(camera, 70));
+      for (let frame = 1; frame <= 1800; frame++) {
+        study.update(frame / 60, 1 / 60, 100, 'breeze', 0, 3);
+        study.group.updateMatrixWorld(true);
+        const before = study.rig.pivots.map(position);
+        springs.forEach(spring => spring.step(camera, 1 / 60, 70));
+        study.rig.pivots.forEach((pivot, i) => assert.ok(position(pivot).distanceTo(before[i]) < 1e-9));
+      }
+      return springs.flatMap(spring => spring.artwork.quaternion.toArray());
+    }
+    const first = run(), second = run();
+    assert.ok(first.every(Number.isFinite));
+    first.forEach((value, i) => assert.ok(Math.abs(value - second[i]) < 1e-9));
+  }
 });

@@ -29,12 +29,13 @@ Explore → Generative 中的独立生成式平面动效项目。项目 ID 为 `
 - 02 绕悬挂圆环所在平面的法线旋转，挂绳仍保持重力方向；默认 17° 为接近水平主线的正视效果。可选正视、低视角、高视角并微调角度。
 - 03 镜头从正下方向上看两圈水平圆环，外圈八串、内圈六串都挂满图形；绳链自然下垂，向上的风造成轻微向外散开。03-2 保留斜向仰视。
 - 02 / 07 暴露焦平面、景深模糊、雾感及前景失焦开关。每串按当前相机距离连续计算高斯扩散与远端透色，以预乘透明覆盖合成，避免黑色轮廓。07 默认焦平面较靠后，前景可以失焦。
+- 02 / 03 / 03-2 提供「迎镜倾向」（默认 70%），用独立角速度与阻尼弹簧让图形柔和偏向镜头，保留斜角及滞后，不改变重力绳链；设为 0 后缓慢回到自由姿态。原始 01 不受影响。
 - 02 / 03 / 03-2 的旋转速度独立于风力；归零后逐渐停转。04 可以拖动图形，拨动各层支架，松开后阻尼回摆。
 - 08 从一枚图形逐段接入，每次出现都带有落下、绳链拉紧和回弹；细线向下一段伸展，轻质尾端跟随当前最下方图形。
 - 09 以顶部挂点为驱动，侧向加速时下端滞后，刹停时继续向前摆，再逐渐衰减。其关节使用较轻的阻尼，保留惯性余摆。
 - 新子页提供重新演绎及 24 秒进度条；拖动进度会暂停并从初始状态重算，支持关键帧对照。24 秒后仍保留环境微风。
 
-`hanging=depth|below|oblique|balance|close|grow|entrance` 记录子页。`view`、`focus`、`dof`、`mist`、`spin`、`nearBlur` 记录空间面板参数，刷新后恢复。渲染与运动分别位于 `hanging/HangingStudies.tsx`、`hanging/variations.ts`，共享原始图形轮廓和关节链。
+`hanging=depth|below|oblique|balance|close|grow|entrance` 记录子页。`view`、`focus`、`dof`、`mist`、`spin`、`facing`、`nearBlur` 记录空间面板参数，刷新后恢复。渲染与运动分别位于 `hanging/HangingStudies.tsx`、`hanging/variations.ts`，共享原始图形轮廓和关节链。
 
 验证：`node --test tests/loose-connections-studies.test.mjs tests/loose-connections-space.test.mjs tests/loose-connections-motion.test.mjs`，以及 `npm run test:content`、`npx tsc --noEmit`、`npm run build`。
 

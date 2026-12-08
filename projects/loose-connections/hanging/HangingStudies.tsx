@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { contours, pigment } from '../HangingSpace';
 import { FORMATS, pieceHeight, type Format, type Motion, type Palette, type Strand } from '../score';
 import { FocusLayer } from './FocusLayer';
+import { FacingSpring } from './FacingSpring';
 import { createVariation, BIRTHS, ease, type StudySettings, type NewVariation } from './variations';
 
 type Props = {
@@ -39,6 +40,14 @@ export function HangingStudies(props: Props) {
       camera.lookAt(study.lookAt); camera.updateMatrixWorld(true);
     }
     view(); scene.add(study.group);
+    const facing = ['depth', 'below', 'oblique'].includes(props.variation) ? study.rig.faces.map(face => new FacingSpring(face)) : [];
+    // The final filament stays attached to the turning paper's lower endpoint.
+    study.rig.tassels.forEach(tail => { if (facing[tail.index]) facing[tail.index].artwork.add(tail.base); });
+    function orient(dt: number, reset = false) {
+      if (!facing.length) return;
+      view(); study.group.updateMatrixWorld(true);
+      facing.forEach(spring => reset ? spring.reset(camera.position, config.current.settings.facing) : spring.step(camera.position, dt, config.current.settings.facing));
+    }
     const focus = study.focus ? new FocusLayer(renderer, scene, camera, study.mounts, props.palette.paper) : undefined;
     const geometry = new Map<string, THREE.ShapeGeometry[]>();
     const supportGeometry: THREE.BufferGeometry[] = [];
@@ -131,11 +140,12 @@ export function HangingStudies(props: Props) {
       });
     }
     function seek(to: number) {
-      study.reset(); time = 0;
+      study.reset(); time = 0; orient(0, true);
       const current = config.current;
       while (time < to) {
         const step = Math.min(1 / 60, to - time); time += step;
         study.update(time, step, current.wind, current.motion, current.rise, current.settings.rotation);
+        orient(step);
       }
       study.update(time, 0, current.wind, current.motion, current.rise, current.settings.rotation); reveal();
     }
@@ -145,7 +155,7 @@ export function HangingStudies(props: Props) {
       if (seekRevision !== current.seek.revision) { seekRevision = current.seek.revision; seek(current.seek.time); }
       if (!current.paused && dt) {
         const step = dt * current.speed * .6; time += step;
-        study.update(time, step, current.wind, current.motion, current.rise, current.settings.rotation); reveal();
+        study.update(time, step, current.wind, current.motion, current.rise, current.settings.rotation); orient(step); reveal();
       } else study.update(time, 0, current.wind, current.motion, current.rise, current.settings.rotation);
       render(); element.dataset.motionTime = time.toFixed(3);
       if (Math.abs(time - report) > .2) { report = time; current.onTime(time); }
@@ -197,7 +207,7 @@ export function HangingStudies(props: Props) {
       for (const shape of geometry.get(key)!) {
         const mesh = new THREE.Mesh(shape, material); mesh.scale.set(card.scale, -card.scale, card.scale); mesh.userData.index = i;
         if (study.focus) mesh.layers.set(card.strandIndex + 1);
-        study.rig.faces[i].add(mesh); hits.push(mesh);
+        (facing[i]?.artwork ?? study.rig.faces[i]).add(mesh); hits.push(mesh);
       }
     })).then(() => {
       if (disposed) return;

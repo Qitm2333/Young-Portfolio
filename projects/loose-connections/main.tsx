@@ -32,7 +32,7 @@ function App() {
   const [hanging, setHanging] = useState<HangingVariation>(initialVariation(params.get('hanging')));
   const [studySettings, setStudySettings] = useState<StudySettings>(() => {
     const number = (name: string, fallback: number, min: number, max: number) => { const value = params.get(name); return value !== null && Number.isFinite(Number(value)) ? Math.max(min, Math.min(max, Number(value))) : fallback; };
-    return { angle: number('view', DEFAULT_SETTINGS.angle, -45, 45), focus: number('focus', params.get('hanging') === 'close' ? 50 : DEFAULT_SETTINGS.focus, -450, 450), depth: number('dof', DEFAULT_SETTINGS.depth, 0, 100), mist: number('mist', DEFAULT_SETTINGS.mist, 0, 100), rotation: number('spin', 1, 0, 3), nearBlur: params.get('nearBlur') !== '0' };
+    return { angle: number('view', DEFAULT_SETTINGS.angle, -45, 45), focus: number('focus', params.get('hanging') === 'close' ? 50 : DEFAULT_SETTINGS.focus, -450, 450), depth: number('dof', DEFAULT_SETTINGS.depth, 0, 100), mist: number('mist', DEFAULT_SETTINGS.mist, 0, 100), rotation: number('spin', 1, 0, 3), facing: number('facing', DEFAULT_SETTINGS.facing, 0, 100), nearBlur: params.get('nearBlur') !== '0' };
   });
   const [seek, setSeek] = useState({ time: 0, revision: 0 });
   const [playhead, setPlayhead] = useState(0);
@@ -106,7 +106,7 @@ function App() {
     url.searchParams.set('glow', softLight ? '1' : '0');
     url.searchParams.set('palette', PALETTES[palette].id);
     if (hanging === 'original') url.searchParams.delete('hanging'); else url.searchParams.set('hanging', hanging);
-    for (const [key, value] of Object.entries({ view: studySettings.angle, focus: studySettings.focus, dof: studySettings.depth, mist: studySettings.mist, spin: studySettings.rotation, nearBlur: studySettings.nearBlur ? 1 : 0 })) {
+    for (const [key, value] of Object.entries({ view: studySettings.angle, focus: studySettings.focus, dof: studySettings.depth, mist: studySettings.mist, spin: studySettings.rotation, facing: studySettings.facing, nearBlur: studySettings.nearBlur ? 1 : 0 })) {
       if (hanging === 'original') url.searchParams.delete(key); else url.searchParams.set(key, String(value));
     }
     history.replaceState(null, '', url);
@@ -208,6 +208,7 @@ function App() {
             <button className="lc-near-blur" aria-pressed={studySettings.nearBlur} onClick={() => setStudySettings(value => ({ ...value, nearBlur: !value.nearBlur }))}>{zh ? '前景失焦' : 'Foreground blur'}</button>
           </>}
           {['depth', 'below', 'oblique'].includes(hanging) && <label>{zh ? '旋转速度' : 'Rotation'}<output>{studySettings.rotation.toFixed(1)}×</output><input aria-label={zh ? '旋转速度' : 'Rotation speed'} type="range" min="0" max="3" step=".1" value={studySettings.rotation} onChange={event => setStudySettings(value => ({ ...value, rotation: Number(event.target.value) }))} /></label>}
+          {['depth', 'below', 'oblique'].includes(hanging) && <label>{zh ? '迎镜倾向' : 'Facing tendency'}<output>{studySettings.facing}%</output><input aria-label={zh ? '迎镜倾向' : 'Facing tendency'} type="range" min="0" max="100" step="1" value={studySettings.facing} onChange={event => setStudySettings(value => ({ ...value, facing: Number(event.target.value) }))} /></label>}
         </div>}
         <div className="lc-scene-tools">
           <div className="lc-formats" role="group" aria-label={zh ? '画幅比例' : 'Aspect ratio'}>
