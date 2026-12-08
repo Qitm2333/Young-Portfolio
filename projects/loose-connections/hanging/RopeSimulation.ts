@@ -1,13 +1,14 @@
 import * as THREE from 'three';
+import type { WindSampler } from './WindField';
 import type { PhysicsSettings } from './physics';
 
 type Particle = {
   position: THREE.Vector3; previous: THREE.Vector3; velocity: THREE.Vector3;
-  mass: number; area: number; paper: boolean; tail: boolean;
+  mass: number; area: number; paper: boolean; tail: boolean; endpoint: boolean;
 };
 type Constraint = { a: number; b: number; length: number; kind: 'cord' | 'paper' | 'bend'; lambda: number };
 export type PaperBody = { top: number; bottom: number };
-export type RopeOptions = { gravity: number; physics: PhysicsSettings; wind: THREE.Vector3; acceleration?: THREE.Vector3 };
+export type RopeOptions = { gravity: number; physics: PhysicsSettings; wind: THREE.Vector3 | WindSampler; time?: number; acceleration?: THREE.Vector3 };
 
 /** World-space XPBD particles. Cords carry tension; paper spans remain rigid.
  * Compliance uses alpha / h² and multipliers accumulate within each substep.
@@ -31,11 +32,13 @@ export class RopeSimulation {
   private rhs: number[] = [];
   private changes: number[] = [];
   private active: boolean[] = [];
+  private winds: THREE.Vector3[] = [];
 
   constructor(readonly dimension: number, private referenceMass = 1) {}
 
   addParticle(position: THREE.Vector3, mass: number, area: number, paper = false, tail = false) {
-    this.particles.push({ position: position.clone(), previous: position.clone(), velocity: new THREE.Vector3(), mass, area, paper, tail });
+    this.particles.push({ position: position.clone(), previous: position.clone(), velocity: new THREE.Vector3(), mass, area, paper, tail, endpoint: false });
+    this.winds.push(new THREE.Vector3());
     return this.particles.length - 1;
   }
 
@@ -53,7 +56,7 @@ export class RopeSimulation {
 
   impulse(index: number, impulse: THREE.Vector3, physics: PhysicsSettings) {
     if (index === 0) return;
-    const particle = this.particles[index], mass = particle.mass * (particle.paper ? physics.inertia : 1);
+    const particle = this.particles[index], mass = particle.mass * (particle.paper ? physics.inertia : particle.endpoint ? (physics.endMass ?? 1) : 1);
     particle.velocity.addScaledVector(impulse, 1 / mass);
   }
 
@@ -62,13 +65,17 @@ export class RopeSimulation {
     const { physics, gravity, wind, acceleration } = options;
     const steps = Math.max(1, Math.ceil(dt * 480)), h = dt / steps;
     this.frameStart.copy(this.anchor);
-    this.inverseMass = this.particles.map((particle, i) => i ? 1 / (particle.mass * (particle.paper ? physics.inertia : 1)) : 0);
+    this.particles.forEach((particle, i) => {
+      if (typeof wind === 'function') wind(particle.position, (options.time ?? dt) - dt / 2, this.winds[i]);
+      else this.winds[i].copy(wind);
+    });
+    this.inverseMass = this.particles.map((particle, i) => i ? 1 / (particle.mass * (particle.paper ? physics.inertia : particle.endpoint ? (physics.endMass ?? 1) : 1)) : 0);
     for (let substep = 1; substep <= steps; substep++) {
       const pin = this.particles[0];
       pin.previous.copy(pin.position);
       pin.position.lerpVectors(this.frameStart, anchor, substep / steps);
       for (let i = 1; i < this.particles.length; i++) {
-        const particle = this.particles[i];
+        const particle = this.particles[i], airVelocity = this.winds[i];
         particle.previous.copy(particle.position);
         const damping = particle.tail ? physics.tailDamping : physics.damping;
         // Integrate linear air drag analytically, including wind as a force.
@@ -76,9 +83,9 @@ export class RopeSimulation {
         const rate = damping * .85 + air;
         const decay = Math.exp(-rate * h), response = -Math.expm1(-rate * h) / rate;
         particle.velocity.multiplyScalar(decay);
-        particle.velocity.x += (wind.x * air + (acceleration?.x ?? 0)) * response;
-        particle.velocity.y += (-gravity + wind.y * air + (acceleration?.y ?? 0)) * response;
-        particle.velocity.z += (wind.z * air + (acceleration?.z ?? 0)) * response;
+        particle.velocity.x += (airVelocity.x * air + (acceleration?.x ?? 0)) * response;
+        particle.velocity.y += (-gravity + airVelocity.y * air + (acceleration?.y ?? 0)) * response;
+        particle.velocity.z += (airVelocity.z * air + (acceleration?.z ?? 0)) * response;
         particle.position.addScaledVector(particle.velocity, h);
       }
       this.constraints.forEach(constraint => { constraint.lambda = 0; });
@@ -152,7 +159,7 @@ export class RopeSimulation {
     this.difference.subVectors(second, first);
     const distance = this.difference.length();
     if (distance < 1e-10) return;
-    const compliance = length / (this.dimension * .7 * this.referenceMass * .002 * physics.stiffness);
+    const compliance = length / (this.dimension * .7 * this.referenceMass * .002 * physics.stiffness ** 2);
     const alpha = compliance / (h * h), wa = this.inverseMass[a], wb = this.inverseMass[b];
     const increment = (-(distance - length) - alpha * constraint.lambda) / (wa + wb + alpha);
     constraint.lambda += increment;

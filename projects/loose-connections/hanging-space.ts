@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { sampleWind } from './hanging/WindField';
 import { RopeSimulation } from './hanging/RopeSimulation';
 import { DEFAULT_PHYSICS, type PhysicsSettings } from './hanging/physics';
 import { FORMATS, compositionScale, hangingBaseY, hangingX, pieceHeight, type Format, type Motion, type Strand } from './score';
@@ -93,7 +94,15 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
     }
     const base = cord(last, 14 * scale, 2, true).at(-1)!;
     const tail = cord(base, 54 * scale, 6, true); rope.tail.push(...tail);
-    const tip = rope.particles[tail.at(-1)!]; tip.mass = .065 * scale ** 2; tip.area = .0015 * scale ** 2;
+    const tip = rope.particles[tail.at(-1)!]; tip.mass = .065 * scale ** 2; tip.area = .0015 * scale ** 2; tip.endpoint = true;
+    // Bending belongs to the continuous cord, including where it enters and
+    // leaves a paper span. Previously only the short empty gaps resisted bending.
+    const spans = rope.constraints.filter(constraint => constraint.kind !== 'bend');
+    const existing = new Set(rope.constraints.filter(constraint => constraint.kind === 'bend').map(constraint => `${constraint.a}:${constraint.b}`));
+    for (let i = 1; i < spans.length; i++) {
+      const first = spans[i - 1], second = spans[i];
+      if (!existing.has(`${first.a}:${second.b}`)) rope.connect(first.a, second.b, first.length + second.length, 'bend');
+    }
     rope.reset(anchor); // Initialize the pin, then restore existing momentum.
     if (old) {
       const existing = old.bodies[Math.min(old.bodies.length, rope.bodies.length) - 1].bottom;
@@ -115,10 +124,11 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
     object.quaternion.copy(inverse.invert().multiply(orientation));
     object.updateWorldMatrix(false, false);
   }
-  function render(strand: number, dt: number, wind: THREE.Vector3) {
+  function render(strand: number, dt: number, time: number, strength: number, motion: Motion) {
     const rope = ropes[strand]!;
     rope.bodies.forEach((body, joint) => {
       const index = indices[strand][joint], state = states[index], twist = twists[index];
+      sampleWind(rope.particles[body.top].position, time, dimension, strength, motion, getPhysics(), windVelocity);
       direction.subVectors(rope.particles[body.bottom].position, rope.particles[body.top].position).normalize();
       quaternion.setFromUnitVectors(down, direction).multiply(headings[strand]);
       const pitch = Math.atan2(-direction.z, -direction.y), roll = Math.atan2(direction.x, Math.hypot(direction.y, direction.z));
@@ -128,7 +138,7 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
         // Paper twist is a torsional response to air, separate from rope bending.
         const mass = getPhysics().inertia, steps = Math.ceil(dt * 120), h = dt / steps;
         for (let i = 0; i < steps; i++) {
-          twist.velocity += (wind.z / dimension * 2 / mass - twist.angle * .65) * h;
+          twist.velocity += (windVelocity.z / dimension * .5 / mass - twist.angle * .65) * h;
           twist.velocity *= Math.exp(-getPhysics().damping * h); twist.angle += twist.velocity * h;
         }
       }
@@ -161,14 +171,12 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
       root.rotation.set(0, 0, 0); root.updateWorldMatrix(true, false);
       const rope = ropes[strand] ?? build(strand);
       root.getWorldPosition(anchor);
-      const rate = motion === 'breathe' ? .4 : motion === 'wave' ? .78 : .68, phase = strand * 1.37;
-      windVelocity.set(
-        (Math.sin(time * rate + phase) * .72 + Math.sin(time * .31 + phase * .7) * .28) * dimension * .4 * strength,
-        Math.sin(time * .53 + phase) * dimension * .025 * strength,
-        Math.sin(time * .61 + phase + .8) * dimension * .28 * strength,
-      );
-      rope.step(dt, anchor, { gravity: dimension * .7 * physics.gravity, physics, wind: windVelocity, acceleration: drive?.(strand) });
-      render(strand, dt, windVelocity);
+      rope.step(dt, anchor, {
+        gravity: dimension * .7 * physics.gravity, physics, time,
+        wind: (position, at, target) => sampleWind(position, at, dimension, strength, motion, physics, target),
+        acceleration: drive?.(strand),
+      });
+      render(strand, dt, time, strength, motion);
     });
   }
   function setCount(strand: number, count: number) {

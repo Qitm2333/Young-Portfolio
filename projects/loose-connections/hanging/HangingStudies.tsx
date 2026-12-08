@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { contours, pigment } from '../HangingSpace';
 import { FORMATS, pieceHeight, type Format, type Motion, type Palette, type Strand } from '../score';
 import { FocusLayer } from './FocusLayer';
+import { SurfaceSwipe } from './SurfaceSwipe';
 import { ropeFilaments } from './RopeFilaments';
 import { FacingSpring } from './FacingSpring';
 import { createVariation, BIRTHS, ease, type StudySettings, type NewVariation } from './variations';
@@ -124,7 +125,8 @@ export function HangingStudies(props: Props) {
     study.mounts.forEach((_, i) => ray.layers.enable(i + 1));
     let ready = false, disposed = false, visible = true, frame = 0, last = 0, time = 0, report = -1;
     let seekRevision = -1;
-    let press: { index: number; x: number; y: number; startX: number; startY: number; moved: boolean } | undefined;
+    let press: SurfaceSwipe | undefined;
+    let pointerId: number | undefined;
     function render() {
       view(); connect();
       if (focus) focus.render(config.current.settings); else renderer.render(scene, camera);
@@ -167,8 +169,8 @@ export function HangingStudies(props: Props) {
     }); resize.observe(element);
     const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; schedule(); }); observer.observe(element);
     document.addEventListener('visibilitychange', schedule);
-    function pick(event: PointerEvent) {
-      const rect = element.getBoundingClientRect(); pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2);
+    function pick(x: number, y: number) {
+      const rect = element.getBoundingClientRect(); pointer.set((x - rect.left) / rect.width * 2 - 1, 1 - (y - rect.top) / rect.height * 2);
       scene.updateMatrixWorld(true); ray.setFromCamera(pointer, camera);
       return ray.intersectObjects(hits).find(hit => hit.object.visible && hit.object.parent?.visible && (hit.object as THREE.Mesh).material && cardMaterials[hit.object.userData.index]?.opacity > .15);
     }
@@ -186,41 +188,40 @@ export function HangingStudies(props: Props) {
       ray.setFromCamera(pointer, camera);
       return ray.ray.intersectPlane(dragPlane, anchorPoint);
     }
+    const hitIndex = (x: number, y: number) => pick(x, y)?.object.userData.index as number | undefined;
     function down(event: PointerEvent) {
+      if (press || anchorPress || event.button !== 0) return;
+      pointerId = event.pointerId;
       if (pickAnchor(event) && pointOnPlane(event)) {
         anchorPress = true; element.style.cursor = 'grabbing'; element.dataset.draggingAnchor = 'true';
         dragOffset.copy(study.mounts[0].position).sub(anchorPoint);
         config.current.onAnchorDrag(); element.setPointerCapture(event.pointerId); event.preventDefault(); return;
       }
-      const hit = pick(event); if (!hit) return;
-      press = { index: hit.object.userData.index, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false };
+      press = new SurfaceSwipe(event.clientX, event.clientY, hitIndex);
       element.setPointerCapture(event.pointerId);
     }
     function move(event: PointerEvent) {
+      if (pointerId !== undefined && event.pointerId !== pointerId) return;
       if (anchorPress) {
         if (pointOnPlane(event)) study.dragAnchor(anchorPoint.add(dragOffset));
         element.style.cursor = 'grabbing'; event.preventDefault(); return;
       }
-      if (pickAnchor(event)) { element.style.cursor = 'grab'; return; }
-      element.style.cursor = pick(event) ? 'grab' : 'default'; if (!press) return;
-      const dx = event.clientX - press.x, dy = event.clientY - press.y;
-      if (Math.hypot(event.clientX - press.startX, event.clientY - press.startY) > 4) press.moved = true;
-      if (!config.current.paused) {
-        study.rig.pluckFromView(press.index, dx, dy, camera);
+      element.style.cursor = pickAnchor(event) || pick(event.clientX, event.clientY) ? 'grab' : 'default';
+      if (!press) return;
+      press.move(event.clientX, event.clientY, hitIndex, (index, dx, dy) => {
+        if (config.current.paused) return;
+        study.rig.pluckFromView(index, dx, dy, camera);
         if (props.variation === 'balance') study.interact(dx);
-      }
-      press.x = event.clientX; press.y = event.clientY;
+      });
     }
     function up(event: PointerEvent) {
-      if (anchorPress) {
-        anchorPress = false; element.dataset.draggingAnchor = 'false'; element.style.cursor = 'grab';
-        if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
-        return;
-      }
-      if (press && !press.moved) config.current.onRemix(study.sources[study.rig.cards[press.index].strandIndex]);
-      press = undefined; if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
+      if (event.pointerId !== pointerId) return;
+      if (press && !press.moved && press.index !== undefined) config.current.onRemix(study.sources[study.rig.cards[press.index].strandIndex]);
+      press = undefined; pointerId = undefined; anchorPress = false;
+      element.dataset.draggingAnchor = 'false'; element.style.cursor = 'grab';
+      if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
     }
-    function cancel() { press = undefined; anchorPress = false; element.dataset.draggingAnchor = 'false'; }
+    function cancel() { press = undefined; pointerId = undefined; anchorPress = false; element.dataset.draggingAnchor = 'false'; }
     element.addEventListener('pointerdown', down); element.addEventListener('pointermove', move); element.addEventListener('pointerup', up);
     element.addEventListener('pointercancel', cancel); element.addEventListener('lostpointercapture', cancel);
     void Promise.all(study.rig.cards.map(async (card, i) => {

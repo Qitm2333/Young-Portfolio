@@ -10,7 +10,8 @@ const { DEFAULT_PHYSICS, normalizePhysics } = await server.ssrLoadModule('/proje
 const { ORIGINAL } = await server.ssrLoadModule('/projects/loose-connections/score.ts');
 const { createVariation } = await server.ssrLoadModule('/projects/loose-connections/hanging/variations.ts');
 const zero = new Vector3(), position = object => object.getWorldPosition(new Vector3());
-const options = (physics = {}) => ({ gravity: 756, wind: zero, physics: { ...DEFAULT_PHYSICS, ...physics } });
+// Analytical pendulum checks use a fixed drag coefficient independently of the artwork preset.
+const options = (physics = {}) => ({ gravity: 756, wind: zero, physics: { ...DEFAULT_PHYSICS, damping: .5, ...physics } });
 function pendulum(mass = 1) {
   const rope = new RopeSimulation(1080);
   rope.addParticle(zero, 0, 0); rope.addParticle(new Vector3(0, -100, 0), mass, 0, true);
@@ -118,8 +119,8 @@ test('00 dragging bends the chain, preserves slack/tension, then settles and rep
 
 test('large 00 throws stay stable at the shared parameter extremes and different frame rates', () => {
   const profiles = [
-    { inertia: .25, stiffness: 0, damping: .15, gravity: .25, elasticity: 0, tailDamping: .2 },
-    { inertia: 4, stiffness: 2, damping: 1.5, gravity: 2, elasticity: 0, tailDamping: 1.2 },
+    { inertia: .25, stiffness: 0, damping: .15, gravity: .25, elasticity: 0, endMass: .25, tailDamping: .2 },
+    { inertia: 4, stiffness: 20, damping: 1.5, gravity: 2, elasticity: 0, endMass: 10, tailDamping: 1.2 },
     { inertia: 4, stiffness: .5, damping: .15, gravity: 2, elasticity: 20, tailDamping: .2 },
   ];
   for (const physics of profiles) for (const dt of [1 / 120, 1 / 30, .08]) {
@@ -130,6 +131,76 @@ test('large 00 throws stay stable at the shared parameter extremes and different
       if (!physics.elasticity) validate(study.rig.ropes[0], .15);
       for (const p of study.rig.ropes[0].particles) assert.ok([...p.position.toArray(), ...p.velocity.toArray()].every(Number.isFinite));
     }
+  }
+});
+
+test('endpoint weight changes live impulse and wind response without resetting the rope or resizing the ball', () => {
+  const physics = { ...DEFAULT_PHYSICS, endMass: 1 };
+  const study = createVariation('playground', 'portrait', ORIGINAL, 0, () => physics); study.reset();
+  const rope = study.rig.ropes[0], index = rope.tail.at(-1), tip = rope.particles[index];
+  const size = study.rig.tassels[0].tip.getWorldScale(new Vector3()).toArray();
+  const baseMass = tip.mass, impulse = new Vector3(1, 0, 0);
+  const positions = rope.particles.map(p => p.position.toArray());
+  rope.impulse(index, impulse, physics);
+  const initialVelocity = tip.velocity.clone();
+  physics.endMass = 4;
+  study.update(0, 0, 0, 'breeze', 0, 0);
+  assert.equal(study.rig.ropes[0], rope, 'changing mass reuses the active solver');
+  assert.deepEqual(rope.particles.map(p => p.position.toArray()), positions);
+  assert.deepEqual(tip.velocity.toArray(), initialVelocity.toArray(), 'changing the control does not reset motion');
+  rope.impulse(index, impulse, physics);
+  assert.ok(tip.velocity.clone().sub(initialVelocity).distanceTo(initialVelocity.clone().multiplyScalar(.25)) < 1e-10);
+  assert.equal(tip.mass, baseMass, 'the saved reference mass is not compounded');
+  assert.deepEqual(study.rig.tassels[0].tip.getWorldScale(new Vector3()).toArray(), size);
+  assert.equal(normalizePhysics({ endMass: -1 }).endMass, .25);
+  assert.equal(normalizePhysics({ endMass: 100 }).endMass, 10);
+  assert.equal(normalizePhysics({}).endMass, 8, 'missing settings use the approved default weight');
+
+  const speeds = [];
+  for (const endMass of [.25, 10]) {
+    const isolated = new RopeSimulation(1080);
+    isolated.addParticle(zero, 0, 0);
+    const endpoint = isolated.addParticle(zero, baseMass, .0015);
+    isolated.particles[endpoint].endpoint = true;
+    isolated.reset(zero);
+    isolated.step(1 / 60, zero, { ...options({ endMass }), gravity: 0, wind: new Vector3(100, 0, 0) });
+    speeds.push(isolated.particles[endpoint].velocity.x);
+  }
+  assert.ok(speeds[0] > speeds[1] * 35, 'the same air force accelerates a heavier endpoint less');
+});
+
+test('each hanging study identifies one independently weighted endpoint per active cord', () => {
+  for (const id of ['playground', 'depth', 'below', 'oblique', 'balance', 'close', 'grow', 'entrance']) {
+    const study = createVariation(id, 'portrait', ORIGINAL, 0); study.reset();
+    for (const rope of study.rig.ropes) {
+      assert.equal(rope.particles.filter(p => p.endpoint).length, 1, id);
+      assert.equal(rope.particles[rope.tail.at(-1)].endpoint, true, id);
+      assert.equal(rope.particles[rope.tail.at(-1)].paper, false, id);
+    }
+  }
+});
+
+test('high cord stiffness resists folding at paper attachments, including with heavy paper', () => {
+  // Keep load and drag fixed: this isolates bending from changes to the default preset.
+  for (const profile of [
+    { gravity: 1, damping: .5, tailDamping: .55, endMass: 1 },
+    { inertia: 4, gravity: 2, damping: 1.5, tailDamping: 1.2, endMass: 1 },
+  ]) {
+    const folds = [];
+    for (const stiffness of [0, 20]) {
+      const physics = { ...DEFAULT_PHYSICS, ...profile, stiffness };
+      const study = createVariation('playground', 'portrait', ORIGINAL, 0, () => physics); study.reset();
+      const origin = position(study.mounts[0]); let folding = 0;
+      for (let frame = 1; frame <= 240; frame++) {
+        if (frame < 90) study.dragAnchor(origin.clone().add(new Vector3(Math.sin(frame / 60 * 7) * 250, 0, 0)));
+        study.update(frame / 60, 1 / 60, 0, 'breeze', 0, 0);
+        const rope = study.rig.ropes[0]; validate(rope);
+        const directions = rope.constraints.filter(c => c.kind !== 'bend').map(c => rope.particles[c.b].position.clone().sub(rope.particles[c.a].position).normalize());
+        for (let i = 1; i < directions.length; i++) folding += directions[i - 1].angleTo(directions[i]) ** 2;
+      }
+      folds.push(folding);
+    }
+    assert.ok(folds[1] < folds[0] * .9, 'the firm setting must noticeably reduce folding under the same support motion');
   }
 });
 

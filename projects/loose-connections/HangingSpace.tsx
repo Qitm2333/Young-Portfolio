@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { glyphPaths } from './glyphs';
 import { createHangingRig } from './hanging-space';
+import { SurfaceSwipe } from './hanging/SurfaceSwipe';
 import { ropeFilaments } from './hanging/RopeFilaments';
 import type { PhysicsSettings } from './hanging/physics';
 import { FORMATS, compositionScale, hangingBaseY, hangingX, geometryPaint, type Format, type Motion, type Palette, type Piece, type Strand } from './score';
@@ -124,7 +125,8 @@ export function HangingSpace(props: Props) {
     const ray = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let frame = 0, last = 0, visible = true, disposed = false, ready = false;
-    let press: { index: number; x: number; y: number; startX: number; startY: number; moved: boolean } | undefined;
+    let press: SurfaceSwipe | undefined;
+    let pointerId: number | undefined;
 
     const resize = new ResizeObserver(() => {
       const rect = element.getBoundingClientRect();
@@ -164,35 +166,33 @@ export function HangingSpace(props: Props) {
     visibility.observe(element);
     document.addEventListener('visibilitychange', schedule);
 
-    function pick(event: PointerEvent) {
+    function pick(x: number, y: number) {
       const rect = element.getBoundingClientRect();
-      pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2);
+      pointer.set((x - rect.left) / rect.width * 2 - 1, 1 - (y - rect.top) / rect.height * 2);
       scene.updateMatrixWorld(true);
       ray.setFromCamera(pointer, camera);
       return ray.intersectObjects(hits)[0];
     }
+    const hitIndex = (x: number, y: number) => pick(x, y)?.object.userData.index as number | undefined;
     function down(event: PointerEvent) {
-      const hit = pick(event);
-      if (!hit) return;
-      press = { index: hit.object.userData.index, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false };
+      if (press || event.button !== 0) return;
+      press = new SurfaceSwipe(event.clientX, event.clientY, hitIndex); pointerId = event.pointerId;
       element.setPointerCapture(event.pointerId);
     }
     function move(event: PointerEvent) {
-      element.style.cursor = pick(event) ? 'grab' : 'default';
-      if (!press) return;
-      const dx = event.clientX - press.x, dy = event.clientY - press.y;
-      if (Math.hypot(event.clientX - press.startX, event.clientY - press.startY) > 4) press.moved = true;
-      if (!config.current.paused) {
-        rig.pluckFromView(press.index, dx, dy, camera);
-      }
-      press.x = event.clientX; press.y = event.clientY;
+      element.style.cursor = pick(event.clientX, event.clientY) ? 'grab' : 'default';
+      if (!press || event.pointerId !== pointerId) return;
+      press.move(event.clientX, event.clientY, hitIndex, (index, dx, dy) => {
+        if (!config.current.paused) rig.pluckFromView(index, dx, dy, camera);
+      });
     }
     function up(event: PointerEvent) {
-      if (press && !press.moved) config.current.onRemix(cards[press.index].strandIndex);
-      press = undefined;
+      if (event.pointerId !== pointerId) return;
+      if (press && !press.moved && press.index !== undefined) config.current.onRemix(cards[press.index].strandIndex);
+      press = undefined; pointerId = undefined;
       if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
     }
-    function cancel() { press = undefined; }
+    function cancel() { press = undefined; pointerId = undefined; }
     element.addEventListener('pointerdown', down);
     element.addEventListener('pointermove', move);
     element.addEventListener('pointerup', up);
