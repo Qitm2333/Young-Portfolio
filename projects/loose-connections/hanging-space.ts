@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CordInteraction } from './hanging/CordInteraction';
+import { RopeSimulation } from './hanging/RopeSimulation';
 import { DEFAULT_PHYSICS, type PhysicsSettings } from './hanging/physics';
 import { FORMATS, compositionScale, hangingBaseY, hangingX, pieceHeight, type Format, type Motion, type Strand } from './score';
 
@@ -20,172 +20,203 @@ export function hangingCards(format: Format, strands: Strand[], rise: number) {
   });
 }
 
-/** Local joint turns accumulate down an invisible chain; yaw only turns the graphic. */
-export function windBellAngles(time: number, strand: number, joint: number, wind: number, motion: Motion) {
-  const strength = Math.max(0, Math.min(100, wind)) / 100;
-  const phase = strand * 1.37;
-  const delayed = time - Math.max(0, joint + 1) * .18;
-  const rate = motion === 'breathe' ? .4 : motion === 'wave' ? .78 : .68;
-  const air = Math.sin(delayed * rate + phase) * .72 + Math.sin(delayed * .31 + phase * .7) * .28;
-  const flutter = Math.sin(delayed * .91 + phase + joint * .2);
-  return {
-    pitch: strength * (joint < 0 ? .13 : .075) * (air * .75 + flutter * .25),
-    yaw: joint < 0 ? 0 : strength * .9 * (air * .43 + Math.sin(delayed * .61 + phase + joint * .32 + .8) * .57),
-    roll: strength * (joint < 0 ? .105 : .06) * air,
-  };
-}
+const restingBell = () => ({ pitch: 0, yaw: 0, roll: 0, pitchV: 0, yawV: 0, rollV: 0 });
 
-export const restingBell = () => ({ pitch: 0, yaw: 0, roll: 0, pitchV: 0, yawV: 0, rollV: 0 });
-
-/** A damped joint; small integration steps also keep the fastest tempo stable. */
-export function stepWindBell(state: ReturnType<typeof restingBell>, target: ReturnType<typeof windBellAngles>, dt: number, joint: number, light = false, dampingRatio = light ? .32 : .78, stiffnessScale = 1) {
-  const stiffness = (light ? 24 : joint < 0 ? 8 : 9 - Math.min(joint, 5) * .6) * stiffnessScale;
-  const damping = 2 * Math.sqrt(stiffness) * dampingRatio;
-  const steps = Math.max(1, Math.ceil(dt * 120));
-  const step = dt / steps;
-  for (let i = 0; i < steps; i++) for (const axis of ['pitch', 'yaw', 'roll'] as const) {
-    const velocity = `${axis}V` as const;
-    state[velocity] += ((target[axis] - state[axis]) * stiffness - state[velocity] * damping) * step;
-    state[axis] += state[velocity] * step;
-  }
-}
-
-/** Invisible links share their parents' rotation, with optional shared cord stretch. */
+/** World-space ropes carry rigid paper spans; the render hierarchy only follows them. */
 export function createHangingRig(format: Format, strands: Strand[], rise: number, getPhysics: () => PhysicsSettings = () => DEFAULT_PHYSICS) {
-  const { width, height } = FORMATS[format];
+  const { width, height } = FORMATS[format], dimension = Math.min(width, height);
   const cards = hangingCards(format, strands, rise);
-  const roots = strands.map(() => new THREE.Group());
-  const tails = [...roots];
+  const roots = strands.map(() => new THREE.Group()), parents = [...roots];
   const faces: THREE.Group[] = [];
   const pivots = cards.map(card => {
-    const pivot = new THREE.Group();
-    pivot.position.y = -card.linkLength;
-    tails[card.strandIndex].add(pivot);
-    tails[card.strandIndex] = pivot;
-    const face = new THREE.Group();
-    pivot.add(face);
-    faces.push(face);
-    return pivot;
+    const pivot = new THREE.Group(); pivot.position.y = -card.linkLength;
+    parents[card.strandIndex].add(pivot); parents[card.strandIndex] = pivot;
+    const face = new THREE.Group(); pivot.add(face); faces.push(face); return pivot;
   });
-  const rootStates = roots.map(restingBell);
   const states = cards.map(restingBell);
-  const extensions = cards.map(() => ({ position: 0, velocity: 0 }));
-  const strandIndices = strands.map((_, strand) => cards.flatMap((card, i) => card.strandIndex === strand ? [i] : []));
-  const interactions = strandIndices.map(indices => new CordInteraction(
-    indices.map(i => cards[i].linkLength), indices.map(i => cards[i].piece.size ** 2), Math.min(width, height) * .7,
-  ));
-  const pluckDirection = new THREE.Vector3(), viewQuaternion = new THREE.Quaternion(), mountInverse = new THREE.Quaternion();
+  const indices = strands.map((_, strand) => cards.flatMap((card, i) => card.strandIndex === strand ? [i] : []));
+  const counts = indices.map(list => list.length);
+  const ropes: (RopeSimulation | undefined)[] = roots.map(() => undefined);
+  const headings = roots.map(() => new THREE.Quaternion());
+  const twists = cards.map(() => ({ angle: 0, velocity: 0 }));
   const tassels = strands.map((strand, strandIndex) => {
-    const scale = compositionScale(format, strand);
-    const index = cards.reduce((last, card, i) => card.strandIndex === strandIndex ? i : last, -1);
-    const base = new THREE.Group();
-    base.position.y = -(pieceHeight(strand.pieces[strand.pieces.length - 1]) + 14) * scale;
+    const scale = compositionScale(format, strand), index = indices[strandIndex].at(-1)!;
+    const base = new THREE.Group(); base.position.y = -(pieceHeight(cards[index].piece) + 14) * scale;
     faces[index].add(base);
     let parent = base;
     const joints = Array.from({ length: 6 }, (_, j) => {
-      const joint = new THREE.Group();
-      joint.position.y = j === 0 ? 0 : -9 * scale;
-      parent.add(joint); parent = joint;
-      return joint;
+      const joint = new THREE.Group(); joint.position.y = j ? -9 * scale : 0;
+      parent.add(joint); parent = joint; return joint;
     });
-    const tip = new THREE.Group();
-    tip.position.y = -9 * scale;
-    parent.add(tip);
+    const tip = new THREE.Group(); tip.position.y = -9 * scale; parent.add(tip);
     return { base, joints, tip, states: joints.map(restingBell), scale, index };
   });
+  const anchor = new THREE.Vector3(), scaleVector = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0);
+  const direction = new THREE.Vector3(), quaternion = new THREE.Quaternion(), inverse = new THREE.Quaternion();
+  const windVelocity = new THREE.Vector3(), impulse = new THREE.Vector3(), viewQuaternion = new THREE.Quaternion();
+
+  function build(strand: number) {
+    const root = roots[strand], old = ropes[strand];
+    root.updateWorldMatrix(true, false); root.getWorldPosition(anchor); root.getWorldScale(scaleVector);
+    const scale = compositionScale(format, strands[strand]) * scaleVector.x;
+    const rope = new RopeSimulation(dimension, 4 * scale ** 2);
+    if (!old) root.getWorldQuaternion(headings[strand]);
+    rope.addParticle(anchor, 0, 0);
+    function cord(from: number, length: number, steps: number, tail = false) {
+      const list = [from];
+      for (let j = 1; j <= steps; j++) {
+        const start = rope.particles[from].position;
+        const index = rope.addParticle(start.clone().addScaledVector(down, length * j / steps), .012 * scale ** 2, .001 * scale ** 2, false, tail);
+        rope.connect(index - 1, index, length / steps, 'cord'); list.push(index);
+        if (j > 1) rope.connect(index - 2, index, length * 2 / steps, 'bend');
+      }
+      return list;
+    }
+    let last = 0;
+    for (let j = 0; j < counts[strand]; j++) {
+      const card = cards[indices[strand][j]], bodyMass = card.piece.size ** 2 * scale ** 2;
+      const points = cord(last, (j ? 14 : 44) * scale, j ? 2 : 3);
+      if (!j) rope.head.push(...points.slice(1));
+      const top = points.at(-1)!;
+      Object.assign(rope.particles[top], { mass: bodyMass * .5, area: bodyMass * .12, paper: true });
+      const bottom = rope.addParticle(rope.particles[top].position.clone().addScaledVector(down, pieceHeight(card.piece) * scale), bodyMass * .5, bodyMass * .12, true);
+      rope.connect(top, bottom, pieceHeight(card.piece) * scale, 'paper'); rope.bodies.push({ top, bottom });
+      if (old?.bodies[j]) {
+        // Existing nodes retain their positions and momenta when a form is born.
+        for (let i = last + 1; i <= bottom; i++) {
+          rope.particles[i].position.copy(old.particles[i].position);
+          rope.particles[i].previous.copy(old.particles[i].position);
+          rope.particles[i].velocity.copy(old.particles[i].velocity);
+        }
+      }
+      last = bottom;
+    }
+    const base = cord(last, 14 * scale, 2, true).at(-1)!;
+    const tail = cord(base, 54 * scale, 6, true); rope.tail.push(...tail);
+    const tip = rope.particles[tail.at(-1)!]; tip.mass = .065 * scale ** 2; tip.area = .0015 * scale ** 2;
+    rope.reset(anchor); // Initialize the pin, then restore existing momentum.
+    if (old) {
+      const existing = old.bodies[Math.min(old.bodies.length, rope.bodies.length) - 1].bottom;
+      for (let i = 1; i <= existing; i++) rope.particles[i].velocity.copy(old.particles[i].velocity);
+      for (let j = old.bodies.length; j < rope.bodies.length; j++) {
+        const body = rope.bodies[j]; rope.particles[body.top].velocity.y = -dimension * .17;
+        rope.particles[body.bottom].velocity.set((j % 2 ? 1 : -1) * dimension * .035, -dimension * .22, 0);
+      }
+    }
+    ropes[strand] = rope;
+    const tailVisual = tassels[strand]; tailVisual.index = indices[strand][counts[strand] - 1];
+    faces[tailVisual.index].add(tailVisual.base);
+    return rope;
+  }
+  function worldPose(object: THREE.Object3D, position: THREE.Vector3, orientation: THREE.Quaternion) {
+    const parent = object.parent!; parent.updateWorldMatrix(true, false);
+    object.position.copy(position); parent.worldToLocal(object.position);
+    parent.getWorldQuaternion(inverse);
+    object.quaternion.copy(inverse.invert().multiply(orientation));
+    object.updateWorldMatrix(false, false);
+  }
+  function render(strand: number, dt: number, wind: THREE.Vector3) {
+    const rope = ropes[strand]!;
+    rope.bodies.forEach((body, joint) => {
+      const index = indices[strand][joint], state = states[index], twist = twists[index];
+      direction.subVectors(rope.particles[body.bottom].position, rope.particles[body.top].position).normalize();
+      quaternion.setFromUnitVectors(down, direction).multiply(headings[strand]);
+      const pitch = Math.atan2(-direction.z, -direction.y), roll = Math.atan2(direction.x, Math.hypot(direction.y, direction.z));
+      if (dt > 0) {
+        state.pitchV = Math.atan2(Math.sin(pitch - state.pitch), Math.cos(pitch - state.pitch)) / dt;
+        state.rollV = Math.atan2(Math.sin(roll - state.roll), Math.cos(roll - state.roll)) / dt;
+        // Paper twist is a torsional response to air, separate from rope bending.
+        const mass = getPhysics().inertia, steps = Math.ceil(dt * 120), h = dt / steps;
+        for (let i = 0; i < steps; i++) {
+          twist.velocity += (wind.z / dimension * 2 / mass - twist.angle * .65) * h;
+          twist.velocity *= Math.exp(-getPhysics().damping * h); twist.angle += twist.velocity * h;
+        }
+      }
+      state.pitch = pitch; state.roll = roll; state.yaw = twist.angle; state.yawV = twist.velocity;
+      worldPose(pivots[index], rope.particles[body.top].position, quaternion);
+      faces[index].rotation.y = twist.angle; faces[index].updateWorldMatrix(false, false);
+    });
+    indices[strand].forEach((index, joint) => { pivots[index].visible = joint < counts[strand]; });
+    const tail = tassels[strand];
+    worldPose(tail.base, rope.particles[rope.tail[0]].position, quaternion.identity());
+    tail.joints.forEach((joint, j) => {
+      const start = rope.particles[rope.tail[j]].position, end = rope.particles[rope.tail[j + 1]].position;
+      direction.subVectors(end, start).normalize(); quaternion.setFromUnitVectors(down, direction);
+      const state = tail.states[j], roll = Math.atan2(direction.x, Math.hypot(direction.y, direction.z));
+      if (dt > 0) state.rollV = (roll - state.roll) / dt;
+      state.roll = roll; state.pitch = Math.atan2(-direction.z, -direction.y);
+      worldPose(joint, start, quaternion);
+    });
+    worldPose(tail.tip, rope.particles[rope.tail.at(-1)!].position, quaternion.identity());
+  }
   function place(rise: number) {
     roots.forEach((root, i) => {
       const x = hangingX(width, i, roots.length);
       root.position.set(x - width / 2, height / 2 - hangingBaseY(x, width, height, rise), Math.sin(x / width * Math.PI) * 14);
     });
   }
-  function step(time: number, dt: number, wind: number, motion: Motion, drive?: (strand: number, joint: number) => { roll?: number; pitch?: number; load?: number }) {
-    const physics = getPhysics();
-    const stiffness = .75 * physics.stiffness * physics.gravity;
-    roots.forEach((root, i) => {
-      const state = rootStates[i];
-      const target = windBellAngles(time, i, -1, wind, motion);
-      stepWindBell(state, target, dt, -1, false, physics.damping, stiffness);
-      root.rotation.set(state.pitch, 0, state.roll, 'YXZ');
-    });
-    cards.forEach((card, i) => {
-      const state = states[i];
-      const target = windBellAngles(time, card.strandIndex, card.joint, wind, motion);
-      const force = drive?.(card.strandIndex, card.joint);
-      stepWindBell(state, target, dt, card.joint, false, physics.damping, stiffness);
-      const extension = extensions[i], targetExtension = physics.elasticity / 100 * Math.min(3, force?.load ?? 1);
-      const steps = Math.max(1, Math.ceil(dt * 120)), h = dt / steps;
-      for (let j = 0; j < steps; j++) {
-        extension.velocity += ((targetExtension - extension.position) * 24 * physics.stiffness - extension.velocity * 2 * Math.sqrt(24 * physics.stiffness) * physics.damping) * h;
-        extension.position += extension.velocity * h;
-      }
-      pivotLength(i, extension.position);
-      pivots[i].rotation.set(state.pitch, 0, state.roll, 'YXZ');
-      faces[i].rotation.y = state.yaw;
-    });
-    interactions.forEach((cord, strand) => {
-      const support = drive?.(strand, -1);
-      cord.step(dt, physics.gravity * physics.stiffness, physics.damping / .5, { pitch: support?.pitch ?? 0, roll: support?.roll ?? 0 });
-      roots[strand].rotateX(cord.pitch[0]); roots[strand].rotateZ(cord.roll[0]);
-      strandIndices[strand].forEach((index, joint) => {
-        if (joint + 1 >= cord.pitch.length) return;
-        pivots[index].rotateX(cord.pitch[joint + 1] - cord.pitch[joint]);
-        pivots[index].rotateZ(cord.roll[joint + 1] - cord.roll[joint]);
-      });
-    });
-    tassels.forEach((tassel, strand) => {
-      const strength = Math.max(0, Math.min(100, wind)) / 100;
-      const body = states[tassel.index];
-      const cord = interactions[strand];
-      const node = cards[tassel.index].joint;
-      const pitchV = body.pitchV + cord.pitchV[node], rollV = body.rollV + cord.rollV[node];
-      const speed = Math.hypot(pitchV, rollV);
-      // The tail already inherits the last form's motion. Share one bounded bend
-      // across its links; applying the full pluck to each link coils the tail up.
-      const bend = .65 * Math.tanh(speed * .65) / Math.max(speed, 1e-9) / tassel.joints.length;
-      tassel.joints.forEach((joint, j) => {
-        const delayed = time - j * .055;
-        const target = {
-          pitch: strength * .04 * Math.sin(delayed * 1.73 + strand * 1.37) - pitchV * bend,
-          roll: strength * .055 * (Math.sin(delayed * 1.9 + strand * 1.37) * .75 + Math.sin(delayed * 2.71 + strand) * .25) - rollV * bend,
-          yaw: 0,
-        };
-        const state = tassel.states[j];
-        stepWindBell(state, target, dt, j, true, physics.tailDamping, physics.stiffness * physics.gravity);
-        joint.rotation.set(state.pitch, 0, state.roll, 'YXZ');
-      });
+  function step(time: number, dt: number, wind: number, motion: Motion, drive?: (strand: number) => THREE.Vector3 | undefined) {
+    const physics = getPhysics(), strength = wind / 100;
+    roots.forEach((root, strand) => {
+      root.rotation.set(0, 0, 0); root.updateWorldMatrix(true, false);
+      const rope = ropes[strand] ?? build(strand);
+      root.getWorldPosition(anchor);
+      const rate = motion === 'breathe' ? .4 : motion === 'wave' ? .78 : .68, phase = strand * 1.37;
+      windVelocity.set(
+        (Math.sin(time * rate + phase) * .72 + Math.sin(time * .31 + phase * .7) * .28) * dimension * .4 * strength,
+        Math.sin(time * .53 + phase) * dimension * .025 * strength,
+        Math.sin(time * .61 + phase + .8) * dimension * .28 * strength,
+      );
+      rope.step(dt, anchor, { gravity: dimension * .7 * physics.gravity, physics, wind: windVelocity, acceleration: drive?.(strand) });
+      render(strand, dt, windVelocity);
     });
   }
-  place(rise);
-  function pivotLength(index: number, extension: number) {
-    pivots[index].position.y = -cards[index].linkLength * (1 + Math.max(0, Math.min(.6, extension)));
+  function setCount(strand: number, count: number) {
+    const value = Math.max(1, Math.min(indices[strand].length, count));
+    if (counts[strand] === value) return;
+    counts[strand] = value;
+    if (ropes[strand]) build(strand);
   }
   function reset() {
-    interactions.forEach(cord => cord.reset());
-    [...rootStates, ...states, ...tassels.flatMap(tail => tail.states)].forEach(state => Object.assign(state, restingBell()));
-    extensions.forEach(state => { state.position = 0; state.velocity = 0; });
-    step(0, 0, 0, 'breeze');
-  }
-  function pluck(index: number, pitch: number, roll: number) {
-    const card = cards[index], cord = interactions[card.strandIndex];
-    const inertia = getPhysics().inertia;
-    cord.pluck(card.joint, pitch * inertia, roll * inertia);
-  }
-  function pluckFromView(index: number, dx: number, dy: number, camera: THREE.Camera) {
-    pluckDirection.set(dx, -dy, 0).applyQuaternion(camera.getWorldQuaternion(viewQuaternion));
-    const mount = roots[cards[index].strandIndex].parent;
-    if (mount) pluckDirection.applyQuaternion(mount.getWorldQuaternion(mountInverse).invert());
-    pluck(index, -pluckDirection.z * .035, pluckDirection.x * .035);
-  }
-  function push(strand: number, pitch: number, roll: number) {
-    rootStates[strand].pitchV += pitch;
-    rootStates[strand].rollV += roll;
-    cards.forEach((card, i) => {
-      if (card.strandIndex === strand) {
-        states[i].pitchV += pitch * .3 / (card.joint + 1);
-        states[i].rollV += roll * .3 / (card.joint + 1);
-      }
+    ropes.fill(undefined);
+    states.forEach(state => Object.assign(state, restingBell()));
+    twists.forEach(twist => { twist.angle = 0; twist.velocity = 0; });
+    roots.forEach(root => root.quaternion.identity());
+    pivots.forEach((pivot, i) => { pivot.position.set(0, -cards[i].linkLength, 0); pivot.quaternion.identity(); faces[i].quaternion.identity(); });
+    tassels.forEach(tail => {
+      tail.states.forEach(state => Object.assign(state, restingBell()));
+      faces[tail.index].add(tail.base); tail.base.position.set(0, -(pieceHeight(cards[tail.index].piece) + 14) * tail.scale, 0); tail.base.quaternion.identity();
+      tail.joints.forEach((joint, j) => { joint.position.set(0, j ? -9 * tail.scale : 0, 0); joint.quaternion.identity(); });
+      tail.tip.position.set(0, -9 * tail.scale, 0); tail.tip.quaternion.identity();
     });
   }
-  return { cards, roots, pivots, faces, states, tassels, place, step, reset, push, pluck, pluckFromView };
+  function pluck(index: number, pitch: number, roll: number) {
+    const card = cards[index], strand = card.strandIndex, rope = ropes[strand] ?? build(strand), body = rope.bodies[card.joint];
+    if (!body) return;
+    impulse.set(roll, 0, -pitch).multiplyScalar(dimension * .065);
+    const referenceMass = (rope.particles[body.top].mass + rope.particles[body.bottom].mass) / 2;
+    impulse.multiplyScalar(referenceMass);
+    rope.impulse(body.top, impulse, getPhysics()); rope.impulse(body.bottom, impulse, getPhysics());
+  }
+  function pluckFromView(index: number, dx: number, dy: number, camera: THREE.Camera) {
+    const card = cards[index], rope = ropes[card.strandIndex] ?? build(card.strandIndex), body = rope.bodies[card.joint];
+    if (!body) return;
+    impulse.set(dx, -dy, 0).applyQuaternion(camera.getWorldQuaternion(viewQuaternion));
+    impulse.multiplyScalar(rope.particles[body.top].mass * 2.4);
+    rope.impulse(body.top, impulse, getPhysics()); rope.impulse(body.bottom, impulse, getPhysics());
+  }
+  function push(strand: number, pitch: number, roll: number) {
+    const rope = ropes[strand] ?? build(strand);
+    rope.bodies.forEach((body, joint) => {
+      impulse.set(roll, -Math.abs(pitch), -pitch).multiplyScalar(dimension * .045 / (joint + 1));
+      impulse.multiplyScalar(rope.particles[body.top].mass);
+      rope.impulse(body.top, impulse, getPhysics()); rope.impulse(body.bottom, impulse, getPhysics());
+    });
+  }
+  function headPoints(strand: number) {
+    const rope = ropes[strand];
+    return rope ? rope.head.slice(1).map(index => rope.particles[index].position) : [];
+  }
+  place(rise);
+  return { cards, roots, pivots, faces, states, tassels, ropes, place, step, reset, push, pluck, pluckFromView, setCount, headPoints };
 }

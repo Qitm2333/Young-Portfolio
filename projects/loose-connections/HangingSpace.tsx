@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { glyphPaths } from './glyphs';
 import { createHangingRig } from './hanging-space';
+import { ropeFilaments } from './hanging/RopeFilaments';
 import type { PhysicsSettings } from './hanging/physics';
 import { FORMATS, compositionScale, hangingBaseY, hangingX, geometryPaint, type Format, type Motion, type Palette, type Piece, type Strand } from './score';
 
@@ -109,26 +110,15 @@ export function HangingSpace(props: Props) {
     const filamentGeometry = new THREE.CylinderGeometry(1, 1, 1, 8);
     const filamentMaterial = new THREE.MeshBasicMaterial({ color: props.palette.ink, toneMapped: false });
     materials.push(filamentMaterial);
-    function filament(parent: THREE.Object3D, from: number, to: number, scale: number) {
-      const line = new THREE.Mesh(filamentGeometry, filamentMaterial);
-      line.position.y = -(from + to) / 2 * scale;
-      line.scale.set(.425 * scale, (to - from) * scale, .425 * scale);
-      parent.add(line);
-      return line;
-    }
     const heads = props.strands.map((strand, i) => {
       const scale = compositionScale(props.format, strand);
-      const head = filament(roots[i], 15, 43, scale);
-      tassels[i].joints.forEach((joint, j) => {
-        const from = Math.max(0, 13 - j * 9), to = Math.min(9, 43 - j * 9);
-        if (to > from) filament(joint, from, to, scale);
-      });
+      const update = ropeFilaments(rig, i, filamentGeometry, filamentMaterial, scale);
       const material = new THREE.MeshBasicMaterial({ color: props.palette.colors[i % 4], side: THREE.DoubleSide, toneMapped: false });
       materials.push(material);
       const dot = new THREE.Mesh(anchorGeometry, material);
       dot.scale.setScalar(5.5 * scale);
       tassels[i].tip.add(dot);
-      return head;
+      return update;
     });
     const hits: THREE.Mesh[] = [];
     const ray = new THREE.Raycaster();
@@ -161,13 +151,7 @@ export function HangingSpace(props: Props) {
         elapsed.current += step;
         rig.step(elapsed.current, step, current.wind, current.motion);
       }
-      heads.forEach((head, strand) => {
-        const scale = compositionScale(props.format, props.strands[strand]);
-        const first = cards.findIndex(card => card.strandIndex === strand);
-        const bottom = -rig.pivots[first].position.y - scale;
-        head.position.y = -(15 * scale + bottom) / 2;
-        head.scale.y = Math.max(0, bottom - 15 * scale);
-      });
+      heads.forEach(update => update());
       renderer.render(scene, camera);
       element.dataset.motionTime = elapsed.current.toFixed(3);
       if (visible && !document.hidden) frame = requestAnimationFrame(tick);
@@ -234,6 +218,8 @@ export function HangingSpace(props: Props) {
       }
     })).then(() => {
       if (disposed) return;
+      rig.step(0, 0, props.wind, props.motion);
+      heads.forEach(update => update());
       ready = true;
       renderer.render(scene, camera);
       element.dataset.ready = 'true';

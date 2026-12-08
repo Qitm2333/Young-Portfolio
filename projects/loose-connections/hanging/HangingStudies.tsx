@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { contours, pigment } from '../HangingSpace';
 import { FORMATS, pieceHeight, type Format, type Motion, type Palette, type Strand } from '../score';
 import { FocusLayer } from './FocusLayer';
+import { ropeFilaments } from './RopeFilaments';
 import { FacingSpring } from './FacingSpring';
 import { createVariation, BIRTHS, ease, type StudySettings, type NewVariation } from './variations';
 import type { PhysicsSettings } from './physics';
@@ -43,8 +44,6 @@ export function HangingStudies(props: Props) {
     }
     view(); scene.add(study.group);
     const facing = ['depth', 'below', 'oblique'].includes(props.variation) ? study.rig.faces.map(face => new FacingSpring(face)) : [];
-    // The final filament stays attached to the turning paper's lower endpoint.
-    study.rig.tassels.forEach(tail => { if (facing[tail.index]) facing[tail.index].artwork.add(tail.base); });
     function orient(dt: number, reset = false) {
       if (!facing.length) return;
       view(); study.group.updateMatrixWorld(true);
@@ -77,11 +76,7 @@ export function HangingStudies(props: Props) {
       if (!support.fine) materials.push(material);
       support.parent.add(new THREE.Mesh(geom, material));
     });
-    function filament(parent: THREE.Object3D, from: number, to: number, scale: number) {
-      const mesh = new THREE.Mesh(threadGeometry, ink);
-      mesh.position.y = -(from + to) / 2 * scale; mesh.scale.set(.425 * scale, (to - from) * scale, .425 * scale); parent.add(mesh); return mesh;
-    }
-    const heads: THREE.Mesh[] = [];
+    const heads: (() => void)[] = [];
     let anchorHandle: THREE.Mesh | undefined;
     study.mounts.forEach((mount, i) => {
       const scale = study.scaleOf(i);
@@ -93,12 +88,8 @@ export function HangingStudies(props: Props) {
         supportGeometry.push(handleGeometry); materials.push(material);
         anchorHandle = new THREE.Mesh(handleGeometry, material); mount.add(anchorHandle);
       }
-      heads.push(filament(study.rig.roots[i], 15, 43, scale));
+      heads.push(ropeFilaments(study.rig, i, threadGeometry, ink, scale));
       const tail = study.rig.tassels[i];
-      tail.joints.forEach((joint, j) => {
-        const from = Math.max(0, 13 - j * 9), to = Math.min(9, 43 - j * 9);
-        if (to > from) filament(joint, from, to, scale);
-      });
       const tip = new THREE.Mesh(beadGeometry, dotMaterials[i % 4]); tip.scale.setScalar(5.5 * scale); tail.tip.add(tip);
       if (study.focus) mount.traverse(object => object.layers.set(i + 1));
     });
@@ -108,12 +99,7 @@ export function HangingStudies(props: Props) {
     }) : [];
     const start = new THREE.Vector3(), end = new THREE.Vector3(), direction = new THREE.Vector3(), upAxis = new THREE.Vector3(0, 1, 0);
     function connect() {
-      heads.forEach((head, strand) => {
-        const scale = study.scaleOf(strand), first = study.rig.cards.findIndex(card => card.strandIndex === strand);
-        const bottom = -study.rig.pivots[first].position.y - scale;
-        head.position.y = -(15 * scale + bottom) / 2;
-        head.scale.y = Math.max(0, bottom - 15 * scale);
-      });
+      heads.forEach(update => update());
       study.group.updateMatrixWorld(true);
       growingLinks.forEach(({ mesh, card, previous, index }) => {
         const progress = ease((time - BIRTHS[card.joint] + .22) / .5);
