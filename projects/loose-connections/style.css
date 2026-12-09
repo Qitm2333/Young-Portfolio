@@ -44,3 +44,8 @@
 .lc-wind-directions{font-size:9px;line-height:1.8;opacity:.5;margin:-8px 0 22px}
 .lc-physics-fields small{grid-column:1/-1;font-size:9px;font-weight:400;line-height:1.5;opacity:.65;margin-top:-4px}
 .lc-wind-strength{display:grid;grid-template-columns:1fr auto;gap:10px;font-size:10px;color:#2d342faa;margin-bottom:24px}.lc-wind-strength output{font:10px monospace}.lc-wind-strength input{grid-column:1/-1;width:100%;height:12px;margin:0;accent-color:#657b70}
+
+.lc-growth-canvas{touch-action:none;cursor:grab}.lc-growth-canvas:active{cursor:grabbing}
+.lc-growth-replay{display:flex;align-items:center;gap:7px;font-size:10px;opacity:.65;padding:8px 10px;border:1px solid #2d342f25;border-radius:2px}.lc-growth-replay:hover{opacity:1}
+.lc-growth-controls{padding:25px 0 27px;border-top:1px solid #2d342f1c}.lc-growth-heading{display:flex;align-items:baseline;gap:20px;margin-bottom:22px}.lc-growth-heading>span{font:9px monospace;letter-spacing:.13em;opacity:.65}.lc-growth-heading>p{margin:0;font-size:11px;opacity:.48}.lc-growth-controls .lc-physics-fields{grid-template-columns:repeat(4,minmax(0,1fr));gap:26px}
+@media(max-width:599px){.lc-growth-controls .lc-physics-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.lc-growth-heading{gap:12px}}

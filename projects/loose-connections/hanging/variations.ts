@@ -154,6 +154,12 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
       while (growth.age + 1e-9 >= growthBirth(growth.count)) {
         rig.append(growthForms[growth.count % growthForms.length]); growth.count++;
       }
+      // Retiring a form promotes its displaced position into the next support.
+      // Gently return that offscreen support to the original axis, so wind
+      // keeps bending the cord without accumulating a permanent sideways drift.
+      const recenter = Math.exp(-dt * .7);
+      rig.roots[0].position.x *= recenter;
+      rig.roots[0].position.z *= recenter;
     }
     if (ring) {
       const target = rotation * .065, response = -Math.expm1(-dt * .65);
@@ -198,11 +204,13 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
     if (id === 'grow' && dt > 0) {
       const rope = rig.ropes[0]!, bottom = rope.particles[rope.bodies.at(-1)!.bottom].position;
       const target = Math.min(0, bottom.y + h * .16);
-      const steps = Math.ceil(dt * 120), step = dt / steps;
-      for (let i = 0; i < steps; i++) {
-        growth.cameraV += ((target - growth.cameraY) * 3.2 - growth.cameraV * 3.6) * step;
-        growth.cameraY += growth.cameraV * step;
-      }
+      // A faster critically damped follow: ease into each descent, then settle
+      // before the next form arrives without adding a second camera bounce.
+      const response = 7, offset = growth.cameraY - target;
+      const momentum = growth.cameraV + response * offset;
+      const decay = Math.exp(-response * dt);
+      growth.cameraY = target + (offset + momentum * dt) * decay;
+      growth.cameraV = (growth.cameraV - response * momentum * dt) * decay;
       if (rig.cards.length > 14 && rope.particles[rope.bodies[1].bottom].position.y > growth.cameraY + h * .65) {
         rig.retireFirst(); growth.retired++;
         rig.step(time, 0, wind, motion);

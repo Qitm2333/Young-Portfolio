@@ -8,16 +8,16 @@ Explore → Generative 中的独立生成式平面动效项目。项目 ID 为 `
 - 前两套配色来自参考印刷品：「珊瑚花园」使用珊瑚粉、薄荷绿渐变与规则半色调网点，搭配粉、黄、绿、蓝、桃色图形；「蓝色胶印」从蓝色渐变至近白纸色，背景为细碎印刷颗粒，图形使用蓝、深绿、红、橙、炭灰。
 - 第三套「柔瓷花园」`porcelain` 将雾蓝、浅绿至近白与淡粉的背景，和方案一的珊瑚粉、黄、薄荷绿、蓝、桃色图形结合。图形以同色系渐变表现柔和明暗，减少奶白高光和灰褐暗部；保持原有几何轮廓。背景不叠加半色调，仅留极轻纸纹。
 - 第四套「粉彩纸绘」`bloom` 使用近白纸底、蓝绿与黄绿，搭配橙色和淡粉；几何图形使用从浓色至浅纸色的径向渐变和细密的粉彩颗粒。颗粒在画幅坐标中生成，避免大图形将纹理放粗。
-- 前三套配色的网点、颗粒和纸纹仅在背景；第四套按参考增加图形表面肌理。`Print.tsx` 维护 SVG 渐变、纹理遮罩与内联纸纹；`Glyph.tsx` 保留原有轮廓。图形本体不使用阴影；Tab 01 使用无厚度、双面的三维轮廓网格，以不受灯光影响的材质保留原色，避免透明贴图的黑边。Tab 01 可切换花体混排；Tab 02 可以加入矢量拼贴字母。
+- 前三套配色的网点、颗粒和纸纹仅在背景；第四套按参考增加图形表面肌理。`Print.tsx` 维护 SVG 渐变、纹理遮罩与内联纸纹；`Glyph.tsx` 保留原有轮廓。图形本体不使用阴影；Tab 01 使用无厚度、双面的三维轮廓网格，以不受灯光影响的材质保留原色，避免透明贴图的黑边。Tab 01 可切换花体混排；Tab 02 共用这组轮廓与配色，进行有机分裂生长。
 - 画板上方提供「柔光」后处理开关，默认开启；在显示层混合轻微软化、低比例的扩散与滤色光晕，保留原有配色与轮廓。只作用于画板，所有实验和配色均可对比，URL `glow=1|0` 记录开关。
-- Tab 01「悬挂练习」保留原有五串挂饰；竖版整体缩小并下移，顶部安排静态的斜体与连笔花体混排，可通过「花体混排」开关对比无字版本；Tab 02「自由构成」以同一组图形发展四种构图：42 枚图形组成的斜向「涌流」、34 枚图形围出留白的「环游」、12 枚图形以放大与裁切形成的「越界」，以及以大色块、尖角和曲线围出留白的「相切」。Tab 02 按局部成组组织颜色，搭配少量轮廓图形，保留多色碰撞与清楚主次。
-- Tab 02 的前三种构图默认加入文字拼贴：涌流 / 环游 / 越界分别使用 LOOSE / FREE / PLAY。`letters.ts` 维护自绘几何字母轮廓与排布，字母各自旋转、错位、交叠并轻微游动；「文字拼贴」开关可对比有字与无字的画面。字母无颗粒滤镜。
-- 原独立 Tab 03、04 的设计已移除，原 Tab 05 并入 Tab 02 的第四种构图「相切」。`TouchArtwork.tsx` 保留其纯色轮廓、横竖版排布和微小位移、轻转，使用实心花瓣、星形与色块，不含枝杈状雪花；位移与轻转在卡片显示尺寸下可感知，不增加文字或拉伸；Tab 06「轨道派对」保留原编号。旧的 `study=slices` 链接自动进入 `study=free&composition=touch`。
+- Tab 01「悬挂练习」保留原有五串挂饰；竖版整体缩小并下移，顶部安排静态的斜体与连笔花体混排，可通过「花体混排」开关对比无字版本。
+- Tab 02「自由构成」从中央一枚图形缩放入场开始，子图形快速放大，挤开母体和周围图形，接触时轻微压缩、回弹；向心吸引维持聚合。图形比最初版本缩小 20%。生长发生在不可见的圆角矩形中，边距为画幅短边的 8.5%，圆角为短边的 14%。最大密度下继续繁殖至约 190 枚（随组合与画幅变化），数量上限为 320；内部达到设定密度后停留 2 秒，边界再用 0.86 秒由慢到快内收，推动、挤压内部图形，而不是缩放整组内容。静止与移动边界共用无反弹的接触约束，碰撞尺寸跟随实际软形变，避免收缩瞬间切换算法产生边缘反冲；仅在末端容器小于单个图形时压小图形，再立即从一枚开始下一轮。四个独立控制为分裂速度、向心吸引、柔软程度、密度，URL 使用 free.rate、free.attraction、free.softness、free.density。进度条支持确定性回放，重新生长、重新组合和切换画幅均从头开始。
+- 02 原有涌流、环游、越界、相切及文字拼贴已从入口替换；旧 study=slices 链接仍兼容进入 02。Tab 06「轨道派对」保留原编号。
 - 新 Tab 03「线与色块」参考细线网络中的错落矩形：33 个纯色色块以细线连接，中心三块较大，其余疏密错落，纸面留出大面积空白。`NetworkArtwork.tsx` 维护横竖版构图、分段色彩及边界连线；节点轻微游移，拖动时连线跟随，点击或键盘切换局部颜色。肌理仍只在背景。
-- `FreeArtwork.tsx` 维护 Tab 02 的图形、字母和曲线动画，切换构图时平滑移动。拖动节点可牵引附近图形，点击图形替换为同一设计语言中的另一枚符号；离屏与隐藏时停止循环。
+- `free/GrowthSimulation.ts` 使用固定时间步维护 02 的分裂、接触压力、软形变、圆角边界及循环状态；接触采用旋转椭圆近似轮廓，属于平面动效模拟。`FreeArtwork.tsx` 用共享 SVG 轮廓渲染；划过画面可拨开图形，暂停或离屏时停止推进。
 - `score.ts` 保存图形数据、可重复的伪随机组合、画幅、色彩和三种曲线运动；`glyphs.ts` 维护无字矢量轮廓。
 - `HangingSpace.tsx` 渲染顶部三维主线、挂点到首个图形的细线、无厚度图形，以及底部短线和小圆点；不增加图形之间的可见连线。`hanging-space.ts` 维护共享的世界坐标粒子绳索与刚性纸片跨度：挂点固定，摆动逐级累积、向下略微滞后，底部位移最大；图形同时轻微三维倾转。末端短线以六个轻质关节弯曲，小球独立回摆。拖动图形可拨动关节，点击重新组合所属串。WebGL 不可用时显示完整静态 SVG。
-- 暂停 / 空格冻结时间；R 或「重新组合」更新全图；恢复按钮还原概念构图。控制器提供色彩与速度；悬挂练习的「挂点起伏」只控制静态曲线，「风力」独立控制关节摆动与图形倾转，关闭风力后逐渐回到静止。默认速度 1.0×、挂点起伏 0%、风力 100%，恢复按钮使用同一组默认值。画幅、配色记录在 URL 的 `format=portrait|landscape` 与 `palette=coral|blue|porcelain|bloom` 中；`study=hanging|free|network|orbit` 记录实验页，`composition=drift|gather|crop|touch` 记录自由构图，`type=1|0` 记录文字开关。
+- 暂停 / 空格冻结时间；R 或「重新组合」更新全图；恢复按钮还原概念构图。控制器提供色彩与速度；悬挂练习的「挂点起伏」只控制静态曲线，「风力」独立控制关节摆动与图形倾转，关闭风力后逐渐回到静止。默认速度 1.0×、挂点起伏 0%、风力 100%，恢复按钮使用同一组默认值。画幅、配色记录在 URL 的 `format=portrait|landscape` 与 `palette=coral|blue|porcelain|bloom` 中；`study=hanging|free|network|orbit` 记录实验页，`type=1|0` 记录文字开关。
 - SVG 导出尺寸与所选画幅一致，保留背景渐变、网点与内联纸纹；Tab 01 的三维图形和连线以当前帧的透明 PNG 嵌入，背景和文字仍为 SVG，其余实验沿用矢量导出。下载文件名包含画幅、配色和构图编号。
 - 离屏或页面隐藏时停止动画循环；系统减少动态效果时默认暂停，仍可手动播放。图形支持 Enter / 空格重新组合；Tab 01 用左右键选择所属串，再按 Enter / 空格重新组合。所有工具可通过键盘操作。
 - `useEmbedSize` 与项目详情共享自然高度通信。嵌入与独立页使用同一个入口，语言读取 `lang=zh|en`。
@@ -49,7 +49,7 @@ Explore → Generative 中的独立生成式平面动效项目。项目 ID 为 `
 
 `hanging=playground|depth|below|oblique|balance|close|grow|entrance` 记录子页。`view`、`focus`、`dof`、`mist`、`spin`、`growth`、`facing`、`nearBlur` 记录空间面板参数，刷新后恢复。渲染与运动分别位于 `hanging/HangingStudies.tsx`、`hanging/variations.ts`，共享原始图形轮廓和关节链。
 
-验证：`node --test tests/loose-connections-physics.test.mjs tests/loose-connections-studies.test.mjs tests/loose-connections-space.test.mjs tests/loose-connections-motion.test.mjs tests/loose-connections-wind.test.mjs tests/loose-connections-settings.test.mjs`，以及 `npm run test:content`、`npx tsc --noEmit`、`npm run build`。
+验证：`node --test tests/loose-connections-growth.test.mjs tests/loose-connections-physics.test.mjs tests/loose-connections-studies.test.mjs tests/loose-connections-space.test.mjs tests/loose-connections-motion.test.mjs tests/loose-connections-wind.test.mjs tests/loose-connections-settings.test.mjs`，以及 `npm run test:content`、`npx tsc --noEmit`、`npm run build`。
 
 ## 花体混排
 
