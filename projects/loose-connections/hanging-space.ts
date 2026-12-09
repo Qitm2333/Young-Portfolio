@@ -146,7 +146,10 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
         // size, tilted and moving down; the tension transfers its momentum.
         const preceding = rope.particles[rope.bodies[j - 1].bottom].position;
         const oldBottom = bottom.position.clone();
-        top.position.copy(preceding).add(new THREE.Vector3(sign * 2, -9, 0).multiplyScalar(scale));
+        // Give the new form a little more room to catch the bookmark below it.
+        // The extra drop is small in space, but makes the pull read before the
+        // cord's elastic response brings the chain back up.
+        top.position.copy(preceding).add(new THREE.Vector3(sign * 2, -14, 0).multiplyScalar(scale));
         rope.particles[body.top - 1].position.lerpVectors(preceding, top.position, .5);
         bottom.position.copy(top.position).add(new THREE.Vector3(sign * .12, -Math.sqrt(1 - .12 ** 2), 0).multiplyScalar(pieceHeight(cards[indices[strand][j]].piece) * scale));
         const shift = bottom.position.clone().sub(oldBottom);

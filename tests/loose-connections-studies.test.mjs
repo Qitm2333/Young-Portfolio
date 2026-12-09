@@ -201,7 +201,7 @@ test('08 catches each new mass, pulls the old forms down, then rebounds without 
   advance(study, 3.15, 0);
   const first = study.rig.pivots[0], before = position(first).y;
   let low = before, down = false, rebound = false;
-  for (let f = 1; f <= 144; f++) {
+  for (let f = 1; f <= 240; f++) {
     study.update(3.15 + f / 120, 1 / 120, 0, 'breeze', 0, 0);
     const rope = study.rig.ropes[0];
     if (study.growth.count < 2) continue;
@@ -215,8 +215,9 @@ test('08 catches each new mass, pulls the old forms down, then rebounds without 
       assert.ok(Math.abs(rope.particles[body.top].position.distanceTo(rope.particles[body.bottom].position) - constraint.length) < .01);
     }
   }
-  assert.ok(before - low > 10, 'existing geometry moves down by a visible amount');
+  assert.ok(before - low > 18, 'the new form pulls the existing geometry down clearly before rebounding');
   assert.ok(down && rebound, 'momentum produces a downward pull followed by upward rebound');
+  assert.ok(Math.abs(position(first).y - before) < 5, 'the pull settles back near its starting position without chattering');
   assert.equal(study.rig.tassels[0].index, 1);
 });
 

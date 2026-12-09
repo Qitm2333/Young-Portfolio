@@ -81,9 +81,13 @@ export class RopeSimulation {
         // inextensible cord down and rebound. Its spring is solved alongside
         // the same particles, rather than animating a screen-space bounce.
         this.supportRest.lerpVectors(this.frameStart, anchor, substep / steps);
-        pin.velocity.addScaledVector(this.supportRest.sub(pin.position), 28 * suspendedMass / supportMass * h);
+        // The growing bookmark uses a compliant upper attachment. Keep its
+        // catch response below the constraint solver's ringing frequency so a
+        // new form pulls the chain down once, then settles into one clean
+        // rebound instead of chattering.
+        pin.velocity.addScaledVector(this.supportRest.sub(pin.position), 10 * suspendedMass / supportMass * h);
         pin.velocity.y -= gravity * h;
-        pin.velocity.multiplyScalar(Math.exp(-2.5 * suspendedMass / supportMass * h));
+        pin.velocity.multiplyScalar(Math.exp(-3.5 * suspendedMass / supportMass * h));
         pin.position.addScaledVector(pin.velocity, h);
       } else pin.position.lerpVectors(this.frameStart, anchor, substep / steps);
       for (let i = 1; i < this.particles.length; i++) {
