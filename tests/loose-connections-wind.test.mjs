@@ -69,7 +69,7 @@ test('turbulence is continuous, spatially varying and deterministically replayab
   assert.ok(wind.distanceTo(sample(point.clone().add(new Vector3(350, -200, 150)), 5)) > 50, 'different parts of the rope see different air');
   assert.ok(wind.distanceTo(sample(point, 9)) > 50, 'the field changes over time');
   assert.ok(wind.distanceTo(sample(point, 5, { windScale: .25 })) > 50);
-  assert.ok(wind.distanceTo(sample(point, 5, { windRate: 3 })) > 50);
+  assert.ok(wind.distanceTo(sample(point, 5, { windRate: 1 })) > 50);
 });
 
 test('the coherent eddy field is divergence free, including when directional wind advects it', () => {

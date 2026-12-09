@@ -46,7 +46,7 @@ function App() {
     const number = (name: string, fallback: number, min: number, max: number) => { const value = params.get(name); return value !== null && Number.isFinite(Number(value)) ? Math.max(min, Math.min(max, Number(value))) : fallback; };
     return {
       ...Object.fromEntries(HANGING_VARIATIONS.map(item => [item.id, defaultSettings(item.id)])),
-      [hanging]: { angle: number('view', defaults.angle, -45, 45), focus: number('focus', defaults.focus, -450, 450), depth: number('dof', defaults.depth, 0, 100), mist: number('mist', defaults.mist, 0, 100), rotation: number('spin', defaults.rotation, -10, 10), facing: number('facing', defaults.facing, 0, 100), nearBlur: params.get('nearBlur') !== '0' },
+      [hanging]: { angle: number('view', defaults.angle, -45, 45), focus: number('focus', defaults.focus, -450, 450), depth: number('dof', defaults.depth, 0, 100), mist: number('mist', defaults.mist, 0, 100), rotation: number('spin', defaults.rotation, -10, 10), growthRate: number('growth', defaults.growthRate, .2, 3), facing: number('facing', defaults.facing, 0, 100), nearBlur: params.get('nearBlur') !== '0' },
     } as Record<HangingVariation, StudySettings>;
   });
   const studySettings = settingsByVariation[hanging];
@@ -61,7 +61,7 @@ function App() {
   const [motion, setMotion] = useState<Motion>('breeze');
   const [palette, setPalette] = useState(() => Math.max(0, PALETTES.findIndex(item => item.id === params.get('palette'))));
   const [paused, setPaused] = useState(reduced.matches);
-  const [speed, setSpeed] = useState(2);
+  const [speed, setSpeed] = useState(1);
   const [amount, setAmount] = useState(62);
   const [rise, setRise] = useState(0);
   function windPreset(mode: 'calm' | 'turbulent' | 'directed' | 'mixed') {
@@ -100,7 +100,7 @@ function App() {
   }
   function reset() {
     setStudySettings(defaultSettings(hanging));
-    setMotion('breeze'); setSpeed(2); setAmount(62); setRise(0); setStudyWind(defaultStudyWind(hanging)); setPalette(0); setSoftLight(true);
+    setMotion('breeze'); setSpeed(1); setAmount(62); setRise(0); setStudyWind(defaultStudyWind(hanging)); setPalette(0); setSoftLight(true);
     setSeed(0); setOverrides({}); setEdition(1); setPaused(reduced.matches);
     setResetRevision(value => value + 1);
     setPlayhead(0); setSeek(previous => ({ time: 0, revision: previous.revision + 1 }));
@@ -150,7 +150,7 @@ function App() {
     url.searchParams.set('palette', PALETTES[palette].id);
     if (study === 'hanging') url.searchParams.set('wind', String(wind)); else url.searchParams.delete('wind');
     if (hanging === 'original') url.searchParams.delete('hanging'); else url.searchParams.set('hanging', hanging);
-    for (const [key, value] of Object.entries({ view: studySettings.angle, focus: studySettings.focus, dof: studySettings.depth, mist: studySettings.mist, spin: studySettings.rotation, facing: studySettings.facing, nearBlur: studySettings.nearBlur ? 1 : 0 })) {
+    for (const [key, value] of Object.entries({ view: studySettings.angle, focus: studySettings.focus, dof: studySettings.depth, mist: studySettings.mist, spin: studySettings.rotation, growth: studySettings.growthRate, facing: studySettings.facing, nearBlur: studySettings.nearBlur ? 1 : 0 })) {
       if (hanging === 'original') url.searchParams.delete(key); else url.searchParams.set(key, String(value));
     }
     url.searchParams.delete('spread');
@@ -277,6 +277,10 @@ function App() {
           {['depth', 'below', 'oblique'].includes(hanging) && <label>{zh ? '旋转速度' : 'Rotation'}<output>{studySettings.rotation.toFixed(1)}×</output><input aria-label={zh ? '旋转速度' : 'Rotation speed'} type="range" min="-10" max="10" step=".1" value={studySettings.rotation} onChange={event => setStudySettings(value => ({ ...value, rotation: Number(event.target.value) }))} /></label>}
           {['depth', 'below', 'oblique'].includes(hanging) && <label>{zh ? '迎镜倾向' : 'Facing tendency'}<output>{studySettings.facing}%</output><input aria-label={zh ? '迎镜倾向' : 'Facing tendency'} type="range" min="0" max="100" step="1" value={studySettings.facing} onChange={event => setStudySettings(value => ({ ...value, facing: Number(event.target.value) }))} /></label>}
         </div>}
+        {study === 'hanging' && hanging === 'grow' && <div className="lc-spatial-controls" aria-label={zh ? '生长控制' : 'Growth controls'}>
+          <label>{zh ? '生长速度' : 'Growth speed'}<output>{studySettings.growthRate.toFixed(1)}×</output><input aria-label={zh ? '生长速度' : 'Growth speed'} type="range" min=".2" max="3" step=".1" value={studySettings.growthRate} onChange={event => setStudySettings(value => ({ ...value, growthRate: Number(event.target.value) }))} /></label>
+          <span>{zh ? `约 ${(3.6 / studySettings.growthRate).toFixed(1)} 秒接入一枚，镜头跟随末端。` : `A new form about every ${(3.6 / studySettings.growthRate).toFixed(1)}s. The camera follows.`}</span>
+        </div>}
         <div className="lc-scene-tools">
           <div className="lc-formats" role="group" aria-label={zh ? '画幅比例' : 'Aspect ratio'}>
             <button aria-pressed={format === 'portrait'} onClick={() => setFormat('portrait')}>3:4 <span>{zh ? '竖版' : 'Portrait'}</span></button>
@@ -309,10 +313,10 @@ function App() {
         {study === 'hanging' && (hanging === 'original' ? <HangingSpace key={resetRevision} format={format} strands={strands} palette={colors} rise={rise} wind={wind} motion={motion} speed={speed} paused={paused} zh={zh} physics={physics} onReady={setSpatialReady} onRemix={changeStrand} /> : <HangingStudies key={`${hanging}-${resetRevision}`} variation={hanging} format={format} strands={strands} palette={colors} rise={rise} wind={wind} motion={motion} speed={speed} paused={paused} zh={zh} settings={studySettings} physics={physics} onAnchorDrag={() => setPaused(false)} seek={seek} onTime={setPlayhead} onReady={setSpatialReady} onRemix={changeStrand} />)}
         </div>
         </div>
-        {study === 'hanging' && hanging !== 'original' && <label className="lc-hanging-timeline"><span>{zh ? '演绎进度' : 'TIMELINE'}</span><input type="range" min="0" max={DURATION} step=".1" aria-label={zh ? '演绎进度' : 'Study timeline'} value={Math.min(DURATION, playhead)} onChange={event => {
+        {study === 'hanging' && hanging !== 'original' && <label className="lc-hanging-timeline"><span>{zh ? '演绎进度' : 'TIMELINE'}</span><input type="range" min="0" max={hanging === 'grow' ? Math.max(DURATION, Math.ceil(playhead / 12) * 12) : DURATION} step=".1" aria-label={zh ? '演绎进度' : 'Study timeline'} value={hanging === 'grow' ? playhead : Math.min(DURATION, playhead)} onChange={event => {
           const time = Number(event.target.value); setPlayhead(time); setPaused(true); setSeek(previous => ({ time, revision: previous.revision + 1 }));
-        }} /><output>{Math.min(DURATION, playhead).toFixed(1)}s</output></label>}
-        <div className="lc-stage-caption"><span className="lc-live-dot" data-paused={paused} />{study === 'hanging' && hanging === 'playground' ? (zh ? '拖动顶部圆点 · 划过图形，拨动一下 · Replay 回到中心' : 'Drag the top dot · Swipe across a form · Replay to recenter') : paused ? (zh ? '这一刻，停一停' : 'A moment, held still') : study === 'network' ? (zh ? '轻轻牵动一个色块 · 点击换色，拖动牵线' : 'A color block, a little pull · Click to recolor, drag its threads') : touching ? (zh ? '色彩与形状，轻轻变化 · 点击图形，试试另一种组合' : 'Color and form, gently shifting · Click a motif to change it') : study !== 'hanging' ? (zh ? '同一组形状，另一种可能 · 拖动圆点，让画面游移' : 'Same forms, another possibility · Drag a dot to move the composition') : (zh ? '轻转如风铃 · 划过图形，拨动一下 · 点一下，换种组合' : 'A little turn in the breeze · Swipe across a form to stir it, click to remix')}</div>
+        }} /><output>{(hanging === 'grow' ? playhead : Math.min(DURATION, playhead)).toFixed(1)}s</output></label>}
+        <div className="lc-stage-caption"><span className="lc-live-dot" data-paused={paused} />{study === 'hanging' && hanging === 'playground' ? (zh ? '拖动顶部圆点 · 划过图形，拨动一下 · Replay 回到中心' : 'Drag the top dot · Swipe across a form · Replay to recenter') : study === 'hanging' && hanging === 'grow' && !paused ? (zh ? '一枚接一枚，向下生长 · 划过图形，拨动一下' : 'One form after another, growing downward · Swipe a form to stir it') : paused ? (zh ? '这一刻，停一停' : 'A moment, held still') : study === 'network' ? (zh ? '轻轻牵动一个色块 · 点击换色，拖动牵线' : 'A color block, a little pull · Click to recolor, drag its threads') : touching ? (zh ? '色彩与形状，轻轻变化 · 点击图形，试试另一种组合' : 'Color and form, gently shifting · Click a motif to change it') : study !== 'hanging' ? (zh ? '同一组形状，另一种可能 · 拖动圆点，让画面游移' : 'Same forms, another possibility · Drag a dot to move the composition') : (zh ? '轻转如风铃 · 划过图形，拨动一下 · 点一下，换种组合' : 'A little turn in the breeze · Swipe across a form to stir it, click to remix')}</div>
       </section>
       <section className="lc-controls" aria-label={zh ? '动效控制' : 'Motion controls'}>
         <div className="lc-control-block lc-motion"><span className="lc-control-label">{zh ? '运动方式' : 'MOVEMENT'}</span><div className="lc-segmented">{modes.map((mode, i) => <button key={mode} aria-pressed={motion === mode} onClick={() => setMotion(mode)}>{(zh ? ['随风', '波浪', '呼吸'] : ['Breeze', 'Wave', 'Breathe'])[i]}</button>)}</div></div>

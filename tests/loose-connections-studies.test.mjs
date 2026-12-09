@@ -195,20 +195,60 @@ test('09 pulls only from its top, with lower-end lag, braking overshoot and deca
   }
 });
 
-test('08 adds real mass and momentum, with the tail following the last visible form', () => {
+test('08 catches each new mass, pulls the old forms down, then rebounds without scaling or fading them', () => {
   const study = createVariation('grow', 'portrait', ORIGINAL, 0); study.reset();
   assert.equal(study.rig.ropes[0].bodies.length, 1);
-  for (let i = 1; i < BIRTHS.length; i++) {
-    advance(study, BIRTHS[i] - .01, 0, i === 1 ? 0 : BIRTHS[i - 1] + .2, 0);
-    const old = study.rig.ropes[0], beforeMass = old.particles.reduce((sum, p) => sum + p.mass, 0);
-    study.update(BIRTHS[i] + .001, .011, 0, 'breeze', 0, 0);
+  advance(study, 3.15, 0);
+  const first = study.rig.pivots[0], before = position(first).y;
+  let low = before, down = false, rebound = false;
+  for (let f = 1; f <= 144; f++) {
+    study.update(3.15 + f / 120, 1 / 120, 0, 'breeze', 0, 0);
     const rope = study.rig.ropes[0];
-    assert.equal(rope.bodies.length, i + 1); assert.equal(study.rig.tassels[0].index, i);
-    assert.ok(rope.particles.reduce((sum, p) => sum + p.mass, 0) > beforeMass);
-    assert.ok(rope.particles[rope.bodies.at(-1).bottom].velocity.length() > 5, 'attachment supplies momentum to actual particles');
-    advance(study, BIRTHS[i] + .2, 0, BIRTHS[i] + .001, 0);
-    assert.equal(study.rig.faces.filter(face => face.visible).length, i + 1);
+    if (study.growth.count < 2) continue;
+    const y = position(first).y;
+    low = Math.min(low, y);
+    down ||= rope.particles[0].velocity.y < -10;
+    rebound ||= y > low + 5 && rope.particles[0].velocity.y > 5;
+    assert.ok(study.rig.faces.every(face => face.scale.x === 1 && face.scale.y === 1 && face.scale.z === 1));
+    for (const body of rope.bodies) {
+      const constraint = rope.constraints.find(c => c.kind === 'paper' && c.a === body.top);
+      assert.ok(Math.abs(rope.particles[body.top].position.distanceTo(rope.particles[body.bottom].position) - constraint.length) < .01);
+    }
   }
+  assert.ok(before - low > 10, 'existing geometry moves down by a visible amount');
+  assert.ok(down && rebound, 'momentum produces a downward pull followed by upward rebound');
+  assert.equal(study.rig.tassels[0].index, 1);
+});
+
+test('08 continues past the old five-form and 24-second limits, follows downward, and replays after recycling', () => {
+  const study = createVariation('grow', 'portrait', ORIGINAL, 0); study.reset();
+  let largestCameraStep = 0;
+  for (let f = 1; f <= 3600; f++) {
+    const before = study.growth.cameraY;
+    study.update(f / 60, 1 / 60, 0, 'breeze', 0, 0, 3);
+    largestCameraStep = Math.max(largestCameraStep, Math.abs(study.growth.cameraY - before));
+    assert.ok(study.rig.ropes[0].particles.every(p => p.position.toArray().every(Number.isFinite)));
+    assert.ok(study.rig.cards.length <= 20, 'retirement bounds the live section while preserving forms still inside the frame');
+  }
+  assert.ok(study.growth.count > 40 && study.growth.retired > 20);
+  assert.ok(study.growth.cameraY < -3000, 'camera follows a growing bookmark, rather than shrinking it to fit');
+  assert.ok(largestCameraStep < 12, 'camera moves continuously, including when offscreen sections retire');
+  const rope = study.rig.ropes[0], bottom = rope.particles[rope.bodies.at(-1).bottom].position;
+  assert.ok(bottom.y > study.growth.cameraY - 650 && bottom.y < study.growth.cameraY + 500);
+  study.reset(); advance(study, 4, 0); const first = snapshot(study);
+  study.reset(); advance(study, 4, 0); assert.deepEqual(snapshot(study), first);
+  assert.equal(study.growth.count, 2);
+});
+
+test('08 changing growth speed changes future births without resetting the rope, and pause freezes its clock', () => {
+  const study = createVariation('grow', 'portrait', ORIGINAL, 0); study.reset();
+  study.update(1, 1, 0, 'breeze', 0, 0, 1);
+  const original = study.rig.pivots[0];
+  study.update(1.8, .8, 0, 'breeze', 0, 0, 3);
+  assert.equal(study.growth.count, 2); assert.equal(study.rig.pivots[0], original);
+  const age = study.growth.age, camera = study.growth.cameraY;
+  study.update(1.8, 0, 100, 'breeze', 0, 0, 3);
+  assert.equal(study.growth.age, age); assert.equal(study.growth.cameraY, camera);
 });
 
 test('all views share the live rope settings and keep rigid paper spans through wind and reverse spin', async () => {

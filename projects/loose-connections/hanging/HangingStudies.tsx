@@ -6,7 +6,7 @@ import { FocusLayer } from './FocusLayer';
 import { SurfaceSwipe } from './SurfaceSwipe';
 import { ropeFilaments } from './RopeFilaments';
 import { FacingSpring } from './FacingSpring';
-import { createVariation, BIRTHS, ease, type StudySettings, type NewVariation } from './variations';
+import { createVariation, type StudySettings, type NewVariation } from './variations';
 import type { PhysicsSettings } from './physics';
 
 type Props = {
@@ -41,7 +41,8 @@ export function HangingStudies(props: Props) {
         const angle = (props.variation === 'depth' ? config.current.settings.angle : 0) * Math.PI / 180;
         camera.position.set(0, distance * Math.sin(angle), distance * Math.cos(angle));
       }
-      camera.lookAt(study.lookAt); camera.updateMatrixWorld(true);
+      if (props.variation === 'grow') camera.position.y = study.growth.cameraY;
+      camera.lookAt(props.variation === 'grow' ? new THREE.Vector3(0, study.growth.cameraY, 0) : study.lookAt); camera.updateMatrixWorld(true);
     }
     view(); scene.add(study.group);
     const facing = ['depth', 'below', 'oblique'].includes(props.variation) ? study.rig.faces.map(face => new FacingSpring(face)) : [];
@@ -96,28 +97,40 @@ export function HangingStudies(props: Props) {
       const tip = new THREE.Mesh(beadGeometry, dotMaterials[i % 4]); tip.scale.setScalar(5.5 * scale); tail.tip.add(tip); beads.push(tip);
       if (study.focus) mount.traverse(object => object.layers.set(i + 1));
     });
-    const growingLinks = props.variation === 'grow' ? study.rig.cards.slice(1).map((card, i) => {
-      const mesh = new THREE.Mesh(threadGeometry, ink); study.group.add(mesh);
-      return { mesh, card, previous: i, index: i + 1 };
-    }) : [];
+    const growingLinks: THREE.Mesh[] = [];
+    const growingTop = props.variation === 'grow' ? new THREE.Mesh(threadGeometry, ink) : undefined;
+    if (growingTop) scene.add(growingTop);
     const start = new THREE.Vector3(), end = new THREE.Vector3(), direction = new THREE.Vector3(), upAxis = new THREE.Vector3(0, 1, 0);
     function connect() {
       heads.forEach(update => update());
       study.group.updateMatrixWorld(true);
+      if (props.variation === 'grow') {
+        const rope = study.rig.ropes[0];
+        if (rope) {
+          beads[0].position.copy(rope.particles[0].position); study.mounts[0].worldToLocal(beads[0].position);
+          start.set(0, height * .55, 0); end.copy(rope.particles[0].position);
+          growingTop!.position.copy(start).add(end).multiplyScalar(.5);
+          direction.subVectors(end, start); growingTop!.scale.set(.425, direction.length(), .425);
+          growingTop!.quaternion.setFromUnitVectors(upAxis, direction.normalize());
+        }
+        while (growingLinks.length < study.rig.cards.length - 1) {
+          const mesh = new THREE.Mesh(threadGeometry, ink); study.group.add(mesh); growingLinks.push(mesh);
+        }
+        while (growingLinks.length > study.rig.cards.length - 1) growingLinks.pop()!.removeFromParent();
+        syncGrowthArtwork();
+      }
       // Endpoint dots remain round in the upward view; the paper keeps its own free orientation.
       camera.getWorldQuaternion(cameraOrientation);
       beads.forEach(bead => {
         bead.parent!.getWorldQuaternion(parentOrientation).invert();
         bead.quaternion.copy(parentOrientation.multiply(cameraOrientation));
       });
-      growingLinks.forEach(({ mesh, card, previous, index }) => {
-        const progress = ease((time - BIRTHS[card.joint] + .22) / .5);
-        mesh.visible = progress > 0;
+      growingLinks.forEach((mesh, previous) => {
+        const index = previous + 1;
         const previousCard = study.rig.cards[previous];
         start.set(0, -pieceHeight(previousCard.piece) * study.scaleOf(0), 0);
         study.rig.faces[previous].localToWorld(start); study.group.worldToLocal(start);
         study.rig.pivots[index].getWorldPosition(end); study.group.worldToLocal(end);
-        end.lerpVectors(start, end, progress);
         mesh.position.copy(start).add(end).multiplyScalar(.5);
         direction.copy(end).sub(start);
         mesh.scale.set(.425, direction.length(), .425);
@@ -139,24 +152,15 @@ export function HangingStudies(props: Props) {
       view(); connect();
       if (focus) focus.render(config.current.settings); else renderer.render(scene, camera);
     }
-    function reveal() {
-      if (props.variation !== 'grow') return;
-      study.rig.faces.forEach((face, i) => {
-        const material = cardMaterials[i]; if (!material) return;
-        const opacity = face.userData.reveal ?? 1;
-        if (material.transparent !== (opacity < 1)) { material.transparent = opacity < 1; material.needsUpdate = true; }
-        material.opacity = opacity; material.depthWrite = opacity === 1;
-      });
-    }
     function seek(to: number) {
       study.reset(); time = 0; orient(0, true);
       const current = config.current;
       while (time < to) {
         const step = Math.min(1 / 60, to - time); time += step;
-        study.update(time, step, current.wind, current.motion, current.rise, current.settings.rotation);
+        study.update(time, step, current.wind, current.motion, current.rise, current.settings.rotation, current.settings.growthRate);
         orient(step);
       }
-      study.update(time, 0, current.wind, current.motion, current.rise, current.settings.rotation); reveal();
+      study.update(time, 0, current.wind, current.motion, current.rise, current.settings.rotation, current.settings.growthRate);
     }
     function tick(stamp: number) {
       const dt = last ? Math.min((stamp - last) / 1000, .04) : 0; last = stamp;
@@ -164,9 +168,10 @@ export function HangingStudies(props: Props) {
       if (seekRevision !== current.seek.revision) { seekRevision = current.seek.revision; seek(current.seek.time); }
       if (!current.paused && dt) {
         const step = dt * current.speed; time += step;
-        study.update(time, step, current.wind, current.motion, current.rise, current.settings.rotation); orient(step); reveal();
-      } else study.update(time, 0, current.wind, current.motion, current.rise, current.settings.rotation);
+        study.update(time, step, current.wind, current.motion, current.rise, current.settings.rotation, current.settings.growthRate); orient(step);
+      } else study.update(time, 0, current.wind, current.motion, current.rise, current.settings.rotation, current.settings.growthRate);
       render(); element.dataset.motionTime = time.toFixed(3);
+      if (props.variation === 'grow') { element.dataset.growthCount = String(study.growth.count); element.dataset.growthCamera = study.growth.cameraY.toFixed(2); }
       if (Math.abs(time - report) > .2) { report = time; current.onTime(time); }
       if (visible && !document.hidden) frame = requestAnimationFrame(tick);
     }
@@ -232,25 +237,70 @@ export function HangingStudies(props: Props) {
     function cancel() { press = undefined; pointerId = undefined; anchorPress = false; element.dataset.draggingAnchor = 'false'; }
     element.addEventListener('pointerdown', down); element.addEventListener('pointermove', move); element.addEventListener('pointerup', up);
     element.addEventListener('pointercancel', cancel); element.addEventListener('lostpointercapture', cancel);
-    void Promise.all(study.rig.cards.map(async (card, i) => {
+    const artwork = new Map<THREE.Group, THREE.Mesh[]>();
+    const pending = new Set<THREE.Group>();
+    const growthMaterials = new Map<number, THREE.MeshBasicMaterial>();
+    async function addArtwork(card: typeof study.rig.cards[number], face: THREE.Group, i: number) {
       const key = `${card.piece.shape}-${card.piece.flip}`;
       if (!geometry.has(key)) geometry.set(key, contours(card.piece));
-      const shaded = props.palette.id === 'bloom' || props.palette.id === 'porcelain';
-      if (shaded && !textures.has(card.piece.color)) textures.set(card.piece.color, pigment(card.piece, props.palette));
-      const shade = shaded ? await textures.get(card.piece.color) : undefined;
-      if (disposed) return;
-      const material = new THREE.MeshBasicMaterial({ map: shade?.texture ?? null, color: shade ? '#ffffff' : props.palette.colors[card.piece.color], side: THREE.DoubleSide, toneMapped: false });
-      materials.push(material); cardMaterials[i] = material;
+      let material = props.variation === 'grow' ? growthMaterials.get(card.piece.color) : undefined;
+      if (!material) {
+        const shaded = props.palette.id === 'bloom' || props.palette.id === 'porcelain';
+        if (shaded && !textures.has(card.piece.color)) textures.set(card.piece.color, pigment(card.piece, props.palette));
+        const shade = shaded ? await textures.get(card.piece.color) : undefined;
+        if (disposed) return;
+        material = growthMaterials.get(card.piece.color);
+        if (!material || props.variation !== 'grow') {
+          material = new THREE.MeshBasicMaterial({ map: shade?.texture ?? null, color: shade ? '#ffffff' : props.palette.colors[card.piece.color], side: THREE.DoubleSide, toneMapped: false });
+          materials.push(material);
+          if (props.variation === 'grow') growthMaterials.set(card.piece.color, material);
+        }
+      }
+      if (disposed || !study.rig.faces.includes(face)) return;
+      cardMaterials[i] = material;
+      const meshes: THREE.Mesh[] = [];
       for (const shape of geometry.get(key)!) {
         const mesh = new THREE.Mesh(shape, material); mesh.scale.set(card.scale, -card.scale, card.scale); mesh.userData.index = i;
         if (study.focus) mesh.layers.set(card.strandIndex + 1);
-        (facing[i]?.artwork ?? study.rig.faces[i]).add(mesh); hits.push(mesh);
+        (facing[i]?.artwork ?? face).add(mesh); hits.push(mesh); meshes.push(mesh);
       }
-    })).then(() => {
+      artwork.set(face, meshes);
+    }
+    function syncGrowthArtwork() {
+      for (const [face, meshes] of artwork) if (!study.rig.faces.includes(face)) {
+        meshes.forEach(mesh => { mesh.removeFromParent(); const index = hits.indexOf(mesh); if (index >= 0) hits.splice(index, 1); });
+        artwork.delete(face);
+      }
+      study.rig.faces.forEach((face, i) => {
+        const meshes = artwork.get(face);
+        if (meshes) {
+          meshes.forEach(mesh => { mesh.userData.index = i; });
+          cardMaterials[i] = meshes[0].material as THREE.MeshBasicMaterial;
+        } else if (!pending.has(face)) {
+          pending.add(face);
+          void addArtwork(study.rig.cards[i], face, i).finally(() => pending.delete(face));
+        }
+      });
+      cardMaterials.length = study.rig.cards.length;
+    }
+    // Initialize physics first: growth replay can replace its initial face.
+    seek(config.current.seek.time); seekRevision = config.current.seek.revision;
+    async function initialize() {
+      // Future colors are ready before playback, so a shaded newborn does not
+      // miss its first rendered frame while its pigment image decodes.
+      if (props.variation === 'grow') await Promise.all(props.palette.colors.map(async (color, index) => {
+        const shaded = props.palette.id === 'bloom' || props.palette.id === 'porcelain';
+        if (shaded && !textures.has(index)) textures.set(index, pigment({ ...study.rig.cards[0].piece, color: index }, props.palette));
+        const shade = shaded ? await textures.get(index) : undefined;
+        if (disposed) return;
+        const material = new THREE.MeshBasicMaterial({ map: shade?.texture ?? null, color: shade ? '#ffffff' : color, side: THREE.DoubleSide, toneMapped: false });
+        materials.push(material); growthMaterials.set(index, material);
+      }));
+      await Promise.all(study.rig.cards.map((card, i) => addArtwork(card, study.rig.faces[i], i)));
       if (disposed) return;
-      seek(config.current.seek.time); seekRevision = config.current.seek.revision;
       ready = true; render(); element.dataset.ready = 'true'; props.onReady(true); schedule();
-    }).catch(error => { if (!disposed) { console.error('Hanging study could not initialize', error); props.onReady(false); } });
+    }
+    void initialize().catch(error => { if (!disposed) { console.error('Hanging study could not initialize', error); props.onReady(false); } });
     return () => {
       disposed = true; element.dataset.ready = 'false'; props.onReady(false); cancelAnimationFrame(frame);
       resize.disconnect(); observer.disconnect(); document.removeEventListener('visibilitychange', schedule);

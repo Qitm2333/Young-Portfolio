@@ -8,7 +8,7 @@ type Particle = {
 };
 type Constraint = { a: number; b: number; length: number; kind: 'cord' | 'paper' | 'bend'; lambda: number };
 export type PaperBody = { top: number; bottom: number };
-export type RopeOptions = { gravity: number; physics: PhysicsSettings; wind: THREE.Vector3 | WindSampler; time?: number; acceleration?: THREE.Vector3 };
+export type RopeOptions = { gravity: number; physics: PhysicsSettings; wind: THREE.Vector3 | WindSampler; time?: number; acceleration?: THREE.Vector3; elasticSupport?: boolean };
 
 /** World-space XPBD particles. Cords carry tension; paper spans remain rigid.
  * Compliance uses alpha / h² and multipliers accumulate within each substep.
@@ -33,6 +33,7 @@ export class RopeSimulation {
   private changes: number[] = [];
   private active: boolean[] = [];
   private winds: THREE.Vector3[] = [];
+  private supportRest = new THREE.Vector3();
 
   constructor(readonly dimension: number, private referenceMass = 1) {}
 
@@ -69,11 +70,22 @@ export class RopeSimulation {
       if (typeof wind === 'function') wind(particle.position, (options.time ?? dt) - dt / 2, this.winds[i]);
       else this.winds[i].copy(wind);
     });
-    this.inverseMass = this.particles.map((particle, i) => i ? 1 / (particle.mass * (particle.paper ? physics.inertia : particle.endpoint ? (physics.endMass ?? 1) : 1)) : 0);
+    const suspendedMass = this.particles.reduce((sum, p) => sum + p.mass * (p.paper ? physics.inertia : p.endpoint ? physics.endMass : 1), 0);
+    const supportMass = suspendedMass * .25;
+    this.inverseMass = this.particles.map((particle, i) => i ? 1 / (particle.mass * (particle.paper ? physics.inertia : particle.endpoint ? (physics.endMass ?? 1) : 1)) : options.elasticSupport ? 1 / supportMass : 0);
     for (let substep = 1; substep <= steps; substep++) {
       const pin = this.particles[0];
       pin.previous.copy(pin.position);
-      pin.position.lerpVectors(this.frameStart, anchor, substep / steps);
+      if (options.elasticSupport) {
+        // A compliant upper attachment lets a newly caught mass pull the whole
+        // inextensible cord down and rebound. Its spring is solved alongside
+        // the same particles, rather than animating a screen-space bounce.
+        this.supportRest.lerpVectors(this.frameStart, anchor, substep / steps);
+        pin.velocity.addScaledVector(this.supportRest.sub(pin.position), 28 * suspendedMass / supportMass * h);
+        pin.velocity.y -= gravity * h;
+        pin.velocity.multiplyScalar(Math.exp(-2.5 * suspendedMass / supportMass * h));
+        pin.position.addScaledVector(pin.velocity, h);
+      } else pin.position.lerpVectors(this.frameStart, anchor, substep / steps);
       for (let i = 1; i < this.particles.length; i++) {
         const particle = this.particles[i], airVelocity = this.winds[i];
         particle.previous.copy(particle.position);
@@ -94,7 +106,7 @@ export class RopeSimulation {
         this.solveSpans(h, physics);
         if (iteration >= 7 && this.converged(h, physics)) break;
       }
-      for (let i = 1; i < this.particles.length; i++) {
+      for (let i = options.elasticSupport ? 0 : 1; i < this.particles.length; i++) {
         const particle = this.particles[i];
         particle.velocity.subVectors(particle.position, particle.previous).divideScalar(h);
       }

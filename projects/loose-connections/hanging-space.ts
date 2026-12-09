@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { sampleWind, type WindSampler } from './hanging/WindField';
 import { RopeSimulation } from './hanging/RopeSimulation';
 import { DEFAULT_PHYSICS, type PhysicsSettings } from './hanging/physics';
-import { FORMATS, compositionScale, hangingBaseY, hangingX, pieceHeight, type Format, type Motion, type Strand } from './score';
+import { FORMATS, compositionScale, hangingBaseY, hangingX, pieceHeight, type Format, type Motion, type Strand, type Piece } from './score';
 
 /** Resting composition and virtual link lengths, independent of the wind. */
 export function hangingCards(format: Format, strands: Strand[], rise: number) {
@@ -27,6 +27,7 @@ const restingBell = () => ({ pitch: 0, yaw: 0, roll: 0, pitchV: 0, yawV: 0, roll
 export function createHangingRig(format: Format, strands: Strand[], rise: number, getPhysics: () => PhysicsSettings = () => DEFAULT_PHYSICS) {
   const { width, height } = FORMATS[format], dimension = Math.min(width, height);
   const cards = hangingCards(format, strands, rise);
+  const scales = strands.map(strand => compositionScale(format, strand));
   const roots = strands.map(() => new THREE.Group()), parents = [...roots];
   const faces: THREE.Group[] = [];
   const pivots = cards.map(card => {
@@ -40,6 +41,7 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
   const ropes: (RopeSimulation | undefined)[] = roots.map(() => undefined);
   const headings = roots.map(() => new THREE.Quaternion());
   const headingMotion = roots.map(() => ({ angle: 0, target: 0, velocity: 0 }));
+  const elasticSupports = strands.map(() => false);
   const twists = cards.map(() => ({ angle: 0, velocity: 0 }));
   const tassels = strands.map((strand, strandIndex) => {
     const scale = compositionScale(format, strand), index = indices[strandIndex].at(-1)!;
@@ -83,7 +85,7 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
   function build(strand: number) {
     const root = roots[strand], old = ropes[strand];
     root.updateWorldMatrix(true, false); root.getWorldPosition(anchor); root.getWorldScale(scaleVector);
-    const scale = compositionScale(format, strands[strand]) * scaleVector.x;
+    const scale = scales[strand] * scaleVector.x;
     const rope = new RopeSimulation(dimension, 4 * scale ** 2);
     if (!old) {
       const angle = supportHeading(root);
@@ -133,11 +135,24 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
     }
     rope.reset(anchor); // Initialize the pin, then restore existing momentum.
     if (old) {
+      rope.particles[0].position.copy(old.particles[0].position);
+      rope.particles[0].velocity.copy(old.particles[0].velocity);
       const existing = old.bodies[Math.min(old.bodies.length, rope.bodies.length) - 1].bottom;
       for (let i = 1; i <= existing; i++) rope.particles[i].velocity.copy(old.particles[i].velocity);
       for (let j = old.bodies.length; j < rope.bodies.length; j++) {
-        const body = rope.bodies[j]; rope.particles[body.top].velocity.y = -dimension * .17;
-        rope.particles[body.bottom].velocity.set((j % 2 ? 1 : -1) * dimension * .035, -dimension * .22, 0);
+        const body = rope.bodies[j], sign = j % 2 ? 1 : -1;
+        const top = rope.particles[body.top], bottom = rope.particles[body.bottom];
+        // The incoming form catches a short slack link. It arrives at full
+        // size, tilted and moving down; the tension transfers its momentum.
+        const preceding = rope.particles[rope.bodies[j - 1].bottom].position;
+        const oldBottom = bottom.position.clone();
+        top.position.copy(preceding).add(new THREE.Vector3(sign * 2, -9, 0).multiplyScalar(scale));
+        rope.particles[body.top - 1].position.lerpVectors(preceding, top.position, .5);
+        bottom.position.copy(top.position).add(new THREE.Vector3(sign * .12, -Math.sqrt(1 - .12 ** 2), 0).multiplyScalar(pieceHeight(cards[indices[strand][j]].piece) * scale));
+        const shift = bottom.position.clone().sub(oldBottom);
+        for (let i = body.bottom + 1; i < rope.particles.length; i++) rope.particles[i].position.add(shift);
+        top.velocity.set(sign * dimension * .012, -dimension * .85, 0);
+        bottom.velocity.copy(top.velocity);
       }
     }
     ropes[strand] = rope;
@@ -212,7 +227,7 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
       root.getWorldPosition(anchor);
       rope.step(dt, anchor, {
         gravity: dimension * .7 * physics.gravity, physics, time,
-        wind: air,
+        wind: air, elasticSupport: elasticSupports[strand],
       });
       render(strand, dt, time, strength, motion);
     });
@@ -223,6 +238,67 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
     counts[strand] = value;
     if (ropes[strand]) build(strand);
   }
+  /** Growth keeps a bounded live section of one continuous bookmark. */
+  function append(piece: Piece) {
+    if (strands.length !== 1) throw new Error('Appending is reserved for the single growing bookmark.');
+    const previous = cards.at(-1)!, scale = scales[0], joint = cards.length;
+    strands[0].pieces.push({ ...piece });
+    const y = previous.y + (pieceHeight(previous.piece) + 14) * scale;
+    cards.push({ piece: strands[0].pieces[joint], strandIndex: 0, joint, x: previous.x, y, linkLength: y - previous.y, scale: scale * piece.size });
+    const pivot = new THREE.Group(); parents[0].add(pivot); parents[0] = pivot; pivots.push(pivot);
+    const face = new THREE.Group(); pivot.add(face); faces.push(face);
+    states.push(restingBell()); twists.push({ angle: 0, velocity: 0 }); indices[0].push(joint); counts[0]++;
+    build(0);
+  }
+  function resetGrowth(piece: Piece) {
+    pivots[0].removeFromParent();
+    cards.splice(1); faces.splice(0); pivots.splice(0); states.splice(0); twists.splice(0);
+    strands[0].pieces = [{ ...piece }];
+    cards[0] = { ...cards[0], piece: strands[0].pieces[0], joint: 0, scale: scales[0] * piece.size };
+    const pivot = new THREE.Group(), face = new THREE.Group();
+    roots[0].add(pivot); pivot.add(face); pivots.push(pivot); faces.push(face);
+    parents[0] = pivot; states.push(restingBell()); twists.push({ angle: 0, velocity: 0 });
+    indices[0] = [0]; counts[0] = 1; roots[0].position.set(0, 0, 0); ropes[0] = undefined;
+    tassels[0].index = 0;
+  }
+  function retireFirst() {
+    if (strands.length !== 1 || cards.length < 2) return;
+    const old = ropes[0]!;
+    const firstTop = old.particles[old.bodies[1].top].position;
+    roots[0].getWorldScale(scaleVector);
+    const nextAnchor = firstTop.clone().addScaledVector(down, -44 * scales[0] * scaleVector.x);
+    roots[0].parent!.worldToLocal(nextAnchor); roots[0].position.copy(nextAnchor);
+    const removed = pivots.shift()!;
+    roots[0].add(pivots[0]); removed.removeFromParent();
+    cards.shift(); faces.shift(); states.shift(); twists.shift(); strands[0].pieces.shift();
+    cards.forEach((card, i) => { card.joint = i; });
+    indices[0] = cards.map((_, i) => i); counts[0]--;
+    ropes[0] = undefined; const rope = build(0);
+    for (let j = 0; j < rope.bodies.length; j++) {
+      const body = rope.bodies[j], from = old.bodies[j + 1];
+      for (const key of ['top', 'bottom'] as const) {
+        rope.particles[body[key]].position.copy(old.particles[from[key]].position);
+        rope.particles[body[key]].velocity.copy(old.particles[from[key]].velocity);
+      }
+      if (j) for (let k = 1; k <= 2; k++) {
+        rope.particles[body.top - k].position.copy(old.particles[from.top - k].position);
+        rope.particles[body.top - k].velocity.copy(old.particles[from.top - k].velocity);
+      }
+    }
+    rope.tail.forEach((index, i) => {
+      rope.particles[index].position.copy(old.particles[old.tail[i]].position);
+      rope.particles[index].velocity.copy(old.particles[old.tail[i]].velocity);
+    });
+    for (let i = 1; i <= 2; i++) {
+      const next = rope.bodies.at(-1)!.bottom + i, previous = old.bodies.at(-1)!.bottom + i;
+      rope.particles[next].position.copy(old.particles[previous].position);
+      rope.particles[next].velocity.copy(old.particles[previous].velocity);
+    }
+    // The virtual upper support replaces only a section already far above the
+    // camera. Visible body and tail coordinates retain their exact world pose.
+    rope.particles[0].velocity.copy(old.particles[old.bodies[1].top].velocity);
+  }
+  function setElasticSupport(strand: number, enabled: boolean) { elasticSupports[strand] = enabled; }
   function reset() {
     ropes.fill(undefined);
     states.forEach(state => Object.assign(state, restingBell()));
@@ -264,5 +340,5 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
     return rope ? rope.head.slice(1).map(index => rope.particles[index].position) : [];
   }
   place(rise);
-  return { cards, roots, pivots, faces, states, tassels, ropes, place, step, reset, push, pluck, pluckFromView, setCount, headPoints };
+  return { cards, roots, pivots, faces, states, tassels, ropes, place, step, reset, push, pluck, pluckFromView, setCount, headPoints, append, retireFirst, resetGrowth, setElasticSupport };
 }

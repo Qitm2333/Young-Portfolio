@@ -25,7 +25,7 @@ export const WIND_CONTROLS = [
   { key: 'windAzimuth', zh: '风向 · 0° 向右', en: 'Direction · 0° right', min: -180, max: 180, step: 5, initial: 0, unit: '°' },
   { key: 'windElevation', zh: '风向仰角', en: 'Wind elevation', min: -60, max: 60, step: 5, initial: 0, unit: '°' },
   { key: 'windScale', zh: '湍流尺度', en: 'Eddy size', min: .25, max: 3, step: .05, initial: 1, unit: '×' },
-  { key: 'windRate', zh: '湍流变化速度', en: 'Turbulence rate', min: .1, max: 3, step: .1, initial: 1, unit: '×' },
+  { key: 'windRate', zh: '湍流变化速度', en: 'Turbulence rate', min: .1, max: 3, step: .1, initial: 3, unit: '×' },
 ] as const;
 export const ALL_PHYSICS_CONTROLS = [...PHYSICS_CONTROLS, ...WIND_CONTROLS];
 export type PhysicsSettings = Record<typeof ALL_PHYSICS_CONTROLS[number]['key'], number>;

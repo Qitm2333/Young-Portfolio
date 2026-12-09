@@ -45,3 +45,12 @@ test('legacy global wind migrates only into the open page and never contaminates
   assert.equal(malformed.depth.strength, 100); assert.equal(malformed.depth.windDirect, 0);
   assert.equal(malformed.depth.windScale, 1); assert.deepEqual(malformed.below, defaultStudyWind('below'));
 });
+
+test('all study defaults use turbulence rate 3, migrating previous page tuning while preserving new edits', () => {
+  for (const { id } of HANGING_VARIATIONS) assert.equal(defaultStudyWind(id).windRate, 3, id);
+  const old = storage({ 'loose-connections-wind-studies-v1': JSON.stringify({ below: { windDirect: 27, windRate: .7, windRadial: 175 } }) });
+  const upgraded = loadWindStudies(old, new URLSearchParams(), 'below');
+  assert.equal(upgraded.below.windRate, 3); assert.equal(upgraded.below.windDirect, 27); assert.equal(upgraded.below.windRadial, 175);
+  const saved = storage({ [WIND_STORAGE_KEY]: JSON.stringify({ below: { windRate: 1.2 } }) });
+  assert.equal(loadWindStudies(saved, new URLSearchParams(), 'below').below.windRate, 1.2, 'subsequent deliberate tuning remains editable');
+});

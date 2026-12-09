@@ -3,7 +3,7 @@ import { HANGING_VARIATIONS, defaultWind, type HangingVariation } from './variat
 
 export type StudyWind = WindSettings & { strength: number };
 export type WindByStudy = Record<HangingVariation, StudyWind>;
-export const WIND_STORAGE_KEY = 'loose-connections-wind-studies-v1';
+export const WIND_STORAGE_KEY = 'loose-connections-wind-studies-v2';
 type StorageReader = Pick<Storage, 'getItem'>;
 
 function read(storage: StorageReader, key: string): unknown {
@@ -14,14 +14,14 @@ export function defaultStudyWind(id: HangingVariation): StudyWind {
   // These are visible starting points, not hidden multipliers in the simulation.
   const profiles: Record<HangingVariation, Partial<StudyWind>> = {
     playground: {},
-    original: { windTurbulence: 80, windScale: 1.35, windRate: .8 },
-    depth: { windTurbulence: 65, windDirect: 12, windAzimuth: 15, windScale: 1.8, windRate: .6 },
-    below: { windRadial: 100, windTurbulence: 65, windDirect: 8, windAzimuth: -30, windScale: 1.6, windRate: .7 },
-    oblique: { windTurbulence: 70, windDirect: 10, windAzimuth: 30, windScale: 1.6, windRate: .7 },
-    balance: { windTurbulence: 65, windDirect: 12, windAzimuth: -20, windScale: 1.8, windRate: .6 },
-    close: { windTurbulence: 55, windDirect: 10, windAzimuth: 20, windScale: 2.2, windRate: .5 },
-    grow: { windTurbulence: 45, windDirect: 8, windAzimuth: 0, windScale: 1.7, windRate: .7 },
-    entrance: { windTurbulence: 40, windDirect: 8, windAzimuth: -15, windScale: 2, windRate: .6 },
+    original: { windTurbulence: 80, windScale: 1.35 },
+    depth: { windTurbulence: 65, windDirect: 12, windAzimuth: 15, windScale: 1.8 },
+    below: { windRadial: 100, windTurbulence: 65, windDirect: 8, windAzimuth: -30, windScale: 1.6 },
+    oblique: { windTurbulence: 70, windDirect: 10, windAzimuth: 30, windScale: 1.6 },
+    balance: { windTurbulence: 65, windDirect: 12, windAzimuth: -20, windScale: 1.8 },
+    close: { windTurbulence: 55, windDirect: 10, windAzimuth: 20, windScale: 2.2 },
+    grow: { windTurbulence: 45, windDirect: 8, windAzimuth: 0, windScale: 1.7 },
+    entrance: { windTurbulence: 40, windDirect: 8, windAzimuth: -15, windScale: 2 },
   };
   return { ...windSettings(DEFAULT_PHYSICS), strength: defaultWind(id), ...profiles[id] };
 }
@@ -58,8 +58,10 @@ export function loadRopeSettings(storage: StorageReader, params: URLSearchParams
 /** Old global wind migrates only into the page that was open, never into every study. */
 export function loadWindStudies(storage: StorageReader, params: URLSearchParams, active: HangingVariation): WindByStudy {
   const saved = read(storage, WIND_STORAGE_KEY);
-  const studies = normalizeWindStudies(saved);
-  if (!saved) {
+  const previous = saved ? null : read(storage, 'loose-connections-wind-studies-v1');
+  const migrated = previous && typeof previous === 'object' ? Object.fromEntries(Object.entries(previous).map(([id, value]) => [id, { ...(value && typeof value === 'object' ? value : {}), windRate: 3 }])) : null;
+  const studies = normalizeWindStudies(saved ?? migrated);
+  if (!saved && !migrated) {
     const legacy = read(storage, 'loose-connections-physics-v2') ?? read(storage, 'loose-connections-physics-v1');
     if (legacy && typeof legacy === 'object') {
       const fields = Object.fromEntries(WIND_CONTROLS.filter(control => control.key in legacy).map(control => [control.key, (legacy as Record<string, unknown>)[control.key]]));

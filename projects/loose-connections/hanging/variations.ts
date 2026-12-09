@@ -18,8 +18,8 @@ export const HANGING_VARIATIONS = [
 export type HangingVariation = typeof HANGING_VARIATIONS[number]['id'];
 export type NewVariation = Exclude<HangingVariation, 'original'>;
 export const initialVariation = (id: string | null): HangingVariation => HANGING_VARIATIONS.find(item => item.id === id)?.id ?? 'original';
-export type StudySettings = { angle: number; focus: number; depth: number; mist: number; rotation: number; facing: number; nearBlur: boolean };
-export const DEFAULT_SETTINGS: StudySettings = { angle: 17, focus: 150, depth: 65, mist: 40, rotation: 1, facing: 70, nearBlur: true };
+export type StudySettings = { angle: number; focus: number; depth: number; mist: number; rotation: number; facing: number; nearBlur: boolean; growthRate: number };
+export const DEFAULT_SETTINGS: StudySettings = { angle: 17, focus: 150, depth: 65, mist: 40, rotation: 1, facing: 70, nearBlur: true, growthRate: 1 };
 export function defaultSettings(variation: HangingVariation): StudySettings {
   if (variation === 'depth') return { ...DEFAULT_SETTINGS, focus: 255, depth: 9, mist: 81, rotation: 8, facing: 25 };
   if (variation === 'below') return { ...DEFAULT_SETTINGS, rotation: 2.4 };
@@ -29,6 +29,7 @@ export function defaultSettings(variation: HangingVariation): StudySettings {
 export const defaultWind = (variation: HangingVariation) => ({ playground: 0, original: 100, depth: 60, below: 65, oblique: 65, balance: 70, close: 60, grow: 65, entrance: 50 })[variation];
 export const DURATION = 24;
 export const BIRTHS = [0, 3.2, 6.6, 10.2, 14];
+export const growthBirth = (index: number) => BIRTHS[index] ?? BIRTHS.at(-1)! + (index - BIRTHS.length + 1) * 3.8;
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 export const ease = (x: number) => { const u = clamp(x); return u * u * u * (u * (u * 6 - 15) + 10); };
 export const entranceX = (time: number, width: number) => (ease((time - .7) / 4.6) - 1) * width * .85;
@@ -50,11 +51,11 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
   else if (id === 'balance') for (let i = 0; i < 4; i++) take(i, 3);
   else if (id === 'grow' || id === 'entrance' || id === 'playground') take(0);
   else for (let i = 0; i < 4; i++) take(i, 3);
-  if (id === 'grow') {
-    while (strands[0].pieces.length < BIRTHS.length) strands[0].pieces.push({ ...source[1 % source.length].pieces[0] });
-    strands[0].pieces = strands[0].pieces.slice(0, BIRTHS.length);
-  }
+  const growthForms = source.flatMap(strand => strand.pieces).map(piece => ({ ...piece }));
+  if (id === 'grow') strands[0].pieces = [growthForms[0]];
   const rig = createHangingRig(format, strands, rise, getPhysics);
+  if (id === 'grow') rig.setElasticSupport(0, true);
+  const growth = { age: 0, count: 1, retired: 0, cameraY: 0, cameraV: 0 };
   const mounts = rig.roots.map(root => {
     const mount = new THREE.Group();
     root.position.set(0, 0, 0);
@@ -128,14 +129,15 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
       line(carrier!, [point(-w * .85, mounts[0].position.y), point(w * .85, mounts[0].position.y)]);
     } else {
       if (id === 'playground') { /* The anchor itself is the movable support. */ }
-      else if (id === 'grow') line(group, [point(0, h * .55), mounts[0].position.clone()], true);
+      else if (id === 'grow') { /* The upper tether follows the elastic attachment. */ }
       else line(group, [point(-w * .65, mounts[0].position.y), point(w * .65, mounts[0].position.y)]);
     }
   }
   const rest = mounts.map(mount => mount.position.clone());
   const anchorMotion = new AnchorMotion(); anchorMotion.reset(rest[0]);
   const orientations = mounts.map(mount => mount.quaternion.clone());
-  const scaleOf = (i: number) => compositionScale(format, strands[i]);
+  const fixedScales = strands.map(strand => compositionScale(format, strand));
+  const scaleOf = (i: number) => fixedScales[i];
   const ringAxis = new THREE.Vector3(0, 1, id === 'depth' ? -.24 : 0).normalize();
   const inverseOrbit = new THREE.Quaternion();
   const center = new THREE.Vector3();
@@ -146,8 +148,13 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
   function interact(dx: number) {
     beamMotion.forEach((state, i) => { state.rollV += dx * .0015 * (i === 0 ? .3 : i === 1 ? 1 : -.7); state.yawV += dx * .0008; });
   }
-  function update(time: number, dt: number, wind: number, motion: Motion, _variation: number, rotation = 1) {
-    if (id === 'grow') rig.setCount(0, Math.max(1, BIRTHS.filter(birth => time >= birth).length));
+  function update(time: number, dt: number, wind: number, motion: Motion, _variation: number, rotation = 1, growthRate = 1) {
+    if (id === 'grow' && dt > 0) {
+      growth.age += dt * growthRate;
+      while (growth.age + 1e-9 >= growthBirth(growth.count)) {
+        rig.append(growthForms[growth.count % growthForms.length]); growth.count++;
+      }
+    }
     if (ring) {
       const target = rotation * .065, response = -Math.expm1(-dt * .65);
       spin += target * dt + (angularVelocity - target) * response / .65;
@@ -188,16 +195,25 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
     group.getWorldPosition(center);
     radialStrength = wind / 100;
     rig.step(time, dt, wind, motion, id === 'below' ? radialAir : undefined);
-    rig.cards.forEach((card, i) => {
-      if (id !== 'grow') return;
-      const u = clamp((time - BIRTHS[card.joint]) / .48);
-      const reveal = card.joint === 0 ? 1 : ease(u);
-      rig.faces[i].visible = reveal > 0;
-      rig.faces[i].scale.setScalar(.65 + reveal * .35);
-      rig.faces[i].userData.reveal = reveal;
-    });
+    if (id === 'grow' && dt > 0) {
+      const rope = rig.ropes[0]!, bottom = rope.particles[rope.bodies.at(-1)!.bottom].position;
+      const target = Math.min(0, bottom.y + h * .16);
+      const steps = Math.ceil(dt * 120), step = dt / steps;
+      for (let i = 0; i < steps; i++) {
+        growth.cameraV += ((target - growth.cameraY) * 3.2 - growth.cameraV * 3.6) * step;
+        growth.cameraY += growth.cameraV * step;
+      }
+      if (rig.cards.length > 14 && rope.particles[rope.bodies[1].bottom].position.y > growth.cameraY + h * .65) {
+        rig.retireFirst(); growth.retired++;
+        rig.step(time, 0, wind, motion);
+      }
+    }
   }
   function reset() {
+    if (id === 'grow') {
+      rig.resetGrowth(growthForms[0]);
+      Object.assign(growth, { age: 0, count: 1, retired: 0, cameraY: 0, cameraV: 0 });
+    }
     rig.reset(); spin = 0; angularVelocity = 0;
     group.rotation.set(0, 0, 0);
     mounts.forEach((mount, i) => { mount.position.copy(rest[i]); mount.quaternion.copy(orientations[i]); });
@@ -212,5 +228,5 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
     if (id !== 'playground') return;
     anchorMotion.target.set(THREE.MathUtils.clamp(position.x, -w * .34, w * .34), THREE.MathUtils.clamp(position.y, h * .06, h * .42), THREE.MathUtils.clamp(position.z, -d * .25, d * .25));
   }
-  return { id, strands, sources, rig, group, mounts, supports, carrier, scaleOf, update, reset, interact, dragAnchor, lookAt, focus: id === 'depth' || id === 'close' };
+  return { id, strands, sources, rig, group, mounts, supports, carrier, scaleOf, update, reset, interact, dragAnchor, lookAt, growth, focus: id === 'depth' || id === 'close' };
 }
