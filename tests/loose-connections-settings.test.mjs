@@ -3,11 +3,27 @@ import { after, test } from 'node:test';
 import { createServer } from 'vite';
 const server = await createServer({ logLevel: 'silent', server: { middlewareMode: true }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
 after(() => server.close());
-const { loadRopeSettings, loadWindStudies, normalizeWindStudies, WIND_STORAGE_KEY, defaultStudyWind } = await server.ssrLoadModule('/projects/loose-connections/hanging/settings.ts');
+const { loadRopeSettings, loadWillowMass, normalizeWillowMass, WILLOW_MASS_STORAGE_KEY, loadWindStudies, normalizeWindStudies, WIND_STORAGE_KEY, defaultStudyWind } = await server.ssrLoadModule('/projects/loose-connections/hanging/settings.ts');
 const { PHYSICS_STORAGE_KEY } = await server.ssrLoadModule('/projects/loose-connections/hanging/physics.ts');
 const { HANGING_VARIATIONS } = await server.ssrLoadModule('/projects/loose-connections/hanging/variations.ts');
 const storage = values => ({ getItem: key => values[key] ?? null });
 const defaults = { inertia: 1, stiffness: 18.5, damping: .5, gravity: 1.25, elasticity: 0, endMass: 8, tailDamping: .4 };
+
+test('Willow has an independent lighter endpoint, including persisted tuning and URL overrides', () => {
+  const empty = storage({});
+  assert.equal(loadWillowMass(empty, new URLSearchParams('hanging=willow')), .25);
+  const params = new URLSearchParams('hanging=willow&physics.endMass=.5&physics.stiffness=12');
+  assert.equal(loadWillowMass(empty, params), .5);
+  assert.deepEqual(loadRopeSettings(empty, params), { ...defaults, stiffness: 12 }, 'Willow tip override cannot leak into shared mechanics');
+  const saved = storage({ [WILLOW_MASS_STORAGE_KEY]: '0.75', [PHYSICS_STORAGE_KEY]: JSON.stringify(defaults) });
+  assert.equal(loadWillowMass(saved, new URLSearchParams()), .75);
+  assert.equal(loadRopeSettings(saved, new URLSearchParams()).endMass, 8);
+  assert.equal(loadWillowMass(saved, new URLSearchParams('hanging=playground&physics.endMass=4')), .75);
+  assert.equal(loadRopeSettings(saved, new URLSearchParams('hanging=playground&physics.endMass=4')).endMass, 4);
+  assert.equal(normalizeWillowMass(null), .25);
+  assert.equal(normalizeWillowMass(Infinity), .25);
+  assert.equal(normalizeWillowMass(0), .25);
+});
 
 test('latest rope preset upgrades old cached mechanics, honors explicit overrides, and retains subsequent tuning', () => {
   const old = storage({ 'loose-connections-physics-v2': JSON.stringify({ inertia: 4, stiffness: 15, damping: 1.5, gravity: 2 }) });
@@ -35,6 +51,18 @@ test('every page has independent complete wind settings, and URL wind applies on
   assert.equal(explicit.below.windRadial, 35, 'explicit radial air overrides the old spread link');
 });
 
+test('Willow spatial scale has a wider local range that survives links and persistence', () => {
+  const params = new URLSearchParams('hanging=willow&physics.windScale=5.5');
+  const settings = loadWindStudies(storage({}), params, 'willow');
+  assert.equal(settings.willow.windScale, 5.5);
+  assert.deepEqual(settings.depth, defaultStudyWind('depth'));
+  const saved = storage({ [WIND_STORAGE_KEY]: JSON.stringify(settings) });
+  assert.equal(loadWindStudies(saved, new URLSearchParams(), 'willow').willow.windScale, 5.5);
+  const bounds = normalizeWindStudies({ willow: { windScale: 20 }, depth: { windScale: 20 } });
+  assert.equal(bounds.willow.windScale, 6);
+  assert.equal(bounds.depth.windScale, 3, 'other studies retain their established range');
+});
+
 test('legacy global wind migrates only into the open page and never contaminates shared rope settings', () => {
   const old = storage({ 'loose-connections-physics-v2': JSON.stringify({ inertia: 4, windDirect: 45, windTurbulence: 25, windRate: 3 }) });
   const settings = loadWindStudies(old, new URLSearchParams(), 'playground');
@@ -46,11 +74,22 @@ test('legacy global wind migrates only into the open page and never contaminates
   assert.equal(malformed.depth.windScale, 1); assert.deepEqual(malformed.below, defaultStudyWind('below'));
 });
 
-test('all study defaults use turbulence rate 3, migrating previous page tuning while preserving new edits', () => {
-  for (const { id } of HANGING_VARIATIONS) assert.equal(defaultStudyWind(id).windRate, 3, id);
+test('study defaults preserve shared rate 3 and Willow rate 2, retaining subsequent tuning', () => {
+  for (const { id } of HANGING_VARIATIONS) assert.equal(defaultStudyWind(id).windRate, id === 'willow' ? 2 : 3, id);
   const old = storage({ 'loose-connections-wind-studies-v1': JSON.stringify({ below: { windDirect: 27, windRate: .7, windRadial: 175 } }) });
   const upgraded = loadWindStudies(old, new URLSearchParams(), 'below');
   assert.equal(upgraded.below.windRate, 3); assert.equal(upgraded.below.windDirect, 27); assert.equal(upgraded.below.windRadial, 175);
   const saved = storage({ [WIND_STORAGE_KEY]: JSON.stringify({ below: { windRate: 1.2 } }) });
   assert.equal(loadWindStudies(saved, new URLSearchParams(), 'below').below.windRate, 1.2, 'subsequent deliberate tuning remains editable');
+});
+
+test('Willow defaults match the approved wind and endpoint preset', () => {
+  const preset = defaultStudyWind('willow');
+  assert.equal(preset.strength, 100);
+  assert.equal(preset.windTurbulence, 45);
+  assert.equal(preset.windDirect, 100);
+  assert.equal(preset.windAzimuth, -175);
+  assert.equal(preset.windElevation, 60);
+  assert.equal(preset.windScale, 3);
+  assert.equal(preset.windRate, 2);
 });

@@ -4,18 +4,21 @@ import { RopeSimulation } from './hanging/RopeSimulation';
 import { DEFAULT_PHYSICS, type PhysicsSettings } from './hanging/physics';
 import { FORMATS, compositionScale, hangingBaseY, hangingX, pieceHeight, type Format, type Motion, type Strand, type Piece } from './score';
 
+export type HangingLayout = { scales?: number[]; gaps?: number[][] };
+
 /** Resting composition and virtual link lengths, independent of the wind. */
-export function hangingCards(format: Format, strands: Strand[], rise: number) {
+export function hangingCards(format: Format, strands: Strand[], rise: number, layout: HangingLayout = {}) {
   const { width, height } = FORMATS[format];
   return strands.flatMap((strand, strandIndex) => {
-    const scale = compositionScale(format, strand);
+    const scale = layout.scales?.[strandIndex] ?? compositionScale(format, strand);
+    const gap = (joint: number) => layout.gaps?.[strandIndex]?.[joint] ?? (joint ? 14 : 44);
     const x = hangingX(width, strandIndex, strands.length);
     let previousY = hangingBaseY(x, width, height, rise);
-    let y = previousY + 44 * scale;
+    let y = previousY + gap(0) * scale;
     return strand.pieces.map((piece, joint) => {
       const card = { piece, strandIndex, joint, x, y, linkLength: y - previousY, scale: scale * piece.size };
       previousY = y;
-      y += (pieceHeight(piece) + 14) * scale;
+      y += (pieceHeight(piece) + gap(joint + 1)) * scale;
       return card;
     });
   });
@@ -24,10 +27,10 @@ export function hangingCards(format: Format, strands: Strand[], rise: number) {
 const restingBell = () => ({ pitch: 0, yaw: 0, roll: 0, pitchV: 0, yawV: 0, rollV: 0 });
 
 /** World-space ropes carry rigid paper spans; the render hierarchy only follows them. */
-export function createHangingRig(format: Format, strands: Strand[], rise: number, getPhysics: () => PhysicsSettings = () => DEFAULT_PHYSICS) {
+export function createHangingRig(format: Format, strands: Strand[], rise: number, getPhysics: () => PhysicsSettings = () => DEFAULT_PHYSICS, layout: HangingLayout = {}) {
   const { width, height } = FORMATS[format], dimension = Math.min(width, height);
-  const cards = hangingCards(format, strands, rise);
-  const scales = strands.map(strand => compositionScale(format, strand));
+  const cards = hangingCards(format, strands, rise, layout);
+  const scales = strands.map((strand, i) => layout.scales?.[i] ?? compositionScale(format, strand));
   const roots = strands.map(() => new THREE.Group()), parents = [...roots];
   const faces: THREE.Group[] = [];
   const pivots = cards.map(card => {
@@ -44,7 +47,7 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
   const elasticSupports = strands.map(() => false);
   const twists = cards.map(() => ({ angle: 0, velocity: 0 }));
   const tassels = strands.map((strand, strandIndex) => {
-    const scale = compositionScale(format, strand), index = indices[strandIndex].at(-1)!;
+    const scale = scales[strandIndex], index = indices[strandIndex].at(-1)!;
     const base = new THREE.Group(); base.position.y = -(pieceHeight(cards[index].piece) + 14) * scale;
     faces[index].add(base);
     let parent = base;
@@ -106,7 +109,8 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
     let last = 0;
     for (let j = 0; j < counts[strand]; j++) {
       const card = cards[indices[strand][j]], bodyMass = card.piece.size ** 2 * scale ** 2;
-      const points = cord(last, (j ? 14 : 44) * scale, j ? 2 : 3);
+      const gap = layout.gaps?.[strand]?.[j] ?? (j ? 14 : 44);
+      const points = cord(last, gap * scale, j ? 2 : 3);
       if (!j) rope.head.push(...points.slice(1));
       const top = points.at(-1)!;
       Object.assign(rope.particles[top], { mass: bodyMass * .5, area: bodyMass * .12, paper: true });

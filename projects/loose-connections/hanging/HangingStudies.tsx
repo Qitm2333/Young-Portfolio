@@ -41,6 +41,7 @@ export function HangingStudies(props: Props) {
         const angle = (props.variation === 'depth' ? config.current.settings.angle : 0) * Math.PI / 180;
         camera.position.set(0, distance * Math.sin(angle), distance * Math.cos(angle));
       }
+      if (props.variation === 'willow') camera.up.set(-.407, .913, 0);
       if (props.variation === 'grow') camera.position.y = study.growth.cameraY;
       camera.lookAt(props.variation === 'grow' ? new THREE.Vector3(0, study.growth.cameraY, 0) : study.lookAt); camera.updateMatrixWorld(true);
     }
@@ -58,7 +59,7 @@ export function HangingStudies(props: Props) {
     const textures = new Map<number, ReturnType<typeof pigment>>();
     const beadGeometry = new THREE.CircleGeometry(1, 32);
     const threadGeometry = new THREE.CylinderGeometry(1, 1, 1, 8);
-    const ink = new THREE.MeshBasicMaterial({ color: props.palette.ink, toneMapped: false }); materials.push(ink);
+    const ink = new THREE.MeshBasicMaterial({ color: props.palette.ink, toneMapped: false, transparent: props.variation === 'willow', opacity: props.variation === 'willow' ? .62 : 1 }); materials.push(ink);
     const dotMaterials = props.palette.colors.map(color => {
       const material = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, toneMapped: false }); materials.push(material); return material;
     });
@@ -85,16 +86,16 @@ export function HangingStudies(props: Props) {
     study.mounts.forEach((mount, i) => {
       const scale = study.scaleOf(i);
       const bead = new THREE.Mesh(beadGeometry, dotMaterials[[1, 3, 0, 1, 3][i % 5]]);
-      bead.scale.setScalar(9.5 * scale); mount.add(bead); beads.push(bead);
+      bead.scale.setScalar((props.variation === 'willow' ? 3.5 : 9.5) * scale); mount.add(bead); beads.push(bead);
       if (props.variation === 'playground') {
         const material = new THREE.MeshBasicMaterial({ color: props.palette.colors[1], side: THREE.DoubleSide, transparent: true, opacity: .5, toneMapped: false });
         const handleGeometry = new THREE.RingGeometry(16 * scale, 17.5 * scale, 64);
         supportGeometry.push(handleGeometry); materials.push(material);
         anchorHandle = new THREE.Mesh(handleGeometry, material); mount.add(anchorHandle);
       }
-      heads.push(ropeFilaments(study.rig, i, threadGeometry, ink, scale));
+      heads.push(ropeFilaments(study.rig, i, threadGeometry, ink, scale, props.variation === 'willow'));
       const tail = study.rig.tassels[i];
-      const tip = new THREE.Mesh(beadGeometry, dotMaterials[i % 4]); tip.scale.setScalar(5.5 * scale); tail.tip.add(tip); beads.push(tip);
+      const tip = new THREE.Mesh(beadGeometry, dotMaterials[i % 4]); tip.scale.setScalar((props.variation === 'willow' ? 3 : 5.5) * scale); tail.tip.add(tip); beads.push(tip);
       if (study.focus) mount.traverse(object => object.layers.set(i + 1));
     });
     const growingLinks: THREE.Mesh[] = [];
@@ -155,6 +156,7 @@ export function HangingStudies(props: Props) {
     function seek(to: number) {
       study.reset(); time = 0; orient(0, true);
       const current = config.current;
+      if (props.variation === 'willow') study.warmup(current.wind, current.motion);
       while (time < to) {
         const step = Math.min(1 / 60, to - time); time += step;
         study.update(time, step, current.wind, current.motion, current.rise, current.settings.rotation, current.settings.growthRate);
@@ -240,20 +242,21 @@ export function HangingStudies(props: Props) {
     const artwork = new Map<THREE.Group, THREE.Mesh[]>();
     const pending = new Set<THREE.Group>();
     const growthMaterials = new Map<number, THREE.MeshBasicMaterial>();
+    const sharedMaterials = props.variation === 'grow' || props.variation === 'willow';
     async function addArtwork(card: typeof study.rig.cards[number], face: THREE.Group, i: number) {
       const key = `${card.piece.shape}-${card.piece.flip}`;
       if (!geometry.has(key)) geometry.set(key, contours(card.piece));
-      let material = props.variation === 'grow' ? growthMaterials.get(card.piece.color) : undefined;
+      let material = sharedMaterials ? growthMaterials.get(card.piece.color) : undefined;
       if (!material) {
         const shaded = props.palette.id === 'bloom' || props.palette.id === 'porcelain';
         if (shaded && !textures.has(card.piece.color)) textures.set(card.piece.color, pigment(card.piece, props.palette));
         const shade = shaded ? await textures.get(card.piece.color) : undefined;
         if (disposed) return;
         material = growthMaterials.get(card.piece.color);
-        if (!material || props.variation !== 'grow') {
+        if (!material || !sharedMaterials) {
           material = new THREE.MeshBasicMaterial({ map: shade?.texture ?? null, color: shade ? '#ffffff' : props.palette.colors[card.piece.color], side: THREE.DoubleSide, toneMapped: false });
           materials.push(material);
-          if (props.variation === 'grow') growthMaterials.set(card.piece.color, material);
+          if (sharedMaterials) growthMaterials.set(card.piece.color, material);
         }
       }
       if (disposed || !study.rig.faces.includes(face)) return;
@@ -307,6 +310,7 @@ export function HangingStudies(props: Props) {
       element.removeEventListener('pointerdown', down); element.removeEventListener('pointermove', move); element.removeEventListener('pointerup', up);
       element.removeEventListener('pointercancel', cancel); element.removeEventListener('lostpointercapture', cancel);
       geometry.forEach(items => items.forEach(item => item.dispose())); supportGeometry.forEach(item => item.dispose());
+      study.group.traverse(object => { if (object instanceof THREE.InstancedMesh) object.dispose(); });
       beadGeometry.dispose(); threadGeometry.dispose(); materials.forEach(material => material.dispose());
       textures.forEach(value => { void value.then(shade => shade.texture.dispose()).catch(() => {}); }); focus?.dispose(); renderer.dispose();
     };

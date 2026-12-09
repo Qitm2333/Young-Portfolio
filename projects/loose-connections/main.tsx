@@ -14,7 +14,7 @@ import { HangingSpace } from './HangingSpace';
 import { HangingStudies } from './hanging/HangingStudies';
 import { defaultSettings, DURATION, HANGING_VARIATIONS, initialVariation, type StudySettings, type HangingVariation } from './hanging/variations';
 import { DEFAULT_PHYSICS, ropeSettings, PHYSICS_CONTROLS, PHYSICS_HELP, WIND_CONTROLS, PHYSICS_STORAGE_KEY, type RopeSettings } from './hanging/physics';
-import { defaultStudyWind, loadRopeSettings, loadWindStudies, normalizeWindStudies, WIND_STORAGE_KEY, type StudyWind } from './hanging/settings';
+import { defaultStudyWind, loadRopeSettings, loadWillowMass, loadWindStudies, normalizeWillowMass, normalizeWindStudies, WIND_STORAGE_KEY, WILLOW_ENDPOINT_MASS, WILLOW_MASS_STORAGE_KEY, WILLOW_WIND_SCALE, type StudyWind } from './hanging/settings';
 import { ORIGINAL, PALETTES, pieceHeight, randomStrand, hangingBaseY, hangingX, FORMATS, compositionScale, COMPOSITIONS, type Composition, type Format, type Motion, type Strand } from './score';
 import './style.css';
 
@@ -23,6 +23,7 @@ const embedded = params.has('embedId');
 const initialLanguage = params.get('lang') !== 'en';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const modes: Motion[] = ['breeze', 'wave', 'breathe'];
+const endpointControl = PHYSICS_CONTROLS.find(control => control.key === 'endMass')!;
 
 function App() {
   const root = useRef<HTMLDivElement>(null);
@@ -34,10 +35,11 @@ function App() {
   const [study, setStudy] = useState<Study>(initialStudy(params.get('study')));
   const [hanging, setHanging] = useState<HangingVariation>(initialVariation(params.get('hanging')));
   const [rope, setRope] = useState<RopeSettings>(() => loadRopeSettings(localStorage, params));
+  const [willowMass, setWillowMass] = useState(() => loadWillowMass(localStorage, params));
   const [windByVariation, setWindByVariation] = useState(() => loadWindStudies(localStorage, params, hanging));
   const windSettings = windByVariation[hanging];
   const wind = windSettings.strength;
-  const physics = useMemo(() => ({ ...DEFAULT_PHYSICS, ...rope, ...windSettings }), [rope, windSettings]);
+  const physics = useMemo(() => ({ ...DEFAULT_PHYSICS, ...rope, ...windSettings, ...(hanging === 'willow' ? { endMass: willowMass } : {}) }), [rope, windSettings, hanging, willowMass]);
   function setStudyWind(update: Partial<StudyWind>) {
     setWindByVariation(previous => ({ ...previous, [hanging]: { ...previous[hanging], ...update } }));
   }
@@ -104,6 +106,7 @@ function App() {
     setEdition(value => value + 1);
   }
   function reset() {
+    if (hanging === 'willow') setWillowMass(WILLOW_ENDPOINT_MASS);
     setStudySettings(defaultSettings(hanging));
     setFreeSettings({ ...DEFAULT_GROWTH });
     setMotion('breeze'); setSpeed(1); setAmount(62); setRise(0); setStudyWind(defaultStudyWind(hanging)); setPalette(0); setSoftLight(true);
@@ -130,10 +133,15 @@ function App() {
   }, [windByVariation]);
 
   useEffect(() => {
+    try { localStorage.setItem(WILLOW_MASS_STORAGE_KEY, JSON.stringify(willowMass)); } catch { /* Keep the local tip weight in memory. */ }
+  }, [willowMass]);
+
+  useEffect(() => {
     function sync(event: StorageEvent) {
       try {
         if (event.key === PHYSICS_STORAGE_KEY) setRope(ropeSettings(JSON.parse(event.newValue ?? 'null')));
         if (event.key === WIND_STORAGE_KEY) setWindByVariation(normalizeWindStudies(JSON.parse(event.newValue ?? 'null')));
+        if (event.key === WILLOW_MASS_STORAGE_KEY) setWillowMass(normalizeWillowMass(JSON.parse(event.newValue ?? 'null')));
       } catch { /* Ignore invalid external settings. */ }
     }
     window.addEventListener('storage', sync);
@@ -164,7 +172,7 @@ function App() {
       if (hanging === 'original') url.searchParams.delete(key); else url.searchParams.set(key, String(value));
     }
     url.searchParams.delete('spread');
-    const defaults = { ...DEFAULT_PHYSICS, ...defaultStudyWind(hanging) };
+    const defaults = { ...DEFAULT_PHYSICS, ...defaultStudyWind(hanging), ...(hanging === 'willow' ? { endMass: WILLOW_ENDPOINT_MASS } : {}) };
     [...PHYSICS_CONTROLS, ...WIND_CONTROLS].forEach(control => {
       const key = `physics.${control.key}`;
       if (physics[control.key] === defaults[control.key]) url.searchParams.delete(key);
@@ -261,9 +269,9 @@ function App() {
           {hanging === 'playground' ? <div className="lc-physics-panel" aria-label={zh ? '共用物理参数' : 'Shared physics settings'}>
             <div className="lc-physics-heading"><div><span>ONE CORD, SHARED PHYSICS</span><p>{zh ? '在这里调整一次，应用于全部悬挂演绎。' : 'Tune here once. Applied to every hanging study.'}</p></div><button onClick={() => setRope(ropeSettings(DEFAULT_PHYSICS))}><RotateCcw size={12} />{zh ? '重置物理参数' : 'Reset physics'}</button></div>
             <div className="lc-physics-fields">{PHYSICS_CONTROLS.map(control => <label key={control.key} title={PHYSICS_HELP[control.key][zh ? 0 : 1]}>{zh ? control.zh : control.en}<output>{control.unit === '%' ? physics[control.key].toFixed(0) : physics[control.key].toFixed(2)}{control.unit}</output><input aria-label={zh ? control.zh : control.en} type="range" min={control.min} max={control.max} step={control.step} value={physics[control.key]} onChange={event => setRope(value => ({ ...value, [control.key]: Number(event.target.value) }))} /><small>{PHYSICS_HELP[control.key][zh ? 0 : 1]}</small></label>)}</div>
-          </div> : <div className="lc-shared-physics-note"><span>{zh ? '物理参数与全部悬挂演绎共用' : 'Physics is shared across all hanging studies'}</span><button onClick={() => chooseHanging('playground')}>{zh ? '前往 00 调整' : 'Tune in 00'} <ArrowUpRight size={12} /></button></div>}
+          </div> : <div className="lc-shared-physics-note"><span>{hanging === 'willow' ? (zh ? '绳索参数共用，柳枝的末端配重单独调整' : 'Shared cord physics, with a lighter tip for Willow') : (zh ? '物理参数与全部悬挂演绎共用' : 'Physics is shared across all hanging studies')}</span><button onClick={() => chooseHanging('playground')}>{zh ? '前往 00 调整' : 'Tune in 00'} <ArrowUpRight size={12} /></button></div>}
           <div className="lc-physics-panel lc-wind-panel" aria-label={zh ? '当前演绎的风场' : 'Wind for this study'}>
-            <div className="lc-physics-heading"><div><span>{hangingStudy.number} / WIND</span><p>{zh ? '这页的风，单独调整、单独记住。绳索参数仍与 00 共用。' : 'Wind is saved for this study. Rope physics stays shared with 00.'}</p></div><button onClick={() => setStudyWind(defaultStudyWind(hanging))}><RotateCcw size={12} />{zh ? '重置这页风场' : 'Reset this wind'}</button></div>
+            <div className="lc-physics-heading"><div><span>{hangingStudy.number} / WIND</span><p>{hanging === 'willow' ? (zh ? '风与末端配重在本页单独调整、记住。' : 'Wind and tip weight are saved for Willow.') : (zh ? '这页的风，单独调整、单独记住。绳索参数仍与 00 共用。' : 'Wind is saved for this study. Rope physics stays shared with 00.')}</p></div><button onClick={() => setStudyWind(defaultStudyWind(hanging))}><RotateCcw size={12} />{zh ? '重置这页风场' : 'Reset this wind'}</button></div>
             <div className="lc-wind-presets" role="group" aria-label={zh ? '风场预设' : 'Wind presets'}>
               {(['calm', 'turbulent', 'directed', 'mixed'] as const).map((mode, i) => <button key={mode}
                 aria-pressed={mode === 'calm' ? wind === 0 : wind > 0 && (mode === 'turbulent' ? physics.windDirect === 0 && physics.windTurbulence > 0 : mode === 'directed' ? physics.windDirect > 0 && physics.windTurbulence === 0 : physics.windDirect > 0 && physics.windTurbulence > 0)}
@@ -272,7 +280,12 @@ function App() {
             <p className="lc-wind-directions">{zh ? '0° 向右 · ±180° 向左 · +90° 朝向镜头 · −90° 远离镜头' : '0° right · ±180° left · +90° toward you · −90° away'}</p>
             <label className="lc-wind-strength">{zh ? '总风力' : 'Wind strength'}<output>{wind}%</output><input aria-label={zh ? '风力' : 'Wind strength'} type="range" min="0" max="100" step="1" value={wind} onChange={event => setWind(Number(event.target.value))} /></label>
             {hanging === 'below' && <p className="lc-wind-directions">{zh ? '径向风从圆心向外吹，随实际转速增强；减速时逐渐减弱，反转仍向外吹。总风力为 0 时关闭。' : 'Radial air flows outward with actual spin speed. It fades while braking and stays outward in reverse. Wind strength 0 turns it off.'}</p>}
-            <div className="lc-physics-fields">{WIND_CONTROLS.filter(control => control.key !== 'windRadial' || hanging === 'below').map(control => <label key={control.key}>{zh ? control.zh : control.en}<output>{physics[control.key].toFixed(control.unit === '×' ? 2 : 0)}{control.unit}</output><input aria-label={zh ? control.zh : control.en} type="range" min={control.min} max={control.max} step={control.step} value={physics[control.key]} onChange={event => { const amount = Number(event.target.value); setStudyWind({ [control.key]: amount }); if ((control.key === 'windDirect' || control.key === 'windTurbulence') && amount > 0 && wind === 0) setWind(100); }} /></label>)}</div>
+            <div className="lc-physics-fields">{WIND_CONTROLS.filter(control => control.key !== 'windRadial' || hanging === 'below').map(control => {
+              const willowScale = hanging === 'willow' && control.key === 'windScale';
+              const label = willowScale ? (zh ? '风场空间尺度' : 'Wind field scale') : (zh ? control.zh : control.en);
+              return <label key={control.key}>{label}<output>{physics[control.key].toFixed(control.unit === '×' ? 2 : 0)}{control.unit}</output><input aria-label={label} type="range" min={willowScale ? WILLOW_WIND_SCALE.min : control.min} max={willowScale ? WILLOW_WIND_SCALE.max : control.max} step={control.step} value={physics[control.key]} onChange={event => { const amount = Number(event.target.value); setStudyWind({ [control.key]: amount }); if ((control.key === 'windDirect' || control.key === 'windTurbulence') && amount > 0 && wind === 0) setWind(100); }} />{willowScale && <small>{zh ? '小：细碎、局部错落的风；大：宽阔、连贯的风势。' : 'Small: local eddies. Large: broad, coherent gusts.'}</small>}</label>;
+            })}</div>
+            {hanging === 'willow' && <div className="lc-physics-fields"><label>{zh ? endpointControl.zh : endpointControl.en}<output>{willowMass.toFixed(2)}×</output><input aria-label={zh ? endpointControl.zh : endpointControl.en} type="range" min={endpointControl.min} max={endpointControl.max} step={endpointControl.step} value={willowMass} onChange={event => setWillowMass(Number(event.target.value))} /><small>{zh ? `只作用于 10 柳枝；默认 ${WILLOW_ENDPOINT_MASS}×，让细枝梢更轻。` : `Willow only. Default ${WILLOW_ENDPOINT_MASS}× for a lighter branch tip.`}</small></label></div>}
           </div>
         </>}
         {study === 'hanging' && ['depth', 'below', 'oblique', 'close'].includes(hanging) && <div className="lc-spatial-controls" aria-label={zh ? '空间与景深' : 'Space and focus'}>

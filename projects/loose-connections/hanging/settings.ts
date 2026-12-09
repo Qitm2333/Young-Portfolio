@@ -4,6 +4,9 @@ import { HANGING_VARIATIONS, defaultWind, type HangingVariation } from './variat
 export type StudyWind = WindSettings & { strength: number };
 export type WindByStudy = Record<HangingVariation, StudyWind>;
 export const WIND_STORAGE_KEY = 'loose-connections-wind-studies-v2';
+export const WILLOW_ENDPOINT_MASS = .25;
+export const WILLOW_MASS_STORAGE_KEY = 'loose-connections-willow-end-mass-v1';
+export const WILLOW_WIND_SCALE = { min: .25, max: 6 } as const;
 type StorageReader = Pick<Storage, 'getItem'>;
 
 function read(storage: StorageReader, key: string): unknown {
@@ -22,6 +25,7 @@ export function defaultStudyWind(id: HangingVariation): StudyWind {
     close: { windTurbulence: 55, windDirect: 10, windAzimuth: 20, windScale: 2.2 },
     grow: { windTurbulence: 45, windDirect: 8, windAzimuth: 0, windScale: 1.7 },
     entrance: { windTurbulence: 40, windDirect: 8, windAzimuth: -15, windScale: 2 },
+    willow: { windTurbulence: 45, windDirect: 100, windAzimuth: -175, windElevation: 60, windScale: 3, windRate: 2 },
   };
   return { ...windSettings(DEFAULT_PHYSICS), strength: defaultWind(id), ...profiles[id] };
 }
@@ -31,6 +35,8 @@ export function normalizeStudyWind(value: unknown, id: HangingVariation): StudyW
   const defaults = defaultStudyWind(id);
   return {
     ...windSettings({ ...defaults, ...source }),
+    ...(id === 'willow' && typeof source.windScale === 'number' && Number.isFinite(source.windScale)
+      ? { windScale: Math.max(WILLOW_WIND_SCALE.min, Math.min(WILLOW_WIND_SCALE.max, source.windScale)) } : {}),
     strength: typeof source.strength === 'number' && Number.isFinite(source.strength) ? Math.max(0, Math.min(100, source.strength)) : defaults.strength,
   };
 }
@@ -49,10 +55,21 @@ function urlNumber(params: URLSearchParams, key: string): number | undefined {
 export function loadRopeSettings(storage: StorageReader, params: URLSearchParams): RopeSettings {
   const settings = ropeSettings(read(storage, PHYSICS_STORAGE_KEY));
   for (const control of PHYSICS_CONTROLS) {
+    // Willow's lighter tip is local; opening its link must not rewrite 00.
+    if (control.key === 'endMass' && params.get('hanging') === 'willow') continue;
     const value = urlNumber(params, `physics.${control.key}`);
     if (value !== undefined) settings[control.key] = value;
   }
   return ropeSettings(settings);
+}
+
+export function normalizeWillowMass(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? ropeSettings({ endMass: value }).endMass : WILLOW_ENDPOINT_MASS;
+}
+
+export function loadWillowMass(storage: StorageReader, params: URLSearchParams): number {
+  const override = params.get('hanging') === 'willow' ? urlNumber(params, 'physics.endMass') : undefined;
+  return normalizeWillowMass(override ?? read(storage, WILLOW_MASS_STORAGE_KEY));
 }
 
 /** Old global wind migrates only into the page that was open, never into every study. */

@@ -3,6 +3,8 @@ import { createHangingRig } from '../hanging-space';
 import { FORMATS, compositionScale, type Format, type Motion, type Strand } from '../score';
 import { AnchorMotion, DEFAULT_PHYSICS, type PhysicsSettings } from './physics';
 import { addRadialWind, sampleWind, type WindSampler } from './WindField';
+import { willowComposition } from './willow';
+import { createWillowWind, WILLOW_WARMUP_SECONDS } from './WillowWind';
 
 export const HANGING_VARIATIONS = [
   { number: '00', id: 'playground', zh: 'Playground', en: 'Playground', note: ['拖动顶部挂点，观察下端的滞后、拉伸与回摆。这里调整的物理参数供所有悬挂演绎共用。', 'Drag the top anchor. Watch the lag, stretch and rebound. Physics settings apply to every hanging study.'] },
@@ -14,6 +16,7 @@ export const HANGING_VARIATIONS = [
   { number: '07', id: 'close', zh: '近景切片', en: 'A closer look', note: ['走近一点，形状从画幅之外延伸进来。', 'Move closer. Let the forms reach beyond the frame.'] },
   { number: '08', id: 'grow', zh: '长成书签', en: 'Becoming', note: ['一个，再一个，长成一枚书签。', 'One form, then another. A bookmark takes shape.'] },
   { number: '09', id: 'entrance', zh: '横向拉入', en: 'Drawn in', note: ['轻轻拉进来，等余下的摆动慢慢停住。', 'Draw it into view. Let the motion linger.'] },
+  { number: '10', id: 'willow', zh: '柳枝', en: 'Willow', note: ['长长的线，小小的形状。一阵风，沿着枝梢走。', 'Long threads, small forms. A breeze travels down to the tips.'] },
 ] as const;
 export type HangingVariation = typeof HANGING_VARIATIONS[number]['id'];
 export type NewVariation = Exclude<HangingVariation, 'original'>;
@@ -26,7 +29,7 @@ export function defaultSettings(variation: HangingVariation): StudySettings {
   if (variation === 'oblique') return { ...DEFAULT_SETTINGS, rotation: 2 };
   return { ...DEFAULT_SETTINGS, focus: variation === 'close' ? 50 : DEFAULT_SETTINGS.focus, depth: variation === 'close' ? 38 : DEFAULT_SETTINGS.depth };
 }
-export const defaultWind = (variation: HangingVariation) => ({ playground: 0, original: 100, depth: 60, below: 65, oblique: 65, balance: 70, close: 60, grow: 65, entrance: 50 })[variation];
+export const defaultWind = (variation: HangingVariation) => ({ playground: 0, original: 100, depth: 60, below: 65, oblique: 65, balance: 70, close: 60, grow: 65, entrance: 50, willow: 100 })[variation];
 export const DURATION = 24;
 export const BIRTHS = [0, 3.2, 6.6, 10.2, 14];
 export const growthBirth = (index: number) => BIRTHS[index] ?? BIRTHS.at(-1)! + (index - BIRTHS.length + 1) * 3.8;
@@ -47,13 +50,15 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
     strands.push({ ...strand, pieces: strand.pieces.slice(0, count).map(piece => ({ ...piece })) });
   }
   const ring = id === 'depth' || id === 'below' || id === 'oblique';
-  if (ring) for (let i = 0; i < (id === 'below' ? 14 : 8); i++) take(i, id !== 'depth' ? 4 : undefined);
+  const willow = id === 'willow' ? willowComposition(format, source) : undefined;
+  if (willow) { strands.push(...willow.strands); sources.push(...willow.sources); }
+  else if (ring) for (let i = 0; i < (id === 'below' ? 14 : 8); i++) take(i, id !== 'depth' ? 4 : undefined);
   else if (id === 'balance') for (let i = 0; i < 4; i++) take(i, 3);
   else if (id === 'grow' || id === 'entrance' || id === 'playground') take(0);
   else for (let i = 0; i < 4; i++) take(i, 3);
   const growthForms = source.flatMap(strand => strand.pieces).map(piece => ({ ...piece }));
   if (id === 'grow') strands[0].pieces = [growthForms[0]];
-  const rig = createHangingRig(format, strands, rise, getPhysics);
+  const rig = createHangingRig(format, strands, rise, getPhysics, willow?.layout);
   if (id === 'grow') rig.setElasticSupport(0, true);
   const growth = { age: 0, count: 1, retired: 0, cameraY: 0, cameraV: 0 };
   const mounts = rig.roots.map(root => {
@@ -71,7 +76,12 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
   const baseline = format === 'portrait' ? h * .13 : h * .22;
   let spin = 0, angularVelocity = 0;
 
-  if (id === 'below') {
+  if (willow) {
+    willow.mounts.forEach((pose, i) => {
+      mounts[i].position.set(pose.x, pose.y, pose.z);
+      mounts[i].rotation.y = pose.yaw;
+    });
+  } else if (id === 'below') {
     // Both rings are horizontal; every cord's rest direction is world gravity.
     for (let circle = 0; circle < 2; circle++) {
       const radius = d * (circle ? .135 : .275), y = h * (circle ? .13 : .045);
@@ -136,13 +146,16 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
   const rest = mounts.map(mount => mount.position.clone());
   const anchorMotion = new AnchorMotion(); anchorMotion.reset(rest[0]);
   const orientations = mounts.map(mount => mount.quaternion.clone());
-  const fixedScales = strands.map(strand => compositionScale(format, strand));
+  const fixedScales = willow?.layout.scales ?? strands.map(strand => compositionScale(format, strand));
   const scaleOf = (i: number) => fixedScales[i];
   const ringAxis = new THREE.Vector3(0, 1, id === 'depth' ? -.24 : 0).normalize();
   const inverseOrbit = new THREE.Quaternion();
   const center = new THREE.Vector3();
   let radialStrength = 0;
   const radialAir: WindSampler = (position, _time, target) => addRadialWind(position, center, d, angularVelocity, radialStrength, getPhysics().windRadial / 100, target);
+  const localWillowWind = willow ? createWillowWind(d) : undefined;
+  let willowMotion: Motion = 'breeze';
+  const willowAir: WindSampler = (position, time, target) => localWillowWind!(position, time, radialStrength, willowMotion, getPhysics(), target);
   const beamMotion = beams.map(() => ({ roll: 0, yaw: 0, rollV: 0, yawV: 0 }));
   const air = new THREE.Vector3(), beamPoint = new THREE.Vector3();
   function interact(dx: number) {
@@ -200,7 +213,8 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
     });
     group.getWorldPosition(center);
     radialStrength = wind / 100;
-    rig.step(time, dt, wind, motion, id === 'below' ? radialAir : undefined);
+    willowMotion = motion;
+    rig.step(time, dt, wind, motion, id === 'below' ? radialAir : willow ? willowAir : undefined);
     if (id === 'grow' && dt > 0) {
       const rope = rig.ropes[0]!, bottom = rope.particles[rope.bodies.at(-1)!.bottom].position;
       const target = Math.min(0, bottom.y + h * .16);
@@ -231,10 +245,19 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
     beamMotion.forEach(state => { state.roll = state.yaw = state.rollV = state.yawV = 0; });
     update(0, 0, 0, 'breeze', rise);
   }
+  function warmup(wind: number, motion: Motion) {
+    if (!willow) return;
+    // Evolve real rope positions AND velocities before the first visible frame.
+    // Negative simulation time joins playback at zero without a wind-phase jump.
+    const frames = WILLOW_WARMUP_SECONDS * 60;
+    for (let frame = 1; frame <= frames; frame++) {
+      update((frame - frames) / 60, 1 / 60, wind, motion, rise);
+    }
+  }
   const lookAt = new THREE.Vector3(0, id === 'oblique' ? -h * .02 : 0, 0);
   function dragAnchor(position: THREE.Vector3) {
     if (id !== 'playground') return;
     anchorMotion.target.set(THREE.MathUtils.clamp(position.x, -w * .34, w * .34), THREE.MathUtils.clamp(position.y, h * .06, h * .42), THREE.MathUtils.clamp(position.z, -d * .25, d * .25));
   }
-  return { id, strands, sources, rig, group, mounts, supports, carrier, scaleOf, update, reset, interact, dragAnchor, lookAt, growth, focus: id === 'depth' || id === 'close' };
+  return { id, strands, sources, rig, group, mounts, supports, carrier, scaleOf, update, reset, warmup, interact, dragAnchor, lookAt, growth, focus: id === 'depth' || id === 'close' };
 }
