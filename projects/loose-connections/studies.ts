@@ -1,7 +1,7 @@
 export const STUDIES = [
   { id: 'hanging', number: '01', zh: '悬挂练习', en: 'Hanging forms' },
   { id: 'free', number: '02', zh: '自由构成', en: 'Free compositions' },
-  { id: 'network', number: '03', zh: '线与色块', en: 'Threads & color' },
+  { id: 'network', number: '03', zh: '符号长串', en: 'Symbol strands' },
   { id: 'orbit', number: '06', zh: '轨道派对', en: 'Orbital party' },
 ] as const;
 export type Study = typeof STUDIES[number]['id'];

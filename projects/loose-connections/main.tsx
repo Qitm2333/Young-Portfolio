@@ -6,7 +6,7 @@ import { Glyph } from './Glyph';
 import { FreeArtwork } from './FreeArtwork';
 import { DEFAULT_GROWTH, type GrowthSettings } from './free/GrowthSimulation';
 import { Experiments } from './Experiments';
-import { NetworkArtwork } from './NetworkArtwork';
+import { SYMBOL_STUDIES, SymbolStrandsArtwork, type SymbolStudy } from './SymbolStrandsArtwork';
 import { STUDIES, initialStudy, type Study } from './studies';
 import { Paper, PrintDefinitions } from './Print';
 import { HangingTypography } from './HangingTypography';
@@ -34,6 +34,7 @@ function App() {
   const size = FORMATS[format];
   const [study, setStudy] = useState<Study>(initialStudy(params.get('study')));
   const [hanging, setHanging] = useState<HangingVariation>(initialVariation(params.get('hanging')));
+  const [symbolStudy, setSymbolStudy] = useState<SymbolStudy>('gesture');
   const [rope, setRope] = useState<RopeSettings>(() => loadRopeSettings(localStorage, params));
   const [willowMass, setWillowMass] = useState(() => loadWillowMass(localStorage, params));
   const [windByVariation, setWindByVariation] = useState(() => loadWindStudies(localStorage, params, hanging));
@@ -304,6 +305,7 @@ function App() {
           <label>{zh ? '生长速度' : 'Growth speed'}<output>{studySettings.growthRate.toFixed(1)}×</output><input aria-label={zh ? '生长速度' : 'Growth speed'} type="range" min=".2" max="3" step=".1" value={studySettings.growthRate} onChange={event => setStudySettings(value => ({ ...value, growthRate: Number(event.target.value) }))} /></label>
           <span>{zh ? `约 ${(3.6 / studySettings.growthRate).toFixed(1)} 秒接入一枚，镜头跟随末端。` : `A new form about every ${(3.6 / studySettings.growthRate).toFixed(1)}s. The camera follows.`}</span>
         </div>}
+        {study === 'network' && <div className="lc-symbol-controls"><nav className="lc-symbol-tabs" role="tablist" aria-label={zh ? '符号长串研究' : 'Symbol strand studies'}>{SYMBOL_STUDIES.map(item => <button key={item.id} role="tab" aria-selected={symbolStudy === item.id} onClick={() => setSymbolStudy(item.id)}><span>{item.number}</span>{zh ? item.zh : item.en}</button>)}</nav><p>{SYMBOL_STUDIES.find(item => item.id === symbolStudy)!.caption[zh ? 0 : 1]} <small>{SYMBOL_STUDIES.find(item => item.id === symbolStudy)!.kind === 'physics' ? (zh ? '物理模拟' : 'PHYSICS') : SYMBOL_STUDIES.find(item => item.id === symbolStudy)!.kind === 'still' ? (zh ? '静态构成' : 'COMPOSITION') : (zh ? '编排动画' : 'CHOREOGRAPHY')}</small></p></div>}
         <div className="lc-scene-tools">
           <div className="lc-formats" role="group" aria-label={zh ? '画幅比例' : 'Aspect ratio'}>
             <button aria-pressed={format === 'portrait'} onClick={() => { if (study === 'free' && format !== 'portrait') replay(); setFormat('portrait'); }}>3:4 <span>{zh ? '竖版' : 'Portrait'}</span></button>
@@ -317,7 +319,7 @@ function App() {
         </div>
         <div ref={stage} className={`lc-stage lc-${format}`} id={study === 'hanging' ? 'lc-hanging-preview' : undefined} role={study === 'hanging' ? 'tabpanel' : undefined} aria-labelledby={study === 'hanging' ? `lc-hanging-${hanging}` : undefined}>
         <div className="lc-postprocess" data-soft-light={softLight}>
-        {study === 'network' ? <NetworkArtwork key={`${seed}-${resetRevision}`} format={format} palette={colors} seed={seed} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} onRemix={() => setEdition(value => value + 1)} /> : study === 'orbit' ? <Experiments key={`${study}-${seed}-${resetRevision}`} study={study} format={format} palette={colors} seed={seed} typography={typography} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} onRemix={() => setEdition(value => value + 1)} /> : study === 'free' ? <FreeArtwork key={`${seed}-${resetRevision}`} format={format} palette={colors} seed={seed} speed={speed} paused={paused} zh={zh} settings={freeSettings} seek={seek} onTime={setPlayhead} svgRef={svg} onInteract={() => setPaused(false)} /> : <svg ref={svg} viewBox={`0 0 ${size.width} ${size.height}`} className="lc-canvas" aria-label={zh ? '彩色图形的平面构图' : 'A composition of colorful graphic forms'}>
+        {study === 'network' ? <SymbolStrandsArtwork key={`${seed}-${resetRevision}`} kind={symbolStudy} format={format} palette={colors} seed={seed} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} onRemix={() => setEdition(value => value + 1)} /> : study === 'orbit' ? <Experiments key={`${study}-${seed}-${resetRevision}`} study={study} format={format} palette={colors} seed={seed} typography={typography} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} onRemix={() => setEdition(value => value + 1)} /> : study === 'free' ? <FreeArtwork key={`${seed}-${resetRevision}`} format={format} palette={colors} seed={seed} speed={speed} paused={paused} zh={zh} settings={freeSettings} seek={seek} onTime={setPlayhead} svgRef={svg} onInteract={() => setPaused(false)} /> : <svg ref={svg} viewBox={`0 0 ${size.width} ${size.height}`} className="lc-canvas" aria-label={zh ? '彩色图形的平面构图' : 'A composition of colorful graphic forms'}>
           <defs><PrintDefinitions palette={colors} /><linearGradient id="lc-hanging-thread" x1="0" y1="0" x2="1" y2="0">
             {[0, .35, .67, 1].map((offset, i) => <stop key={offset} offset={offset} stopColor={colors.colors[[3, 1, 1, 0][i]]} />)}
           </linearGradient></defs>
@@ -342,7 +344,7 @@ function App() {
         {study === 'hanging' && hanging !== 'original' && <label className="lc-hanging-timeline"><span>{zh ? '演绎进度' : 'TIMELINE'}</span><input type="range" min="0" max={hanging === 'grow' ? Math.max(DURATION, Math.ceil(playhead / 12) * 12) : DURATION} step=".1" aria-label={zh ? '演绎进度' : 'Study timeline'} value={hanging === 'grow' ? playhead : Math.min(DURATION, playhead)} onChange={event => {
           const time = Number(event.target.value); setPlayhead(time); setPaused(true); setSeek(previous => ({ time, revision: previous.revision + 1 }));
         }} /><output>{(hanging === 'grow' ? playhead : Math.min(DURATION, playhead)).toFixed(1)}s</output></label>}
-        <div className="lc-stage-caption"><span className="lc-live-dot" data-paused={paused} />{study === 'hanging' && hanging === 'playground' ? (zh ? '拖动顶部圆点 · 划过图形，拨动一下 · Replay 回到中心' : 'Drag the top dot · Swipe across a form · Replay to recenter') : study === 'hanging' && hanging === 'grow' && !paused ? (zh ? '一枚接一枚，向下生长 · 划过图形，拨动一下' : 'One form after another, growing downward · Swipe a form to stir it') : paused ? (zh ? '这一刻，停一停' : 'A moment, held still') : study === 'network' ? (zh ? '轻轻牵动一个色块 · 点击换色，拖动牵线' : 'A color block, a little pull · Click to recolor, drag its threads') : study === 'free' ? (zh ? '从一枚开始，分裂、挤开、生长 · 划动色块，轻轻拨开' : 'One form. A split, a little pressure, a growing colony · Drag to stir') : study !== 'hanging' ? (zh ? '同一组形状，另一种可能 · 拖动圆点，让画面游移' : 'Same forms, another possibility · Drag a dot to move the composition') : (zh ? '轻转如风铃 · 划过图形，拨动一下 · 点一下，换种组合' : 'A little turn in the breeze · Swipe across a form to stir it, click to remix')}</div>
+        <div className="lc-stage-caption"><span className="lc-live-dot" data-paused={paused} />{study === 'hanging' && hanging === 'playground' ? (zh ? '拖动顶部圆点 · 划过图形，拨动一下 · Replay 回到中心' : 'Drag the top dot · Swipe across a form · Replay to recenter') : study === 'hanging' && hanging === 'grow' && !paused ? (zh ? '一枚接一枚，向下生长 · 划过图形，拨动一下' : 'One form after another, growing downward · Swipe a form to stir it') : paused ? (zh ? '这一刻，停一停' : 'A moment, held still') : study === 'network' ? (zh ? '轻轻划过符号串，让振动沿线传开' : 'Brush a strand; let its vibration travel') : study === 'free' ? (zh ? '从一枚开始，分裂、挤开、生长 · 划动色块，轻轻拨开' : 'One form. A split, a little pressure, a growing colony · Drag to stir') : study !== 'hanging' ? (zh ? '同一组形状，另一种可能 · 拖动圆点，让画面游移' : 'Same forms, another possibility · Drag a dot to move the composition') : (zh ? '轻转如风铃 · 划过图形，拨动一下 · 点一下，换种组合' : 'A little turn in the breeze · Swipe across a form to stir it, click to remix')}</div>
       </section>
       {study === 'free' && <section className="lc-growth-controls" aria-label={zh ? '群落生长' : 'Colony growth'}>
         <div className="lc-growth-heading"><span>02 / MULTIPLY</span><p>{zh ? '一下撑开，慢慢靠拢。' : 'A quick expansion. A softer return.'}</p></div>
