@@ -6,7 +6,12 @@ import { Glyph } from './Glyph';
 import { FreeArtwork } from './FreeArtwork';
 import { DEFAULT_GROWTH, type GrowthSettings } from './free/GrowthSimulation';
 import { Experiments } from './Experiments';
-import { SYMBOL_STUDIES } from './strands/studies';
+import { SYMBOL_STUDIES, initialSymbolStudy, type SymbolStudy, type StrandMode } from './strands/studies';
+import { STRAND_FONTS, STRAND_ACCENTS, initialFont, initialAccent, type StrandFont, type StrandAccent } from './strands/fonts';
+import { SPOOL_DURATION } from './strands/SpoolMotion';
+import { SpoolStrandArtwork } from './SpoolStrandArtwork';
+import { SlackFeedArtwork } from './SlackFeedArtwork';
+import { SLACK_FEED_DURATION } from './strands/SlackFeedSimulation';
 import { PhraseStrandArtwork } from './PhraseStrandArtwork';
 import { STUDIES, initialStudy, type Study } from './studies';
 import { Paper, PrintDefinitions } from './Print';
@@ -15,7 +20,7 @@ import { HangingSpace } from './HangingSpace';
 import { HangingStudies } from './hanging/HangingStudies';
 import { defaultSettings, DURATION, HANGING_VARIATIONS, initialVariation, type StudySettings, type HangingVariation } from './hanging/variations';
 import { DEFAULT_PHYSICS, ropeSettings, PHYSICS_CONTROLS, PHYSICS_HELP, WIND_CONTROLS, PHYSICS_STORAGE_KEY, type RopeSettings } from './hanging/physics';
-import { defaultStudyWind, loadRopeSettings, loadWillowMass, loadWindStudies, normalizeWillowMass, normalizeWindStudies, WIND_STORAGE_KEY, WILLOW_ENDPOINT_MASS, WILLOW_MASS_STORAGE_KEY, WILLOW_WIND_SCALE, type StudyWind } from './hanging/settings';
+import { defaultStudyWind, loadRopeSettings, loadWillowMass, loadWindStudies, normalizeStudyWind, normalizeWillowMass, normalizeWindStudies, WIND_STORAGE_KEY, WILLOW_ENDPOINT_MASS, WILLOW_MASS_STORAGE_KEY, WILLOW_WIND_SCALE, type StudyWind } from './hanging/settings';
 import { ORIGINAL, PALETTES, pieceHeight, randomStrand, hangingBaseY, hangingX, FORMATS, compositionScale, COMPOSITIONS, type Composition, type Format, type Motion, type Strand } from './score';
 import './style.css';
 
@@ -36,9 +41,25 @@ function App() {
   const [study, setStudy] = useState<Study>(initialStudy(params.get('study')));
   const [hanging, setHanging] = useState<HangingVariation>(initialVariation(params.get('hanging')));
   const [phraseText, setPhraseText] = useState(params.get('phrase') ?? 'a little room to grow');
+  const [symbolStudy, setSymbolStudy] = useState<SymbolStudy>(initialSymbolStudy(params.get('strand')));
+  const StrandArtwork = symbolStudy === 'spool' ? SpoolStrandArtwork : PhraseStrandArtwork;
+  const [strandMode, setStrandMode] = useState<StrandMode>(params.get('strandMode') === 'turbulence' ? 'turbulence' : 'scroll');
+  const [strandFont, setStrandFont] = useState<StrandFont>(initialFont(params.get('font')));
+  const [strandAccent, setStrandAccent] = useState<StrandAccent>(initialAccent(params.get('accent')));
+  const [strandFontScale, setStrandFontScale] = useState(() => Math.max(.65, Math.min(1.5, Number(params.get('fontSize')) || 1)));
+  const [strandRate, setStrandRate] = useState(() => Math.max(.2, Math.min(2, Number(params.get('strandRate')) || 1)));
   const [rope, setRope] = useState<RopeSettings>(() => loadRopeSettings(localStorage, params));
   const [willowMass, setWillowMass] = useState(() => loadWillowMass(localStorage, params));
   const [windByVariation, setWindByVariation] = useState(() => loadWindStudies(localStorage, params, hanging));
+  const [strandWind, setStrandWind] = useState<StudyWind>(() => {
+    let stored: unknown;
+    try { stored = JSON.parse(localStorage.getItem('loose-connections-strand-wind-v1') ?? 'null'); } catch { /* Use Willow's current tuning. */ }
+    const overrides = Object.fromEntries(['strength', ...WIND_CONTROLS.map(control => control.key)].flatMap(key => {
+      const value = params.get(`strandWind.${key}`); return value !== null && Number.isFinite(Number(value)) ? [[key, Number(value)]] : [];
+    }));
+    return normalizeStudyWind({ ...windByVariation.willow, ...(stored && typeof stored === 'object' ? stored : {}), ...overrides }, 'willow');
+  });
+  const strandPhysics = useMemo(() => ({ ...DEFAULT_PHYSICS, ...rope, ...strandWind, endMass: willowMass }), [rope, strandWind, willowMass]);
   const windSettings = windByVariation[hanging];
   const wind = windSettings.strength;
   const physics = useMemo(() => ({ ...DEFAULT_PHYSICS, ...rope, ...windSettings, ...(hanging === 'willow' ? { endMass: willowMass } : {}) }), [rope, windSettings, hanging, willowMass]);
@@ -108,6 +129,13 @@ function App() {
     setEdition(value => value + 1);
   }
   function reset() {
+    if (study === 'network') {
+      setStrandFont('cormorant'); setStrandAccent('allura'); setStrandFontScale(1); setStrandRate(1);
+      setStrandWind({ ...windByVariation.willow }); setSpeed(1); setPaused(reduced.matches);
+      setResetRevision(value => value + 1); setSeed(0); setPlayhead(0);
+      setSeek(previous => ({ time: 0, revision: previous.revision + 1 }));
+      return;
+    }
     if (hanging === 'willow') setWillowMass(WILLOW_ENDPOINT_MASS);
     setStudySettings(defaultSettings(hanging));
     setFreeSettings({ ...DEFAULT_GROWTH });
@@ -135,6 +163,10 @@ function App() {
   }, [windByVariation]);
 
   useEffect(() => {
+    try { localStorage.setItem('loose-connections-strand-wind-v1', JSON.stringify(strandWind)); } catch { /* Keep wind in memory. */ }
+  }, [strandWind]);
+
+  useEffect(() => {
     try { localStorage.setItem(WILLOW_MASS_STORAGE_KEY, JSON.stringify(willowMass)); } catch { /* Keep the local tip weight in memory. */ }
   }, [willowMass]);
 
@@ -160,8 +192,14 @@ function App() {
     const url = new URL(location.href);
     url.searchParams.set('format', format);
     url.searchParams.set('study', study);
-    if (study === 'network') url.searchParams.set('strand', 'phrase'); else url.searchParams.delete('strand');
+    if (study === 'network') url.searchParams.set('strand', symbolStudy); else url.searchParams.delete('strand');
     if (study === 'network') url.searchParams.set('phrase', phraseText); else url.searchParams.delete('phrase');
+    for (const [key, value] of Object.entries({ strandMode, font: strandFont, accent: strandAccent, fontSize: strandFontScale, strandRate })) {
+      if (study === 'network') url.searchParams.set(key, String(value)); else url.searchParams.delete(key);
+    }
+    for (const [key, value] of Object.entries(strandWind)) {
+      if (study === 'network') url.searchParams.set(`strandWind.${key}`, String(value)); else url.searchParams.delete(`strandWind.${key}`);
+    }
     url.searchParams.set('composition', composition);
     url.searchParams.set('type', typography ? '1' : '0');
     url.searchParams.set('glow', softLight ? '1' : '0');
@@ -183,7 +221,7 @@ function App() {
       else url.searchParams.set(key, String(physics[control.key]));
     });
     history.replaceState(null, '', url);
-  }, [format, palette, study, composition, typography, softLight, hanging, studySettings, physics, wind, freeSettings, phraseText]);
+  }, [format, palette, study, composition, typography, softLight, hanging, studySettings, physics, wind, freeSettings, phraseText, symbolStudy, strandMode, strandFont, strandAccent, strandFontScale, strandRate, strandWind]);
 
   useEffect(() => {
     const update = () => setPaused(reduced.matches);
@@ -308,11 +346,26 @@ function App() {
           <label>{zh ? '生长速度' : 'Growth speed'}<output>{studySettings.growthRate.toFixed(1)}×</output><input aria-label={zh ? '生长速度' : 'Growth speed'} type="range" min=".2" max="3" step=".1" value={studySettings.growthRate} onChange={event => setStudySettings(value => ({ ...value, growthRate: Number(event.target.value) }))} /></label>
           <span>{zh ? `约 ${(3.6 / studySettings.growthRate).toFixed(1)} 秒接入一枚，镜头跟随末端。` : `A new form about every ${(3.6 / studySettings.growthRate).toFixed(1)}s. The camera follows.`}</span>
         </div>}
-        {study === 'network' && <div className="lc-symbol-controls"><nav className="lc-symbol-tabs" role="tablist" aria-label={zh ? '符号长串研究' : 'Symbol strand studies'}>{SYMBOL_STUDIES.map(item => <button key={item.id} role="tab" aria-selected={true}><span>{item.number}</span>{zh ? item.zh : item.en}</button>)}</nav><p>{SYMBOL_STUDIES[0].caption[zh ? 0 : 1]} <small>{zh ? '编排动画' : 'CHOREOGRAPHY'}</small></p></div>}
-        {study === 'network' && <div className="lc-phrase-editor">
+        {study === 'network' && <div className="lc-symbol-controls"><nav className="lc-symbol-tabs" role="tablist" aria-label={zh ? '符号长串研究' : 'Symbol strand studies'}>{SYMBOL_STUDIES.map(item => <button key={item.id} role="tab" aria-selected={symbolStudy === item.id} onClick={() => { setSymbolStudy(item.id); replay(); }}><span>{item.number}</span>{zh ? item.zh : item.en}</button>)}</nav><p>{SYMBOL_STUDIES.find(item => item.id === symbolStudy)!.caption[zh ? 0 : 1]}</p></div>}
+        {study === 'network' && symbolStudy === 'phrase' && <div className="lc-phrase-editor">
           <label><span>{zh ? '串中的文字' : 'WORDS IN THE STRAND'}</span><input aria-label={zh ? '串中的文字' : 'Words in the strand'} value={phraseText} maxLength={160} onChange={event => setPhraseText(event.target.value)} placeholder={zh ? '输入一句话' : 'Write a phrase'} /></label>
           <div className="lc-phrase-examples">{['a little room to grow', 'stay curious', '留一点空隙，慢慢生长'].map(text => <button key={text} aria-pressed={phraseText === text} onClick={() => setPhraseText(text)}>{text}</button>)}</div>
-          <p>{zh ? '文字按实际宽度占一段，图形自动接续；长句可左右拖动画面。' : 'Words take their own length; symbols continue between them. Drag sideways to explore longer phrases.'}</p>
+          <div className="lc-strand-fonts">
+            <label><span>{zh ? '正文字体' : 'TYPEFACE'}</span><select aria-label={zh ? '正文字体' : 'Typeface'} value={strandFont} onChange={event => setStrandFont(event.target.value as StrandFont)}>{STRAND_FONTS.map(font => <option key={font.id} value={font.id}>{zh ? font.name : font.en}</option>)}</select></label>
+            <label><span>{zh ? '花体混排' : 'SCRIPT ACCENT'}</span><select aria-label={zh ? '花体字体' : 'Script accent'} value={strandAccent} onChange={event => setStrandAccent(event.target.value as StrandAccent)}>{STRAND_ACCENTS.map(font => <option key={font.id} value={font.id}>{zh ? font.name : font.en}</option>)}</select></label>
+            <label><span>{zh ? '字号' : 'TYPE SIZE'} <output>{strandFontScale.toFixed(2)}×</output></span><input aria-label={zh ? '字号' : 'Type size'} type="range" min=".65" max="1.5" step=".05" value={strandFontScale} onChange={event => setStrandFontScale(Number(event.target.value))} /></label>
+          </div>
+          <p>{zh ? '文字按实际字宽接入绳子；中文使用系统宋体。' : 'Words join the cord at their measured width. Chinese uses the system serif.'}</p>
+        </div>}
+        {study === 'network' && <div className="lc-strand-motion">
+          {symbolStudy === 'phrase' && <div className="lc-strand-modes" role="group" aria-label={zh ? '长串运动方式' : 'Strand movement'}><button aria-pressed={strandMode === 'scroll'} onClick={() => { setStrandMode('scroll'); replay(); }}>{zh ? '沿曲线滚动' : 'Follow the curve'}</button><button aria-pressed={strandMode === 'turbulence'} onClick={() => { setStrandMode('turbulence'); replay(); }}>{zh ? '湍流波动' : 'Turbulent cord'}</button></div>}
+          {(symbolStudy === 'spool' || symbolStudy === 'slack' || strandMode === 'scroll') && <label>{symbolStudy === 'spool' ? (zh ? '推出 / 抽离速度' : 'Feed / pull rate') : symbolStudy === 'slack' ? (zh ? '送入速度' : 'Feed rate') : (zh ? '滚动速度' : 'Scroll rate')}<output>{strandRate.toFixed(1)}×</output><input aria-label={zh ? '长串速度' : 'Strand rate'} type="range" min=".2" max="2" step=".1" value={strandRate} onChange={event => setStrandRate(Number(event.target.value))} /></label>}
+          {symbolStudy === 'phrase' && strandMode === 'turbulence' && <details className="lc-strand-wind" open>
+            <summary>{zh ? '柳枝风场' : 'Willow wind field'}</summary>
+            <p>{zh ? '沿用全局绳子参数与柳枝风场算法，风力在此独立调整。' : 'Shared rope settings and Willow wind simulation. Wind tuning here stays local.'}</p>
+            <div className="lc-physics-fields"><label>{zh ? '总风力' : 'Wind strength'}<output>{strandWind.strength}%</output><input aria-label={zh ? '长串总风力' : 'Strand wind strength'} type="range" min="0" max="100" step="1" value={strandWind.strength} onChange={event => setStrandWind(value => ({ ...value, strength: Number(event.target.value) }))} /></label>{WIND_CONTROLS.filter(control => control.key !== 'windRadial').map(control => <label key={control.key}>{zh ? control.zh : control.en}<output>{strandWind[control.key].toFixed(control.unit === '×' ? 2 : 0)}{control.unit}</output><input aria-label={zh ? control.zh : control.en} type="range" min={control.min} max={control.key === 'windScale' ? 6 : control.max} step={control.step} value={strandWind[control.key]} onChange={event => setStrandWind(value => ({ ...value, [control.key]: Number(event.target.value) }))} /></label>)}</div>
+            <button className="lc-strand-reuse" onClick={() => setStrandWind({ ...windByVariation.willow })}>{zh ? '重新读取柳枝当前风力' : 'Use current Willow wind'}</button>
+          </details>}
         </div>}
         <div className="lc-scene-tools">
           <div className="lc-formats" role="group" aria-label={zh ? '画幅比例' : 'Aspect ratio'}>
@@ -320,6 +373,7 @@ function App() {
             <button aria-pressed={format === 'landscape'} onClick={() => { if (study === 'free' && format !== 'landscape') replay(); setFormat('landscape'); }}>4:3 <span>{zh ? '横版' : 'Landscape'}</span></button>
           </div>
           {study === 'free' && <button className="lc-growth-replay" onClick={replay}><RotateCcw size={12} />{zh ? '重新生长' : 'Grow again'}</button>}
+          {study === 'network' && <button className="lc-growth-replay" onClick={replay}><RotateCcw size={12} />{zh ? '重新播放' : 'Replay'}</button>}
           {study === 'orbit' && <button className="lc-type-toggle" aria-pressed={typography} onClick={() => setTypography(value => !value)}><span>Aa</span>{zh ? '文字拼贴' : 'Cut-out type'}</button>}
           {study === 'hanging' && <button className="lc-type-toggle" aria-pressed={typography} onClick={() => setTypography(value => !value)}><span>Aa</span>{zh ? '花体混排' : 'Mixed type'}</button>}
           <button className="lc-soft-light-toggle" aria-pressed={softLight} onClick={() => setSoftLight(value => !value)} title={zh ? '切换柔光后处理，对比原画' : 'Toggle soft light post-processing'}><Sparkles size={13} />{zh ? '柔光' : 'Soft light'}</button>
@@ -327,7 +381,7 @@ function App() {
         </div>
         <div ref={stage} className={`lc-stage lc-${format}`} id={study === 'hanging' ? 'lc-hanging-preview' : undefined} role={study === 'hanging' ? 'tabpanel' : undefined} aria-labelledby={study === 'hanging' ? `lc-hanging-${hanging}` : undefined}>
         <div className="lc-postprocess" data-soft-light={softLight}>
-        {study === 'network' ? <PhraseStrandArtwork key={`${seed}-${resetRevision}`} text={phraseText} format={format} palette={colors} seed={seed} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} onRemix={() => setEdition(value => value + 1)} /> : study === 'orbit' ? <Experiments key={`${study}-${seed}-${resetRevision}`} study={study} format={format} palette={colors} seed={seed} typography={typography} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} onRemix={() => setEdition(value => value + 1)} /> : study === 'free' ? <FreeArtwork key={`${seed}-${resetRevision}`} format={format} palette={colors} seed={seed} speed={speed} paused={paused} zh={zh} settings={freeSettings} seek={seek} onTime={setPlayhead} svgRef={svg} onInteract={() => setPaused(false)} /> : <svg ref={svg} viewBox={`0 0 ${size.width} ${size.height}`} className="lc-canvas" aria-label={zh ? '彩色图形的平面构图' : 'A composition of colorful graphic forms'}>
+        {study === 'network' ? symbolStudy === 'slack' ? <SlackFeedArtwork key={`${seed}-${resetRevision}`} rate={strandRate} seek={seek} onTime={setPlayhead} format={format} palette={colors} paused={paused} speed={speed} zh={zh} svgRef={svg} /> : <StrandArtwork key={`${seed}-${resetRevision}`} text={phraseText} study={symbolStudy} mode={strandMode} font={strandFont} accent={strandAccent} fontScale={strandFontScale} rate={strandRate} physics={strandPhysics} wind={strandWind.strength} seek={seek} onTime={setPlayhead} format={format} palette={colors} seed={seed} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} onRemix={() => setEdition(value => value + 1)} /> : study === 'orbit' ? <Experiments key={`${study}-${seed}-${resetRevision}`} study={study} format={format} palette={colors} seed={seed} typography={typography} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} onRemix={() => setEdition(value => value + 1)} /> : study === 'free' ? <FreeArtwork key={`${seed}-${resetRevision}`} format={format} palette={colors} seed={seed} speed={speed} paused={paused} zh={zh} settings={freeSettings} seek={seek} onTime={setPlayhead} svgRef={svg} onInteract={() => setPaused(false)} /> : <svg ref={svg} viewBox={`0 0 ${size.width} ${size.height}`} className="lc-canvas" aria-label={zh ? '彩色图形的平面构图' : 'A composition of colorful graphic forms'}>
           <defs><PrintDefinitions palette={colors} /><linearGradient id="lc-hanging-thread" x1="0" y1="0" x2="1" y2="0">
             {[0, .35, .67, 1].map((offset, i) => <stop key={offset} offset={offset} stopColor={colors.colors[[3, 1, 1, 0][i]]} />)}
           </linearGradient></defs>
@@ -349,10 +403,11 @@ function App() {
         {study === 'free' && <label className="lc-hanging-timeline"><span>{zh ? '生长进度' : 'GROWTH'}</span><input type="range" min="0" max={Math.max(90, Math.ceil(playhead / 15) * 15)} step=".1" aria-label={zh ? '生长进度' : 'Growth timeline'} value={playhead} onChange={event => {
           const time = Number(event.target.value); setPlayhead(time); setPaused(true); setSeek(previous => ({ time, revision: previous.revision + 1 }));
         }} /><output>{playhead.toFixed(1)}s</output></label>}
+        {study === 'network' && (symbolStudy === 'spool' || symbolStudy === 'slack') && <label className="lc-hanging-timeline"><span>{symbolStudy === 'slack' ? (zh ? '绷直 → 送入 → 松弛折叠' : 'TAUT → FEED → BUCKLE') : (zh ? '推出 → 堆积 → 抽离' : 'FEED → GATHER → UNRAVEL')}</span><input type="range" min="0" max={symbolStudy === 'slack' ? SLACK_FEED_DURATION : SPOOL_DURATION} step=".02" aria-label={zh ? '长串演绎进度' : 'Strand timeline'} value={Math.min(playhead, symbolStudy === 'slack' ? SLACK_FEED_DURATION : SPOOL_DURATION)} onChange={event => { const time = Number(event.target.value); setPlayhead(time); setPaused(true); setSeek(previous => ({ time, revision: previous.revision + 1 })); }} /><output>{Math.min(playhead, symbolStudy === 'slack' ? SLACK_FEED_DURATION : SPOOL_DURATION).toFixed(1)}s</output></label>}
         {study === 'hanging' && hanging !== 'original' && <label className="lc-hanging-timeline"><span>{zh ? '演绎进度' : 'TIMELINE'}</span><input type="range" min="0" max={hanging === 'grow' ? Math.max(DURATION, Math.ceil(playhead / 12) * 12) : DURATION} step=".1" aria-label={zh ? '演绎进度' : 'Study timeline'} value={hanging === 'grow' ? playhead : Math.min(DURATION, playhead)} onChange={event => {
           const time = Number(event.target.value); setPlayhead(time); setPaused(true); setSeek(previous => ({ time, revision: previous.revision + 1 }));
         }} /><output>{(hanging === 'grow' ? playhead : Math.min(DURATION, playhead)).toFixed(1)}s</output></label>}
-        <div className="lc-stage-caption"><span className="lc-live-dot" data-paused={paused} />{study === 'hanging' && hanging === 'playground' ? (zh ? '拖动顶部圆点 · 划过图形，拨动一下 · Replay 回到中心' : 'Drag the top dot · Swipe across a form · Replay to recenter') : study === 'hanging' && hanging === 'grow' && !paused ? (zh ? '一枚接一枚，向下生长 · 划过图形，拨动一下' : 'One form after another, growing downward · Swipe a form to stir it') : paused ? (zh ? '这一刻，停一停' : 'A moment, held still') : study === 'network' ? (zh ? '文字与图形，接成同一条串 · 上方可替换内容' : 'Words and shapes, one continuous strand · Edit the phrase above') : study === 'free' ? (zh ? '从一枚开始，分裂、挤开、生长 · 划动色块，轻轻拨开' : 'One form. A split, a little pressure, a growing colony · Drag to stir') : study !== 'hanging' ? (zh ? '同一组形状，另一种可能 · 拖动圆点，让画面游移' : 'Same forms, another possibility · Drag a dot to move the composition') : (zh ? '轻转如风铃 · 划过图形，拨动一下 · 点一下，换种组合' : 'A little turn in the breeze · Swipe across a form to stir it, click to remix')}</div>
+        <div className="lc-stage-caption"><span className="lc-live-dot" data-paused={paused} />{study === 'hanging' && hanging === 'playground' ? (zh ? '拖动顶部圆点 · 划过图形，拨动一下 · Replay 回到中心' : 'Drag the top dot · Swipe across a form · Replay to recenter') : study === 'hanging' && hanging === 'grow' && !paused ? (zh ? '一枚接一枚，向下生长 · 划过图形，拨动一下' : 'One form after another, growing downward · Swipe a form to stir it') : paused ? (zh ? '这一刻，停一停' : 'A moment, held still') : study === 'network' && symbolStudy === 'slack' ? (zh ? '两端固定 · 持续送入 · 观察松弛如何折叠' : 'Fixed span · Continuous feed · Watch the slack buckle') : study === 'network' ? (zh ? '文字与图形，接成同一条串 · 上方可替换内容' : 'Words and shapes, one continuous strand · Edit the phrase above') : study === 'free' ? (zh ? '从一枚开始，分裂、挤开、生长 · 划动色块，轻轻拨开' : 'One form. A split, a little pressure, a growing colony · Drag to stir') : study !== 'hanging' ? (zh ? '同一组形状，另一种可能 · 拖动圆点，让画面游移' : 'Same forms, another possibility · Drag a dot to move the composition') : (zh ? '轻转如风铃 · 划过图形，拨动一下 · 点一下，换种组合' : 'A little turn in the breeze · Swipe across a form to stir it, click to remix')}</div>
       </section>
       {study === 'free' && <section className="lc-growth-controls" aria-label={zh ? '群落生长' : 'Colony growth'}>
         <div className="lc-growth-heading"><span>02 / MULTIPLY</span><p>{zh ? '一下撑开，慢慢靠拢。' : 'A quick expansion. A softer return.'}</p></div>
@@ -364,10 +419,10 @@ function App() {
         ] as const).map(control => <label key={control.key}>{zh ? control.zh : control.en}<output>{freeSettings[control.key].toFixed(control.key === 'rate' ? 1 : 0)}{control.unit}</output><input aria-label={zh ? control.zh : control.en} type="range" min={control.min} max={control.max} step={control.step} value={freeSettings[control.key]} onChange={event => setFreeSettings(value => ({ ...value, [control.key]: Number(event.target.value) }))} /></label>)}</div>
       </section>}
       <section className="lc-controls" aria-label={zh ? '动效控制' : 'Motion controls'}>
-        {study !== 'free' && <div className="lc-control-block lc-motion"><span className="lc-control-label">{zh ? '运动方式' : 'MOVEMENT'}</span><div className="lc-segmented">{modes.map((mode, i) => <button key={mode} aria-pressed={motion === mode} onClick={() => setMotion(mode)}>{(zh ? ['随风', '波浪', '呼吸'] : ['Breeze', 'Wave', 'Breathe'])[i]}</button>)}</div></div>}
+        {study !== 'free' && study !== 'network' && <div className="lc-control-block lc-motion"><span className="lc-control-label">{zh ? '运动方式' : 'MOVEMENT'}</span><div className="lc-segmented">{modes.map((mode, i) => <button key={mode} aria-pressed={motion === mode} onClick={() => setMotion(mode)}>{(zh ? ['随风', '波浪', '呼吸'] : ['Breeze', 'Wave', 'Breathe'])[i]}</button>)}</div></div>}
         <div className="lc-control-block lc-color"><span className="lc-control-label">{zh ? '色彩' : 'PALETTE'}</span><div className="lc-palettes">{PALETTES.map((p, i) => <button key={i} aria-label={p.name[zh ? 0 : 1]} title={p.name[zh ? 0 : 1]} aria-pressed={palette === i} onClick={() => setPalette(i)} style={{ background: p.paper }}>{(study !== 'hanging' ? [p.compositionColors[0], p.compositionColors[2], p.compositionColors[1]] : [p.colors[0], p.colors[1], p.colors[3]]).map(color => <span key={color} style={{ background: color }} />)}</button>)}</div></div>
         <label className="lc-control-block lc-range"><span className="lc-control-label">{zh ? '风的速度' : 'TEMPO'}<output>{speed.toFixed(1)}×</output></span><input type="range" min=".2" max="2" step=".1" value={speed} onChange={event => setSpeed(Number(event.target.value))} /></label>
-        {(study !== 'free' && (study !== 'hanging' || hanging === 'original')) && <label className="lc-control-block lc-range"><span className="lc-control-label">{study === 'hanging' ? (zh ? '挂点起伏' : 'HANG POINTS') : (zh ? '起伏' : 'AMPLITUDE')}<output>{study === 'hanging' ? rise : amount}%</output></span><input aria-label={study === 'hanging' ? (zh ? '挂点起伏' : 'Hang point variation') : (zh ? '起伏' : 'Amplitude')} type="range" min="0" max="100" step="1" value={study === 'hanging' ? rise : amount} onChange={event => (study === 'hanging' ? setRise : setAmount)(Number(event.target.value))} /></label>}
+        {(study !== 'free' && study !== 'network' && (study !== 'hanging' || hanging === 'original')) && <label className="lc-control-block lc-range"><span className="lc-control-label">{study === 'hanging' ? (zh ? '挂点起伏' : 'HANG POINTS') : (zh ? '起伏' : 'AMPLITUDE')}<output>{study === 'hanging' ? rise : amount}%</output></span><input aria-label={study === 'hanging' ? (zh ? '挂点起伏' : 'Hang point variation') : (zh ? '起伏' : 'Amplitude')} type="range" min="0" max="100" step="1" value={study === 'hanging' ? rise : amount} onChange={event => (study === 'hanging' ? setRise : setAmount)(Number(event.target.value))} /></label>}
 
         <div className="lc-actions"><button className="lc-icon-button" onClick={() => setPaused(value => !value)} aria-label={paused ? (zh ? '播放' : 'Play') : (zh ? '暂停' : 'Pause')} title={zh ? '播放 / 暂停 · 空格' : 'Play / pause · Space'}>{paused ? <Play size={17} /> : <Pause size={17} />}</button><button className="lc-remix" onClick={shuffle}><Shuffle size={15} />{zh ? '重新组合' : 'Remix'}</button><button className="lc-icon-button" onClick={reset} aria-label={zh ? '恢复原始构图' : 'Reset composition'} title={zh ? '恢复原始构图' : 'Reset composition'}><RotateCcw size={15} /></button><button className="lc-icon-button" onClick={download} aria-label={zh ? '保存 SVG' : 'Save SVG'} title={zh ? '保存 SVG' : 'Save SVG'}><ArrowDownToLine size={17} /></button></div>
       </section>

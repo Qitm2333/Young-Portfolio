@@ -3,7 +3,7 @@ export type TextMetrics = { width: number; height: number };
 export type PhraseSlot = { kind: 'text' | 'symbol'; index: number; at: number; start: number; end: number; size: number };
 
 /** Content occupies real lengths along the cord, not equally spaced bead indices. */
-export function layoutPhrase(length: number, metrics: TextMetrics[], unit: number, seed = 0): PhraseSlot[] {
+export function layoutPhrase(length: number, metrics: TextMetrics[], unit: number, seed = 0, symbolScale = 1): PhraseSlot[] {
   const padding = unit * .026;
   const textLength = metrics.reduce((sum, item) => sum + item.width + padding * 2, 0);
   // Never squeeze lettering to make it fit. The caller extends the path instead.
@@ -15,7 +15,7 @@ export function layoutPhrase(length: number, metrics: TextMetrics[], unit: numbe
     const end = cursor + gap;
     // Larger accents and small connecting marks have their own footprints.
     while (cursor + unit * .025 < end) {
-      const size = unit * (.022 + (Math.sin(symbol * 2.17 + seed) + 1) * .009) * (symbol % 7 === 2 ? 1.35 : 1);
+      const size = unit * (.022 + (Math.sin(symbol * 2.17 + seed) + 1) * .009) * (symbol % 7 === 2 ? 1.35 : 1) * symbolScale;
       const footprint = size * 1.23;
       if (cursor + footprint > end) break;
       slots.push({ kind: 'symbol', index: symbol++, at: cursor + footprint / 2, start: cursor, end: cursor + footprint, size });
