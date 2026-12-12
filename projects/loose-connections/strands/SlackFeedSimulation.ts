@@ -1,6 +1,8 @@
 import type { Point } from './phrase-layout';
 
 export const SLACK_FEED_DURATION = 5.6;
+const PULL_START = 3.5, PULL_END = 8.25, CYCLE_END = 8.8;
+export const slackCycleDuration = (rate: number) => CYCLE_END / Math.max(.2, Math.min(4, rate));
 /** Crop around the fold packet, leaving the paper and its grain at native scale. */
 export function slackFraming(width: number, height: number) {
   const zoom = 1.55;
@@ -42,7 +44,7 @@ export type SlackFeedState = {
   /** Stable material identities. Zero is a spatial guide, not material. */
   materialIds: Uint32Array; nextMaterialId: number;
   elapsed: number; feed: number; spacing: number; inletLength: number; supplied: number;
-  top: number; inlet: number; settings: SlackFeedSettings;
+  topLength: number; withdrawn: number; top: number; inlet: number; settings: SlackFeedSettings;
 };
 export function createSlackFeed(width: number, height: number, input: Partial<SlackFeedSettings> = {}): SlackFeedState {
   const settings = slackFeedSettings(input), top = .5 - settings.span / 2, inlet = .5 + settings.span / 2;
@@ -53,17 +55,17 @@ export function createSlackFeed(width: number, height: number, input: Partial<Sl
     const u = i / segments, k = (i + 1) * 2;
     // A smooth initial imperfection selects a buckling direction. No wind,
     // pre-shaped folds, floor or lateral attraction is applied.
-    points[k] = width * .5 + height * .0025 * Math.sin(u * Math.PI) ** 2 * Math.sin(u * Math.PI * 5);
+    points[k] = width * .5 + initialOffset(u, height);
     points[k + 1] = height * top + spacing * i;
     if (i < segments) materialIds[i + 1] = i + 1;
   }
   points[count * 2 - 2] = width * .5; points[count * 2 - 1] = height * BOTTOM_ANCHOR;
   return { width, height, points, previous: points.slice(), restTurn: new Float64Array(count), materialIds, nextMaterialId: segments + 1,
     elapsed: 0, feed: height * (BOTTOM_ANCHOR - TOP_ANCHOR), spacing, inletLength: spacing,
-    supplied: 0, top, inlet, settings };
+    supplied: 0, topLength: spacing, withdrawn: 0, top, inlet, settings };
 }
 function feedProgress(time: number) {
-  const u = clamp((time - .2) / FEED_DURATION, 0, 1), ease = .1;
+  const u = clamp((time - .2) / FEED_DURATION, 0, 1), ease = .14;
   if (u < ease) return u * u / (2 * ease * (1 - ease));
   if (u > 1 - ease) return 1 - (1 - u) ** 2 / (2 * ease * (1 - ease));
   return (u - ease * .5) / (1 - ease);
@@ -90,20 +92,61 @@ function supplyMaterial(state: SlackFeedState, length: number) {
   state.supplied += length;
   state.feed = state.height * (BOTTOM_ANCHOR - TOP_ANCHOR) + state.supplied;
 }
+function smoothProgress(time: number, start: number, end: number) {
+  const u = clamp((time - start) / (end - start), 0, 1);
+  return u * u * (3 - 2 * u);
+}
+function initialOffset(u: number, height: number) {
+  return height * .0025 * Math.sin(u * Math.PI) ** 2 * Math.sin(u * Math.PI * 5);
+}
+/** Material leaves only through the upper guide. The surviving folds keep their velocities. */
+function takeUpMaterial(state: SlackFeedState, length: number) {
+  if (length <= 0) return;
+  state.topLength -= length;
+  while (state.topLength <= 0) {
+    state.topLength += state.spacing;
+    // The next material point reaches the guide and takes over as its anchor.
+    state.points.copyWithin(2, 4);
+    state.previous.copyWithin(2, 4);
+    state.materialIds.copyWithin(1, 2);
+    state.restTurn.copyWithin(1, 2);
+    state.points = state.points.subarray(0, -2);
+    state.previous = state.previous.subarray(0, -2);
+    state.materialIds = state.materialIds.subarray(0, -1);
+    state.restTurn = state.restTurn.subarray(0, -1);
+    state.points[2] = state.previous[2] = state.width * .5;
+    state.points[3] = state.previous[3] = state.height * state.top;
+  }
+  state.withdrawn += length;
+}
+
 type Contact = { vertex: number; segment: number; t: number; nx: number; ny: number; impulse: number };
-function substep(state: SlackFeedState, h: number, rate: number) {
+function substep(state: SlackFeedState, h: number, rate: number, pull: boolean) {
   const before = state.elapsed; state.elapsed += h * rate;
   const settings = state.settings;
-  const delivered = state.height * settings.surplus * (feedProgress(state.elapsed) - feedProgress(before));
+  const pullNow = pull ? smoothProgress(state.elapsed, PULL_START, PULL_END) : 0;
+  // Overlapping inlet and outlet velocities transmit tension through moving material.
+  // The calibration study still allows feed alone, followed by passive settling.
+  const inletProgress = pull ? (time: number) => smoothProgress(time, .25, 5.2) : feedProgress;
+  const slackLength = state.height * settings.surplus;
+  const tailLength = slackLength * .28;
+  const trailing = pull ? tailLength * (pullNow - smoothProgress(before, PULL_START, PULL_END)) : 0;
+  const delivered = trailing + slackLength * (inletProgress(state.elapsed) - inletProgress(before));
   supplyMaterial(state, delivered);
+  if (pull && state.elapsed > PULL_START) {
+    takeUpMaterial(state, (slackLength + tailLength) * pullNow - state.withdrawn);
+    state.feed -= state.withdrawn;
+  }
   const { points: p, previous: old, spacing, width, height } = state;
   const count = p.length / 2, driven = count - 3, freeEnd = count - 4, firstFree = settings.clamped ? 3 : 2;
   const ds = spacing / height, mass = settings.density * ds;
   const inverseMass = (i: number) => i >= firstFree && i <= freeEnd ? 1 / mass : 0;
   // Broadside motion through air loses momentum faster than sliding along the strand.
   const tangentRetention = Math.exp(-settings.airDrag * h);
-  const normalRetention = Math.exp(-settings.airDrag * 4 * h);
-  const diameter = height * .004;
+  const normalRetention = Math.exp(-settings.airDrag * (pull ? 3 : 4) * h);
+  // Resolve contact before an approaching fold crosses between adjacent samples.
+  // The effective material width is independent of the ink stroke in the artwork.
+  const diameter = spacing * .75;
   for (let i = firstFree; i <= freeEnd; i++) {
     const k = i * 2, x = p[k], y = p[k + 1];
     const tx = p[k + 2] - p[k - 2], ty = p[k + 3] - p[k - 1];
@@ -116,7 +159,7 @@ function substep(state: SlackFeedState, h: number, rate: number) {
   const pinGuides = () => {
     p[0] = width * .5; p[1] = height * TOP_ANCHOR;
     p[2] = width * .5; p[3] = height * state.top;
-    if (settings.clamped) { p[4] = width * .5; p[5] = height * state.top + spacing; }
+    if (settings.clamped) { p[4] = width * .5; p[5] = height * state.top + state.topLength; }
     p[driven * 2] = width * .5; p[driven * 2 + 1] = height * state.inlet - state.inletLength;
     p[(count - 2) * 2] = width * .5; p[(count - 2) * 2 + 1] = height * state.inlet;
     p[(count - 1) * 2] = width * .5; p[(count - 1) * 2 + 1] = height * BOTTOM_ANCHOR;
@@ -151,7 +194,8 @@ function substep(state: SlackFeedState, h: number, rate: number) {
       const dx = p[b] - p[a], dy = p[b + 1] - p[a + 1], distance = Math.hypot(dx, dy) || 1e-9;
       const wa = inverseMass(i), wb = inverseMass(j), sum = wa + wb;
       if (!sum) continue;
-      const error = (distance - spacing) / (distance * sum);
+      const restLength = i === 1 ? state.topLength : spacing;
+      const error = (distance - restLength) / (distance * sum);
       p[a] += dx * error * wa; p[a + 1] += dy * error * wa;
       p[b] -= dx * error * wb; p[b + 1] -= dy * error * wb;
     }
@@ -192,7 +236,7 @@ function substep(state: SlackFeedState, h: number, rate: number) {
     pinGuides();
   }
   // A tight bend sets into the strip over time. Gentle curvature stays elastic.
-  const yieldTurn = ds * 2, creep = 1 - Math.exp(-1.8 * h);
+  const yieldTurn = ds * 2, creep = 1 - Math.exp(-(pull ? 1.1 : 2.2) * h);
   for (let i = 2; i < driven; i++) {
     const k = i * 2, ax = p[k] - p[k - 2], ay = p[k + 1] - p[k - 1];
     const bx = p[k + 2] - p[k], by = p[k + 3] - p[k + 1];
@@ -229,11 +273,59 @@ function substep(state: SlackFeedState, h: number, rate: number) {
   }
   old[driven * 2] = p[driven * 2]; old[driven * 2 + 1] = p[driven * 2 + 1] + delivered;
 }
-export function stepSlackFeed(state: SlackFeedState, dt: number, feedRate = 1) {
+export function stepSlackFeed(state: SlackFeedState, dt: number, feedRate = 1, pull = false) {
   const duration = clamp(dt, 0, 1 / 30); if (!duration) return;
   const steps = Math.ceil(duration * 120), h = duration / steps, rate = clamp(feedRate, .2, 4);
-  for (let step = 0; step < steps; step++) substep(state, h, rate);
+  for (let step = 0; step < steps; step++) substep(state, h, rate, pull);
+}
+// Round the hand-off across a short material length on both sides of a guide.
+// Sample in arc length so the tiny newly exposed link cannot become a hinge.
+function softenGuide(points: Point[], spacing: number, atInlet: boolean) {
+  if (atInlet) points.reverse();
+  const lead = points[0], guide = points[1];
+  const reach = spacing * 4.5;
+  const leadLength = Math.hypot(lead.x - guide.x, lead.y - guide.y);
+  const distances = [-leadLength, 0];
+  let last = 1;
+  while (last + 1 < points.length - 1 && distances[last] < 2 * reach) {
+    const a = points[last], b = points[++last];
+    distances.push(distances[last - 1] + Math.hypot(b.x - a.x, b.y - a.y));
+  }
+  const sample = (s: number) => {
+    let i = 1;
+    while (i < last && distances[i] < s) i++;
+    const t = clamp((s - distances[i - 1]) / Math.max(1e-9, distances[i] - distances[i - 1]), 0, 1);
+    const a = points[i - 1], b = points[i];
+    return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+  };
+  const radius = Math.min(reach, leadLength / 2, distances[last] / 2);
+  let end = 1;
+  while (end < last && distances[end] < radius) end++;
+  const transition: Point[] = [];
+  for (let i = -6; i <= 6; i++) {
+    const s = radius * i / 6;
+    const window = radius * (1 - (i / 6) ** 2);
+    let x = 0, y = 0, sum = 0;
+    for (let j = -4; j <= 4; j++) {
+      const weight = 5 - Math.abs(j), pt = sample(s + window * j / 4);
+      x += pt.x * weight; y += pt.y * weight; sum += weight;
+    }
+    transition.push({ x: x / sum, y: y / sum });
+  }
+  points.splice(1, end - 1, ...transition);
+  if (atInlet) points.reverse();
 }
 export function slackFeedPoints(state: SlackFeedState): Point[] {
-  const points: Point[] = []; for (let i = 0; i < state.points.length; i += 2) points.push({ x: state.points[i], y: state.points[i + 1] }); return points;
+  const points: Point[] = [];
+  // Ease only the residual deflection into the opening silhouette at the loop seam.
+  const settle = state.withdrawn > 0 ? smoothProgress(state.elapsed, PULL_END, CYCLE_END) : 0;
+  for (let i = 0; i < state.points.length; i += 2) {
+    const x = state.points[i], y = state.points[i + 1];
+    const u = clamp((y / state.height - state.top) / state.settings.span, 0, 1);
+    const target = state.width * .5 + initialOffset(u, state.height);
+    points.push({ x: x + (target - x) * settle, y });
+  }
+  if (state.settings.clamped) softenGuide(points, state.spacing, false);
+  softenGuide(points, state.spacing, true);
+  return points;
 }

@@ -164,3 +164,36 @@ test('larger frame intervals substep to the same fixed-step simulation', () => {
   assert.deepEqual(a.previous, b.previous);
   assert.deepEqual(a.materialIds, b.materialIds);
 });
+
+test('successive folds stack without crossing during the default portrait feed at 2x', () => {
+  const state = createSlackFeed(1080, 1440);
+  for (let frame = 1; frame <= 270; frame++) {
+    stepSlackFeed(state, 1 / 120, 2);
+    if (frame < 150 || frame % 10 !== 0) continue;
+    const p = state.points;
+    const side = (a, b, c) => (p[b] - p[a]) * (p[c + 1] - p[a + 1]) - (p[b + 1] - p[a + 1]) * (p[c] - p[a]);
+    // Exclude the two off-canvas leads and edges sharing a vertex.
+    for (let a = 2; a < p.length - 6; a += 2) {
+      for (let b = a + 4; b < p.length - 4; b += 2) {
+        const crossed = side(a, a + 2, b) * side(a, a + 2, b + 2) < 0
+          && side(b, b + 2, a) * side(b, b + 2, a + 2) < 0;
+        assert.ok(!crossed, `folds crossed at ${frame / 120}s`);
+      }
+    }
+  }
+});
+
+test('inlet and upper take-up overlap before the packet drains to its original length', () => {
+  const state = createSlackFeed(1440, 1080), initialLength = state.feed;
+  let overlap = false;
+  for (let i = 0; i < 528; i++) {
+    const { withdrawn, supplied } = state;
+    stepSlackFeed(state, 1 / 120, 2, true);
+    if (state.withdrawn > withdrawn && state.supplied > supplied && state.elapsed < 5.2) overlap = true;
+  }
+  assert.ok(overlap, 'the upper guide is already drawing material during the main feed');
+  assert.ok(state.materialIds[1] > 1);
+  assert.ok(Math.abs(state.feed - initialLength) < 1e-7);
+  assert.ok(spread(state) < state.height * .045);
+  assert.ok(Array.from(state.points).every(Number.isFinite));
+});

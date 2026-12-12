@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Paper } from './Print';
 import { FORMATS } from './score';
 import type { ArtworkProps } from './TouchArtwork';
-import { SLACK_FEED_DURATION, createSlackFeed, slackFeedPoints, slackFraming, stepSlackFeed, type SlackFeedState, type SlackFeedSettings } from './strands/SlackFeedSimulation';
+import { slackCycleDuration, createSlackFeed, slackFeedPoints, slackFraming, stepSlackFeed, type SlackFeedState, type SlackFeedSettings } from './strands/SlackFeedSimulation';
 
 type Props = Pick<ArtworkProps, 'format' | 'palette' | 'paused' | 'speed' | 'zh' | 'svgRef'> & {
   rate: number;
@@ -38,18 +38,18 @@ export function SlackFeedArtwork({ format, palette, paused, speed, rate, setting
       path.current?.setAttribute('d', linePath(state));
       group.current?.setAttribute('data-time', clock.toFixed(3));
       group.current?.setAttribute('data-feed-length', state.feed.toFixed(2));
-      group.current?.setAttribute('data-material-count', String(state.nextMaterialId - 1));
+      group.current?.setAttribute('data-material-count', String(state.materialIds.length - 3));
     };
     const tick = (stamp: number) => {
       const c = current.current;
       if (revision !== c.seek.revision) {
         revision = c.seek.revision;
         state = createSlackFeed(width, height, settings); clock = 0; accumulator = 0;
-        const target = Math.min(SLACK_FEED_DURATION, Math.max(0, c.seek.time));
+        const target = Math.min(slackCycleDuration(c.rate), Math.max(0, c.seek.time));
         const steps = Math.floor(target / fixed);
-        for (let i = 0; i < steps; i++) stepSlackFeed(state, fixed, c.rate);
+        for (let i = 0; i < steps; i++) stepSlackFeed(state, fixed, c.rate, true);
         const remainder = target - steps * fixed;
-        if (remainder > 1e-8) stepSlackFeed(state, remainder, c.rate);
+        if (remainder > 1e-8) stepSlackFeed(state, remainder, c.rate, true);
         clock = target;
         last = stamp;
       } else {
@@ -57,9 +57,13 @@ export function SlackFeedArtwork({ format, palette, paused, speed, rate, setting
         if (!c.paused && !document.hidden) {
           accumulator += dt * c.speed;
           while (accumulator >= fixed) {
-            stepSlackFeed(state, fixed, c.rate);
+            if (clock >= slackCycleDuration(c.rate) - 1e-8) {
+              state = createSlackFeed(width, height, settings);
+              clock = 0;
+            }
+            stepSlackFeed(state, fixed, c.rate, true);
             accumulator -= fixed;
-            clock = Math.min(SLACK_FEED_DURATION, clock + fixed);
+            clock = Math.min(slackCycleDuration(c.rate), clock + fixed);
           }
         }
       }
@@ -71,7 +75,7 @@ export function SlackFeedArtwork({ format, palette, paused, speed, rate, setting
     return () => cancelAnimationFrame(raf);
   }, [width, height, settings]);
 
-  return <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} className="lc-canvas lc-symbol-canvas lc-slack-canvas" role="img" aria-label={zh ? '定向送绳：从下方持续送入材料，观察折叠与滑动' : 'Directional feed: material enters from below, folding and sliding'}>
+  return <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} className="lc-canvas lc-symbol-canvas lc-slack-canvas" role="img" aria-label={zh ? '定向送绳：从下方持续送入材料，折叠后从上方抽离' : 'Directional feed: material enters from below, folding before take-up from above'}>
     <Paper width={width} height={height} palette={palette} />
     <g transform={slackFraming(width, height)}>
     {guides && <g stroke={palette.ink} opacity=".45" fill="none" strokeWidth="1.5">

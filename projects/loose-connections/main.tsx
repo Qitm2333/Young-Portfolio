@@ -11,7 +11,7 @@ import { STRAND_FONTS, STRAND_ACCENTS, initialFont, initialAccent, type StrandFo
 import { SPOOL_DURATION } from './strands/SpoolMotion';
 import { SpoolStrandArtwork } from './SpoolStrandArtwork';
 import { SlackFeedArtwork } from './SlackFeedArtwork';
-import { SLACK_FEED_DURATION, DEFAULT_SLACK_FEED, slackFeedSettings, type SlackFeedSettings } from './strands/SlackFeedSimulation';
+import { slackCycleDuration, DEFAULT_SLACK_FEED, slackFeedSettings, type SlackFeedSettings } from './strands/SlackFeedSimulation';
 import { SlackFeedControls } from './SlackFeedControls';
 import { PhraseStrandArtwork } from './PhraseStrandArtwork';
 import { STUDIES, initialStudy, type Study } from './studies';
@@ -424,7 +424,7 @@ function App() {
         {study === 'free' && <label className="lc-hanging-timeline"><span>{zh ? '生长进度' : 'GROWTH'}</span><input type="range" min="0" max={Math.max(90, Math.ceil(playhead / 15) * 15)} step=".1" aria-label={zh ? '生长进度' : 'Growth timeline'} value={playhead} onChange={event => {
           const time = Number(event.target.value); setPlayhead(time); setPaused(true); setSeek(previous => ({ time, revision: previous.revision + 1 }));
         }} /><output>{playhead.toFixed(1)}s</output></label>}
-        {study === 'network' && (symbolStudy === 'spool' || symbolStudy === 'slack') && <label className="lc-hanging-timeline"><span>{symbolStudy === 'slack' ? (zh ? '绷直 → 送入 → 松弛折叠' : 'TAUT → FEED → BUCKLE') : (zh ? '推出 → 堆积 → 抽离' : 'FEED → GATHER → UNRAVEL')}</span><input type="range" min="0" max={symbolStudy === 'slack' ? SLACK_FEED_DURATION : SPOOL_DURATION} step=".02" aria-label={zh ? '长串演绎进度' : 'Strand timeline'} value={Math.min(playhead, symbolStudy === 'slack' ? SLACK_FEED_DURATION : SPOOL_DURATION)} onChange={event => { const time = Number(event.target.value); setPlayhead(time); setPaused(true); setSeek(previous => ({ time, revision: previous.revision + 1 })); }} /><output>{Math.min(playhead, symbolStudy === 'slack' ? SLACK_FEED_DURATION : SPOOL_DURATION).toFixed(1)}s</output></label>}
+        {study === 'network' && (symbolStudy === 'spool' || symbolStudy === 'slack') && <label className="lc-hanging-timeline"><span>{symbolStudy === 'slack' ? (zh ? '送入 → 堆叠 → 上抽' : 'FEED → FOLD → PULL') : (zh ? '推出 → 堆积 → 抽离' : 'FEED → GATHER → UNRAVEL')}</span><input type="range" min="0" max={symbolStudy === 'slack' ? slackCycleDuration(strandRate) : SPOOL_DURATION} step=".02" aria-label={zh ? '长串演绎进度' : 'Strand timeline'} value={Math.min(playhead, symbolStudy === 'slack' ? slackCycleDuration(strandRate) : SPOOL_DURATION)} onChange={event => { const time = Number(event.target.value); setPlayhead(time); setPaused(true); setSeek(previous => ({ time, revision: previous.revision + 1 })); }} /><output>{Math.min(playhead, symbolStudy === 'slack' ? slackCycleDuration(strandRate) : SPOOL_DURATION).toFixed(1)}s</output></label>}
         {study === 'hanging' && hanging !== 'original' && <label className="lc-hanging-timeline"><span>{zh ? '演绎进度' : 'TIMELINE'}</span><input type="range" min="0" max={hanging === 'grow' ? Math.max(DURATION, Math.ceil(playhead / 12) * 12) : DURATION} step=".1" aria-label={zh ? '演绎进度' : 'Study timeline'} value={hanging === 'grow' ? playhead : Math.min(DURATION, playhead)} onChange={event => {
           const time = Number(event.target.value); setPlayhead(time); setPaused(true); setSeek(previous => ({ time, revision: previous.revision + 1 }));
         }} /><output>{(hanging === 'grow' ? playhead : Math.min(DURATION, playhead)).toFixed(1)}s</output></label>}

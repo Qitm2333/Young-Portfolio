@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { FORMATS, type Format } from './score';
-import { DEFAULT_SLACK_FEED, SLACK_FEED_DURATION, slackFraming, type SlackFeedSettings } from './strands/SlackFeedSimulation';
+import { DEFAULT_SLACK_FEED, slackCycleDuration, slackFraming, type SlackFeedSettings } from './strands/SlackFeedSimulation';
 import type { SlackLabResult } from './strands/SlackFeedLab.worker';
 
 const controls = [
@@ -31,7 +31,7 @@ export function SlackFeedControls({ settings, onChange, rate, onChoose, guides, 
       worker = new Worker(new URL('./strands/SlackFeedLab.worker.ts', import.meta.url), { type: 'module' });
       worker.onmessage = (event: MessageEvent<SlackLabResult>) => setCases(previous => { const next = previous.slice(); next[event.data.index] = event.data; return next; });
       worker.onerror = () => { setError(true); worker?.terminate(); };
-      worker.postMessage({ width, height, settings, rate, time });
+      worker.postMessage({ width, height, settings, rate, time: Math.min(time, slackCycleDuration(rate)) });
     }, 180);
     return () => { clearTimeout(timer); worker?.terminate(); };
   }, [open, time, width, height, settings, rate]);
@@ -41,7 +41,7 @@ export function SlackFeedControls({ settings, onChange, rate, onChoose, guides, 
     <div className="lc-slack-options"><label><input type="checkbox" checked={settings.clamped} onChange={event => onChange({ ...settings, clamped: event.target.checked })} />{zh ? '固定上端朝向' : 'Clamp upper tangent'}</label><label><input type="checkbox" checked={guides} onChange={event => onGuides(event.target.checked)} />{zh ? '显示夹持点' : 'Show guides'}</label><span>{zh ? '调参后从头播放' : 'Material changes replay the study'}</span></div>
     <details className="lc-slack-lab" open={open} onToggle={event => setOpen(event.currentTarget.open)}><summary>{zh ? '九宫格 · 刚度 × 送绳速度' : 'Compare nine · stiffness × feed rate'}</summary>
       {open && <><p>{zh ? '列：送绳由慢到快；行：刚度由低到高。其余条件一致。点一格，在主画面播放这组参数。' : 'Columns: slower to faster feed. Rows: softer to stiffer. Other conditions stay equal. Choose a cell to replay it above.'}</p>
-        <label className="lc-slack-lab-time">{zh ? '对照时刻' : 'Compare at'}<output>{time.toFixed(1)}s</output><input aria-label={zh ? '九宫格对照时刻' : 'Comparison time'} type="range" min="0" max={SLACK_FEED_DURATION} step=".2" value={time} onChange={event => setTime(Number(event.target.value))} /></label>
+        <label className="lc-slack-lab-time">{zh ? '对照时刻' : 'Compare at'}<output>{Math.min(time, slackCycleDuration(rate)).toFixed(1)}s</output><input aria-label={zh ? '九宫格对照时刻' : 'Comparison time'} type="range" min="0" max={slackCycleDuration(rate)} step=".2" value={Math.min(time, slackCycleDuration(rate))} onChange={event => setTime(Number(event.target.value))} /></label>
         <p role="status">{error ? (zh ? '对照计算失败，请收起后重试。' : 'Comparison failed. Close and reopen to retry.') : `${cases.filter(Boolean).length} / 9 ${zh ? '组已计算' : 'ready'}`}</p>
         <div className="lc-slack-grid">{Array.from({ length: 9 }, (_, index) => { const cell = cases[index]; return <button key={index} disabled={!cell} aria-label={cell ? `${zh ? '采用' : 'Use'} B ${cell.bending.toFixed(2)}, ${zh ? '速度' : 'feed'} ${cell.rate.toFixed(2)}` : (zh ? '计算中' : 'Calculating')} onClick={() => { if (cell) { onChoose(cell.bending, cell.rate); setOpen(false); } }}><svg viewBox={`0 0 ${width} ${height}`} style={{ aspectRatio: `${width}/${height}` }} aria-hidden="true">{cell && <path transform={slackFraming(width, height)} d={pathData(cell.points)} stroke="currentColor" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />}</svg><span>{cell ? `B ${cell.bending.toFixed(2)} · ${cell.rate.toFixed(2)}×` : '…'}</span></button>; })}</div>
       </>}
