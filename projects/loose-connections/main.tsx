@@ -15,7 +15,7 @@ import { slackCycleDuration, DEFAULT_SLACK_FEED, slackFeedSettings, type SlackFe
 import { SlackFeedControls } from './SlackFeedControls';
 import { PhraseStrandArtwork } from './PhraseStrandArtwork';
 import { STUDIES, initialStudy, type Study } from './studies';
-import { Paper, PrintDefinitions } from './Print';
+import { Paper, PrintDefinitions, SoftLightFilter } from './Print';
 import { HangingLetters, HangingTypography } from './HangingTypography';
 import { HangingSpace } from './HangingSpace';
 import { HangingStudies } from './hanging/HangingStudies';
@@ -321,13 +321,7 @@ function App() {
   return <div ref={root} className={`lc-app${embedded ? ' lc-embedded' : ''}`} style={{ '--lc-paper': '#f7f7f2', '--lc-ink': '#2d342f', '--lc-accent': study !== 'hanging' ? colors.compositionColors[0] : colors.colors[0] } as React.CSSProperties}>
     <svg className="lc-postprocess-defs" width="0" height="0" aria-hidden="true" focusable="false">
       <defs>
-        <filter id="lc-soft-light" x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
-          <feGaussianBlur in="SourceGraphic" stdDeviation=".45" result="softBase" />
-          <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="diffusion" />
-          <feComposite in="softBase" in2="diffusion" operator="arithmetic" k1="0" k2=".82" k3=".18" k4="0" result="softEdges" />
-          <feBlend in="softEdges" in2="diffusion" mode="screen" result="glow" />
-          <feComposite in="softEdges" in2="glow" operator="arithmetic" k1="0" k2=".8" k3=".2" k4="0" />
-        </filter>
+        <SoftLightFilter />
       </defs>
     </svg>
     <header className="lc-header">

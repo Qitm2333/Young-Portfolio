@@ -2,6 +2,16 @@ import React from 'react';
 import paperGrain from './assets/paper-grain.png?inline';
 import type { Palette } from './score';
 
+export function SoftLightFilter() {
+  return <filter id="lc-soft-light" x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
+    <feGaussianBlur in="SourceGraphic" stdDeviation=".45" result="softBase" />
+    <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="diffusion" />
+    <feComposite in="softBase" in2="diffusion" operator="arithmetic" k1="0" k2=".82" k3=".18" k4="0" result="softEdges" />
+    <feBlend in="softEdges" in2="diffusion" mode="screen" result="glow" />
+    <feComposite in="softEdges" in2="glow" operator="arithmetic" k1="0" k2=".8" k3=".2" k4="0" />
+  </filter>;
+}
+
 /** Shared backgrounds and palette-specific pigment definitions. */
 export function PrintDefinitions({ palette }: { palette: Palette }) {
   const blue = palette.id === 'blue';

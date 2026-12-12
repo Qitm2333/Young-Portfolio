@@ -33,6 +33,7 @@ main {
   align-items: start;
 }
 .artboard {
+  overflow: hidden;
   display: block;
   width: 100%;
   aspect-ratio: 3 / 4;
@@ -42,6 +43,23 @@ main {
   text-anchor: middle;
 }
 .cover-title { font: italic 300 118px Edition, serif; }
+.lc-postprocess { width: 100%; height: 100%; }
+.lc-postprocess svg { display: block; }
+.lc-postprocess[data-soft-light=true] { filter: url(#lc-soft-light); }
+.tools .lc-soft-light-toggle {
+  width: auto;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 12px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  color: #636d66;
+}
+.tools .lc-soft-light-toggle[aria-pressed=true] { color: inherit; border-color: #2d342f30; }
+.lc-soft-light-toggle svg { width: 14px; height: 14px; }
 aside { padding: 4px 0; max-width: 760px; }
 section + section { border-top: 1px solid var(--rule); margin-top: 24px; padding-top: 24px; }
 h2 { font-size: 16px; font-weight: 500; margin: 0 0 12px; }
