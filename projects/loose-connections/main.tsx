@@ -11,7 +11,8 @@ import { STRAND_FONTS, STRAND_ACCENTS, initialFont, initialAccent, type StrandFo
 import { SPOOL_DURATION } from './strands/SpoolMotion';
 import { SpoolStrandArtwork } from './SpoolStrandArtwork';
 import { SlackFeedArtwork } from './SlackFeedArtwork';
-import { SLACK_FEED_DURATION } from './strands/SlackFeedSimulation';
+import { SLACK_FEED_DURATION, DEFAULT_SLACK_FEED, slackFeedSettings, type SlackFeedSettings } from './strands/SlackFeedSimulation';
+import { SlackFeedControls } from './SlackFeedControls';
 import { PhraseStrandArtwork } from './PhraseStrandArtwork';
 import { STUDIES, initialStudy, type Study } from './studies';
 import { Paper, PrintDefinitions } from './Print';
@@ -47,7 +48,18 @@ function App() {
   const [strandFont, setStrandFont] = useState<StrandFont>(initialFont(params.get('font')));
   const [strandAccent, setStrandAccent] = useState<StrandAccent>(initialAccent(params.get('accent')));
   const [strandFontScale, setStrandFontScale] = useState(() => Math.max(.65, Math.min(1.5, Number(params.get('fontSize')) || 1)));
-  const [strandRate, setStrandRate] = useState(() => Math.max(.2, Math.min(2, Number(params.get('strandRate')) || 1)));
+  const [strandRate, setStrandRate] = useState(() => Math.max(.2, Math.min(params.get('strand') === 'slack' ? 4 : 2, Number(params.get('strandRate')) || 1)));
+  const [slack, setSlack] = useState<SlackFeedSettings>(() => {
+    let stored: Partial<SlackFeedSettings> = {};
+    try { stored = JSON.parse(localStorage.getItem('loose-connections-slack-material-v1') ?? '{}') ?? {}; } catch { /* Use local material defaults. */ }
+    const query = Object.fromEntries(Object.keys(DEFAULT_SLACK_FEED).flatMap(key => {
+      const value = params.get(`slack.${key}`);
+      return value === null ? [] : [[key, key === 'clamped' ? value !== '0' : Number(value)]];
+    }));
+    return slackFeedSettings({ ...stored, ...query });
+  });
+  const [slackGuides, setSlackGuides] = useState(false);
+  function changeSlack(value: SlackFeedSettings) { setSlack(slackFeedSettings(value)); replay(); }
   const [rope, setRope] = useState<RopeSettings>(() => loadRopeSettings(localStorage, params));
   const [willowMass, setWillowMass] = useState(() => loadWillowMass(localStorage, params));
   const [windByVariation, setWindByVariation] = useState(() => loadWindStudies(localStorage, params, hanging));
@@ -130,6 +142,7 @@ function App() {
   }
   function reset() {
     if (study === 'network') {
+      if (symbolStudy === 'slack') setSlack({ ...DEFAULT_SLACK_FEED });
       setStrandFont('cormorant'); setStrandAccent('allura'); setStrandFontScale(1); setStrandRate(1);
       setStrandWind({ ...windByVariation.willow }); setSpeed(1); setPaused(reduced.matches);
       setResetRevision(value => value + 1); setSeed(0); setPlayhead(0);
@@ -153,6 +166,10 @@ function App() {
     document.documentElement.lang = zh ? 'zh-CN' : 'en';
     document.title = zh ? 'Loose Connections · 松散的联结' : 'Loose Connections · A graphic motion playground';
   }, [zh]);
+
+  useEffect(() => {
+    try { localStorage.setItem('loose-connections-slack-material-v1', JSON.stringify(slack)); } catch { /* Keep in-memory tuning. */ }
+  }, [slack]);
 
   useEffect(() => {
     try { localStorage.setItem(PHYSICS_STORAGE_KEY, JSON.stringify(rope)); } catch { /* In-memory settings still work. */ }
@@ -200,6 +217,10 @@ function App() {
     for (const [key, value] of Object.entries(strandWind)) {
       if (study === 'network') url.searchParams.set(`strandWind.${key}`, String(value)); else url.searchParams.delete(`strandWind.${key}`);
     }
+    for (const [key, value] of Object.entries(slack)) {
+      if (study === 'network' && symbolStudy === 'slack') url.searchParams.set(`slack.${key}`, typeof value === 'boolean' ? (value ? '1' : '0') : String(value));
+      else url.searchParams.delete(`slack.${key}`);
+    }
     url.searchParams.set('composition', composition);
     url.searchParams.set('type', typography ? '1' : '0');
     url.searchParams.set('glow', softLight ? '1' : '0');
@@ -221,7 +242,7 @@ function App() {
       else url.searchParams.set(key, String(physics[control.key]));
     });
     history.replaceState(null, '', url);
-  }, [format, palette, study, composition, typography, softLight, hanging, studySettings, physics, wind, freeSettings, phraseText, symbolStudy, strandMode, strandFont, strandAccent, strandFontScale, strandRate, strandWind]);
+  }, [format, palette, study, composition, typography, softLight, hanging, studySettings, physics, wind, freeSettings, phraseText, symbolStudy, strandMode, strandFont, strandAccent, strandFontScale, strandRate, strandWind, slack]);
 
   useEffect(() => {
     const update = () => setPaused(reduced.matches);
@@ -359,7 +380,7 @@ function App() {
         </div>}
         {study === 'network' && <div className="lc-strand-motion">
           {symbolStudy === 'phrase' && <div className="lc-strand-modes" role="group" aria-label={zh ? '长串运动方式' : 'Strand movement'}><button aria-pressed={strandMode === 'scroll'} onClick={() => { setStrandMode('scroll'); replay(); }}>{zh ? '沿曲线滚动' : 'Follow the curve'}</button><button aria-pressed={strandMode === 'turbulence'} onClick={() => { setStrandMode('turbulence'); replay(); }}>{zh ? '湍流波动' : 'Turbulent cord'}</button></div>}
-          {(symbolStudy === 'spool' || symbolStudy === 'slack' || strandMode === 'scroll') && <label>{symbolStudy === 'spool' ? (zh ? '推出 / 抽离速度' : 'Feed / pull rate') : symbolStudy === 'slack' ? (zh ? '送入速度' : 'Feed rate') : (zh ? '滚动速度' : 'Scroll rate')}<output>{strandRate.toFixed(1)}×</output><input aria-label={zh ? '长串速度' : 'Strand rate'} type="range" min=".2" max="2" step=".1" value={strandRate} onChange={event => setStrandRate(Number(event.target.value))} /></label>}
+          {(symbolStudy === 'spool' || symbolStudy === 'slack' || strandMode === 'scroll') && <label>{symbolStudy === 'spool' ? (zh ? '推出 / 抽离速度' : 'Feed / pull rate') : symbolStudy === 'slack' ? (zh ? '送入速度' : 'Feed rate') : (zh ? '滚动速度' : 'Scroll rate')}<output>{strandRate.toFixed(1)}×</output><input aria-label={zh ? '长串速度' : 'Strand rate'} type="range" min=".2" max={symbolStudy === 'slack' ? 4 : 2} step=".1" value={strandRate} onChange={event => { setStrandRate(Number(event.target.value)); if (symbolStudy === 'slack') replay(); }} /></label>}
           {symbolStudy === 'phrase' && strandMode === 'turbulence' && <details className="lc-strand-wind" open>
             <summary>{zh ? '柳枝风场' : 'Willow wind field'}</summary>
             <p>{zh ? '沿用全局绳子参数与柳枝风场算法，风力在此独立调整。' : 'Shared rope settings and Willow wind simulation. Wind tuning here stays local.'}</p>
@@ -381,7 +402,7 @@ function App() {
         </div>
         <div ref={stage} className={`lc-stage lc-${format}`} id={study === 'hanging' ? 'lc-hanging-preview' : undefined} role={study === 'hanging' ? 'tabpanel' : undefined} aria-labelledby={study === 'hanging' ? `lc-hanging-${hanging}` : undefined}>
         <div className="lc-postprocess" data-soft-light={softLight}>
-        {study === 'network' ? symbolStudy === 'slack' ? <SlackFeedArtwork key={`${seed}-${resetRevision}`} rate={strandRate} seek={seek} onTime={setPlayhead} format={format} palette={colors} paused={paused} speed={speed} zh={zh} svgRef={svg} /> : <StrandArtwork key={`${seed}-${resetRevision}`} text={phraseText} study={symbolStudy} mode={strandMode} font={strandFont} accent={strandAccent} fontScale={strandFontScale} rate={strandRate} physics={strandPhysics} wind={strandWind.strength} seek={seek} onTime={setPlayhead} format={format} palette={colors} seed={seed} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} onRemix={() => setEdition(value => value + 1)} /> : study === 'orbit' ? <Experiments key={`${study}-${seed}-${resetRevision}`} study={study} format={format} palette={colors} seed={seed} typography={typography} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} onRemix={() => setEdition(value => value + 1)} /> : study === 'free' ? <FreeArtwork key={`${seed}-${resetRevision}`} format={format} palette={colors} seed={seed} speed={speed} paused={paused} zh={zh} settings={freeSettings} seek={seek} onTime={setPlayhead} svgRef={svg} onInteract={() => setPaused(false)} /> : <svg ref={svg} viewBox={`0 0 ${size.width} ${size.height}`} className="lc-canvas" aria-label={zh ? '彩色图形的平面构图' : 'A composition of colorful graphic forms'}>
+        {study === 'network' ? symbolStudy === 'slack' ? <SlackFeedArtwork key={`${seed}-${resetRevision}`} rate={strandRate} settings={slack} guides={slackGuides} seek={seek} onTime={setPlayhead} format={format} palette={colors} paused={paused} speed={speed} zh={zh} svgRef={svg} /> : <StrandArtwork key={`${seed}-${resetRevision}`} text={phraseText} study={symbolStudy} mode={strandMode} font={strandFont} accent={strandAccent} fontScale={strandFontScale} rate={strandRate} physics={strandPhysics} wind={strandWind.strength} seek={seek} onTime={setPlayhead} format={format} palette={colors} seed={seed} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} onRemix={() => setEdition(value => value + 1)} /> : study === 'orbit' ? <Experiments key={`${study}-${seed}-${resetRevision}`} study={study} format={format} palette={colors} seed={seed} typography={typography} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} onRemix={() => setEdition(value => value + 1)} /> : study === 'free' ? <FreeArtwork key={`${seed}-${resetRevision}`} format={format} palette={colors} seed={seed} speed={speed} paused={paused} zh={zh} settings={freeSettings} seek={seek} onTime={setPlayhead} svgRef={svg} onInteract={() => setPaused(false)} /> : <svg ref={svg} viewBox={`0 0 ${size.width} ${size.height}`} className="lc-canvas" aria-label={zh ? '彩色图形的平面构图' : 'A composition of colorful graphic forms'}>
           <defs><PrintDefinitions palette={colors} /><linearGradient id="lc-hanging-thread" x1="0" y1="0" x2="1" y2="0">
             {[0, .35, .67, 1].map((offset, i) => <stop key={offset} offset={offset} stopColor={colors.colors[[3, 1, 1, 0][i]]} />)}
           </linearGradient></defs>
@@ -409,6 +430,7 @@ function App() {
         }} /><output>{(hanging === 'grow' ? playhead : Math.min(DURATION, playhead)).toFixed(1)}s</output></label>}
         <div className="lc-stage-caption"><span className="lc-live-dot" data-paused={paused} />{study === 'hanging' && hanging === 'playground' ? (zh ? '拖动顶部圆点 · 划过图形，拨动一下 · Replay 回到中心' : 'Drag the top dot · Swipe across a form · Replay to recenter') : study === 'hanging' && hanging === 'grow' && !paused ? (zh ? '一枚接一枚，向下生长 · 划过图形，拨动一下' : 'One form after another, growing downward · Swipe a form to stir it') : paused ? (zh ? '这一刻，停一停' : 'A moment, held still') : study === 'network' && symbolStudy === 'slack' ? (zh ? '两端固定 · 持续送入 · 观察松弛如何折叠' : 'Fixed span · Continuous feed · Watch the slack buckle') : study === 'network' ? (zh ? '文字与图形，接成同一条串 · 上方可替换内容' : 'Words and shapes, one continuous strand · Edit the phrase above') : study === 'free' ? (zh ? '从一枚开始，分裂、挤开、生长 · 划动色块，轻轻拨开' : 'One form. A split, a little pressure, a growing colony · Drag to stir') : study !== 'hanging' ? (zh ? '同一组形状，另一种可能 · 拖动圆点，让画面游移' : 'Same forms, another possibility · Drag a dot to move the composition') : (zh ? '轻转如风铃 · 划过图形，拨动一下 · 点一下，换种组合' : 'A little turn in the breeze · Swipe across a form to stir it, click to remix')}</div>
       </section>
+      {study === 'network' && symbolStudy === 'slack' && <SlackFeedControls settings={slack} onChange={changeSlack} rate={strandRate} onChoose={(bending, rate) => { setSlack(value => slackFeedSettings({ ...value, bending })); setStrandRate(rate); replay(); }} guides={slackGuides} onGuides={setSlackGuides} format={format} zh={zh} />}
       {study === 'free' && <section className="lc-growth-controls" aria-label={zh ? '群落生长' : 'Colony growth'}>
         <div className="lc-growth-heading"><span>02 / MULTIPLY</span><p>{zh ? '一下撑开，慢慢靠拢。' : 'A quick expansion. A softer return.'}</p></div>
         <div className="lc-physics-fields">{([

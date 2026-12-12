@@ -21,15 +21,16 @@ function spread(state) {
 test('slack-feed keeps both off-canvas endpoints fixed as material length grows', () => {
   const initial = advance(0), fed = advance(3);
   assert.equal(initial.points[0], 540);
-  assert.equal(initial.points[1], 1440 * -.15);
+  assert.equal(initial.points[1], 1440 * -.2);
   assert.equal(initial.points.at(-2), 540);
-  assert.equal(initial.points.at(-1), 1440 * 1.15);
+  assert.equal(initial.points.at(-1), 1440 * 1.2);
   assert.equal(fed.points[0], initial.points[0]);
   assert.equal(fed.points[1], initial.points[1]);
   assert.equal(fed.points.at(-2), initial.points.at(-2));
   assert.equal(fed.points.at(-1), initial.points.at(-1));
   assert.ok(fed.feed > initial.feed * 2);
   assert.ok(spread(fed) > spread(initial) + 100);
+  assert.ok(spread(fed) > fed.height * .18, 'delivered material opens broad folds before settling');
   assert.ok(Array.from(fed.points).every(Number.isFinite));
 });
 
@@ -41,8 +42,8 @@ test('slack-feed is deterministic and remains bounded through the feed-and-settl
 });
 
 test('after feeding, elapsed time supplies no wind or periodic forcing', () => {
-  const a = advance(4);
-  const b = { ...a, points: a.points.slice(), previous: a.previous.slice(), elapsed: a.elapsed + 100 };
+  const a = advance(SLACK_FEED_DURATION);
+  const b = { ...a, points: a.points.slice(), previous: a.previous.slice(), restTurn: a.restTurn.slice(), elapsed: a.elapsed + 100 };
   // Both states have identical positions, velocities and fully fed lengths.
   // A different clock phase must not change the passive physics response.
   stepSlackFeed(a, 1 / 120);
@@ -89,7 +90,7 @@ for (const rate of [1, 2]) {
     // that late tail too, not just the first attractive frame at feed cutoff.
     for (let frame = 1; frame <= 120 * 25; frame++) {
       stepSlackFeed(state, 1 / 120, rate);
-      if (frame === 120 * 3) fedLength = state.feed;
+      if (frame === 120 * 6) fedLength = state.feed;
       if (frame === 120 * 12) settled = state.points.slice();
     }
     const ys = [];

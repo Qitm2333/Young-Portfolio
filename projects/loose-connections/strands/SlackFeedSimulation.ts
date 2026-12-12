@@ -1,211 +1,239 @@
 import type { Point } from './phrase-layout';
 
 export const SLACK_FEED_DURATION = 5.6;
-const TOP_ANCHOR = -.15, BOTTOM_ANCHOR = 1.15;
-// Spatial guides bound the working span, not the shape of the folds. The
-// bottom guide feeds upward; the top material endpoint never moves.
-const TOP_GUIDE = .38, INLET = .80;
-const INITIAL_SEGMENTS = 48;
-const FEED_SURPLUS = 1.4, FEED_DURATION = 2.7;
-const SOLVER_ITERATIONS = 32;
-const MAX_TURN = .32;
-const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
+/** Crop around the fold packet, leaving the paper and its grain at native scale. */
+export function slackFraming(width: number, height: number) {
+  const zoom = 1.55;
+  return `translate(${width * (1 - zoom) / 2} ${height * (1 - zoom) / 2}) scale(${zoom})`;
+}
+const TOP_ANCHOR = -.2, BOTTOM_ANCHOR = 1.2;
+const FEED_DURATION = 4.35, SOLVER_ITERATIONS = 32;
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
-export type SlackFeedState = {
-  width: number;
-  height: number;
-  points: Float64Array;
-  previous: Float64Array;
-  /** Stable material identities. Zero denotes a spatial guide, not material. */
-  materialIds: Uint32Array;
-  nextMaterialId: number;
-  elapsed: number;
-  feed: number;
-  spacing: number;
-  /** Exposed length between the inlet and the most recently inserted node. */
-  inletLength: number;
-  supplied: number;
+/** Local to study 03. Length units are canvas heights; mass is per unit length. */
+export type SlackFeedSettings = {
+  bending: number;
+  density: number;
+  bendDamping: number;
+  airDrag: number;
+  friction: number;
+  surplus: number;
+  span: number;
+  clamped: boolean;
 };
-
-export function createSlackFeed(width: number, height: number): SlackFeedState {
-  const spacing = height * (INLET - TOP_GUIDE) / INITIAL_SEGMENTS;
-  const count = INITIAL_SEGMENTS + 3;
-  const points = new Float64Array(count * 2);
-  const materialIds = new Uint32Array(count);
-  points[0] = width * .5; points[1] = height * TOP_ANCHOR;
-  for (let i = 0; i <= INITIAL_SEGMENTS; i++) {
-    const u = i / INITIAL_SEGMENTS, k = (i + 1) * 2;
-    // One smooth, sub-pixel imperfection chooses a buckling direction. No
-    // per-node noise, elapsed-time oscillation, gravity or ambient wind.
-    points[k] = width * .5 + height * .0008 * Math.sin(u * Math.PI) * Math.sin(u * Math.PI * 2);
-    points[k + 1] = height * TOP_GUIDE + spacing * i;
-    if (i < INITIAL_SEGMENTS) materialIds[i + 1] = i + 1;
-  }
-  points[count * 2 - 2] = width * .5;
-  points[count * 2 - 1] = height * BOTTOM_ANCHOR;
+export const DEFAULT_SLACK_FEED: Readonly<SlackFeedSettings> = {
+  bending: 6, density: .5, bendDamping: 4, airDrag: 4,
+  friction: .36, surplus: 3, span: .55, clamped: true,
+};
+export function slackFeedSettings(input: Partial<SlackFeedSettings> = {}): SlackFeedSettings {
+  const number = (key: Exclude<keyof SlackFeedSettings, 'clamped'>, lo: number, hi: number) => {
+    const value = input[key]; return typeof value === 'number' && Number.isFinite(value) ? clamp(value, lo, hi) : DEFAULT_SLACK_FEED[key];
+  };
   return {
-    width, height, points, previous: points.slice(), materialIds,
-    nextMaterialId: INITIAL_SEGMENTS + 1, elapsed: 0,
-    feed: height * (BOTTOM_ANCHOR - TOP_ANCHOR), spacing,
-    inletLength: spacing, supplied: 0,
+    bending: number('bending', .05, 12), density: number('density', .2, 5),
+    bendDamping: number('bendDamping', 0, 20), airDrag: number('airDrag', 0, 5),
+    friction: number('friction', 0, 1), surplus: number('surplus', .3, 4),
+    span: number('span', .4, 1.3), clamped: typeof input.clamped === 'boolean' ? input.clamped : DEFAULT_SLACK_FEED.clamped,
   };
 }
-
-/** A short velocity ramp at each end of otherwise steady material delivery. */
+export type SlackFeedState = {
+  width: number; height: number;
+  points: Float64Array; previous: Float64Array; restTurn: Float64Array;
+  /** Stable material identities. Zero is a spatial guide, not material. */
+  materialIds: Uint32Array; nextMaterialId: number;
+  elapsed: number; feed: number; spacing: number; inletLength: number; supplied: number;
+  top: number; inlet: number; settings: SlackFeedSettings;
+};
+export function createSlackFeed(width: number, height: number, input: Partial<SlackFeedSettings> = {}): SlackFeedState {
+  const settings = slackFeedSettings(input), top = .5 - settings.span / 2, inlet = .5 + settings.span / 2;
+  const segments = Math.round(settings.span / .012), spacing = height * settings.span / segments, count = segments + 3;
+  const points = new Float64Array(count * 2), materialIds = new Uint32Array(count);
+  points[0] = width * .5; points[1] = height * TOP_ANCHOR;
+  for (let i = 0; i <= segments; i++) {
+    const u = i / segments, k = (i + 1) * 2;
+    // A smooth initial imperfection selects a buckling direction. No wind,
+    // pre-shaped folds, floor or lateral attraction is applied.
+    points[k] = width * .5 + height * .0025 * Math.sin(u * Math.PI) ** 2 * Math.sin(u * Math.PI * 5);
+    points[k + 1] = height * top + spacing * i;
+    if (i < segments) materialIds[i + 1] = i + 1;
+  }
+  points[count * 2 - 2] = width * .5; points[count * 2 - 1] = height * BOTTOM_ANCHOR;
+  return { width, height, points, previous: points.slice(), restTurn: new Float64Array(count), materialIds, nextMaterialId: segments + 1,
+    elapsed: 0, feed: height * (BOTTOM_ANCHOR - TOP_ANCHOR), spacing, inletLength: spacing,
+    supplied: 0, top, inlet, settings };
+}
 function feedProgress(time: number) {
-  const u = clamp01((time - .2) / FEED_DURATION), ease = .1;
+  const u = clamp((time - .2) / FEED_DURATION, 0, 1), ease = .1;
   if (u < ease) return u * u / (2 * ease * (1 - ease));
   if (u > 1 - ease) return 1 - (1 - u) ** 2 / (2 * ease * (1 - ease));
   return (u - ease * .5) / (1 - ease);
 }
-
-/** Insert material only at the inlet. Never change existing rest lengths. */
 function supplyMaterial(state: SlackFeedState, length: number) {
   state.inletLength += length;
   while (state.inletLength > state.spacing + 1e-8) {
     state.inletLength -= state.spacing;
     const old = state.points, previous = state.previous, size = old.length;
-    const points = new Float64Array(size + 2), history = new Float64Array(size + 2);
-    const ids = new Uint32Array(state.materialIds.length + 1);
-    // Preserve all old material and velocities, then append before the two
-    // spatial guides. Array indices never reorder existing material.
-    points.set(old.subarray(0, size - 4));
-    history.set(previous.subarray(0, size - 4));
+    const points = new Float64Array(size + 2), history = new Float64Array(size + 2), ids = new Uint32Array(state.materialIds.length + 1);
+    points.set(old.subarray(0, size - 4)); history.set(previous.subarray(0, size - 4));
     ids.set(state.materialIds.subarray(0, state.materialIds.length - 2));
     const k = size - 4;
     points[k] = state.width * .5;
-    // Integration will advance this new free node by `length` this step.
-    // Include that offset here even when several nodes enter in one step;
-    // otherwise they are born inverted and immediately form tiny loops.
-    points[k + 1] = state.height * INLET - state.inletLength + length;
+    points[k + 1] = state.height * state.inlet - state.inletLength + length;
     history[k] = points[k]; history[k + 1] = points[k + 1] + length;
     ids[k / 2] = state.nextMaterialId++;
-    points.set(old.subarray(size - 4), size - 2);
-    history.set(previous.subarray(size - 4), size - 2);
+    points.set(old.subarray(size - 4), size - 2); history.set(previous.subarray(size - 4), size - 2);
+    const restTurn = new Float64Array(ids.length);
+    restTurn.set(state.restTurn.subarray(0, size / 2 - 2));
+    state.restTurn = restTurn;
     state.points = points; state.previous = history; state.materialIds = ids;
   }
   state.supplied += length;
   state.feed = state.height * (BOTTOM_ANCHOR - TOP_ANCHOR) + state.supplied;
 }
-
+type Contact = { vertex: number; segment: number; t: number; nx: number; ny: number; impulse: number };
 function substep(state: SlackFeedState, h: number, rate: number) {
-  const before = state.elapsed;
-  state.elapsed += h * rate;
-  const delivered = state.height * FEED_SURPLUS * (feedProgress(state.elapsed) - feedProgress(before));
+  const before = state.elapsed; state.elapsed += h * rate;
+  const settings = state.settings;
+  const delivered = state.height * settings.surplus * (feedProgress(state.elapsed) - feedProgress(before));
   supplyMaterial(state, delivered);
   const { points: p, previous: old, spacing, width, height } = state;
-  const count = p.length / 2, driven = count - 3, freeEnd = count - 4;
-  const damping = Math.exp(-5 * h), diameter = height * .008;
-  const inverseMass = (i: number) => i >= 3 && i <= freeEnd ? 1 : 0;
-
-  for (let i = 3; i <= freeEnd; i++) {
+  const count = p.length / 2, driven = count - 3, freeEnd = count - 4, firstFree = settings.clamped ? 3 : 2;
+  const ds = spacing / height, mass = settings.density * ds;
+  const inverseMass = (i: number) => i >= firstFree && i <= freeEnd ? 1 / mass : 0;
+  // Broadside motion through air loses momentum faster than sliding along the strand.
+  const tangentRetention = Math.exp(-settings.airDrag * h);
+  const normalRetention = Math.exp(-settings.airDrag * 4 * h);
+  const diameter = height * .004;
+  for (let i = firstFree; i <= freeEnd; i++) {
     const k = i * 2, x = p[k], y = p[k + 1];
-    p[k] += (x - old[k]) * damping; p[k + 1] += (y - old[k + 1]) * damping;
+    const tx = p[k + 2] - p[k - 2], ty = p[k + 3] - p[k - 1];
+    const vx = x - old[k], vy = y - old[k + 1];
+    const along = (vx * tx + vy * ty) / Math.max(1e-9, tx * tx + ty * ty);
+    p[k] += vx * normalRetention + along * tx * (tangentRetention - normalRetention);
+    p[k + 1] += vy * normalRetention + along * ty * (tangentRetention - normalRetention);
     old[k] = x; old[k + 1] = y;
   }
   const pinGuides = () => {
     p[0] = width * .5; p[1] = height * TOP_ANCHOR;
-    p[2] = width * .5; p[3] = height * TOP_GUIDE;
-    p[4] = width * .5; p[5] = height * TOP_GUIDE + spacing;
-    p[driven * 2] = width * .5; p[driven * 2 + 1] = height * INLET - state.inletLength;
-    p[(count - 2) * 2] = width * .5; p[(count - 2) * 2 + 1] = height * INLET;
+    p[2] = width * .5; p[3] = height * state.top;
+    if (settings.clamped) { p[4] = width * .5; p[5] = height * state.top + spacing; }
+    p[driven * 2] = width * .5; p[driven * 2 + 1] = height * state.inlet - state.inletLength;
+    p[(count - 2) * 2] = width * .5; p[(count - 2) * 2 + 1] = height * state.inlet;
     p[(count - 1) * 2] = width * .5; p[(count - 1) * 2 + 1] = height * BOTTOM_ANCHOR;
   };
   pinGuides();
-
+  const bendMultipliers = new Float64Array(count), contacts = new Map<number, Contact>();
+  // Planar elastic centerline: E = B/2 sum(kappa^2 * ds), kappa =
+  // 2*tan(turn/2)/ds. This is active at every curvature, with no turn dead zone.
+  // Convert normalized spatial gradients to the pixel coordinates used by SVG.
+  const bendingRigidity = settings.bending * .0001;
+  const bendAlpha = ds / (bendingRigidity * h * h * height * height);
   const resolveContact = (vertex: number, segment: number) => {
     const k = vertex * 2, a = segment * 2, b = a + 2;
     const ex = p[b] - p[a], ey = p[b + 1] - p[a + 1], squared = ex * ex + ey * ey;
     if (squared < 1e-10) return;
-    const t = clamp01(((p[k] - p[a]) * ex + (p[k + 1] - p[a + 1]) * ey) / squared);
-    const dx = p[k] - p[a] - t * ex, dy = p[k + 1] - p[a + 1] - t * ey;
-    const d2 = dx * dx + dy * dy;
-    if (d2 >= diameter * diameter || d2 < 1e-10) return;
+    const t = clamp(((p[k] - p[a]) * ex + (p[k + 1] - p[a + 1]) * ey) / squared, 0, 1);
+    const dx = p[k] - p[a] - t * ex, dy = p[k + 1] - p[a + 1] - t * ey, distance = Math.hypot(dx, dy);
+    if (distance >= diameter || distance < 1e-8) return;
     const wa = inverseMass(vertex), wb = inverseMass(segment), wc = inverseMass(segment + 1), u = 1 - t;
     const denominator = wa + wb * u * u + wc * t * t;
     if (!denominator) return;
-    const distance = Math.sqrt(d2), push = (diameter - distance) * .8 / (distance * denominator);
-    p[k] += wa * dx * push; p[k + 1] += wa * dy * push;
-    p[a] -= wb * u * dx * push; p[a + 1] -= wb * u * dy * push;
-    p[b] -= wc * t * dx * push; p[b + 1] -= wc * t * dy * push;
+    const impulse = (diameter - distance) * .8 / denominator, nx = dx / distance, ny = dy / distance;
+    p[k] += wa * nx * impulse; p[k + 1] += wa * ny * impulse;
+    p[a] -= wb * u * nx * impulse; p[a + 1] -= wb * u * ny * impulse;
+    p[b] -= wc * t * nx * impulse; p[b + 1] -= wc * t * ny * impulse;
+    const key = vertex * count + segment, prior = contacts.get(key);
+    contacts.set(key, { vertex, segment, t, nx, ny, impulse: impulse + (prior?.impulse ?? 0) });
   };
-
   for (let iteration = 0; iteration < SOLVER_ITERATIONS; iteration++) {
-    // Alternate sweep direction so constraint propagation does not favor one end.
     for (let e = 0; e < driven - 1; e++) {
-      const i = iteration % 2 === 0 ? driven - 1 - e : 1 + e, j = i + 1;
-      const a = i * 2, b = j * 2, dx = p[b] - p[a], dy = p[b + 1] - p[a + 1];
-      const distance = Math.hypot(dx, dy) || 1e-9;
+      const i = iteration % 2 === 0 ? driven - 1 - e : 1 + e, j = i + 1, a = i * 2, b = j * 2;
+      const dx = p[b] - p[a], dy = p[b + 1] - p[a + 1], distance = Math.hypot(dx, dy) || 1e-9;
       const wa = inverseMass(i), wb = inverseMass(j), sum = wa + wb;
       if (!sum) continue;
       const error = (distance - spacing) / (distance * sum);
       p[a] += dx * error * wa; p[a + 1] += dy * error * wa;
       p[b] -= dx * error * wb; p[b + 1] -= dy * error * wb;
     }
-
-    // A material-scale turn limit removes tiny alternating wrinkles without
-    // continually applying straightening forces to broad, settled folds.
-    for (let i = 2; i <= driven; i++) {
+    for (let i = 2; i < driven; i++) {
       const a = (i - 1) * 2, b = i * 2, c = (i + 1) * 2;
       const ax = p[b] - p[a], ay = p[b + 1] - p[a + 1], bx = p[c] - p[b], by = p[c + 1] - p[b + 1];
       const la = ax * ax + ay * ay, lb = bx * bx + by * by;
       if (la < 1e-8 || lb < 1e-8) continue;
       const angle = Math.atan2(ax * by - ay * bx, ax * bx + ay * by);
-      const excess = angle - Math.max(-MAX_TURN, Math.min(MAX_TURN, angle));
-      if (Math.abs(excess) < 1e-6) continue;
-      const gax = -ay / la, gay = ax / la, gcx = -by / lb, gcy = bx / lb;
+      const curvature = 2 * Math.tan(clamp(angle / 2, -1.5, 1.5)), gradient = 1 + curvature * curvature / 4;
+      const gax = -ay / la * gradient, gay = ax / la * gradient, gcx = -by / lb * gradient, gcy = bx / lb * gradient;
       const gbx = -gax - gcx, gby = -gay - gcy;
       const wa = inverseMass(i - 1), wb = inverseMass(i), wc = inverseMass(i + 1);
       const denominator = wa * (gax * gax + gay * gay) + wb * (gbx * gbx + gby * gby) + wc * (gcx * gcx + gcy * gcy);
       if (!denominator) continue;
-      const lambda = -excess * .65 / denominator;
+      const lambda = (state.restTurn[i] - curvature - bendAlpha * bendMultipliers[i]) / (denominator + bendAlpha);
+      bendMultipliers[i] += lambda;
       p[a] += wa * lambda * gax; p[a + 1] += wa * lambda * gay;
       p[b] += wb * lambda * gbx; p[b + 1] += wb * lambda * gby;
       p[c] += wc * lambda * gcx; p[c + 1] += wc * lambda * gcy;
     }
-
     if (iteration % 4 === 3) {
-      // Segment capsules instead of point samples; collision width never grows
-      // with delivered length. Nearby material neighbors are not self-contact.
-      for (let i = 2; i < driven; i++) for (let j = i + 4; j < driven; j++) {
-        const a = i * 2, b = j * 2;
-        if (Math.max(p[a], p[a + 2]) + diameter < Math.min(p[b], p[b + 2]) ||
-            Math.max(p[b], p[b + 2]) + diameter < Math.min(p[a], p[a + 2]) ||
-            Math.max(p[a + 1], p[a + 3]) + diameter < Math.min(p[b + 1], p[b + 3]) ||
-            Math.max(p[b + 1], p[b + 3]) + diameter < Math.min(p[a + 1], p[a + 3])) continue;
-        resolveContact(i, j); resolveContact(i + 1, j);
-        resolveContact(j, i); resolveContact(j + 1, i);
+      // Spatial broad phase keeps contact local as the material count grows.
+      const cell = spacing * 2, buckets = new Map<string, number[]>();
+      for (let j = 1; j < driven; j++) {
+        const a = j * 2, b = a + 2;
+        const minX = Math.floor((Math.min(p[a], p[b]) - diameter) / cell), maxX = Math.floor((Math.max(p[a], p[b]) + diameter) / cell);
+        const minY = Math.floor((Math.min(p[a + 1], p[b + 1]) - diameter) / cell), maxY = Math.floor((Math.max(p[a + 1], p[b + 1]) + diameter) / cell);
+        for (let x = minX; x <= maxX; x++) for (let y = minY; y <= maxY; y++) {
+          const key = `${x},${y}`, bucket = buckets.get(key); if (bucket) bucket.push(j); else buckets.set(key, [j]);
+        }
+      }
+      for (let i = firstFree; i <= freeEnd; i++) {
+        const bucket = buckets.get(`${Math.floor(p[i * 2] / cell)},${Math.floor(p[i * 2 + 1] / cell)}`);
+        if (bucket) for (const j of bucket) if (Math.abs(i - j) > 2 && Math.abs(i - j - 1) > 2) resolveContact(i, j);
       }
     }
     pinGuides();
   }
-
-  // Contact loses relative sliding velocity, not position. There is no global
-  // freeze or positional animation masking the actual material simulation.
-  for (let i = 3; i <= freeEnd; i++) for (let j = i + 4; j <= freeEnd; j++) {
-    const a = i * 2, b = j * 2, dx = p[b] - p[a], dy = p[b + 1] - p[a + 1];
-    const distance = Math.hypot(dx, dy);
-    if (distance > diameter * 1.8 || distance < 1e-8) continue;
-    const vx = (p[a] - old[a]) - (p[b] - old[b]), vy = (p[a + 1] - old[a + 1]) - (p[b + 1] - old[b + 1]);
-    old[a] += vx * .35; old[a + 1] += vy * .35;
-    old[b] -= vx * .35; old[b + 1] -= vy * .35;
+  // A tight bend sets into the strip over time. Gentle curvature stays elastic.
+  const yieldTurn = ds * 2, creep = 1 - Math.exp(-1.8 * h);
+  for (let i = 2; i < driven; i++) {
+    const k = i * 2, ax = p[k] - p[k - 2], ay = p[k + 1] - p[k - 1];
+    const bx = p[k + 2] - p[k], by = p[k + 3] - p[k + 1];
+    const turn = 2 * Math.tan(clamp(.5 * Math.atan2(ax * by - ay * bx, ax * bx + ay * by), -1.5, 1.5));
+    const elastic = turn - state.restTurn[i];
+    state.restTurn[i] += creep * (elastic - clamp(elastic, -yieldTurn, yieldTurn));
   }
-  // The last material node is driven until it exits the inlet. On the next
-  // insertion it is released with this velocity, not reset to rest.
+  // Coulomb friction changes only tangential relative motion, bounded by the
+  // accumulated normal contact impulse. Separated strands lose no velocity.
+  for (const contact of contacts.values()) {
+    const { vertex, segment, t, nx, ny, impulse } = contact, u = 1 - t;
+    const k = vertex * 2, a = segment * 2, b = a + 2, tx = -ny, ty = nx;
+    const wa = inverseMass(vertex), wb = inverseMass(segment), wc = inverseMass(segment + 1), denominator = wa + wb * u * u + wc * t * t;
+    const vx = (p[k] - old[k]) - u * (p[a] - old[a]) - t * (p[b] - old[b]);
+    const vy = (p[k + 1] - old[k + 1]) - u * (p[a + 1] - old[a + 1]) - t * (p[b + 1] - old[b + 1]);
+    const friction = clamp(-(vx * tx + vy * ty) / denominator, -settings.friction * impulse, settings.friction * impulse);
+    old[k] -= wa * friction * tx; old[k + 1] -= wa * friction * ty;
+    old[a] += wb * u * friction * tx; old[a + 1] += wb * u * friction * ty;
+    old[b] += wc * t * friction * tx; old[b + 1] += wc * t * friction * ty;
+  }
+  // Internal dissipation acts on angular velocity, independently of air drag.
+  const angularDamping = 1 - Math.exp(-settings.bendDamping * h);
+  if (angularDamping) for (let i = 2; i < driven; i++) {
+    const a = (i - 1) * 2, b = i * 2, c = (i + 1) * 2;
+    const ax = p[b] - p[a], ay = p[b + 1] - p[a + 1], bx = p[c] - p[b], by = p[c + 1] - p[b + 1];
+    const la = ax * ax + ay * ay, lb = bx * bx + by * by; if (la < 1e-8 || lb < 1e-8) continue;
+    const gx = [-ay / la, ay / la + by / lb, -by / lb], gy = [ax / la, -ax / la - bx / lb, bx / lb];
+    const indices = [i - 1, i, i + 1], weights = indices.map(inverseMass);
+    let velocity = 0, denominator = 0;
+    for (let j = 0; j < 3; j++) { const k = indices[j] * 2; velocity += gx[j] * (p[k] - old[k]) + gy[j] * (p[k + 1] - old[k + 1]); denominator += weights[j] * (gx[j] ** 2 + gy[j] ** 2); }
+    if (!denominator) continue;
+    const impulse = -velocity * angularDamping / denominator;
+    for (let j = 0; j < 3; j++) { const k = indices[j] * 2; old[k] -= weights[j] * impulse * gx[j]; old[k + 1] -= weights[j] * impulse * gy[j]; }
+  }
   old[driven * 2] = p[driven * 2]; old[driven * 2 + 1] = p[driven * 2 + 1] + delivered;
 }
-
-/** One-way upward material delivery between fixed spatial endpoints. */
 export function stepSlackFeed(state: SlackFeedState, dt: number, feedRate = 1) {
-  const duration = Math.max(0, Math.min(dt, 1 / 30));
-  if (!duration) return;
-  const steps = Math.ceil(duration * 120), h = duration / steps;
-  const rate = Math.max(.2, Math.min(2, feedRate));
+  const duration = clamp(dt, 0, 1 / 30); if (!duration) return;
+  const steps = Math.ceil(duration * 120), h = duration / steps, rate = clamp(feedRate, .2, 4);
   for (let step = 0; step < steps; step++) substep(state, h, rate);
 }
-
 export function slackFeedPoints(state: SlackFeedState): Point[] {
-  const points: Point[] = [];
-  for (let i = 0; i < state.points.length; i += 2) points.push({ x: state.points[i], y: state.points[i + 1] });
-  return points;
+  const points: Point[] = []; for (let i = 0; i < state.points.length; i += 2) points.push({ x: state.points[i], y: state.points[i + 1] }); return points;
 }
