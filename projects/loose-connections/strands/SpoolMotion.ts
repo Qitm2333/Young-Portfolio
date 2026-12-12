@@ -1,9 +1,9 @@
 import { pathLengths, type Point } from './phrase-layout';
-import { createSlackFeed, DEFAULT_SLACK_FEED, slackCycleDuration, slackFeedPoints, stepSlackFeed, type SlackFeedState } from './SlackFeedSimulation';
+import { DEFAULT_SLACK_FEED, slackFeedPoints, type SlackFeedState } from './SlackFeedSimulation';
 
 // One repeat is the stored slack plus the net travel through both guides
 // (23.5% lift less a 4% dip). Check against the solver at the loop boundary.
-export const spoolPeriod = (height: number) => height * DEFAULT_SLACK_FEED.surplus * (1 + .235 - .04);
+export const spoolPeriod = (height: number, surplus = DEFAULT_SLACK_FEED.surplus) => height * surplus * (1 + .235 - .04);
 
 /** Sample the same quadratic midpoints as the line study. The cord, lettering
  * and glyph centres all use this one arc-length table. */
@@ -33,17 +33,5 @@ export function spoolFrame(state: SlackFeedState) {
     const u = Math.min(1, Math.max(0, (d - start) / (end - start - correction)));
     return d + correction * u;
   }
-  return { points, lengths, length, distanceAt };
-}
-
-/** Keep playback and timeline scrubbing on the same fixed solver steps. */
-export function spoolPlayer(width: number, height: number, rate: number) {
-  const duration = slackCycleDuration(rate), fixed = 1 / 120;
-  let state = createSlackFeed(width, height), steps = 0;
-  return (time: number) => {
-    const target = Math.floor(Math.min(time, duration) / fixed + 1e-8);
-    if (target < steps) { state = createSlackFeed(width, height); steps = 0; }
-    while (steps < target) { stepSlackFeed(state, fixed, rate, true); steps++; }
-    return spoolFrame(state);
-  };
+  return { points, lengths, length, feed: state.feed, top: state.top, distanceAt };
 }

@@ -64,3 +64,34 @@ export function Paper({ width, height, palette }: { width: number; height: numbe
     <rect width={width} height={height} fill="url(#lc-paper-fiber)" opacity={bloom ? .035 : porcelain ? .025 : .1} style={{ mixBlendMode: 'multiply' }} />
   </g>;
 }
+
+/** Rasterize only the stationary paper. Keep the original SVG available while it loads. */
+export function CachedPaper({ width, height, palette, softLight }: { width: number; height: number; palette: Palette; softLight: boolean }) {
+  const source = React.useRef<SVGSVGElement>(null);
+  const [cache, setCache] = React.useState<{ key: string; url: string }>();
+  const key = [palette.id, width, height, softLight].join(':');
+  React.useEffect(() => {
+    if (!source.current || cache?.key === key) return;
+    const image = new Image();
+    image.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = width; canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.drawImage(image, 0, 0);
+      setCache({ key, url: canvas.toDataURL() });
+    };
+    const paper = source.current.cloneNode(true) as SVGSVGElement;
+    const glow = softLight && document.getElementById('lc-soft-light');
+    if (glow) {
+      paper.querySelector('defs')?.appendChild(glow.cloneNode(true));
+      paper.querySelector('g[aria-hidden]')?.setAttribute('filter', 'url(#lc-soft-light)');
+    }
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(paper));
+    return () => { image.onload = null; };
+  }, [width, height, key, cache, softLight]);
+  return <>
+    {cache?.key === key ? <><defs><PrintDefinitions palette={palette} /></defs><image href={cache.url} width={width} height={height} /></> :
+      <svg ref={source} width={width} height={height}><defs><PrintDefinitions palette={palette} /></defs><Paper width={width} height={height} palette={palette} /></svg>}
+  </>;
+}

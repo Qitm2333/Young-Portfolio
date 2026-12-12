@@ -4,20 +4,25 @@ import { createServer } from 'vite';
 const server = await createServer({ logLevel: 'silent', server: { middlewareMode: true }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
 after(() => server.close());
 const { phraseCurve, joinedCord } = await server.ssrLoadModule('/projects/loose-connections/strands/curves.ts');
-const { spoolPlayer, spoolFrame, spoolPeriod } = await server.ssrLoadModule('/projects/loose-connections/strands/SpoolMotion.ts');
-const { createSlackFeed, stepSlackFeed, slackFeedPoints, slackCycleDuration } = await server.ssrLoadModule('/projects/loose-connections/strands/SlackFeedSimulation.ts');
+const { spoolFrame, spoolPeriod } = await server.ssrLoadModule('/projects/loose-connections/strands/SpoolMotion.ts');
+const { createSlackFeed, stepSlackFeed, slackFeedPoints, slackCycleDuration, slackPlayer, DEFAULT_SLACK_FEED } = await server.ssrLoadModule('/projects/loose-connections/strands/SlackFeedSimulation.ts');
 const { layoutPhrase, pathLengths, atDistance } = await server.ssrLoadModule('/projects/loose-connections/strands/phrase-layout.ts');
 const { PhraseRope } = await server.ssrLoadModule('/projects/loose-connections/strands/PhraseRope.ts');
 const { DEFAULT_PHYSICS } = await server.ssrLoadModule('/projects/loose-connections/hanging/physics.ts');
 const { defaultStudyWind } = await server.ssrLoadModule('/projects/loose-connections/hanging/settings.ts');
 const { strandTextStyle, STRAND_FONTS, STRAND_ACCENTS } = await server.ssrLoadModule('/projects/loose-connections/strands/fonts.ts');
 
+const lastStep = Math.floor(slackCycleDuration(1.9) * 120);
 const formats = [[1080,1440],[1440,1080]];
-test('02 follows the line study through feed, dip and pull in both crops', () => {
+function printedFrames(width, height, rate, settings = DEFAULT_SLACK_FEED) {
+  const play = slackPlayer(width, height, settings, rate);
+  return time => spoolFrame(play(time));
+}
+test('printed samples follow the line through feed, reversal, pull and tail in both crops', () => {
   for (const [w,h] of formats) {
-    const rate = 1.9, play = spoolPlayer(w,h,rate), state = createSlackFeed(w,h);
+    const rate = 1.9, play = printedFrames(w,h,rate), state = createSlackFeed(w,h);
     let previous = 0;
-    for (const step of [0,72,228,324,378,441,510]) {
+    for (const step of [0,72,228,324,378,379,441,480,514,555,590,lastStep]) {
       while (previous < step) { stepSlackFeed(state,1/120,rate,true); previous++; }
       const raw = slackFeedPoints(state), f = play(step/120);
       assert.deepEqual(f.points[0],raw[0]);
@@ -29,9 +34,39 @@ test('02 follows the line study through feed, dip and pull in both crops', () =>
     }
   }
 });
+test('02 can match custom 03 guides, material and timing, including take-up', () => {
+  const rate = 1.9, line = createSlackFeed(1080, 1440, {
+    bending: 3.5, density: .8, bendDamping: 3, airDrag: 2.5, friction: .24,
+    span: .6, surplus: 1.8, clamped: false,
+  });
+  const play = printedFrames(1080, 1440, rate, line.settings);
+  for (let i = 1; i <= lastStep; i++) {
+    stepSlackFeed(line, 1/120, rate, true);
+    if (i % 60 === 0) {
+      const frame = play(i/120);
+      assert.deepEqual(frame.points, spoolFrame(line).points);
+      assert.equal(frame.top, line.top);
+    }
+  }
+  assert.ok(Math.abs(spoolPeriod(1440, line.settings.surplus) - line.supplied) < 1e-6);
+});
+test('long render gaps do not lose simulation time or alter the path', () => {
+  const rate = 1.9;
+  const full = slackPlayer(1080, 1440, DEFAULT_SLACK_FEED, rate);
+  const sparse = slackPlayer(1080, 1440, DEFAULT_SLACK_FEED, rate);
+  for (let i = 0; i <= lastStep; i++) {
+    const expected = full(i/120);
+    if (i % 23 === 0 || i === lastStep) {
+      const frame = sparse(i/120);
+      assert.deepEqual(frame.points, expected.points);
+      assert.equal(frame.feed, expected.feed);
+    }
+  }
+  assert.deepEqual(sparse(0).points, createSlackFeed(1080, 1440).points);
+});
 test('material stays ordered, follows both guides and does not squeeze into the first ripple', () => {
   const h=1440, state=createSlackFeed(1080,h);
-  for (let i=0; i<555; i++) {
+  for (let i=0; i<lastStep; i++) {
     stepSlackFeed(state,1/120,1.9,true);
     const f=spoolFrame(state);
     const top = state.withdrawn + (.5-state.settings.span/2)*h;
@@ -45,7 +80,7 @@ test('material stays ordered, follows both guides and does not squeeze into the 
 });
 test('the next print repeat returns to the same visible marks at the loop boundary', () => {
   for (const [w,h] of formats) for (const rate of [1,1.9,2]) {
-    const play=spoolPlayer(w,h,rate), first=play(0), end=play(slackCycleDuration(rate));
+    const play=printedFrames(w,h,rate), first=play(0), end=play(slackCycleDuration(rate));
     for (let d=.18*h; d<.83*h; d+=35) {
       const a=atDistance(first.points,first.lengths,first.distanceAt(d));
       const b=atDistance(end.points,end.lengths,end.distanceAt(d+spoolPeriod(h)));
@@ -54,12 +89,12 @@ test('the next print repeat returns to the same visible marks at the loop bounda
   }
 });
 test('backward seeking and replay recover the same folded artwork', () => {
-  const play=spoolPlayer(1080,1440,1.9), fold=play(2.7);
-  const dip=play(3.14), pull=play(3.7);
+  const play=printedFrames(1080,1440,1.9), fold=play(2.7);
+  const dip=play(3.14), pull=play(4.5);
   assert.ok(dip.distanceAt(400)>fold.distanceAt(400)+100);
   assert.ok(pull.distanceAt(400)<fold.distanceAt(400)-500);
   assert.deepEqual(play(2.7).points,fold.points);
-  assert.deepEqual(play(0).points,spoolPlayer(1080,1440,1.9)(0).points);
+  assert.deepEqual(play(0).points,printedFrames(1080,1440,1.9)(0).points);
 });
 test('font choices retain real individual styles and provide a uniform-type option', () => {
   assert.equal(STRAND_FONTS.length,7); assert.equal(STRAND_ACCENTS.length,4);

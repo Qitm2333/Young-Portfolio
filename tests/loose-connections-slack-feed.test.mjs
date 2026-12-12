@@ -4,7 +4,7 @@ import { createServer } from 'vite';
 
 const server = await createServer({ logLevel: 'silent', server: { middlewareMode: true }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
 after(() => server.close());
-const { createSlackFeed, stepSlackFeed, slackFeedPoints, SLACK_FEED_DURATION } = await server.ssrLoadModule('/projects/loose-connections/strands/SlackFeedSimulation.ts');
+const { createSlackFeed, stepSlackFeed, slackFeedPoints, slackCycleDuration, SLACK_FEED_DURATION } = await server.ssrLoadModule('/projects/loose-connections/strands/SlackFeedSimulation.ts');
 
 function advance(seconds, rate = 1) {
   const state = createSlackFeed(1080, 1440), dt = 1 / 120;
@@ -199,8 +199,9 @@ test('the loop eases into the first folds and leaves the reversal unmodified', (
   assert.ok(firstBend.every((p, i) => !i || p.y >= firstBend[i - 1].y), 'no premature hook in the first wave');
   at(6);
   assert.deepEqual(slackFeedPoints(state), slackFeedPoints({ ...state, cycling: false }));
-  const tail = at(8.18);
-  const residual = at(8.6), end = at(8.8);
+  const duration = slackCycleDuration(1);
+  const tail = at(duration - .62);
+  const residual = at(duration - .2), end = at(duration);
   assert.ok(tail > residual && residual > end);
   assert.ok(Math.abs(end - initial) < .01, 'the loop returns to its starting amplitude');
 });
@@ -239,9 +240,69 @@ test('the same folds dip then rise before the upper guide starts draining slack'
   assert.ok(state.feed < feed && foldCentroid(state) < start);
 });
 
+test('the inlet stays smooth as links change hands during the dip and reversal', () => {
+  const state = createSlackFeed(1080, 1440);
+  let previous, retired = 0;
+  while (state.elapsed < 6.3) {
+    const lastId = state.materialIds.at(-3);
+    stepSlackFeed(state, 1 / 120, 1.9, true);
+    if (state.elapsed < 5.15) continue;
+    if (state.materialIds.at(-3) < lastId) retired++;
+    // Track the visible cord a fixed arc distance above the inlet, not a
+    // particle index that changes whenever a link enters or leaves the guide.
+    const points = slackFeedPoints(state).reverse();
+    let remaining = points[0].y - state.height * state.inlet + 1.5 * state.spacing;
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1], b = points[i];
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      if (length < remaining) { remaining -= length; continue; }
+      const x = a.x + (b.x - a.x) * remaining / length;
+      if (previous !== undefined) assert.ok(Math.abs(x - previous) < state.spacing * .2,
+        'no lateral snap at ' + state.elapsed);
+      previous = x;
+      break;
+    }
+  }
+  assert.ok(retired >= 5);
+});
+
+test('upward push only changes the rise, preserving feed, take-up and loop registration', () => {
+  const states = [.7, 1, undefined].map(pushStrength => createSlackFeed(1080, 1440, { pushStrength }));
+  assert.equal(states[2].settings.pushStrength, 1.6, 'the default uses the strongest upward push');
+  const [slow, normal, fast] = states;
+  const advanceTo = time => {
+    while (normal.elapsed < time) for (const state of states) stepSlackFeed(state, 1 / 120, 1.9, true);
+  };
+  advanceTo(5.97);
+  assert.deepEqual(slow.points, fast.points);
+  advanceTo(6.8);
+  assert.ok(slow.supplied < normal.supplied && normal.supplied < fast.supplied);
+  assert.ok(Math.abs(slow.feed - fast.feed) < 1e-6);
+  advanceTo(slackCycleDuration(1));
+  assert.ok(Math.abs(slow.supplied - fast.supplied) < 1e-6);
+  assert.ok(Math.abs(slow.withdrawn - fast.withdrawn) < 1e-6);
+});
+
+test('at 1x push, take-up eases the last folds out without a second yank at 1.9x', () => {
+  const state = createSlackFeed(1080, 1440, { pushStrength: 1 });
+  const rate = 1.9, dt = 1 / 120, home = state.top;
+  let previous = 0, peak = 0, lastFold = 0;
+  for (let tick = 1; tick <= Math.ceil(slackCycleDuration(rate) / dt); tick++) {
+    stepSlackFeed(state, dt, rate, true);
+    const draw = state.withdrawn / state.height + home - state.top;
+    peak = Math.max(peak, (draw - previous) / dt);
+    previous = draw;
+    if (state.elapsed < 6.65) continue;
+    const visible = slackFeedPoints(state).filter(p => Math.abs(p.y / state.height - .5) < .5 / 1.55);
+    if (visible.some(p => Math.abs(p.x - state.width / 2) > .1 * state.width)) lastFold = tick * dt;
+  }
+  assert.ok(peak < 4, 'limit peak draw in canvas heights per second');
+  assert.ok(lastFold > 4.25 && lastFold < 4.95, 'keep a visible bend through the pull, then let it clear');
+});
+
 test('upper take-up drains the packet to its original length after reversal', () => {
   const state = createSlackFeed(1440, 1080), initialLength = state.feed;
-  for (let i = 0; i < 528; i++) {
+  for (let i = 0; i < Math.ceil(slackCycleDuration(2) * 120); i++) {
     stepSlackFeed(state, 1 / 120, 2, true);
     const count = state.materialIds.length;
     const active = (count - 5) * state.spacing + state.topLength + state.inletLength;

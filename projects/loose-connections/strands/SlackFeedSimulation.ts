@@ -1,7 +1,11 @@
 import type { Point } from './phrase-layout';
 
 export const SLACK_FEED_DURATION = 5.6;
-const INLET_END = 5.2, TURN = 6, RECOVERY_START = 6.65, PULL_END = 8.15, CYCLE_END = 8.8;
+const INLET_END = 5.2, TURN = 6, RECOVERY_START = 6.65;
+// Let the packet rise first. Peak take-up follows peak lift instead of reinforcing it.
+const GUIDE_END = 8.2, RISE_END = 8.35, PULL_END = 9.4, CYCLE_END = PULL_END + .65;
+const TAIL_START = PULL_END - .35;
+const INLET_START = .25;
 export const slackCycleDuration = (rate: number) => CYCLE_END / Math.max(.2, Math.min(4, rate));
 /** Crop around the fold packet, leaving the paper and its grain at native scale. */
 export function slackFraming(width: number, height: number) {
@@ -12,7 +16,7 @@ const TOP_ANCHOR = -.2, BOTTOM_ANCHOR = 1.2;
 const FEED_DURATION = 4.35, SOLVER_ITERATIONS = 32;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
-/** Local to study 03. Length units are canvas heights; mass is per unit length. */
+/** Shared by the line and printed strand. Length units are canvas heights; mass is per unit length. */
 export type SlackFeedSettings = {
   bending: number;
   density: number;
@@ -20,12 +24,13 @@ export type SlackFeedSettings = {
   airDrag: number;
   friction: number;
   surplus: number;
+  pushStrength: number;
   span: number;
   clamped: boolean;
 };
 export const DEFAULT_SLACK_FEED: Readonly<SlackFeedSettings> = {
   bending: 6, density: .5, bendDamping: 4, airDrag: 4,
-  friction: .36, surplus: 3, span: .55, clamped: true,
+  friction: .36, surplus: 3, pushStrength: 1.6, span: .55, clamped: true,
 };
 export function slackFeedSettings(input: Partial<SlackFeedSettings> = {}): SlackFeedSettings {
   const number = (key: Exclude<keyof SlackFeedSettings, 'clamped'>, lo: number, hi: number) => {
@@ -35,6 +40,7 @@ export function slackFeedSettings(input: Partial<SlackFeedSettings> = {}): Slack
     bending: number('bending', .05, 12), density: number('density', .2, 5),
     bendDamping: number('bendDamping', 0, 20), airDrag: number('airDrag', 0, 5),
     friction: number('friction', 0, 1), surplus: number('surplus', .3, 4),
+    pushStrength: number('pushStrength', .7, 1.6),
     span: number('span', .4, 1.3), clamped: typeof input.clamped === 'boolean' ? input.clamped : DEFAULT_SLACK_FEED.clamped,
   };
 }
@@ -106,9 +112,10 @@ function smoothProgress(time: number, start: number, end: number) {
   const u = clamp((time - start) / (end - start), 0, 1);
   return u * u * (3 - 2 * u);
 }
-function transport(time: number) {
+function transport(time: number, pushStrength: number) {
   const dip = smoothProgress(time, 4.45, TURN);
-  const rise = smoothProgress(time, TURN, 8.05);
+  // Scale the speed of the upward stroke, not the length of material in a loop.
+  const rise = smoothProgress(time, TURN, TURN + (RISE_END - TURN) / pushStrength);
   return .235 * rise - .04 * dip;
 }
 function initialOffset(u: number, height: number) {
@@ -158,8 +165,9 @@ function substep(state: SlackFeedState, h: number, rate: number, pull: boolean) 
   const slackLength = state.height * settings.surplus;
   // Shared transport reverses both guides without changing the stored length.
   // Only the extra draw at the top consumes the folds, after the turn.
-  const travel = pull ? slackLength * (transport(state.elapsed) - transport(before)) : 0;
-  const growth = pull ? smoothProgress(state.elapsed, .25, INLET_END) - smoothProgress(before, .25, INLET_END)
+  const position = pull ? transport(state.elapsed, settings.pushStrength) : 0;
+  const travel = pull ? slackLength * (position - transport(before, settings.pushStrength)) : 0;
+  const growth = pull ? smoothProgress(state.elapsed, INLET_START, INLET_END) - smoothProgress(before, INLET_START, INLET_END)
     : feedProgress(state.elapsed) - feedProgress(before);
   const delivered = slackLength * growth + travel;
   supplyMaterial(state, delivered);
@@ -167,11 +175,11 @@ function substep(state: SlackFeedState, h: number, rate: number, pull: boolean) 
     // Follow the rising packet beyond the crop, leaving a short straight lead.
     const home = .5 - settings.span / 2;
     const stroke = Math.min(home - TOP_ANCHOR - .025, slackLength / state.height * .13);
-    const lift = stroke * smoothProgress(state.elapsed, TURN, 7.7);
+    const lift = stroke * smoothProgress(state.elapsed, TURN, GUIDE_END);
     state.top = home - lift;
     const recovery = smoothProgress(state.elapsed, RECOVERY_START, PULL_END);
     // The moving guide converts lead into active strand; don't withdraw it twice.
-    const draw = slackLength * (transport(state.elapsed) + recovery);
+    const draw = slackLength * (position + recovery);
     takeUpMaterial(state, draw - lift * state.height - state.withdrawn);
     state.feed -= draw;
   }
@@ -196,6 +204,11 @@ function substep(state: SlackFeedState, h: number, rate: number, pull: boolean) 
     p[k + 1] += vy * normalRetention + along * ty * (tangentRetention - normalRetention) - travel;
     old[k] = x; old[k + 1] = y;
   }
+  // As the feed reverses, align the incoming link before it becomes the
+  // driven one. Otherwise each retired link snaps its neighbour to the axis.
+  const handoff = pull ? smoothProgress(state.elapsed, INLET_END - .5, INLET_END)
+    * (1 - smoothProgress(state.elapsed, TURN, RECOVERY_START)) : 0;
+  const alignment = .16 * handoff * (1 - clamp(state.inletLength / spacing, 0, 1));
   const pinGuides = () => {
     p[0] = width * .5; p[1] = height * TOP_ANCHOR;
     p[2] = width * .5; p[3] = height * state.top;
@@ -272,6 +285,11 @@ function substep(state: SlackFeedState, h: number, rate: number, pull: boolean) 
         const bucket = buckets.get(`${Math.floor(p[i * 2] / cell)},${Math.floor(p[i * 2 + 1] / cell)}`);
         if (bucket) for (const j of bucket) if (Math.abs(i - j) > 2 && Math.abs(i - j - 1) > 2) resolveContact(i, j);
       }
+    }
+    if (alignment > 0) {
+      const k = freeEnd * 2;
+      p[k] += (width * .5 - p[k]) * alignment;
+      p[k + 1] += (height * state.inlet - state.inletLength - spacing - p[k + 1]) * alignment;
     }
     pinGuides();
   }
@@ -374,7 +392,7 @@ export function slackFeedPoints(state: SlackFeedState): Point[] {
   // Only ease the silhouette near the straight pose. Leave material history and
   // the fully folded strand untouched, including the dip and reversal.
   const opening = time === 0 || (state.cycling && time < 2.3);
-  const closing = state.cycling && time > 7.8;
+  const closing = state.cycling && time > TAIL_START;
   const center = state.width * .5;
   const span = state.height * state.settings.span;
   const advance = Math.min(1, state.supplied / span);
@@ -388,7 +406,7 @@ export function slackFeedPoints(state: SlackFeedState): Point[] {
     if (closing) {
       // Let the actual tail straighten from the inlet up. Never add a new bend.
       const distance = clamp((state.inlet * state.height - y) / span, 0, 1);
-      const release = smoothProgress(time, 7.8 + .36 * distance, CYCLE_END);
+      const release = smoothProgress(time, TAIL_START + .36 * distance, CYCLE_END);
       points.push({ x: x + (center - x) * release, y });
       continue;
     }
@@ -407,4 +425,16 @@ export function slackFeedPoints(state: SlackFeedState): Point[] {
   if (state.settings.clamped) softenGuide(points, state.spacing, false);
   softenGuide(points, state.spacing, true);
   return points;
+}
+
+/** Advance by simulation ticks, independent of the number of displayed frames. */
+export function slackPlayer(width: number, height: number, settings: SlackFeedSettings, rate: number) {
+  const start = () => createSlackFeed(width, height, settings);
+  let state = start(), step = 0;
+  return (seconds: number) => {
+    const target = Math.floor(Math.min(seconds, slackCycleDuration(rate)) * 120 + 1e-8);
+    if (target < step) { state = start(); step = 0; }
+    while (step < target) { stepSlackFeed(state, 1 / 120, rate, true); step++; }
+    return state;
+  };
 }
