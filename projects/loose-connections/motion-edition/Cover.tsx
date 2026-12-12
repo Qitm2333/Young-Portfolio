@@ -1,24 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { Pause, Play, RotateCcw, Sparkles } from 'lucide-react';
-import { glyphPaths } from '../glyphs';
-import { CachedPaper, SoftLightFilter } from '../Print';
-import { PALETTES, type Shape } from '../score';
+import { Board, pieces, printDefaults, PrintControls, Tools } from './Board';
 
-const accents: [Shape, number, number, number, number][] = [
-  // Shape, fixed point on the curve, scale, ink, rotation.
-  ['disc', 0, .32, 0, 0], ['star', .24, .66, 3, -12], ['disc', .31, .42, 1, 0],
-  ['clover', .47, 1.28, 2, 24], ['bean', .58, .86, 3, -25],
-  ['flower', .75, 1.32, 0, 12], ['disc', .83, .51, 1, 0], ['disc', 1, .16, 2, 0],
-];
-
-const pieces = accents.map(([shape, position, size, color, angle]) => ({
-  position, size, color, angle, paths: glyphPaths({shape, size, color}),
-  center: shape === 'bean' ? 24 : shape === 'clover' ? 33 : 38,
-}));
-const defaults = {
-  tempo: 1, sway: 1, rotation: 6, curve: 1, scale: 1, weight: 1.4,
-  title: true, caption: true, softLight: true, colors: PALETTES[0].colors.slice(0, 4) as string[],
-};
+const defaults = { ...printDefaults, tempo: 1, sway: 1, rotation: 6, curve: 1 };
 type Settings = typeof defaults;
 
 function CoverArt({ settings, playing, question }: { settings: Settings; playing: boolean; question: string }) {
@@ -53,24 +36,12 @@ function CoverArt({ settings, playing, question }: { settings: Settings; playing
     return () => cancelAnimationFrame(frame);
   }, [playing, tempo, sway, rotation, curve, scale]);
 
-  return <div className="artboard">
-    <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}>
-      <defs><SoftLightFilter /></defs>
-    </svg>
-    <div className="lc-postprocess" data-soft-light={settings.softLight}>
-      <svg width="100%" height="100%" viewBox="0 0 1080 1440" role="img" aria-label={settings.caption ? 'Loose Connections. ' + question : 'Loose Connections'}>
-        <CachedPaper width={1080} height={1440} palette={PALETTES[0]} softLight={false} />
-        {settings.title && <text x="540" y="478" className="cover-title" lang="en">Loose Connections</text>}
-        <g transform="translate(40 614)">
-          <path ref={thread} fill="none" stroke="currentColor" strokeWidth={weight} />
-          <g ref={forms}>{pieces.map(({ paths, color }, i) => <g key={i} fill={settings.colors[color]}>
-            {paths.map((path, j) => <path key={j} {...path} />)}
-          </g>)}</g>
-        </g>
-        {settings.caption && <text x="540" y="974" fontSize="29">{question}</text>}
-      </svg>
-    </div>
-  </div>;
+  return <Board settings={settings} heading="Loose Connections" question={question}>
+    <path ref={thread} fill="none" stroke="currentColor" strokeWidth={weight} />
+    <g ref={forms}>{pieces.map(({ paths, color }, i) => <g key={i} fill={settings.colors[color]}>
+      {paths.map((path, j) => <path key={j} {...path} />)}
+    </g>)}</g>
+  </Board>;
 }
 
 export function Cover({ lang }: { lang: 'en' | 'zh' }) {
@@ -82,9 +53,7 @@ export function Cover({ lang }: { lang: 'en' | 'zh' }) {
     history.replaceState(history.state, '', url);
   }, [settings.softLight]);
   const [playing, play] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const toggle = playing ? label('Pause', '暂停') : label('Play', '播放');
-  const reset = label('Reset settings', '恢复默认参数');
-  const inks = [label('Coral', '珊瑚红'), label('Yellow', '黄色'), label('Mint', '薄荷绿'), label('Blue', '蓝色')];
+  const print = { label, settings, set: (next: typeof printDefaults) => set({ ...settings, ...next }) };
   function slider(key: keyof Pick<Settings, 'tempo' | 'sway' | 'rotation' | 'curve' | 'scale' | 'weight'>,
     name: string, min: number, max: number, step: number, unit = '×') {
     return <label className="slider">
@@ -98,18 +67,7 @@ export function Cover({ lang }: { lang: 'en' | 'zh' }) {
     <CoverArt settings={settings} playing={playing} question={label('When I move, what moves with me?', '我在这头轻轻一拉，那头会发生什么？')} />
     <aside>
       <section>
-        <div className="tools">
-          <h2>{label('Motion', '动态')}</h2>
-          <button className="lc-soft-light-toggle" aria-pressed={settings.softLight}
-            title={label('Toggle soft light post-processing', '切换柔光后处理，对比原画')}
-            onClick={() => set({ ...settings, softLight: !settings.softLight })}>
-            <Sparkles aria-hidden="true" />{label('Soft light', '柔光')}
-          </button>
-          <button title={toggle} aria-label={toggle} onClick={() => play(!playing)}>
-            {playing ? <Pause /> : <Play />}
-          </button>
-          <button title={reset} aria-label={reset} onClick={() => set(defaults)}><RotateCcw /></button>
-        </div>
+        <Tools {...print} playing={playing} play={play} onReset={() => set(defaults)} />
         {slider('tempo', label('Tempo', '速度'), .1, 3, .05)}
         {slider('sway', label('Sway', '摆幅'), 0, 3, .05)}
         {slider('rotation', label('Rotation', '旋转幅度'), 0, 30, 1, '°')}
@@ -120,15 +78,7 @@ export function Cover({ lang }: { lang: 'en' | 'zh' }) {
         {slider('scale', label('Shape size', '图形大小'), .5, 1.5, .05)}
         {slider('weight', label('Line weight', '线宽'), .5, 4, .1, ' px')}
       </section>
-      <section>
-        <h2>{label('Type & color', '文字与色彩')}</h2>
-        <div className="details">
-          <label><input type="checkbox" checked={settings.title} onChange={e => set({...settings, title: e.target.checked})} />{label('Title', '标题')}</label>
-          <label><input type="checkbox" checked={settings.caption} onChange={e => set({...settings, caption: e.target.checked})} />{label('Caption', '题句')}</label>
-          <div className="inks">{settings.colors.map((ink, i) => <input key={i} aria-label={inks[i]} title={inks[i]} type="color" value={ink}
-            onChange={e => set({...settings, colors: settings.colors.map((c, j) => j === i ? e.target.value : c)})} />)}</div>
-        </div>
-      </section>
+      <PrintControls {...print} />
     </aside>
   </>;
 }

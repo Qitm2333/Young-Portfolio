@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { ArrowUpLeft } from 'lucide-react';
 import { PROJECT_RESOURCES, projectCaseUrl } from '../../../src/data/projectResources';
 import { Cover } from './Cover';
+import { Wave } from './Wave.tsx';
 import './style.css';
 
 const params = new URLSearchParams(location.search);
@@ -10,7 +11,10 @@ const lang = params.get('lang') === 'en' ? 'en' : 'zh';
 document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
 document.title = PROJECT_RESOURCES['loose-connections-motion-edition'].title[lang];
 
-const pages = [{ id: '00', en: 'Cover', zh: '封面', component: Cover }];
+const pages = [
+  { id: '00', en: 'Cover', zh: '封面', component: Cover },
+  { id: '01', en: 'Wave', zh: 'Wave', component: Wave },
+];
 const current = pages.find(page => page.id === params.get('page')) ?? pages[0];
 const Page = current.component;
 
@@ -28,5 +32,8 @@ createRoot(document.getElementById('root')!).render(<>
       <span>{page.id}</span>{page[lang]}
     </a>)}
   </nav>
+  {current.id === '01' && <nav className="wave-studies" aria-label="Wave">
+    <a href={location.search} aria-current="page" onClick={event => event.preventDefault()}><span>A</span>Playground</a>
+  </nav>}
   <main><Page lang={lang} /></main>
 </>);
