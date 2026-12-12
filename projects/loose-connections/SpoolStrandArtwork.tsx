@@ -54,7 +54,7 @@ export const SpoolStrandArtwork = React.forwardRef<PrintLayer, Props>(function S
   const nodes = useRef<(SVGGElement | null)[]>([]);
   const draw = React.useCallback((state: SlackFeedState) => {
     if (!ready) return;
-    const { points, lengths, length, distanceAt } = spoolFrame(state);
+    const { points, lengths, length, distanceAt, angleAt } = spoolFrame(state);
     const activeWords: typeof instances = [];
     instances.forEach((slot, i) => {
       const node = nodes.current[i]; if (!node) return;
@@ -72,8 +72,7 @@ export const SpoolStrandArtwork = React.forwardRef<PrintLayer, Props>(function S
         return;
       }
       const at = atDistance(points, lengths, distance);
-      const before = atDistance(points, lengths, distance - slot.size * .32), after = atDistance(points, lengths, distance + slot.size * .32);
-      const angle = Math.atan2(after.y - before.y, after.x - before.x) * 180 / Math.PI;
+      const angle = angleAt(distance, slot.size) * 180 / Math.PI;
       node.setAttribute('transform', `translate(${at.x.toFixed(3)} ${at.y.toFixed(3)}) rotate(${angle.toFixed(3)})`);
     });
     const segments = cordSegments(points, lengths, activeWords);

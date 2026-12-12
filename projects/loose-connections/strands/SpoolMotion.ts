@@ -1,5 +1,5 @@
-import { pathLengths, type Point } from './phrase-layout';
-import { DEFAULT_SLACK_FEED, slackFeedPoints, type SlackFeedState } from './SlackFeedSimulation';
+import { atDistance, pathLengths, type Point } from './phrase-layout';
+import { DEFAULT_SLACK_FEED, dipWeight, slackFeedPoints, type SlackFeedState } from './SlackFeedSimulation';
 
 // One repeat is the stored slack plus the net travel through both guides
 // (23.5% lift less a 4% dip). Check against the solver at the loop boundary.
@@ -39,5 +39,12 @@ export function spoolFrame(state: SlackFeedState) {
     const u = Math.min(1, Math.max(0, (d - start) / ramp));
     return d + correction * u;
   }
-  return { points, lengths, length, feed: state.feed, top: state.top, distanceAt };
+  // A tiny mark should not pick up a single link's rotation at the inlet.
+  const minRadius = state.cycling ? state.spacing * dipWeight(state.elapsed) : 0;
+  function angleAt(distance: number, size: number) {
+    const radius = Math.max(size * .32, minRadius);
+    const before = atDistance(points, lengths, distance - radius), after = atDistance(points, lengths, distance + radius);
+    return Math.atan2(after.y - before.y, after.x - before.x);
+  }
+  return { points, lengths, length, feed: state.feed, top: state.top, distanceAt, angleAt };
 }

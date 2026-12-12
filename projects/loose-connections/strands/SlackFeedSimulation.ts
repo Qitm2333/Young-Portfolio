@@ -49,6 +49,7 @@ export type SlackFeedState = {
   /** Stable material identities. Zero is a spatial guide, not material. */
   materialIds: Uint32Array; nextMaterialId: number;
   cycling: boolean; pendingTime: number; elapsed: number; feed: number; spacing: number; inletLength: number; supplied: number;
+  dip?: Map<number, { x: number; y: number; smoothX: number; smoothY: number }>;
   topLength: number; withdrawn: number; top: number; inlet: number; settings: SlackFeedSettings;
 };
 export function createSlackFeed(width: number, height: number, input: Partial<SlackFeedSettings> = {}): SlackFeedState {
@@ -331,6 +332,21 @@ function substep(state: SlackFeedState, h: number, rate: number, pull: boolean) 
     const impulse = -velocity * angularDamping / denominator;
     for (let j = 0; j < 3; j++) { const k = indices[j] * 2; old[k] -= weights[j] * impulse * gx[j]; old[k + 1] -= weights[j] * impulse * gy[j]; }
   }
+  // Filter in the moving guide's frame, keyed by material rather than array
+  // index. Keep this display history out of the constraint and velocity solves.
+  if (pull && state.elapsed >= INLET_END - 1 && state.elapsed < RECOVERY_START) {
+    const history = state.dip ??= new Map();
+    const gain = 1 - Math.exp(-46 * h);
+    for (let i = 2; i <= driven; i++) {
+      const id = state.materialIds[i], x = p[2 * i], y = p[2 * i + 1] + slackLength * position;
+      const point = history.get(id);
+      if (!point) { history.set(id, { x, y, smoothX: x, smoothY: y }); continue; }
+      point.x += gain * (x - point.x);
+      point.y += gain * (y - point.y);
+      point.smoothX += gain * (point.x - point.smoothX);
+      point.smoothY += gain * (point.y - point.smoothY);
+    }
+  } else state.dip = undefined;
   old[driven * 2] = p[driven * 2]; old[driven * 2 + 1] = p[driven * 2 + 1] + delivered;
 }
 export function stepSlackFeed(state: SlackFeedState, dt: number, feedRate = 1, pull = false) {
@@ -388,6 +404,9 @@ function softenGuide(points: Point[], spacing: number, atInlet: boolean) {
   points.splice(1, end - 1, ...transition);
   if (atInlet) points.reverse();
 }
+export function dipWeight(time: number) {
+  return smoothProgress(time, INLET_END - 1, INLET_END - .5) * (1 - smoothProgress(time, TURN, RECOVERY_START));
+}
 export function slackFeedPoints(state: SlackFeedState): Point[] {
   const points: Point[] = [];
   const time = state.elapsed;
@@ -401,6 +420,8 @@ export function slackFeedPoints(state: SlackFeedState): Point[] {
   const finish = smoothProgress(time, PULL_END, CYCLE_END);
   const center = state.width * .5;
   const span = state.height * state.settings.span;
+  const dip = dipWeight(time);
+  const travel = state.dip ? state.height * state.settings.surplus * transport(time, state.settings.pushStrength) : 0;
   const advance = Math.min(1, state.supplied / span);
   // Let a small disturbance travel before the feed opens it into a fold.
   const seed = smoothProgress(time, 0, .62);
@@ -408,6 +429,14 @@ export function slackFeedPoints(state: SlackFeedState): Point[] {
   const amplitude = span * (.007 * seed + .078 * growth);
   for (let i = 0; i < state.points.length; i += 2) {
     const x = state.points[i], y = state.points[i + 1];
+    const tracked = state.dip?.get(state.materialIds[i / 2]);
+    if (tracked && i >= 4 && i <= state.points.length - 6) {
+      // Fade by continuous distance so retiring a link cannot switch the weight in one tick.
+      const fromInlet = state.inletLength + (state.points.length / 2 - 3 - i / 2) * state.spacing;
+      const blend = dip * smoothProgress(fromInlet, 0, 3 * state.spacing);
+      points.push({ x: x + (tracked.smoothX - x) * blend, y: y + (tracked.smoothY - travel - y) * blend });
+      continue;
+    }
     if (!opening && !closing) { points.push({ x, y }); continue; }
     if (closing) {
       const down = clamp((y / state.height - state.top) / (state.inlet - state.top), 0, 1);

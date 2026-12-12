@@ -78,6 +78,28 @@ test('material stays ordered, follows both guides and does not squeeze into the 
     for (let d=top; d<top+f.length; d+=50) assert.ok(f.distanceAt(d+50)-f.distanceAt(d)>48);
   }
 });
+test('retiring inlet links do not kick or twist the print during the dip', () => {
+  const play = printedFrames(1080, 1440, 1.9);
+  const sample = tick => {
+    const { points, lengths, distanceAt, angleAt } = play(tick / 120);
+    const at = d => atDistance(points, lengths, d);
+    return Array.from({ length: 19 }, (_, j) => {
+      const d = distanceAt(5132 + 12 * j);
+      return { ...at(d), angle: angleAt(d, 16) };
+    });
+  };
+  let a = sample(328), b = sample(329);
+  for (let tick = 330; tick <= 376; tick++) {
+    const c = sample(tick);
+    for (const [j, p] of b.entries()) {
+      const kick = Math.hypot(a[j].x + c[j].x - 2 * p.x, a[j].y + c[j].y - 2 * p.y);
+      const twist = a[j].angle + c[j].angle - 2 * p.angle;
+      assert.ok(kick < 2, 'inlet kick at tick ' + tick);
+      assert.ok(Math.abs(Math.atan2(Math.sin(twist), Math.cos(twist))) < .1, 'twist at tick ' + tick);
+    }
+    a = b; b = c;
+  }
+});
 test('take-up settles without a lateral snap or vertical jerk as the top folds leave', () => {
   for (const [w,h] of formats) {
     const play = printedFrames(w,h,1.9);

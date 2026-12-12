@@ -1,3 +1,5 @@
+import { CRADLES, initialCradle } from './cradle';
+import { ThreadArtwork, THREAD_DURATION } from './ThreadArtwork';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowDownToLine, ArrowLeft, ArrowUpRight, Pause, Play, RotateCcw, Shuffle, Sparkles } from 'lucide-react';
@@ -38,6 +40,8 @@ function App() {
   const [format, setFormat] = useState<Format>(params.get('format') === 'portrait' ? 'portrait' : 'landscape');
   const size = FORMATS[format];
   const [study, setStudy] = useState<Study>(initialStudy(params.get('study')));
+  const [cradle, setCradle] = useState(() => initialCradle(params.get('cradle')));
+  const isThread = study === 'cradle' || study === 'wrap' || study === 'unwind';
   const [hanging, setHanging] = useState<HangingVariation>(initialVariation(params.get('hanging')));
   const [phraseText, setPhraseText] = useState(params.get('phrase') ?? 'a little room to grow');
   const [symbolStudy, setSymbolStudy] = useState<SymbolStudy>(initialSymbolStudy(params.get('strand')));
@@ -140,7 +144,7 @@ function App() {
   }
 
   function shuffle() {
-    if (study === 'free') replay();
+    if (study === 'free' || isThread) replay();
     setSeed(value => value + 1);
     setOverrides({});
     setEdition(value => value + 1);
@@ -215,6 +219,7 @@ function App() {
     const url = new URL(location.href);
     url.searchParams.set('format', format);
     url.searchParams.set('study', study);
+    if (study === 'cradle') url.searchParams.set('cradle', cradle); else url.searchParams.delete('cradle');
     if (study === 'network') url.searchParams.set('strand', symbolStudy); else url.searchParams.delete('strand');
     if (study === 'network') url.searchParams.set('phrase', phraseText); else url.searchParams.delete('phrase');
     for (const [key, value] of Object.entries({ strandMode, font: strandFont, accent: strandAccent, fontSize: strandFontScale, strandRate })) {
@@ -252,7 +257,7 @@ function App() {
       else url.searchParams.set(key, String(physics[control.key]));
     });
     history.replaceState(null, '', url);
-  }, [format, palette, study, composition, typography, softLight, hanging, studySettings, physics, wind, freeSettings, phraseText, symbolStudy, strandMode, strandFont, strandAccent, strandFontScale, strandRate, strandWind, slack]);
+  }, [format, palette, study, cradle, composition, typography, softLight, hanging, studySettings, physics, wind, freeSettings, phraseText, symbolStudy, strandMode, strandFont, strandAccent, strandFontScale, strandRate, strandWind, slack]);
 
   useEffect(() => {
     const update = () => setPaused(reduced.matches);
@@ -331,7 +336,7 @@ function App() {
         <p className="lc-description">{zh ? <>一点联结，一点自由。<br />让色彩沿着一条线，找到各自的节奏。</> : <>A little structure. A little freedom.<br />A flowing line. Colorful forms finding their own rhythm.</>}</p>
       </div>
       <nav className="lc-studies" role="tablist" aria-label={zh ? '视觉实验' : 'Visual studies'}>
-        {STUDIES.map(item => <button key={item.id} id={`lc-study-${item.id}`} role="tab" aria-selected={study === item.id} aria-controls="lc-study-panel" onClick={() => { if (study !== item.id) { setPlayhead(0); setSeek(previous => ({ time: 0, revision: previous.revision + 1 })); } setStudy(item.id); }}><span>{item.number}</span>{zh ? item.zh : item.en}</button>)}
+        {STUDIES.filter(item => !('preview' in item) || item.id === study).map(item => <button key={item.id} id={`lc-study-${item.id}`} role="tab" aria-selected={study === item.id} aria-controls="lc-study-panel" onClick={() => { if (study !== item.id) { setPlayhead(0); setSeek(previous => ({ time: 0, revision: previous.revision + 1 })); } setStudy(item.id); }}><span>{item.number}</span>{zh ? item.zh : item.en}</button>)}
       </nav>
       <section id="lc-study-panel" role="tabpanel" aria-labelledby={`lc-study-${study}`} className="lc-workspace" aria-label={zh ? '画幅与画板' : 'Format and artboard'}>
         {study === 'hanging' && <>
@@ -377,6 +382,12 @@ function App() {
           <label>{zh ? '生长速度' : 'Growth speed'}<output>{studySettings.growthRate.toFixed(1)}×</output><input aria-label={zh ? '生长速度' : 'Growth speed'} type="range" min=".2" max="3" step=".1" value={studySettings.growthRate} onChange={event => setStudySettings(value => ({ ...value, growthRate: Number(event.target.value) }))} /></label>
           <span>{zh ? `约 ${(3.6 / studySettings.growthRate).toFixed(1)} 秒接入一枚，镜头跟随末端。` : `A new form about every ${(3.6 / studySettings.growthRate).toFixed(1)}s. The camera follows.`}</span>
         </div>}
+        {study === 'cradle' && <div className="lc-symbol-controls">
+          <nav className="lc-symbol-tabs" role="tablist" aria-label={zh ? '翻花绳' : 'Cat’s cradle'}>
+            {CRADLES.map((item, i) => <button key={item.id} id={'lc-cradle-' + item.id} role="tab" aria-controls="lc-cradle-preview"
+              aria-selected={cradle === item.id} onClick={() => setCradle(item.id)}><span>{String(i + 1).padStart(2, '0')}</span>{zh ? item.zh : item.en}</button>)}
+          </nav>
+        </div>}
         {study === 'network' && <div className="lc-symbol-controls"><nav className="lc-symbol-tabs" role="tablist" aria-label={zh ? '符号长串研究' : 'Symbol strand studies'}>{SYMBOL_STUDIES.map(item => <button key={item.id} role="tab" aria-selected={symbolStudy === item.id} onClick={() => { setSymbolStudy(item.id); if (item.id === 'phrase' || symbolStudy === 'phrase') replay(); }}><span>{item.number}</span>{zh ? item.zh : item.en}</button>)}</nav><p>{SYMBOL_STUDIES.find(item => item.id === symbolStudy)!.caption[zh ? 0 : 1]}</p></div>}
         {study === 'network' && symbolStudy === 'phrase' && <div className="lc-phrase-editor">
           <label><span>{zh ? '串中的文字' : 'WORDS IN THE STRAND'}</span><input aria-label={zh ? '串中的文字' : 'Words in the strand'} value={phraseText} maxLength={160} onChange={event => setPhraseText(event.target.value)} placeholder={zh ? '输入一句话' : 'Write a phrase'} /></label>
@@ -410,9 +421,9 @@ function App() {
           <button className="lc-soft-light-toggle" aria-pressed={softLight} onClick={() => setSoftLight(value => !value)} title={zh ? '切换柔光后处理，对比原画' : 'Toggle soft light post-processing'}><Sparkles size={13} />{zh ? '柔光' : 'Soft light'}</button>
           <span className="lc-dimensions">{size.width} × {size.height}</span>
         </div>
-        <div ref={stage} className={`lc-stage lc-${format}`} id={study === 'hanging' ? 'lc-hanging-preview' : undefined} role={study === 'hanging' ? 'tabpanel' : undefined} aria-labelledby={study === 'hanging' ? `lc-hanging-${hanging}` : undefined}>
+        <div ref={stage} className={`lc-stage lc-${format}`} id={study === 'cradle' ? 'lc-cradle-preview' : study === 'hanging' ? 'lc-hanging-preview' : undefined} role={study === 'hanging' || study === 'cradle' ? 'tabpanel' : undefined} aria-labelledby={study === 'cradle' ? 'lc-cradle-' + cradle : study === 'hanging' ? `lc-hanging-${hanging}` : undefined}>
         <div className="lc-postprocess" data-soft-light={softLight && !(study === 'network' && isSpool)}>
-        {study === 'network' ? symbolStudy !== 'phrase' ? <SlackFeedArtwork softLight={softLight} print={isSpool ? { seed, text: phraseText, font: strandFont, accent: strandAccent, fontScale: strandFontScale } : undefined} key={`${seed}-${resetRevision}`} rate={strandRate} settings={slack} guides={slackGuides} seek={seek} onTime={setPlayhead} format={format} palette={colors} paused={paused} speed={speed} zh={zh} svgRef={svg} /> : <PhraseStrandArtwork key={`${seed}-${resetRevision}`} text={phraseText} study={symbolStudy} mode={strandMode} font={strandFont} accent={strandAccent} fontScale={strandFontScale} rate={strandRate} physics={strandPhysics} wind={strandWind.strength} seek={seek} onTime={setPlayhead} format={format} palette={colors} seed={seed} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} onRemix={() => setEdition(value => value + 1)} /> : study === 'orbit' ? <Experiments key={`${study}-${seed}-${resetRevision}`} study={study} format={format} palette={colors} seed={seed} typography={typography} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} onRemix={() => setEdition(value => value + 1)} /> : study === 'free' ? <FreeArtwork key={`${seed}-${resetRevision}`} format={format} palette={colors} seed={seed} speed={speed} paused={paused} zh={zh} settings={freeSettings} seek={seek} onTime={setPlayhead} svgRef={svg} onInteract={() => setPaused(false)} /> : <svg ref={svg} viewBox={`0 0 ${size.width} ${size.height}`} className="lc-canvas" aria-label={zh ? '彩色图形的平面构图' : 'A composition of colorful graphic forms'}>
+        {isThread ? <ThreadArtwork variant={cradle} key={`${study}-${seed}-${resetRevision}`} study={study} format={format} palette={colors} seed={seed} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} seek={seek} onTime={setPlayhead} /> : study === 'network' ? symbolStudy !== 'phrase' ? <SlackFeedArtwork softLight={softLight} print={isSpool ? { seed, text: phraseText, font: strandFont, accent: strandAccent, fontScale: strandFontScale } : undefined} key={`${seed}-${resetRevision}`} rate={strandRate} settings={slack} guides={slackGuides} seek={seek} onTime={setPlayhead} format={format} palette={colors} paused={paused} speed={speed} zh={zh} svgRef={svg} /> : <PhraseStrandArtwork key={`${seed}-${resetRevision}`} text={phraseText} study={symbolStudy} mode={strandMode} font={strandFont} accent={strandAccent} fontScale={strandFontScale} rate={strandRate} physics={strandPhysics} wind={strandWind.strength} seek={seek} onTime={setPlayhead} format={format} palette={colors} seed={seed} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} onRemix={() => setEdition(value => value + 1)} /> : study === 'orbit' ? <Experiments key={`${study}-${seed}-${resetRevision}`} study={study} format={format} palette={colors} seed={seed} typography={typography} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} onRemix={() => setEdition(value => value + 1)} /> : study === 'free' ? <FreeArtwork key={`${seed}-${resetRevision}`} format={format} palette={colors} seed={seed} speed={speed} paused={paused} zh={zh} settings={freeSettings} seek={seek} onTime={setPlayhead} svgRef={svg} onInteract={() => setPaused(false)} /> : <svg ref={svg} viewBox={`0 0 ${size.width} ${size.height}`} className="lc-canvas" aria-label={zh ? '彩色图形的平面构图' : 'A composition of colorful graphic forms'}>
           <defs><PrintDefinitions palette={colors} /><linearGradient id="lc-hanging-thread" x1="0" y1="0" x2="1" y2="0">
             {[0, .35, .67, 1].map((offset, i) => <stop key={offset} offset={offset} stopColor={colors.colors[[3, 1, 1, 0][i]]} />)}
           </linearGradient></defs>
@@ -438,7 +449,10 @@ function App() {
         {study === 'hanging' && hanging !== 'original' && <label className="lc-hanging-timeline"><span>{zh ? '演绎进度' : 'TIMELINE'}</span><input type="range" min="0" max={hanging === 'grow' ? Math.max(DURATION, Math.ceil(playhead / 12) * 12) : DURATION} step=".1" aria-label={zh ? '演绎进度' : 'Study timeline'} value={hanging === 'grow' ? playhead : Math.min(DURATION, playhead)} onChange={event => {
           const time = Number(event.target.value); setPlayhead(time); setPaused(true); setSeek(previous => ({ time, revision: previous.revision + 1 }));
         }} /><output>{(hanging === 'grow' ? playhead : Math.min(DURATION, playhead)).toFixed(1)}s</output></label>}
-        <div className="lc-stage-caption"><span className="lc-live-dot" data-paused={paused} />{study === 'hanging' && hanging === 'playground' ? (zh ? '拖动顶部圆点 · 划过图形，拨动一下 · Replay 回到中心' : 'Drag the top dot · Swipe across a form · Replay to recenter') : study === 'hanging' && hanging === 'grow' && !paused ? (zh ? '一枚接一枚，向下生长 · 划过图形，拨动一下' : 'One form after another, growing downward · Swipe a form to stir it') : paused ? (zh ? '这一刻，停一停' : 'A moment, held still') : study === 'network' && symbolStudy === 'slack' ? (zh ? '两端固定 · 持续送入 · 观察松弛如何折叠' : 'Fixed span · Continuous feed · Watch the slack buckle') : study === 'network' ? (zh ? '文字与图形，接成同一条串 · 上方可替换内容' : 'Words and shapes, one continuous strand · Edit the phrase above') : study === 'free' ? (zh ? '从一枚开始，分裂、挤开、生长 · 划动色块，轻轻拨开' : 'One form. A split, a little pressure, a growing colony · Drag to stir') : study !== 'hanging' ? (zh ? '同一组形状，另一种可能 · 拖动圆点，让画面游移' : 'Same forms, another possibility · Drag a dot to move the composition') : (zh ? '轻转如风铃 · 划过图形，拨动一下 · 点一下，换种组合' : 'A little turn in the breeze · Swipe across a form to stir it, click to remix')}</div>
+        {isThread && <label className="lc-hanging-timeline"><span>{zh ? '演绎进度' : 'TIMELINE'}</span><input type="range" min="0" max={THREAD_DURATION} step=".02" aria-label={zh ? '演绎进度' : 'Study timeline'} value={playhead} onChange={event => {
+          const time = Number(event.target.value); setPaused(true); setPlayhead(time); setSeek(previous => ({ time, revision: previous.revision + 1 }));
+        }} /><output>{playhead.toFixed(1)}s</output></label>}
+        {!isThread && <div className="lc-stage-caption"><span className="lc-live-dot" data-paused={paused} />{study === 'hanging' && hanging === 'playground' ? (zh ? '拖动顶部圆点 · 划过图形，拨动一下 · Replay 回到中心' : 'Drag the top dot · Swipe across a form · Replay to recenter') : study === 'hanging' && hanging === 'grow' && !paused ? (zh ? '一枚接一枚，向下生长 · 划过图形，拨动一下' : 'One form after another, growing downward · Swipe a form to stir it') : paused ? (zh ? '这一刻，停一停' : 'A moment, held still') : study === 'network' && symbolStudy === 'slack' ? (zh ? '两端固定 · 持续送入 · 观察松弛如何折叠' : 'Fixed span · Continuous feed · Watch the slack buckle') : study === 'network' ? (zh ? '文字与图形，接成同一条串 · 上方可替换内容' : 'Words and shapes, one continuous strand · Edit the phrase above') : study === 'free' ? (zh ? '从一枚开始，分裂、挤开、生长 · 划动色块，轻轻拨开' : 'One form. A split, a little pressure, a growing colony · Drag to stir') : study !== 'hanging' ? (zh ? '同一组形状，另一种可能 · 拖动圆点，让画面游移' : 'Same forms, another possibility · Drag a dot to move the composition') : (zh ? '轻转如风铃 · 划过图形，拨动一下 · 点一下，换种组合' : 'A little turn in the breeze · Swipe across a form to stir it, click to remix')}</div>}
       </section>
       {study === 'network' && symbolStudy !== 'phrase' && <SlackFeedControls key={symbolStudy}
         number={isSpool ? '02' : '03'} settings={slack} rate={strandRate} onChange={changeMaterial}
@@ -456,7 +470,7 @@ function App() {
       <section className="lc-controls" aria-label={zh ? '动效控制' : 'Motion controls'}>
         {study !== 'free' && study !== 'network' && <div className="lc-control-block lc-motion"><span className="lc-control-label">{zh ? '运动方式' : 'MOVEMENT'}</span><div className="lc-segmented">{modes.map((mode, i) => <button key={mode} aria-pressed={motion === mode} onClick={() => setMotion(mode)}>{(zh ? ['随风', '波浪', '呼吸'] : ['Breeze', 'Wave', 'Breathe'])[i]}</button>)}</div></div>}
         <div className="lc-control-block lc-color"><span className="lc-control-label">{zh ? '色彩' : 'PALETTE'}</span><div className="lc-palettes">{PALETTES.map((p, i) => <button key={i} aria-label={p.name[zh ? 0 : 1]} title={p.name[zh ? 0 : 1]} aria-pressed={palette === i} onClick={() => setPalette(i)} style={{ background: p.paper }}>{(study !== 'hanging' ? [p.compositionColors[0], p.compositionColors[2], p.compositionColors[1]] : [p.colors[0], p.colors[1], p.colors[3]]).map(color => <span key={color} style={{ background: color }} />)}</button>)}</div></div>
-        <label className="lc-control-block lc-range"><span className="lc-control-label">{zh ? '风的速度' : 'TEMPO'}<output>{speed.toFixed(1)}×</output></span><input type="range" min=".2" max="2" step=".1" value={speed} onChange={event => setSpeed(Number(event.target.value))} /></label>
+        <label className="lc-control-block lc-range"><span className="lc-control-label">{zh ? (isThread ? '节奏' : '风的速度') : 'TEMPO'}<output>{speed.toFixed(1)}×</output></span><input type="range" min=".2" max="2" step=".1" value={speed} onChange={event => setSpeed(Number(event.target.value))} /></label>
         {(study !== 'free' && study !== 'network' && (study !== 'hanging' || hanging === 'original')) && <label className="lc-control-block lc-range"><span className="lc-control-label">{study === 'hanging' ? (zh ? '挂点起伏' : 'HANG POINTS') : (zh ? '起伏' : 'AMPLITUDE')}<output>{study === 'hanging' ? rise : amount}%</output></span><input aria-label={study === 'hanging' ? (zh ? '挂点起伏' : 'Hang point variation') : (zh ? '起伏' : 'Amplitude')} type="range" min="0" max="100" step="1" value={study === 'hanging' ? rise : amount} onChange={event => (study === 'hanging' ? setRise : setAmount)(Number(event.target.value))} /></label>}
 
         <div className="lc-actions"><button className="lc-icon-button" onClick={() => setPaused(value => !value)} aria-label={paused ? (zh ? '播放' : 'Play') : (zh ? '暂停' : 'Pause')} title={zh ? '播放 / 暂停 · 空格' : 'Play / pause · Space'}>{paused ? <Play size={17} /> : <Pause size={17} />}</button><button className="lc-remix" onClick={shuffle}><Shuffle size={15} />{zh ? '重新组合' : 'Remix'}</button><button className="lc-icon-button" onClick={reset} aria-label={zh ? '恢复原始构图' : 'Reset composition'} title={zh ? '恢复原始构图' : 'Reset composition'}><RotateCcw size={15} /></button><button className="lc-icon-button" onClick={download} aria-label={zh ? '保存 SVG' : 'Save SVG'} title={zh ? '保存 SVG' : 'Save SVG'}><ArrowDownToLine size={17} /></button></div>
