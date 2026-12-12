@@ -4,7 +4,8 @@ export const SLACK_FEED_DURATION = 5.6;
 // Higher material resolution keeps added length from becoming a few oversized
 // links that read as closed loops instead of a continuously fed strand.
 const NODE_COUNT = 240;
-const FEED_SURPLUS = 2.05;
+const FEED_SURPLUS = 2.8;
+const FEED_RAMP_DURATION = 3.15;
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 
 export type SlackFeedState = {
@@ -50,9 +51,9 @@ export function stepSlackFeed(state: SlackFeedState, dt: number, feedRate = 1) {
   const priorElapsed = state.elapsed;
   state.elapsed += h * rate;
 
-  // The reference reaches a recognisable first stack quickly; leave the rest
-  // of the test duration for the pile to settle and rearrange.
-  const rampAt = (time: number) => clamp01((time - .25) / 2.0);
+  // Keep feeding through most of the visible build. Finishing the length ramp
+  // in ~2 seconds made the remaining half of the clip read as a frozen pose.
+  const rampAt = (time: number) => clamp01((time - .2) / FEED_RAMP_DURATION);
   const progress = rampAt(state.elapsed);
   const previousProgress = rampAt(priorElapsed);
   const span = state.height * .78;
@@ -61,7 +62,7 @@ export function stepSlackFeed(state: SlackFeedState, dt: number, feedRate = 1) {
   const surplus = span * FEED_SURPLUS * progress;
   // Keep the upper lead mostly taut and concentrate new arc length near the
   // receiving end. As feed accumulates, that active zone expands upward.
-  const foldFront = .82 - .61 * progress;
+  const foldFront = .86 - .55 * progress;
   const restWeights = new Float64Array(NODE_COUNT - 1);
   let weightTotal = 0;
   for (let i = 0; i < NODE_COUNT - 1; i++) {
@@ -86,23 +87,26 @@ export function stepSlackFeed(state: SlackFeedState, dt: number, feedRate = 1) {
     const k = i * 2, x = p[k], y = p[k + 1];
     const vx = (x - old[k]) * damping, vy = (y - old[k + 1]) * damping;
 
-    // Feed thrust is concentrated at the nozzle and decays along the strand.
-    // Its tiny lateral component is slowly drifting, not a periodic wobble.
-    const nozzle = Math.exp(-i / 8);
+    // The moving feed front is where new slack enters the active strand.
+    // Applying thrust at the top anchor (as before) moved the taut lead but
+    // did not actually drive the folds where surplus length was introduced.
+    const u = i / last;
+    const nozzle = Math.exp(-Math.abs(u - (foldFront + .025)) / .035);
     const lateralDrift = .42 * Math.sin(state.elapsed * .83 + i * .13)
       + .18 * Math.sin(state.elapsed * .37 - i * .31);
     const thrust = feedVelocity * .38 * nozzle;
     // The first folds collect at the receiving end, then the compressed zone
     // grows upward as more material arrives. This is the spatial consequence
     // of feeding into a fixed span, not a pre-drawn stack of identical loops.
-    const u = i / last;
     const foldRamp = clamp01((u - foldFront) / .1);
     const foldZone = foldRamp * foldRamp * (3 - 2 * foldRamp);
     const foldNoise = Math.sin(state.elapsed * .65 + i * .21)
       + .32 * Math.sin(state.elapsed * .31 - i * .37);
-    // Gravity does the collecting. A restrained drifting impulse only breaks
-    // symmetry at the moving buckle front; it should not draw a wave by itself.
-    const receivingImpulse = width * .34 * progress * foldZone * foldNoise;
+    // A restrained, slowly varying disturbance breaks perfect symmetry at
+    // the buckle front without sweeping the entire strand sideways.
+    // Keep low-level motion alive after feed-rate eases out; otherwise the
+    // formed coil quickly reads as a held drawing rather than loose material.
+    const receivingImpulse = width * .42 * progress * foldZone * foldNoise;
     const gravity = height * .72;
     p[k] = x + vx + (thrust * lateralDrift + receivingImpulse) * dt2;
     p[k + 1] = y + vy + (gravity + thrust) * dt2;
@@ -151,7 +155,10 @@ export function stepSlackFeed(state: SlackFeedState, dt: number, feedRate = 1) {
       for (let j = i + 3; j < NODE_COUNT; j++) {
         const b = j * 2, dx = p[b] - p[a], dy = p[b + 1] - p[a + 1];
         const d2 = dx * dx + dy * dy;
-        const contact = contactBase;
+        // Nodes become farther apart where material has been fed in. Their
+        // contact radius must scale with those links or a long, slack span can
+        // tunnel through another turn between its sparse point samples.
+        const contact = Math.max(contactBase, (restLengths[i] + restLengths[Math.min(j, last - 1)]) * .36);
         const contact2 = contact * contact;
         if (d2 >= contact2 || d2 < 1e-8) continue;
         const d = Math.sqrt(d2), push = (contact - d) / d * .2;
@@ -176,6 +183,28 @@ export function stepSlackFeed(state: SlackFeedState, dt: number, feedRate = 1) {
 
     p[0] = width * .5; p[1] = height * .11;
     const end = last * 2; p[end] = width * .5; p[end + 1] = height * .89;
+  }
+
+  // A rope pile needs tangential friction as well as non-penetration. Without
+  // it, every new fold slides across the previous one and the heap collapses
+  // into a single flat scribble. Apply a small Coulomb-like velocity loss only
+  // to actual non-local contacts, after positional solving is complete.
+  for (let i = 1; i < last - 1; i++) {
+    const a = i * 2;
+    for (let j = i + 3; j < last; j++) {
+      const b = j * 2, dx = p[b] - p[a], dy = p[b + 1] - p[a + 1];
+      const d2 = dx * dx + dy * dy;
+      const frictionRadius = Math.max(3.2, baseRest * .58,
+        (restLengths[Math.min(i, last - 1)] + restLengths[Math.min(j, last - 1)]) * .36);
+      if (d2 >= frictionRadius * frictionRadius || d2 < 1e-8) continue;
+      const d = Math.sqrt(d2), tx = -dy / d, ty = dx / d;
+      const viX = p[a] - old[a], viY = p[a + 1] - old[a + 1];
+      const vjX = p[b] - old[b], vjY = p[b + 1] - old[b + 1];
+      const relativeTangent = (viX - vjX) * tx + (viY - vjY) * ty;
+      const impulse = relativeTangent * .22;
+      old[a] += tx * impulse * .5; old[a + 1] += ty * impulse * .5;
+      old[b] -= tx * impulse * .5; old[b + 1] -= ty * impulse * .5;
+    }
   }
 }
 
