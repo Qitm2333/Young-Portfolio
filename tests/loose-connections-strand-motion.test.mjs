@@ -4,7 +4,8 @@ import { createServer } from 'vite';
 const server = await createServer({ logLevel: 'silent', server: { middlewareMode: true }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
 after(() => server.close());
 const { phraseCurve, joinedCord } = await server.ssrLoadModule('/projects/loose-connections/strands/curves.ts');
-const { spoolFrame, spoolTiming, SPOOL_DURATION, SPOOL_FEED_END, SPOOL_PULL_START, SPOOL_PULL_END } = await server.ssrLoadModule('/projects/loose-connections/strands/SpoolMotion.ts');
+const { spoolPlayer, spoolFrame, spoolPeriod } = await server.ssrLoadModule('/projects/loose-connections/strands/SpoolMotion.ts');
+const { createSlackFeed, stepSlackFeed, slackFeedPoints, slackCycleDuration } = await server.ssrLoadModule('/projects/loose-connections/strands/SlackFeedSimulation.ts');
 const { layoutPhrase, pathLengths, atDistance } = await server.ssrLoadModule('/projects/loose-connections/strands/phrase-layout.ts');
 const { PhraseRope } = await server.ssrLoadModule('/projects/loose-connections/strands/PhraseRope.ts');
 const { DEFAULT_PHYSICS } = await server.ssrLoadModule('/projects/loose-connections/hanging/physics.ts');
@@ -12,71 +13,53 @@ const { defaultStudyWind } = await server.ssrLoadModule('/projects/loose-connect
 const { strandTextStyle, STRAND_FONTS, STRAND_ACCENTS } = await server.ssrLoadModule('/projects/loose-connections/strands/fonts.ts');
 
 const formats = [[1080,1440],[1440,1080]];
-test('feed integrates a smooth velocity ramp, pauses briefly, then extracts and loops deterministically', () => {
+test('02 follows the line study through feed, dip and pull in both crops', () => {
   for (const [w,h] of formats) {
-    let last = 0;
-    for (let t = 0; t <= SPOOL_DURATION - .01; t += .025) {
-      const f = spoolTiming(t,w,h);
-      assert.ok(f.feed >= last - 1e-8); last = f.feed;
-      assert.ok(f.pull >= 0 && f.pull <= 1);
-    }
-    assert.equal(spoolTiming(0,w,h).feed,h*.12);
-    assert.ok(Math.abs(spoolTiming(SPOOL_FEED_END,w,h).feed-spoolTiming(0,w,h).total)<1e-8);
-    assert.equal(spoolTiming((SPOOL_FEED_END+SPOOL_PULL_START)/2,w,h).phase,'hold');
-    assert.equal(spoolTiming(SPOOL_PULL_START+.1,w,h).phase,'pull');
-    assert.equal(spoolTiming(SPOOL_PULL_END+.1,w,h).phase,'clear');
-    assert.deepEqual(spoolFrame(SPOOL_DURATION,w,h),spoolFrame(0,w,h));
-    assert.ok(spoolFrame(SPOOL_PULL_END+.1,w,h).points.every(p=>p.y < -h*.3));
-    const epsilon=.001;
-    assert.ok((spoolTiming(epsilon,w,h).feed-spoolTiming(0,w,h).feed)/epsilon < .01);
-    assert.ok((spoolTiming(SPOOL_FEED_END,w,h).feed-spoolTiming(SPOOL_FEED_END-epsilon,w,h).feed)/epsilon < .01);
-  }
-});
-test('folds conserve every material segment rather than scaling or stretching the strand', () => {
-  for (const [w,h] of formats) for (let t=0;t<SPOOL_DURATION;t+=.05) {
-    const f=spoolFrame(t,w,h), ds=f.feed/(f.points.length-1);
-    assert.ok(Math.abs(f.lengths.at(-1)-f.feed)<1e-7);
-    for(let i=1;i<f.points.length;i++) {
-      assert.ok(Number.isFinite(f.points[i].x)&&Number.isFinite(f.points[i].y));
-      assert.ok(Math.abs(Math.hypot(f.points[i].x-f.points[i-1].x,f.points[i].y-f.points[i-1].y)-ds)<1e-8);
-    }
-    for(const p of f.points.filter(p=>p.y>0&&p.y<h)) {
-      assert.ok(p.x>Math.min(w,h)*.05 && p.x<w-Math.min(w,h)*.05,'leave lateral safety space for the symbols');
-    }
-  }
-});
-test('fixed material flows continuously, including entrance, feed stop, and tension onset', () => {
-  for (const [w,h] of formats) {
-    let last=spoolFrame(0,w,h);
-    for(let t=1/60;t<SPOOL_DURATION;t+=1/60) {
-      const f=spoolFrame(t,w,h);
-      assert.ok(Math.abs(f.bendAmplitude-last.bendAmplitude)<.08,'no solver branch flips');
-      for(let d=0;d<Math.min(last.feed,f.feed);d+=150) {
-        const p=atDistance(f.points,f.lengths,d), q=atDistance(last.points,last.lengths,d);
-        assert.ok(Math.hypot(p.x-q.x,p.y-q.y)<Math.min(w,h)*.09,'no teleporting material');
+    const rate = 1.9, play = spoolPlayer(w,h,rate), state = createSlackFeed(w,h);
+    let previous = 0;
+    for (const step of [0,72,228,324,378,441,510]) {
+      while (previous < step) { stepSlackFeed(state,1/120,rate,true); previous++; }
+      const raw = slackFeedPoints(state), f = play(step/120);
+      assert.deepEqual(f.points[0],raw[0]);
+      assert.deepEqual(f.points.at(-1),raw.at(-1));
+      for (let i=1; i<raw.length-1; i++) {
+        assert.equal(f.points[2*i].x,(raw[i].x+raw[i+1].x)/2);
+        assert.equal(f.points[2*i].y,(raw[i].y+raw[i+1].y)/2);
       }
-      last=f;
     }
-    const f=spoolFrame(5.1,w,h), g=spoolFrame(5.2,w,h);
-    assert.equal(f.feed,g.feed);
-    assert.ok(f.points.some((p,i)=>Math.hypot(p.x-g.points[i].x,p.y-g.points[i].y)>2),'the gathered strand remains alive, not frozen in a stored pose');
   }
 });
-const headingVariation=(points,start,end)=>{
-  const angles=[];
-  for(let i=start+1;i<end;i++)angles.push(Math.atan2(points[i].y-points[i-1].y,points[i].x-points[i-1].x));
-  return angles.slice(1).reduce((v,a,i)=>v+Math.abs(Math.atan2(Math.sin(a-angles[i]),Math.cos(a-angles[i]))),0);
-};
-test('tension opens the head first while the lower folds remain curved and moving', () => {
-  for(const [w,h] of formats) {
-    const f=spoolFrame(7.2,w,h), g=spoolFrame(7.3,w,h);
-    const top=headingVariation(f.points,0,128), lower=headingVariation(f.points,256,640);
-    assert.ok(top<lower*.02);
-    assert.ok(lower>Math.PI*2);
-    assert.ok(f.points.slice(256).some((p,j)=>Math.hypot(p.x-g.points[j+256].x,p.y-g.points[j+256].y)>2));
-    assert.equal(f.points.at(-1).x,w*.5);
-    assert.ok(f.points.at(-1).y>h*.95,'tail follows later, not a whole-strand translation');
+test('material stays ordered, follows both guides and does not squeeze into the first ripple', () => {
+  const h=1440, state=createSlackFeed(1080,h);
+  for (let i=0; i<555; i++) {
+    stepSlackFeed(state,1/120,1.9,true);
+    const f=spoolFrame(state);
+    const top = state.withdrawn + (.5-state.settings.span/2)*h;
+    assert.ok(Math.abs(f.distanceAt(top)-(state.top*h-f.points[0].y)) < 1e-6);
+    if (state.elapsed > 2.4) {
+      const inlet = state.inlet*h + state.supplied;
+      assert.ok(Math.abs(f.length-f.distanceAt(inlet)-(f.points.at(-1).y-state.inlet*h)) < 1e-5);
+    }
+    for (let d=top; d<top+f.length; d+=50) assert.ok(f.distanceAt(d+50)-f.distanceAt(d)>48);
   }
+});
+test('the next print repeat returns to the same visible marks at the loop boundary', () => {
+  for (const [w,h] of formats) for (const rate of [1,1.9,2]) {
+    const play=spoolPlayer(w,h,rate), first=play(0), end=play(slackCycleDuration(rate));
+    for (let d=.18*h; d<.83*h; d+=35) {
+      const a=atDistance(first.points,first.lengths,first.distanceAt(d));
+      const b=atDistance(end.points,end.lengths,end.distanceAt(d+spoolPeriod(h)));
+      assert.ok(Math.hypot(a.x-b.x,a.y-b.y)<1);
+    }
+  }
+});
+test('backward seeking and replay recover the same folded artwork', () => {
+  const play=spoolPlayer(1080,1440,1.9), fold=play(2.7);
+  const dip=play(3.14), pull=play(3.7);
+  assert.ok(dip.distanceAt(400)>fold.distanceAt(400)+100);
+  assert.ok(pull.distanceAt(400)<fold.distanceAt(400)-500);
+  assert.deepEqual(play(2.7).points,fold.points);
+  assert.deepEqual(play(0).points,spoolPlayer(1080,1440,1.9)(0).points);
 });
 test('font choices retain real individual styles and provide a uniform-type option', () => {
   assert.equal(STRAND_FONTS.length,7); assert.equal(STRAND_ACCENTS.length,4);

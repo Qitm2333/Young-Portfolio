@@ -1,74 +1,49 @@
 import { pathLengths, type Point } from './phrase-layout';
+import { createSlackFeed, DEFAULT_SLACK_FEED, slackCycleDuration, slackFeedPoints, stepSlackFeed, type SlackFeedState } from './SlackFeedSimulation';
 
-export const SPOOL_DURATION = 10.8;
-export const SPOOL_FEED_END = 4.8;
-export const SPOOL_PULL_START = 5.5;
-export const SPOOL_PULL_END = 9.3;
-const TAU = Math.PI * 2;
-const clamp = (x: number) => Math.max(0, Math.min(1, x));
-const ease = (x: number) => { const t = clamp(x); return t * t * t * (10 + t * (-15 + 6 * t)); };
-const rampIntegral = (t: number, r: number) => t <= 0 ? 0 : t < r ? t / 2 - r * Math.sin(Math.PI * t / r) / (2 * Math.PI) : t - r / 2;
+// One repeat is the stored slack plus the net travel through both guides
+// (23.5% lift less a 4% dip). Check against the solver at the loop boundary.
+export const spoolPeriod = (height: number) => height * DEFAULT_SLACK_FEED.surplus * (1 + .235 - .04);
 
-export function spoolTiming(time: number, width: number, height: number) {
-  const t = ((time % SPOOL_DURATION) + SPOOL_DURATION) % SPOOL_DURATION;
-  const unit = Math.min(width, height), total = unit * 5.2;
-  const u = Math.min(t, SPOOL_FEED_END), ramp = .65;
-  // Integrating feed velocity keeps acceleration continuous without spending
-  // half the entrance easing towards the actual transport speed.
-  const progress = (rampIntegral(u, ramp) - rampIntegral(u - SPOOL_FEED_END + ramp, ramp)) / (SPOOL_FEED_END - ramp);
-  const feed = height * .12 + (total - height * .12) * progress;
-  const pull = ease((t - SPOOL_PULL_START) / (SPOOL_PULL_END - SPOOL_PULL_START));
-  return { time: t, feed, total, pull,
-    phase: t < SPOOL_FEED_END ? 'feed' : t < SPOOL_PULL_START ? 'hold' : t < SPOOL_PULL_END ? 'pull' : 'clear' };
+/** Sample the same quadratic midpoints as the line study. The cord, lettering
+ * and glyph centres all use this one arc-length table. */
+export function spoolFrame(state: SlackFeedState) {
+  const raw = slackFeedPoints(state);
+  const points: Point[] = [raw[0]];
+  for (let i = 1; i < raw.length - 1; i++) {
+    const a = raw[i - 1], b = raw[i], c = raw[i + 1];
+    points.push({ x: (a.x + 6 * b.x + c.x) / 8, y: (a.y + 6 * b.y + c.y) / 8 });
+    points.push({ x: (b.x + c.x) / 2, y: (b.y + c.y) / 2 });
+  }
+  points.push(raw.at(-1)!);
+  const lengths = pathLengths(points);
+  // Zero on the print is the top edge of the unzoomed paper at rest.
+  // The moving guide also takes up part of the straight lead.
+  const lift = (.5 - state.settings.span / 2 - state.top) * state.height;
+  const offset = -points[0].y - state.withdrawn - lift;
+  const length = lengths.at(-1)!;
+  // Register the other end against the inlet. Allow the tiny opening wave to
+  // reveal the print by visible length, without cramming in hidden slack.
+  const end = length - (raw.at(-1)!.y - state.inlet * state.height);
+  const start = state.top * state.height - raw[0].y;
+  const mismatch = length - state.feed;
+  const correction = Math.max(-.025 * (end - start), mismatch);
+  function distanceAt(material: number) {
+    const d = material + offset;
+    const u = Math.min(1, Math.max(0, (d - start) / (end - start - correction)));
+    return d + correction * u;
+  }
+  return { points, lengths, length, distanceAt };
 }
 
-/** An inextensible planar strand driven by a travelling bend field. Integrating
- * unit tangents gives material coordinates directly: no projected coil, no path
- * resampling, and no pose interpolation. Excess injected length increases bend
- * amplitude; a tension front removes that slack from the leading end first.
- * This is an art-directed rod model, not a general-purpose dynamics solver. */
-export function spoolFrame(time: number, width: number, height: number) {
-  const timing = spoolTiming(time, width, height);
-  const { feed, pull, time: t } = timing, unit = Math.min(width, height);
-  const count = 640, ds = feed / count;
-  const lead = unit * .48, slack = Math.max(0, feed - lead);
-  const span = Math.min(feed, lead + height * .48 * Math.tanh(slack / (height * .48)));
-  const tailY = height * 1.06 - height * 1.4 * pull ** 3;
-  // Short end sections stay straight. The material receives a continuously
-  // transported curvature wave, with slow, unequal modulation rather than noise.
-  const bends = new Float64Array(count);
-  for (let i = 0; i < count; i++) {
-    const s = (i + .5) * ds, m = feed - s;
-    const neck = ease(s / (unit * .22)) * ease(m / (unit * .25));
-    const phase = TAU * s / (unit * 1.15) - t * .75 + .38 * Math.sin(s / unit * 1.3 - t * .31);
-    const unequal = .92 + .08 * Math.sin(s / unit * 2.1 - t * .48 + .6);
-    bends[i] = neck * unequal * (Math.sin(phase) + .12 * Math.sin(phase * 2 + .65));
-  }
-  const integrate = (amplitude: number, release: boolean, output = false, bias = 0) => {
-    const points: Point[] = output ? [{ x: 0, y: 0 }] : [];
-    let x = 0, y = 0;
-    for (let i = 0; i < count; i++) {
-      const m = 1 - (i + .5) / count;
-      const gate = release ? 1 - ease((pull * 1.6 - m) / .6) : 1;
-      const angle = -Math.PI / 2 + (amplitude * bends[i] + bias) * gate;
-      x += ds * Math.cos(angle); y += ds * Math.sin(angle);
-      if (output) points.push({ x, y });
-    }
-    return { x, y, points };
+/** Keep playback and timeline scrubbing on the same fixed solver steps. */
+export function spoolPlayer(width: number, height: number, rate: number) {
+  const duration = slackCycleDuration(rate), fixed = 1 / 120;
+  let state = createSlackFeed(width, height), steps = 0;
+  return (time: number) => {
+    const target = Math.floor(Math.min(time, duration) / fixed + 1e-8);
+    if (target < steps) { state = createSlackFeed(width, height); steps = 0; }
+    while (steps < target) { stepSlackFeed(state, fixed, rate, true); steps++; }
+    return spoolFrame(state);
   };
-  // Solve slack against endpoint separation with a scalar bracket. A two-variable
-  // heading/amplitude Newton solve can change branches as folds pass the nozzle.
-  let lo = 0, hi = 2.9;
-  for (let i = 0; i < 18; i++) {
-    const mid = (lo + hi) / 2, p = integrate(mid, false);
-    if (Math.hypot(p.x, p.y) > span) lo = mid; else hi = mid;
-  }
-  const amplitude = (lo + hi) / 2;
-  const rest = integrate(amplitude, false);
-  const bias = -Math.PI / 2 - Math.atan2(rest.y, rest.x);
-  const beta = Math.atan2(Math.sin(bias), Math.cos(bias));
-  const raw = integrate(amplitude, true, true, beta).points;
-  const points = raw.map(p => ({ x: width * .5 + p.x, y: tailY + p.y })).reverse();
-  const lengths = pathLengths(points);
-  return { ...timing, points, lengths, bendAmplitude: amplitude, rise: tailY - points[0].y };
 }
