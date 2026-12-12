@@ -29,8 +29,9 @@ const wordStrand: Pendant[] = [
 export function Wave({lang}: {lang: 'en' | 'zh'}) {
   const label = (en: string, zh: string) => lang === 'en' ? en : zh;
   const [mode, choose] = useState(initialMode);
-  const [wash, setWash] = useState(initialWash);
+  const [selectedWash, setWash] = useState(initialWash);
   const [background, setBackground] = useState(initialPaper);
+  const wash = background === 'original' && selectedWash !== 'spread' && selectedWash !== 'sweep' ? 'base' : selectedWash;
   const preset = mode.id === 'flow' ? 'flow' : 'base';
   const [controls, setControls] = useState(presets);
   const [paper, setPaper] = useState(() => ({ ...printDefaults, softLight: new URLSearchParams(location.search).get('glow') !== '0' }));
@@ -205,7 +206,7 @@ export function Wave({lang}: {lang: 'en' | 'zh'}) {
   }
   return <>
     <Board settings={settings} heading="Connection" spacing={90}
-      background={background === 'original' ? undefined : <WavePaper id={background} waveCanvas={waveCanvas} wash={wash} open={flow ? open : undefined} />}
+      background={<WavePaper id={background} waveCanvas={waveCanvas} wash={wash} playing={playing} open={flow ? open : undefined} />}
       question={label('When I move, what moves with me?', '我在这头轻轻一拉，那头会发生什么？')}>
       {showWords && <mask id="word-gaps" maskUnits="userSpaceOnUse" x="0" y="-400" width="1000" height="1000">
         <rect y="-400" width="1000" height="1000" fill="white" />
@@ -234,7 +235,7 @@ export function Wave({lang}: {lang: 'en' | 'zh'}) {
         </button>)}
       </div>
       <PaperPicker value={background} onChange={setBackground} lang={lang} />
-      {flow && background !== 'original' && <WashPicker value={wash} onChange={setWash} lang={lang} />}
+      {flow && <WashPicker paperId={background} value={wash} onChange={setWash} lang={lang} />}
       <section>
         <Tools {...print} playing={playing} play={play} onReset={reset}>
           {flow && <button className="flow-toggle" aria-expanded={open} title={action} onClick={toggleFlow}>
