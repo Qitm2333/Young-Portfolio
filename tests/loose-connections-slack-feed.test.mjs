@@ -183,28 +183,43 @@ test('successive folds stack without crossing during the default portrait feed a
   }
 });
 
-test('folds lift with the tail still feeding before the upper guide drains the slack', () => {
+test('the same folds dip then rise before the upper guide starts draining slack', () => {
   const state = createSlackFeed(1080, 1440);
-  const step = () => stepSlackFeed(state, 1 / 120, 2, true);
-  for (let i = 0; i < 312; i++) step();
-  const startY = foldCentroid(state), { feed, supplied, withdrawn } = state;
-  for (let i = 0; i < 48; i++) step();
-  assert.ok(state.supplied > supplied && state.withdrawn > withdrawn);
-  assert.ok(Math.abs(state.feed - feed) < 1e-7, 'both guides pass the same length during the lift');
-  assert.ok(foldCentroid(state) < startY - .06, 'the packet moves up before losing length');
-  for (let i = 0; i < 60; i++) step();
-  assert.ok(state.feed < feed, 'take-up now exceeds delivery');
+  const advanceTo = time => {
+    while (state.elapsed < time - 1e-8) stepSlackFeed(state, 1 / 120, 2, true);
+  };
+  advanceTo(5.21);
+  const { feed, supplied, withdrawn } = state;
+  const ids = state.materialIds.slice(80, 220);
+  const packetY = () => {
+    const first = state.materialIds.indexOf(ids[0]);
+    assert.deepEqual(state.materialIds.slice(first, first + ids.length), ids);
+    let sum = 0;
+    for (let i = first; i < first + ids.length; i++) sum += state.points[2 * i + 1];
+    return sum / ids.length / state.height;
+  };
+  const start = packetY();
+  advanceTo(6);
+  const low = packetY(), bottom = state.supplied, top = state.withdrawn;
+  assert.ok(bottom < supplied && top < withdrawn, 'both guides run downward');
+  assert.ok(low > start + .035, 'the original packet sinks');
+  assert.ok(Math.abs(state.feed - feed) < 1e-7);
+  advanceTo(6.63);
+  assert.ok(state.supplied > bottom && state.withdrawn > top, 'both guides reverse');
+  assert.ok(packetY() < low - .025, 'the packet lifts before it unwinds');
+  assert.ok(Math.abs(state.feed - feed) < 1e-7);
+  advanceTo(7.4);
+  assert.ok(state.feed < feed && foldCentroid(state) < start);
 });
 
-test('inlet and upper take-up overlap before the packet drains to its original length', () => {
+test('upper take-up drains the packet to its original length after reversal', () => {
   const state = createSlackFeed(1440, 1080), initialLength = state.feed;
-  let overlap = false;
   for (let i = 0; i < 528; i++) {
-    const { withdrawn, supplied } = state;
     stepSlackFeed(state, 1 / 120, 2, true);
-    if (state.withdrawn > withdrawn && state.supplied > supplied && state.elapsed < 5.2) overlap = true;
+    const count = state.materialIds.length;
+    const active = (count - 5) * state.spacing + state.topLength + state.inletLength;
+    assert.ok(Math.abs(active - state.height * state.settings.span - (state.feed - initialLength)) < 1e-7);
   }
-  assert.ok(overlap, 'the upper guide is already drawing material during the main feed');
   assert.ok(state.materialIds[1] > 1);
   assert.ok(Math.abs(state.feed - initialLength) < 1e-7);
   assert.ok(spread(state) < state.height * .045);
