@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { FoldHorizontal, UnfoldHorizontal } from 'lucide-react';
 import { Board, pieces, printDefaults, PrintControls, Tools } from './Board';
-import { initialPaper, PaperPicker, WavePaper } from './WavePaper';
+import { drawBandWaves, initialPaper, initialWash, PaperPicker, WashPicker, WavePaper } from './WavePaper';
 import { advanceFlow, advanceSpan, exciteFlow, flowMark, initialMode, launchTilt, modes, stillFlow, waveFrame } from './waveMotion';
 
 const base = { tempo: 1, amplitude: 112, wavelength: .72, slack: 1, entryTurn: 60, spinSpeed: 1,
@@ -29,6 +29,7 @@ const wordStrand: Pendant[] = [
 export function Wave({lang}: {lang: 'en' | 'zh'}) {
   const label = (en: string, zh: string) => lang === 'en' ? en : zh;
   const [mode, choose] = useState(initialMode);
+  const [wash, setWash] = useState(initialWash);
   const [background, setBackground] = useState(initialPaper);
   const preset = mode.id === 'flow' ? 'flow' : 'base';
   const [controls, setControls] = useState(presets);
@@ -44,6 +45,9 @@ export function Wave({lang}: {lang: 'en' | 'zh'}) {
   const timeline = useRef<HTMLInputElement>(null);
   const time = useRef<HTMLOutputElement>(null);
   const progress = useRef(0);
+  const waveCanvas = useRef<HTMLCanvasElement>(null);
+  const washSpan = useRef(0);
+  const washPhase = useRef(0);
   const [open, setOpen] = useState(false);
   const aperture = useRef({ span: 0, velocity: 0 });
   const impulse = useRef(stillFlow);
@@ -64,6 +68,7 @@ export function Wave({lang}: {lang: 'en' | 'zh'}) {
   }
   function reset() {
     setBackground('original');
+    setWash('base');
     if (mode.id !== 'knot') setWords(true);
     setControls({ ...controls, [preset]: presets[preset] });
     setPaper(printDefaults);
@@ -73,11 +78,13 @@ export function Wave({lang}: {lang: 'en' | 'zh'}) {
   React.useEffect(() => {
     const url = new URL(location.href);
     url.searchParams.set('wave', mode.id);
+    if (wash === 'base') url.searchParams.delete('wash');
+    else url.searchParams.set('wash',wash);
     if (background === 'original') url.searchParams.delete('paper');
     else url.searchParams.set('paper', background);
     url.searchParams.set('glow', softLight ? '1' : '0');
     history.replaceState(history.state, '', url);
-  }, [mode, softLight, background]);
+  }, [mode, softLight, background, wash]);
 
   useLayoutEffect(() => {
     let last = performance.now(), request = 0;
@@ -118,6 +125,9 @@ export function Wave({lang}: {lang: 'en' | 'zh'}) {
         const transform = `translate(${x} ${y}) rotate(${angle + turn}) scale(${size*scale*factor}) translate(0 ${-center})`;
         forms.current!.children[i].setAttribute('transform', transform);
       });
+      if (waveCanvas.current) {
+        drawBandWaves(waveCanvas.current, background, washPhase.current, washSpan.current);
+      }
       input.value = String(progress.current);
       time.current!.value = (progress.current * mode.seconds).toFixed(2) + ' s';
     }
@@ -125,6 +135,19 @@ export function Wave({lang}: {lang: 'en' | 'zh'}) {
       const dt = Math.max(0, now-last) / 1000;
       last = now;
       const previous = aperture.current;
+      if (waveCanvas.current) {
+        const amount = dt / (open ? .72 : .64);
+        washSpan.current = open ? Math.min(1,washSpan.current+amount) : Math.max(0,washSpan.current-amount);
+        if (playing) {
+          const direction = open ? 1 : -1;
+          const impulse = 1 + 1.7*(1-washSpan.current);
+          washPhase.current = (washPhase.current + direction*dt*tempo*impulse/mode.seconds + 1) % 1;
+        }
+        if (!washSpan.current) washPhase.current = 0;
+      } else {
+        washSpan.current = Number(open);
+        washPhase.current = progress.current;
+      }
       if (flow) {
         aperture.current = advanceSpan(previous.span, previous.velocity, open, dt);
         if (!open && aperture.current.span === 0) {
@@ -149,7 +172,8 @@ export function Wave({lang}: {lang: 'en' | 'zh'}) {
     }
     function schedule() {
       const transitioning = flow && (aperture.current.span !== Number(open) || aperture.current.velocity !== 0);
-      if (transitioning || (playing && (!flow || open))) request = requestAnimationFrame(tick);
+      const paperMoving = waveCanvas.current && washSpan.current !== Number(open);
+      if (paperMoving || transitioning || (playing && (!flow || open))) request = requestAnimationFrame(tick);
     }
     function seek() {
       cancelAnimationFrame(request);
@@ -161,13 +185,15 @@ export function Wave({lang}: {lang: 'en' | 'zh'}) {
         fed.current = 1;
       }
       progress.current = input.valueAsNumber;
+      washPhase.current = progress.current;
+      if (flow) washSpan.current = 1;
       paint();
     }
     input.addEventListener('input', seek);
     paint();
     schedule();
     return () => { cancelAnimationFrame(request); input.removeEventListener('input',seek); };
-  }, [mode, strand, flow, open, playing, tempo, decayMs, amplitude, wavelength, slack, entryTurn, spinSpeed, scale]);
+  }, [mode, strand, flow, open, background, wash, playing, tempo, decayMs, amplitude, wavelength, slack, entryTurn, spinSpeed, scale]);
 
   function slider(key: keyof typeof base,
     name: string, min: number, max: number, step: number, unit = '') {
@@ -179,7 +205,7 @@ export function Wave({lang}: {lang: 'en' | 'zh'}) {
   }
   return <>
     <Board settings={settings} heading="Connection" spacing={90}
-      background={background === 'original' ? undefined : <WavePaper id={background} open={flow ? open : undefined} />}
+      background={background === 'original' ? undefined : <WavePaper id={background} waveCanvas={waveCanvas} wash={wash} open={flow ? open : undefined} />}
       question={label('When I move, what moves with me?', '我在这头轻轻一拉，那头会发生什么？')}>
       {showWords && <mask id="word-gaps" maskUnits="userSpaceOnUse" x="0" y="-400" width="1000" height="1000">
         <rect y="-400" width="1000" height="1000" fill="white" />
@@ -199,6 +225,7 @@ export function Wave({lang}: {lang: 'en' | 'zh'}) {
             if (option === mode) return;
             impulse.current = stillFlow;
             aperture.current = { span: 0, velocity: 0 };
+            washPhase.current = washSpan.current = 0;
             progress.current = fed.current = 0;
             setOpen(false);
             choose(option);
@@ -207,6 +234,7 @@ export function Wave({lang}: {lang: 'en' | 'zh'}) {
         </button>)}
       </div>
       <PaperPicker value={background} onChange={setBackground} lang={lang} />
+      {flow && background !== 'original' && <WashPicker value={wash} onChange={setWash} lang={lang} />}
       <section>
         <Tools {...print} playing={playing} play={play} onReset={reset}>
           {flow && <button className="flow-toggle" aria-expanded={open} title={action} onClick={toggleFlow}>

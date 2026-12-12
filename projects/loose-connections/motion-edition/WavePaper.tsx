@@ -43,13 +43,23 @@ export function initialPaper(): PaperId {
 }
 
 // One deterministic print per study, reused by both the swatch and the stage.
-const sheets = new Map<PaperId, string>();
+const sheets = new Map<PaperId, {canvas: HTMLCanvasElement; url: string}>();
 function sheet(id: PaperId) {
   const cached = sheets.get(id);
   if (cached) return cached;
   const canvas = document.createElement('canvas');
-  const w = canvas.width = 540, h = canvas.height = 720;
+  canvas.width = 540;
+  canvas.height = 720;
+  paintSheet(canvas, id, 0);
+  const result = {canvas, url: canvas.toDataURL()};
+  sheets.set(id, result);
+  return result;
+}
+
+function paintSheet(canvas: HTMLCanvasElement, id: PaperId, spread: number) {
+  const {width:w, height:h} = canvas;
   const ctx = canvas.getContext('2d')!;
+  ctx.globalAlpha = 1;
   ctx.fillStyle = paper;
   ctx.fillRect(0, 0, w, h);
   let seed = 41;
@@ -64,7 +74,9 @@ function sheet(id: PaperId) {
       ctx.globalAlpha = density * Math.pow(1-edge*edge, 1.6) * (.83+.17*rand());
       ctx.fillStyle = ink;
       if (cut) {
-        const gradient = ctx.createLinearGradient(0,0,w,0);
+        // Extend each gradient through its centre, keeping every scanline intact.
+        const extension = w * spread * (cut === 'shore' ? .39 : .52);
+        const gradient = ctx.createLinearGradient(-extension,0,w+extension,0);
         const clear = ink + '00';
         const extent = .045 + .34 * Math.pow(edge, .65) + rand()*.026;
         if (cut === 'shore' || cut === 'mirror') {
@@ -87,9 +99,44 @@ function sheet(id: PaperId) {
       row += rows;
     }
   }
-  const url = canvas.toDataURL();
-  sheets.set(id, url);
-  return url;
+  ctx.globalAlpha = 1;
+}
+
+function SpreadWash({id, open}: {id: PaperId; open: boolean}) {
+  const canvas = React.useRef<HTMLCanvasElement>(null);
+  const motion = React.useRef({ position: Number(open), velocity: 0 });
+  React.useLayoutEffect(() => {
+    const state = motion.current;
+    const goal = Number(open);
+    const rate = open ? 5.7 : 6.6;
+    let last = performance.now(), request = 0;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      state.position = goal;
+      state.velocity = 0;
+    }
+    function draw(now: number) {
+      // Critical damping keeps the speed continuous on a mid-gesture reversal.
+      const dt = Math.max(0, now-last)/1000;
+      last = now;
+      const offset = state.position-goal;
+      const slope = state.velocity + rate*offset;
+      const decay = Math.exp(-rate*dt);
+      state.position = goal + (offset + slope*dt)*decay;
+      state.velocity = (state.velocity - rate*slope*dt)*decay;
+      if (Math.abs(state.position-goal) < .0005 && Math.abs(state.velocity) < .004) {
+        state.position = goal;
+        state.velocity = 0;
+      } else {
+        request = requestAnimationFrame(draw);
+      }
+      paintSheet(canvas.current!, id, state.position);
+    }
+    draw(last);
+    return () => cancelAnimationFrame(request);
+  }, [id,open]);
+  return <foreignObject width="1080" height="1440">
+    <canvas ref={canvas} width="540" height="720" style={{display:'block',width:'100%',height:'100%'}} />
+  </foreignObject>;
 }
 
 function MovingWash({id, open}: {id: PaperId; open: boolean}) {
@@ -97,7 +144,7 @@ function MovingWash({id, open}: {id: PaperId; open: boolean}) {
   // The gradient is curved so the area around the strand clears first.
   return <g className="moving-wash" data-open={open}>
     <defs>
-      <image id="wash-print" href={sheet(id)} width="1080" height="1440" />
+      <image id="wash-print" href={sheet(id).url} width="1080" height="1440" />
       <radialGradient id="wash-feather" cx=".95" cy=".5" r=".68"
         gradientTransform="translate(0 .5) scale(1 2.25) translate(0 -.5)">
         <stop offset=".39" stopColor="white" stopOpacity="0" />
@@ -118,9 +165,169 @@ function MovingWash({id, open}: {id: PaperId; open: boolean}) {
   </g>;
 }
 
-export function WavePaper({id, open}: {id: PaperId; open?: boolean}) {
+const motions = [
+  ['base', 'Original', '原版'], ['bloom', 'Gust', '气浪'],
+  ['current', 'Current', '交错'], ['margin', 'Margins', '退潮'],
+  ['spread', 'Spread', '舒展'],
+] as const;
+export type Wash = typeof motions[number][0];
+export function initialWash(): Wash {
+  const name = new URLSearchParams(location.search).get('wash');
+  return motions.find(([id]) => id === name)?.[0] ?? 'base';
+}
+
+export function WashPicker({value, onChange, lang}: {value: Wash; onChange: (id: Wash) => void; lang: 'zh'|'en'}) {
+  return <div className="wash-picker" role="group" aria-label={lang === 'en' ? 'Paper motion' : '背景动效'}>
+    {motions.map(([id,en,zh]) => <button key={id} aria-pressed={id===value} onClick={()=>onChange(id)}>
+      {lang === 'en' ? en : zh}
+    </button>)}
+  </div>;
+}
+
+function smooth(t: number) {
+  const x = Math.max(0, Math.min(1,t));
+  return x*x*(3-2*x);
+}
+
+// One path per pigment pass. Its upper and lower contours have different phases,
+// so moving crests gather the ink and the wake opens it out again.
+export function drawBandWaves(canvas: HTMLCanvasElement, id: PaperId, phase: number, opening: number) {
+  const ctx = canvas.getContext('2d')!;
+  const { width, height } = canvas;
+  const tau = 2*Math.PI;
+  const samples = 112;
+  const mid = new Float32Array(samples+1);
+  const half = new Float32Array(samples+1);
+  ctx.fillStyle = paper;
+  ctx.fillRect(0,0,width,height);
+  bands[id].forEach(([y,radius,ink,density,cut],i) => {
+    const base = y*height/100;
+    const side = y < 50 ? -1 : 1;
+    const lag = .053*i + (side > 0 ? .09 : 0);
+    const strength = (.24 + .76*smooth((density-.12)/.42)) * (Math.abs(y-50)<20 ? .64 : 1);
+    const depth = height*radius/100;
+    for (let j=0; j<=samples; j++) {
+      const u = 2*j/samples-1;
+      const r = Math.sqrt(u*u+.012)-.11;
+      const travel = tau*(r*(.95+.12*Math.cos(i*1.7))-phase+lag);
+      const envelope = smooth((opening-.42*r)/.58);
+      const gust = envelope*(1+1.8*(1-envelope));
+      const carrier = Math.sin(travel) + .21*Math.sin(2*travel+.64);
+      const swell = Math.cos(travel-.65);
+      const waist = cut === 'mirror' ? .24 + .94*smooth((1-Math.abs(u))/.73)
+        : cut === 'shore' ? .26+.82*smooth(Math.abs(u)/.54) : 1;
+      mid[j] = base + side*strength*gust*height*.037*carrier;
+      half[j] = depth*waist*(1 + .38*strength*envelope*swell);
+    }
+    const tint = ctx.createLinearGradient(0,0,width,0);
+    const values = cut === 'left' ? [1,.78,0] : cut === 'right' ? [0,.78,1]
+      : cut === 'mirror' || cut === 'centre' ? [0,1,0] : cut === 'shore' ? [1,.12,1] : [1,1,1];
+    values.forEach((v,k)=>tint.addColorStop(k/2,ink+Math.round(255*v).toString(16).padStart(2,'0')));
+    ctx.fillStyle = tint;
+    // Translucent nested contours give the ink a soft edge without an image filter.
+    const passes = Math.min(24, Math.ceil(depth*.48));
+    for (let n=passes; n>0; n--) {
+      const t = n/passes;
+      const outer = (1-t*t)**1.6, inner = (1-((n-1)/passes)**2)**1.6;
+      ctx.globalAlpha = density*(inner-outer)/(1-density*outer);
+      ctx.beginPath();
+      for (let j=0; j<=samples; j++) ctx.lineTo(j*width/samples,mid[j]-t*half[j]);
+      for (let j=samples; j>=0; j--) ctx.lineTo(j*width/samples,mid[j]+t*half[j]);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  });
+}
+
+// Keep the original scanlines and pigment. Alter where the ink settles, never the grain.
+function printMotion(ctx: CanvasRenderingContext2D, source: HTMLCanvasElement, id: PaperId, wash: Wash, phase: number) {
+  const {width:w, height:h} = source;
+  ctx.fillStyle = paper;
+  ctx.fillRect(0,0,w,h);
+  if (!phase) { ctx.drawImage(source,0,0); return; }
+  const p = smooth(phase);
+  if (wash === 'margin') {
+    // Fold the colour towards the margins, compressing the outermost passes first.
+    const edge = (v: number) => Math.round(h*(v - .076*p*Math.sin(2*Math.PI*v)));
+    let top = 0;
+    for (let y=0; y<h; y++) {
+      const bottom = edge((y+1)/h);
+      if (bottom > top) ctx.drawImage(source,0,y,w,1,0,top,w,bottom-top);
+      top = bottom;
+    }
+    return;
+  }
+  ctx.drawImage(source,0,0);
+  ctx.globalAlpha = .54*p;
+  ctx.fillStyle = paper;
+  ctx.fillRect(0,0,w,h);
+  ctx.globalAlpha = 1;
+  bandsForMotion(ctx, id, phase);
+}
+
+function bandsForMotion(ctx: CanvasRenderingContext2D, id: PaperId, phase: number) {
+  const {width:w,height:h} = ctx.canvas;
+  const ramp = (x:number, r:number, ink:string) => {
+    const g = ctx.createLinearGradient(x-r,0,x+r,0);
+    for (const [offset,opacity] of [[0,'00'],[.22,'4a'],[.5,'ff'],[.78,'4a'],[1,'00']] as const) {
+      g.addColorStop(offset,ink+opacity);
+    }
+    ctx.fillStyle = g;
+  };
+  bands[id].forEach(([y,radius,ink,density],i) => {
+    const t = smooth((phase-.15*Math.abs(y-50)/50)/.85);
+    const strength = density * t * (Math.abs(y-50)<21 ? .28 : .72);
+    const height = radius*h/100;
+    const direction = ((i%2===0) !== (y>50)) ? 1 : -1;
+    for (let j=-18; j<=18; j++) {
+      const u = j/18;
+      const line = y*h/100+u*height;
+      const feather = (1-u*u)**2;
+      ctx.globalAlpha = strength * feather;
+      const current = .5 + direction*(.74*(t-.5) + .23*u + .11*Math.sin(4*t+i));
+      ramp(w*current,w*(.68-.25*u*u),ink);
+      ctx.fillRect(0,line,w,height/18+.4);
+    }
+  });
+  ctx.globalAlpha = 1;
+}
+
+function InkStudy({id, wash, open}: {id: PaperId; wash: Wash; open: boolean}) {
+  const canvas = React.useRef<HTMLCanvasElement>(null);
+  const phase = React.useRef(Number(open));
+  React.useLayoutEffect(() => {
+    const target = canvas.current!;
+    const ctx = target.getContext('2d')!;
+    const source = sheet(id).canvas;
+    const goal = Number(open);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) phase.current = goal;
+    let request = 0, last = performance.now();
+    function draw(now: number) {
+      const dt = Math.max(0,now-last)/(open ? 1080 : 860);
+      last = now;
+      const p = phase.current = open ? Math.min(1,phase.current+dt) : Math.max(0,phase.current-dt);
+      printMotion(ctx,source,id,wash,p);
+      const blur = p+2.6*Math.sin(Math.PI*p);
+      target.style.filter = blur<.01 ? 'none' : 'blur('+blur+'px)';
+      if (p!==goal) request = requestAnimationFrame(draw);
+    }
+    draw(last);
+    return () => cancelAnimationFrame(request);
+  }, [id,wash,open]);
+  return <foreignObject width="1080" height="1440">
+    <canvas ref={canvas} width="540" height="720" style={{display:'block',width:'100%',height:'100%'}} />
+  </foreignObject>;
+}
+
+export function WavePaper({id, open, wash, waveCanvas}: {id: PaperId; open?: boolean; wash: Wash; waveCanvas: React.Ref<HTMLCanvasElement>}) {
   return <g aria-hidden="true" pointerEvents="none">
-    {open === undefined ? <image href={sheet(id)} width="1080" height="1440" /> : <MovingWash id={id} open={open} />}
+    {open === undefined ? <image href={sheet(id).url} width="1080" height="1440" /> :
+      wash === 'spread' ? <SpreadWash id={id} open={open} /> :
+      wash === 'base' ? <MovingWash id={id} open={open} /> :
+      wash === 'bloom' ? <foreignObject width="1080" height="1440">
+        <canvas ref={waveCanvas} width="540" height="720" style={{display:'block',width:'100%',height:'100%'}} />
+      </foreignObject> : <InkStudy id={id} wash={wash} open={open} />}
     <image href={fiber} width="1080" height="1440" preserveAspectRatio="xMidYMid slice" opacity=".09" style={{mixBlendMode:'multiply'}} />
   </g>;
 }
@@ -128,7 +335,7 @@ export function WavePaper({id, open}: {id: PaperId; open?: boolean}) {
 export function PaperPicker({value, onChange, lang}: {value: PaperId; onChange: (id: PaperId) => void; lang: 'zh'|'en'}) {
   return <div className="paper-picker" role="group" aria-label={lang === 'en' ? 'Background' : '背景'}>
     {studies.map(([id,en,zh]) => <button key={id} aria-pressed={value===id} onClick={()=>onChange(id)}>
-      <span style={{backgroundImage: id === 'original' ? 'linear-gradient('+wash.join(',')+', '+paper+' 65%)' : 'url('+sheet(id)+')'}} />
+      <span style={{backgroundImage: id === 'original' ? 'linear-gradient('+wash.join(',')+', '+paper+' 65%)' : 'url('+sheet(id).url+')'}} />
       {lang === 'en' ? en : zh}
     </button>)}
   </div>;
