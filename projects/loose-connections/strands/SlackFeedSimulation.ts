@@ -109,7 +109,7 @@ function smoothProgress(time: number, start: number, end: number) {
 function transport(time: number) {
   const dip = smoothProgress(time, 4.45, TURN);
   const rise = smoothProgress(time, TURN, 8.05);
-  return .18 * rise - .04 * dip;
+  return .235 * rise - .04 * dip;
 }
 function initialOffset(u: number, height: number) {
   return height * .0025 * Math.sin(u * Math.PI) ** 2 * Math.sin(u * Math.PI * 5);
@@ -164,9 +164,16 @@ function substep(state: SlackFeedState, h: number, rate: number, pull: boolean) 
   const delivered = slackLength * growth + travel;
   supplyMaterial(state, delivered);
   if (pull) {
+    // Follow the rising packet beyond the crop, leaving a short straight lead.
+    const home = .5 - settings.span / 2;
+    const stroke = Math.min(home - TOP_ANCHOR - .025, slackLength / state.height * .13);
+    const lift = stroke * smoothProgress(state.elapsed, TURN, 7.7);
+    state.top = home - lift;
     const recovery = smoothProgress(state.elapsed, RECOVERY_START, PULL_END);
-    takeUpMaterial(state, slackLength * (transport(state.elapsed) + recovery) - state.withdrawn);
-    state.feed -= state.withdrawn;
+    // The moving guide converts lead into active strand; don't withdraw it twice.
+    const draw = slackLength * (transport(state.elapsed) + recovery);
+    takeUpMaterial(state, draw - lift * state.height - state.withdrawn);
+    state.feed -= draw;
   }
   const { points: p, previous: old, spacing, width, height } = state;
   const count = p.length / 2, driven = count - 3, freeEnd = count - 4, firstFree = settings.clamped ? 3 : 2;
@@ -366,20 +373,36 @@ export function slackFeedPoints(state: SlackFeedState): Point[] {
   const time = state.elapsed;
   // Only ease the silhouette near the straight pose. Leave material history and
   // the fully folded strand untouched, including the dip and reversal.
-  const transition = state.cycling && (time < 2.3 || time > 7.6);
+  const opening = time === 0 || (state.cycling && time < 2.3);
+  const closing = state.cycling && time > 7.8;
+  const center = state.width * .5;
+  const span = state.height * state.settings.span;
+  const advance = Math.min(1, state.supplied / span);
+  // Let a small disturbance travel before the feed opens it into a fold.
+  const seed = smoothProgress(time, 0, .62);
+  const growth = smoothProgress(time, .55, 1.65);
+  const amplitude = span * (.007 * seed + .078 * growth);
   for (let i = 0; i < state.points.length; i += 2) {
     const x = state.points[i], y = state.points[i + 1];
-    if (!transition) { points.push({ x, y }); continue; }
-    const u = clamp((y / state.height - state.top) / state.settings.span, 0, 1);
-    // The lower end starts first. Let the last ripple die out along the same
-    // curve that develops into the first folds of the next pass.
-    const lag = .3 * (1 - u);
-    const opening = 1 - smoothProgress(time, lag, 2 + lag);
-    const closing = smoothProgress(time, 7.6 + lag, CYCLE_END);
-    const ripple = opening * smoothProgress(time, 0, 1) + closing * (1 - smoothProgress(time, PULL_END, CYCLE_END));
-    const seed = initialOffset(u, state.height);
-    const target = state.width * .5 + seed;
-    points.push({ x: x + (target - x) * (opening + closing) + 18 * seed * ripple, y });
+    if (!opening && !closing) { points.push({ x, y }); continue; }
+    if (closing) {
+      // Let the actual tail straighten from the inlet up. Never add a new bend.
+      const distance = clamp((state.inlet * state.height - y) / span, 0, 1);
+      const release = smoothProgress(time, 7.8 + .36 * distance, CYCLE_END);
+      points.push({ x: x + (center - x) * release, y });
+      continue;
+    }
+    // Follow material order: the simulated strand can already double back
+    // vertically before the first small bend is ready to open.
+    if (i <= 2 || i >= state.points.length - 4) { points.push({ x, y }); continue; }
+    const fromTop = state.topLength + (i / 2 - 2) * state.spacing;
+    const u = 1 - fromTop / (span + state.supplied);
+    const phase = u - .38 * advance;
+    const front = smoothProgress(time, .55 * u, .55 * u + .42);
+    const bend = amplitude * front * Math.sin(Math.PI * u) ** 2 * Math.sin(Math.PI * (5 * phase + .2));
+    const blend = smoothProgress(time, .83 + .25 * u, 2.3);
+    const straightY = state.inlet * state.height - u * span;
+    points.push({ x: center + bend + (x - center - bend) * blend, y: straightY + (y - straightY) * blend });
   }
   if (state.settings.clamped) softenGuide(points, state.spacing, false);
   softenGuide(points, state.spacing, true);

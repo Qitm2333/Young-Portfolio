@@ -28,6 +28,7 @@ function linePath(state: SlackFeedState) {
 export function SlackFeedArtwork({ format, palette, paused, speed, rate, settings, guides = false, zh, svgRef, seek, onTime }: Props) {
   const { width, height } = FORMATS[format];
   const path = useRef<SVGPathElement>(null), group = useRef<SVGGElement>(null);
+  const upperGuide = useRef<SVGGElement>(null);
   const current = useRef({ paused, speed, rate, seek, onTime });
   current.current = { paused, speed, rate, seek, onTime };
 
@@ -36,6 +37,7 @@ export function SlackFeedArtwork({ format, palette, paused, speed, rate, setting
     const fixed = 1 / 120;
     const draw = () => {
       path.current?.setAttribute('d', linePath(state));
+      upperGuide.current?.setAttribute('transform', `translate(0 ${height * (state.top - (.5 - settings.span / 2))})`);
       group.current?.setAttribute('data-time', clock.toFixed(3));
       group.current?.setAttribute('data-feed-length', state.feed.toFixed(2));
       group.current?.setAttribute('data-material-count', String(state.materialIds.length - 3));
@@ -79,7 +81,7 @@ export function SlackFeedArtwork({ format, palette, paused, speed, rate, setting
     <Paper width={width} height={height} palette={palette} />
     <g transform={slackFraming(width, height)}>
     {guides && <g stroke={palette.ink} opacity=".45" fill="none" strokeWidth="1.5">
-      {[.5 - settings.span / 2, .5 + settings.span / 2].map((y, i) => <g key={i}><circle cx={width * .5} cy={height * y} r="10" /><path d={`M${width * .5 - 24} ${height * y}h48`} /><text x={width * .5 + 30} y={height * y + 5} fill={palette.ink} stroke="none" fontSize="15">{i ? 'INLET' : settings.clamped ? 'CLAMP' : 'HINGE'}</text></g>)}
+      {[.5 - settings.span / 2, .5 + settings.span / 2].map((y, i) => <g key={i} ref={i === 0 ? upperGuide : undefined}><circle cx={width * .5} cy={height * y} r="10" /><path d={`M${width * .5 - 24} ${height * y}h48`} /><text x={width * .5 + 30} y={height * y + 5} fill={palette.ink} stroke="none" fontSize="15">{i ? 'INLET' : settings.clamped ? 'CLAMP' : 'HINGE'}</text></g>)}
     </g>}
     <g ref={group} data-slack-feed="directional" data-time="0" data-feed-length="0">
       <path ref={path} fill="none" stroke={palette.ink} strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" opacity=".82" />

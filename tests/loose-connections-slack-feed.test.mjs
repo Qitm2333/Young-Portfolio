@@ -194,7 +194,9 @@ test('the loop eases into the first folds and leaves the reversal unmodified', (
     return Math.max(...points.map(p => Math.abs(p.x - state.width / 2)));
   };
   const initial = at(0), onset = at(.2), early = at(.55), open = at(1.2);
-  assert.ok(initial < onset && onset < early && early < open / 2, 'small bends build before the first full fold');
+  assert.ok(initial < onset && onset < early && early < open / 5, 'a faint ripple precedes the first full fold');
+  const firstBend = slackFeedPoints(state);
+  assert.ok(firstBend.every((p, i) => !i || p.y >= firstBend[i - 1].y), 'no premature hook in the first wave');
   at(6);
   assert.deepEqual(slackFeedPoints(state), slackFeedPoints({ ...state, cycling: false }));
   const tail = at(8.18);
@@ -210,6 +212,7 @@ test('the same folds dip then rise before the upper guide starts draining slack'
   };
   advanceTo(5.21);
   const { feed, supplied, withdrawn } = state;
+  const home = state.top;
   const ids = state.materialIds.slice(80, 220);
   const packetY = () => {
     const first = state.materialIds.indexOf(ids[0]);
@@ -219,12 +222,16 @@ test('the same folds dip then rise before the upper guide starts draining slack'
     return sum / ids.length / state.height;
   };
   const start = packetY();
-  advanceTo(6);
+  // Sample one solver tick before reversal; advanceTo can step past its target.
+  advanceTo(6 - 1.9 / 120);
   const low = packetY(), bottom = state.supplied, top = state.withdrawn;
+  assert.equal(state.top, home, 'the upper guide stays put through the dip');
   assert.ok(bottom < supplied && top < withdrawn, 'both guides run downward');
   assert.ok(low > start + .035, 'the original packet sinks');
   assert.ok(Math.abs(state.feed - feed) < 1e-7);
   advanceTo(6.63);
+  assert.ok(state.top < .5 - .5 / 1.55, 'the upper guide travels beyond the visible crop before take-up');
+  assert.equal(state.points[3], state.height * state.top);
   assert.ok(state.supplied > bottom && state.withdrawn > top, 'both guides reverse');
   assert.ok(packetY() < low - .025, 'the packet lifts before it unwinds');
   assert.ok(Math.abs(state.feed - feed) < 1e-7);
@@ -238,7 +245,7 @@ test('upper take-up drains the packet to its original length after reversal', ()
     stepSlackFeed(state, 1 / 120, 2, true);
     const count = state.materialIds.length;
     const active = (count - 5) * state.spacing + state.topLength + state.inletLength;
-    assert.ok(Math.abs(active - state.height * state.settings.span - (state.feed - initialLength)) < 1e-7);
+    assert.ok(Math.abs(active - state.height * (state.inlet - state.top) - (state.feed - initialLength)) < 1e-7);
   }
   assert.ok(state.materialIds[1] > 1);
   assert.ok(Math.abs(state.feed - initialLength) < 1e-7);
