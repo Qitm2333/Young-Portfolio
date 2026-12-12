@@ -43,7 +43,7 @@ export type SlackFeedState = {
   points: Float64Array; previous: Float64Array; restTurn: Float64Array;
   /** Stable material identities. Zero is a spatial guide, not material. */
   materialIds: Uint32Array; nextMaterialId: number;
-  pendingTime: number; elapsed: number; feed: number; spacing: number; inletLength: number; supplied: number;
+  cycling: boolean; pendingTime: number; elapsed: number; feed: number; spacing: number; inletLength: number; supplied: number;
   topLength: number; withdrawn: number; top: number; inlet: number; settings: SlackFeedSettings;
 };
 export function createSlackFeed(width: number, height: number, input: Partial<SlackFeedSettings> = {}): SlackFeedState {
@@ -61,7 +61,7 @@ export function createSlackFeed(width: number, height: number, input: Partial<Sl
   }
   points[count * 2 - 2] = width * .5; points[count * 2 - 1] = height * BOTTOM_ANCHOR;
   return { width, height, points, previous: points.slice(), restTurn: new Float64Array(count), materialIds, nextMaterialId: segments + 1,
-    pendingTime: 0, elapsed: 0, feed: height * (BOTTOM_ANCHOR - TOP_ANCHOR), spacing, inletLength: spacing,
+    cycling: false, pendingTime: 0, elapsed: 0, feed: height * (BOTTOM_ANCHOR - TOP_ANCHOR), spacing, inletLength: spacing,
     supplied: 0, topLength: spacing, withdrawn: 0, top, inlet, settings };
 }
 function feedProgress(time: number) {
@@ -308,6 +308,7 @@ function substep(state: SlackFeedState, h: number, rate: number, pull: boolean) 
 }
 export function stepSlackFeed(state: SlackFeedState, dt: number, feedRate = 1, pull = false) {
   const duration = clamp(dt, 0, 1 / 30); if (!duration) return;
+  state.cycling = pull;
   const rate = clamp(feedRate, .2, 4);
   // Faster playback must not skip contacts by pulling several links through
   // a guide at once. Advance the calibrated cycle in whole solver ticks.
@@ -362,13 +363,23 @@ function softenGuide(points: Point[], spacing: number, atInlet: boolean) {
 }
 export function slackFeedPoints(state: SlackFeedState): Point[] {
   const points: Point[] = [];
-  // Ease only the residual deflection into the opening silhouette at the loop seam.
-  const settle = state.withdrawn > 0 ? smoothProgress(state.elapsed, PULL_END, CYCLE_END) : 0;
+  const time = state.elapsed;
+  // Only ease the silhouette near the straight pose. Leave material history and
+  // the fully folded strand untouched, including the dip and reversal.
+  const transition = state.cycling && (time < 2.3 || time > 7.6);
   for (let i = 0; i < state.points.length; i += 2) {
     const x = state.points[i], y = state.points[i + 1];
+    if (!transition) { points.push({ x, y }); continue; }
     const u = clamp((y / state.height - state.top) / state.settings.span, 0, 1);
-    const target = state.width * .5 + initialOffset(u, state.height);
-    points.push({ x: x + (target - x) * settle, y });
+    // The lower end starts first. Let the last ripple die out along the same
+    // curve that develops into the first folds of the next pass.
+    const lag = .3 * (1 - u);
+    const opening = 1 - smoothProgress(time, lag, 2 + lag);
+    const closing = smoothProgress(time, 7.6 + lag, CYCLE_END);
+    const ripple = opening * smoothProgress(time, 0, 1) + closing * (1 - smoothProgress(time, PULL_END, CYCLE_END));
+    const seed = initialOffset(u, state.height);
+    const target = state.width * .5 + seed;
+    points.push({ x: x + (target - x) * (opening + closing) + 18 * seed * ripple, y });
   }
   if (state.settings.clamped) softenGuide(points, state.spacing, false);
   softenGuide(points, state.spacing, true);

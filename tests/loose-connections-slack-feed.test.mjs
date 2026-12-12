@@ -4,7 +4,7 @@ import { createServer } from 'vite';
 
 const server = await createServer({ logLevel: 'silent', server: { middlewareMode: true }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
 after(() => server.close());
-const { createSlackFeed, stepSlackFeed, SLACK_FEED_DURATION } = await server.ssrLoadModule('/projects/loose-connections/strands/SlackFeedSimulation.ts');
+const { createSlackFeed, stepSlackFeed, slackFeedPoints, SLACK_FEED_DURATION } = await server.ssrLoadModule('/projects/loose-connections/strands/SlackFeedSimulation.ts');
 
 function advance(seconds, rate = 1) {
   const state = createSlackFeed(1080, 1440), dt = 1 / 120;
@@ -181,6 +181,26 @@ test('successive folds stack without crossing during the default portrait feed a
       }
     }
   }
+});
+
+test('the loop eases into the first folds and leaves the reversal unmodified', () => {
+  const state = createSlackFeed(1080, 1440);
+  const start = slackFeedPoints(state);
+  const at = time => {
+    while (state.elapsed < time - 1e-8) stepSlackFeed(state, 1 / 120, 1.9, true);
+    const points = slackFeedPoints(state);
+    assert.deepEqual(points[0], start[0]);
+    assert.deepEqual(points.at(-1), start.at(-1));
+    return Math.max(...points.map(p => Math.abs(p.x - state.width / 2)));
+  };
+  const initial = at(0), onset = at(.2), early = at(.55), open = at(1.2);
+  assert.ok(initial < onset && onset < early && early < open / 2, 'small bends build before the first full fold');
+  at(6);
+  assert.deepEqual(slackFeedPoints(state), slackFeedPoints({ ...state, cycling: false }));
+  const tail = at(8.18);
+  const residual = at(8.6), end = at(8.8);
+  assert.ok(tail > residual && residual > end);
+  assert.ok(Math.abs(end - initial) < .01, 'the loop returns to its starting amplitude');
 });
 
 test('the same folds dip then rise before the upper guide starts draining slack', () => {
