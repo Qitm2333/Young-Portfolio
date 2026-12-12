@@ -183,6 +183,19 @@ test('successive folds stack without crossing during the default portrait feed a
   }
 });
 
+test('folds lift with the tail still feeding before the upper guide drains the slack', () => {
+  const state = createSlackFeed(1080, 1440);
+  const step = () => stepSlackFeed(state, 1 / 120, 2, true);
+  for (let i = 0; i < 312; i++) step();
+  const startY = foldCentroid(state), { feed, supplied, withdrawn } = state;
+  for (let i = 0; i < 48; i++) step();
+  assert.ok(state.supplied > supplied && state.withdrawn > withdrawn);
+  assert.ok(Math.abs(state.feed - feed) < 1e-7, 'both guides pass the same length during the lift');
+  assert.ok(foldCentroid(state) < startY - .06, 'the packet moves up before losing length');
+  for (let i = 0; i < 60; i++) step();
+  assert.ok(state.feed < feed, 'take-up now exceeds delivery');
+});
+
 test('inlet and upper take-up overlap before the packet drains to its original length', () => {
   const state = createSlackFeed(1440, 1080), initialLength = state.feed;
   let overlap = false;

@@ -1,7 +1,7 @@
 import type { Point } from './phrase-layout';
 
 export const SLACK_FEED_DURATION = 5.6;
-const PULL_START = 3.5, PULL_END = 8.25, CYCLE_END = 8.8;
+const PULL_START = 3.5, INLET_END = 5.2, RECOVERY_START = 6, PULL_END = 8.15, CYCLE_END = 8.8;
 export const slackCycleDuration = (rate: number) => CYCLE_END / Math.max(.2, Math.min(4, rate));
 /** Crop around the fold packet, leaving the paper and its grain at native scale. */
 export function slackFraming(width: number, height: number) {
@@ -127,14 +127,16 @@ function substep(state: SlackFeedState, h: number, rate: number, pull: boolean) 
   const pullNow = pull ? smoothProgress(state.elapsed, PULL_START, PULL_END) : 0;
   // Overlapping inlet and outlet velocities transmit tension through moving material.
   // The calibration study still allows feed alone, followed by passive settling.
-  const inletProgress = pull ? (time: number) => smoothProgress(time, .25, 5.2) : feedProgress;
+  const inletProgress = pull ? (time: number) => smoothProgress(time, .25, INLET_END) : feedProgress;
   const slackLength = state.height * settings.surplus;
-  const tailLength = slackLength * .28;
+  const tailLength = slackLength * .12;
   const trailing = pull ? tailLength * (pullNow - smoothProgress(before, PULL_START, PULL_END)) : 0;
   const delivered = trailing + slackLength * (inletProgress(state.elapsed) - inletProgress(before));
   supplyMaterial(state, delivered);
   if (pull && state.elapsed > PULL_START) {
-    takeUpMaterial(state, (slackLength + tailLength) * pullNow - state.withdrawn);
+    // First pass material through both guides, then drain the stored folds.
+    const recovery = smoothProgress(state.elapsed, RECOVERY_START, PULL_END);
+    takeUpMaterial(state, tailLength * pullNow + slackLength * recovery - state.withdrawn);
     state.feed -= state.withdrawn;
   }
   const { points: p, previous: old, spacing, width, height } = state;
@@ -147,13 +149,19 @@ function substep(state: SlackFeedState, h: number, rate: number, pull: boolean) 
   // Resolve contact before an approaching fold crosses between adjacent samples.
   // The effective material width is independent of the ink stroke in the artwork.
   const diameter = spacing * .75;
+  // Peak at the end of delivery. Faster feeds already carry the folds higher.
+  const pushPhase = (state.elapsed - INLET_END + 1) / 2;
+  const pushStep = pull && pushPhase > 0 && pushPhase < 1
+    ? height * 1.04 * (Math.min(rate, 2) * h * Math.sin(Math.PI * pushPhase)) ** 2 : 0;
   for (let i = firstFree; i <= freeEnd; i++) {
     const k = i * 2, x = p[k], y = p[k + 1];
     const tx = p[k + 2] - p[k - 2], ty = p[k + 3] - p[k - 1];
     const vx = x - old[k], vy = y - old[k + 1];
     const along = (vx * tx + vy * ty) / Math.max(1e-9, tx * tx + ty * ty);
     p[k] += vx * normalRetention + along * tx * (tangentRetention - normalRetention);
-    p[k + 1] += vy * normalRetention + along * ty * (tangentRetention - normalRetention);
+    // Bias the impulse toward the inlet along the strand, not by screen height.
+    const inletWeight = .25 + 1.5 * i / count;
+    p[k + 1] += vy * normalRetention + along * ty * (tangentRetention - normalRetention) - pushStep * inletWeight;
     old[k] = x; old[k + 1] = y;
   }
   const pinGuides = () => {
