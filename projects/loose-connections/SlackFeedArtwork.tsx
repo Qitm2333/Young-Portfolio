@@ -22,7 +22,7 @@ function linePath(state: SlackFeedState) {
   return `${d} L${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
 }
 
-/** A line-only test of fixed-span over-feed and slack buckling. */
+/** A line-only test of upward material delivery and passive folding. */
 export function SlackFeedArtwork({ format, palette, paused, speed, rate, zh, svgRef, seek, onTime }: Props) {
   const { width, height } = FORMATS[format];
   const path = useRef<SVGPathElement>(null), group = useRef<SVGGElement>(null);
@@ -36,6 +36,7 @@ export function SlackFeedArtwork({ format, palette, paused, speed, rate, zh, svg
       path.current?.setAttribute('d', linePath(state));
       group.current?.setAttribute('data-time', clock.toFixed(3));
       group.current?.setAttribute('data-feed-length', state.feed.toFixed(2));
+      group.current?.setAttribute('data-material-count', String(state.nextMaterialId - 1));
     };
     const tick = (stamp: number) => {
       const c = current.current;
@@ -65,9 +66,9 @@ export function SlackFeedArtwork({ format, palette, paused, speed, rate, zh, svg
     return () => cancelAnimationFrame(raf);
   }, [width, height]);
 
-  return <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} className="lc-canvas lc-symbol-canvas lc-slack-canvas" role="img" aria-label={zh ? '松弛发射：固定端点，增加线长并观察折叠' : 'Slack feed: fixed endpoints, increasing length and buckling'}>
+  return <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} className="lc-canvas lc-symbol-canvas lc-slack-canvas" role="img" aria-label={zh ? '定向送绳：从下方持续送入材料，观察折叠与滑动' : 'Directional feed: material enters from below, folding and sliding'}>
     <Paper width={width} height={height} palette={palette} />
-    <g ref={group} data-slack-feed="fixed-span" data-time="0" data-feed-length="0">
+    <g ref={group} data-slack-feed="directional" data-time="0" data-feed-length="0">
       <path ref={path} fill="none" stroke={palette.ink} strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" opacity=".82" />
     </g>
   </svg>;

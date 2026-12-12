@@ -22,13 +22,12 @@ test('slack-feed keeps both off-canvas endpoints fixed as material length grows'
   const initial = advance(0), fed = advance(3);
   assert.equal(initial.points[0], 540);
   assert.equal(initial.points[1], 1440 * -.15);
-  const end = initial.points.length - 2;
-  assert.equal(initial.points[end], 540);
-  assert.equal(initial.points[end + 1], 1440 * 1.15);
+  assert.equal(initial.points.at(-2), 540);
+  assert.equal(initial.points.at(-1), 1440 * 1.15);
   assert.equal(fed.points[0], initial.points[0]);
   assert.equal(fed.points[1], initial.points[1]);
-  assert.equal(fed.points[end], initial.points[end]);
-  assert.equal(fed.points[end + 1], initial.points[end + 1]);
+  assert.equal(fed.points.at(-2), initial.points.at(-2));
+  assert.equal(fed.points.at(-1), initial.points.at(-1));
   assert.ok(fed.feed > initial.feed * 2);
   assert.ok(spread(fed) > spread(initial) + 100);
   assert.ok(Array.from(fed.points).every(Number.isFinite));
@@ -109,3 +108,58 @@ for (const rate of [1, 2]) {
     assert.ok(movement / (state.points.length / 2) < state.height * .01, 'no sustained late unfolding');
   });
 }
+
+
+test('material enters only at the inlet; existing identities and rest spacing never change', () => {
+  const state = createSlackFeed(1080, 1440);
+  const spacing = state.spacing, originalIds = Array.from(state.materialIds).filter(Boolean);
+  let priorCount = state.points.length / 2;
+  for (let frame = 0; frame < 360; frame++) {
+    stepSlackFeed(state, 1 / 120, 2);
+    const ids = Array.from(state.materialIds).filter(Boolean);
+    assert.deepEqual(ids.slice(0, originalIds.length), originalIds);
+    assert.equal(state.spacing, spacing);
+    assert.equal(ids.length, state.nextMaterialId - 1);
+    for (let i = 0; i < ids.length; i++) assert.equal(ids[i], i + 1);
+    assert.equal(state.materialIds[0], 0, 'offscreen lead is a spatial guide');
+    assert.equal(state.materialIds.at(-1), 0);
+    assert.equal(state.materialIds.at(-2), 0);
+    const count = state.points.length / 2;
+    assert.ok(count >= priorCount, 'no global resampling or material removal');
+    priorCount = count;
+    // Constant-length material links plus one partially exposed inlet link.
+    const activeLength = (count - 4) * spacing + state.inletLength;
+    const initialActiveLength = (originalIds.length - 1) * spacing + spacing;
+    assert.ok(Math.abs(activeLength - initialActiveLength - state.supplied) < 1e-7);
+    assert.ok(state.inletLength >= -1e-8 && state.inletLength <= spacing + 1e-8);
+  }
+  assert.ok(state.nextMaterialId > originalIds.length * 3);
+});
+
+test('high-rate insertion releases ordered material with upward momentum, not newborn loops', () => {
+  const state = advance(.4, 2), h = 1 / 120;
+  let releases = 0;
+  for (let frame = 0; frame < 60; frame++) {
+    const driven = state.points.length / 2 - 3;
+    const id = state.materialIds[driven], y = state.points[driven * 2 + 1];
+    stepSlackFeed(state, h, 2);
+    assert.equal(state.materialIds[driven], id, 'old material is not re-indexed');
+    if (driven === state.points.length / 2 - 3) continue;
+    releases++;
+    assert.ok(state.points[driven * 2 + 1] < y, 'released inlet material continues upward');
+    const count = state.points.length / 2;
+    for (let i = driven; i < count - 2; i++) {
+      assert.ok(state.points[(i + 1) * 2 + 1] > state.points[i * 2 + 1], 'new inlet links keep their material order');
+    }
+  }
+  assert.ok(releases > 30, 'exercise multi-particle delivery at maximum rate');
+});
+
+test('larger frame intervals substep to the same fixed-step simulation', () => {
+  const a = createSlackFeed(1080, 1440), b = createSlackFeed(1080, 1440);
+  for (let i = 0; i < 90; i++) stepSlackFeed(a, 1 / 30, 2);
+  for (let i = 0; i < 360; i++) stepSlackFeed(b, 1 / 120, 2);
+  assert.deepEqual(a.points, b.points);
+  assert.deepEqual(a.previous, b.previous);
+  assert.deepEqual(a.materialIds, b.materialIds);
+});

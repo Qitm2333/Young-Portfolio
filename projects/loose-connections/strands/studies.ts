@@ -9,8 +9,8 @@ export const SYMBOL_STUDIES = [
     caption: ['由下向上推出，松松堆积，再从顶端逐段抽开。', 'Feed from below, gather in loose folds, then pull apart from the leading end.'],
   },
   {
-    id: 'slack', number: '03', zh: '松弛发射测试', en: 'Slack-feed test',
-    caption: ['只看一条线：固定两端，持续送入长度，让松弛自己折叠。', 'One line only: hold both ends, feed in length, and let the slack buckle.'],
+    id: 'slack', number: '03', zh: '定向送绳实验', en: 'Directional feed',
+    caption: ['只看一条线：从下方持续送入材料，观察折叠与滑动。', 'One line only: feed material upward from below; watch it fold and slide.'],
   },
 ] as const;
 export type SymbolStudy = typeof SYMBOL_STUDIES[number]['id'];
