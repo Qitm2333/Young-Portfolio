@@ -41,6 +41,18 @@ test('slack-feed is deterministic and remains bounded through the feed-and-settl
   assert.ok(Array.from(a.points).every(Number.isFinite));
 });
 
+test('after feeding, elapsed time supplies no wind or periodic forcing', () => {
+  const a = advance(4);
+  const b = { ...a, points: a.points.slice(), previous: a.previous.slice(), elapsed: a.elapsed + 100 };
+  // Both states have identical positions, velocities and fully fed lengths.
+  // A different clock phase must not change the passive physics response.
+  stepSlackFeed(a, 1 / 120);
+  stepSlackFeed(b, 1 / 120);
+  assert.deepEqual(a.points, b.points);
+  assert.deepEqual(a.previous, b.previous);
+  assert.equal(a.feed, b.feed);
+});
+
 function foldCentroid(state) {
   let weightedY = 0, total = 0;
   // Weight by horizontal displacement so long straight leads do not mask
@@ -67,5 +79,33 @@ for (const [width, height] of [[1080, 1440], [1440, 1080]]) {
       assert.ok(state.points[1] < 0);
       assert.ok(state.points.at(-1) > height);
     }
+  });
+}
+
+for (const rate of [1, 2]) {
+  test(`soft folds do not inflate into full-height curves after feeding (${rate}x)`, () => {
+    const state = createSlackFeed(1440, 1080);
+    let fedLength = 0, settled;
+    // The artwork keeps simulating after the visible timeline ends. Check
+    // that late tail too, not just the first attractive frame at feed cutoff.
+    for (let frame = 1; frame <= 120 * 25; frame++) {
+      stepSlackFeed(state, 1 / 120, rate);
+      if (frame === 120 * 3) fedLength = state.feed;
+      if (frame === 120 * 12) settled = state.points.slice();
+    }
+    const ys = [];
+    let arc = 0, movement = 0;
+    for (let i = 0; i < state.points.length; i += 2) {
+      const x = state.points[i], y = state.points[i + 1];
+      if (Math.abs(x - state.width * .5) > state.width * .01) ys.push(y);
+      if (i > 0) arc += Math.hypot(x - state.points[i - 2], y - state.points[i - 1]);
+      movement += Math.hypot(x - settled[i], y - settled[i + 1]);
+    }
+    assert.ok(ys.length > 10, 'the material still forms visible folds');
+    const foldHeight = (Math.max(...ys) - Math.min(...ys)) / state.height;
+    assert.ok(foldHeight < .72, `late fold height: ${foldHeight}`);
+    assert.equal(state.feed, fedLength, 'no extra material is added during settling');
+    assert.ok(Math.abs(arc / state.feed - 1) < .01, 'soft bending does not stretch link lengths');
+    assert.ok(movement / (state.points.length / 2) < state.height * .01, 'no sustained late unfolding');
   });
 }

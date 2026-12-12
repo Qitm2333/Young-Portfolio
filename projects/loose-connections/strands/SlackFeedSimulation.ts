@@ -5,9 +5,13 @@ export const SLACK_FEED_DURATION = 5.6;
 // links that read as closed loops instead of a continuously fed strand.
 const NODE_COUNT = 240;
 const FEED_SURPLUS = 2.8;
-const FEED_RAMP_DURATION = 3.15;
+const FEED_RAMP_DURATION = 2.7;
 const TOP_ANCHOR = -.15;
 const BOTTOM_ANCHOR = 1.15;
+// A slack cord may keep its bends. Guard only tight kinks, rather than
+// continuously driving every pair of links towards an almost straight chord.
+const MIN_BEND_CHORD_RATIO = .8;
+const BEND_RELAXATION = .003;
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 
 export type SlackFeedState = {
@@ -52,8 +56,7 @@ export function stepSlackFeed(state: SlackFeedState, dt: number, feedRate = 1) {
   const priorElapsed = state.elapsed;
   state.elapsed += h * rate;
 
-  // Keep feeding through most of the visible build. Finishing the length ramp
-  // in ~2 seconds made the remaining half of the clip read as a frozen pose.
+  // Build the folds promptly, then leave time for passive sliding and settling.
   const rampAt = (time: number) => clamp01((time - .2) / FEED_RAMP_DURATION);
   const progress = rampAt(state.elapsed);
   const previousProgress = rampAt(priorElapsed);
@@ -65,7 +68,7 @@ export function stepSlackFeed(state: SlackFeedState, dt: number, feedRate = 1) {
   const baseRest = span / (NODE_COUNT - 1);
   // Material is added between two taut leads. Expand the active material
   // interval gradually, but never feed the off-canvas guide sections.
-  const halfZone = .08 + .17 * progress;
+  const halfZone = .08 + .13 * progress;
   const restWeights = new Float64Array(NODE_COUNT - 1);
   let weightTotal = 0;
   for (let i = 0; i < NODE_COUNT - 1; i++) {
@@ -91,14 +94,10 @@ export function stepSlackFeed(state: SlackFeedState, dt: number, feedRate = 1) {
     const nozzle = Math.exp(-Math.abs(distance - (halfZone - .025)) / .035);
     const direction = u < .5 ? 1 : -1;
     const thrust = feedVelocity * .38 * nozzle;
-    const foldRamp = clamp01((halfZone - distance) / .065);
-    const foldZone = foldRamp * foldRamp * (3 - 2 * foldRamp);
-    const foldNoise = Math.sin(state.elapsed * .65 + i * .21)
-      + .32 * Math.sin(state.elapsed * .31 - i * .37);
-    // Only break symmetry locally. No vertical attraction, floor or hidden
-    // central shelf: the two constrained leads contain the fed-in slack.
-    const receivingImpulse = width * .42 * progress * foldZone * foldNoise;
-    p[k] = x + vx + receivingImpulse * dt2;
+    // No ambient wind or periodic sideways forcing in this study. The tiny
+    // initial asymmetry chooses the folds; feed compression supplies energy,
+    // then only passive inertia and contact remain when feeding stops.
+    p[k] = x + vx;
     p[k + 1] = y + vy + direction * thrust * dt2;
     old[k] = x; old[k + 1] = y;
   }
@@ -112,8 +111,7 @@ export function stepSlackFeed(state: SlackFeedState, dt: number, feedRate = 1) {
     if (p[k] > width - margin) p[k] -= (p[k] - (width - margin)) * .035;
   }
 
-  // Position-based rope constraints. The two-link constraint is intentionally
-  // soft: the old value made the whole strand read as a rigid spline.
+  // Keep link lengths firm: soft bending must not make the cord stretch.
   for (let iteration = 0; iteration < 20; iteration++) {
     for (let i = 0; i < last; i++) {
       const a = i * 2, b = a + 2, dx = p[b] - p[a], dy = p[b + 1] - p[a + 1];
@@ -123,13 +121,14 @@ export function stepSlackFeed(state: SlackFeedState, dt: number, feedRate = 1) {
       else { p[a] += dx * error * .5; p[a + 1] += dy * error * .5; p[b] -= dx * error * .5; p[b + 1] -= dy * error * .5; }
     }
 
-    // Weak curvature preference; it rounds a fold without forcing an almost
-    // straight tangent through the entire chain.
+    // One-sided kink guard, not a straight-rest-shape spring. Broad folds and
+    // straight leads receive no correction, so feeding does not leave stored
+    // straightening forces that slowly inflate the folds into large S curves.
     for (let i = 1; i < last; i++) {
       const a = (i - 1) * 2, b = (i + 1) * 2;
       const dx = p[b] - p[a], dy = p[b + 1] - p[a + 1], d = Math.hypot(dx, dy) || 1e-9;
-      const target = (restLengths[i - 1] + restLengths[i]) * .985;
-      const error = (d - target) / d * .012;
+      const target = (restLengths[i - 1] + restLengths[i]) * MIN_BEND_CHORD_RATIO;
+      const error = Math.min(0, (d - target) / d) * BEND_RELAXATION;
       p[a] += dx * error; p[a + 1] += dy * error;
       p[b] -= dx * error; p[b + 1] -= dy * error;
     }
