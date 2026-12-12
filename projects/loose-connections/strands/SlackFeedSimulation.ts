@@ -4,7 +4,6 @@ export const SLACK_FEED_DURATION = 5.6;
 const INLET_END = 5.2, TURN = 6, RECOVERY_START = 6.65;
 // Let the packet rise first. Peak take-up follows peak lift instead of reinforcing it.
 const GUIDE_END = 8.2, RISE_END = 8.35, PULL_END = 9.4, CYCLE_END = PULL_END + .65;
-const TAIL_START = PULL_END - .35;
 const INLET_START = .25;
 export const slackCycleDuration = (rate: number) => CYCLE_END / Math.max(.2, Math.min(4, rate));
 /** Crop around the fold packet, leaving the paper and its grain at native scale. */
@@ -112,10 +111,13 @@ function smoothProgress(time: number, start: number, end: number) {
   const u = clamp((time - start) / (end - start), 0, 1);
   return u * u * (3 - 2 * u);
 }
+function riseEnd(pushStrength: number) {
+  return TURN + (RISE_END - TURN) / pushStrength;
+}
 function transport(time: number, pushStrength: number) {
   const dip = smoothProgress(time, 4.45, TURN);
   // Scale the speed of the upward stroke, not the length of material in a loop.
-  const rise = smoothProgress(time, TURN, TURN + (RISE_END - TURN) / pushStrength);
+  const rise = smoothProgress(time, TURN, riseEnd(pushStrength));
   return .235 * rise - .04 * dip;
 }
 function initialOffset(u: number, height: number) {
@@ -392,7 +394,11 @@ export function slackFeedPoints(state: SlackFeedState): Point[] {
   // Only ease the silhouette near the straight pose. Leave material history and
   // the fully folded strand untouched, including the dip and reversal.
   const opening = time === 0 || (state.cycling && time < 2.3);
-  const closing = state.cycling && time > TAIL_START;
+  // On a fast push the packet clears early. Bleed off the lateral wave then,
+  // before the final links tighten and send a sharp kick down the strand.
+  const tailStart = Math.min(PULL_END - .35, Math.max(riseEnd(state.settings.pushStrength), RECOVERY_START + 1));
+  const closing = state.cycling && time > tailStart;
+  const finish = smoothProgress(time, PULL_END, CYCLE_END);
   const center = state.width * .5;
   const span = state.height * state.settings.span;
   const advance = Math.min(1, state.supplied / span);
@@ -404,9 +410,16 @@ export function slackFeedPoints(state: SlackFeedState): Point[] {
     const x = state.points[i], y = state.points[i + 1];
     if (!opening && !closing) { points.push({ x, y }); continue; }
     if (closing) {
-      // Let the actual tail straighten from the inlet up. Never add a new bend.
-      const distance = clamp((state.inlet * state.height - y) / span, 0, 1);
-      const release = smoothProgress(time, TAIL_START + .36 * distance, CYCLE_END);
+      const down = clamp((y / state.height - state.top) / (state.inlet - state.top), 0, 1);
+      const start = tailStart + .24 * down;
+      const u = clamp((time - start) / (CYCLE_END - start), 0, 1);
+      // Start with zero slope and end with zero velocity and acceleration.
+      const residual = (1 - u) ** 3 * (1 + 3 * u);
+      // Count from the inlet: folds being taken up above the crop still need
+      // their full arc length, even if they double back into the same Y range.
+      const fromInlet = state.inletLength + (state.points.length / 2 - 3 - i / 2) * state.spacing;
+      const aboveCrop = smoothProgress(fromInlet / state.height, state.inlet - .17, state.inlet - .12);
+      const release = (1 - aboveCrop * (1 - finish)) * (1 - residual);
       points.push({ x: x + (center - x) * release, y });
       continue;
     }

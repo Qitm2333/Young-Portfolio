@@ -28,9 +28,15 @@ export function spoolFrame(state: SlackFeedState) {
   const start = state.top * state.height - raw[0].y;
   const mismatch = length - state.feed;
   const correction = Math.max(-.025 * (end - start), mismatch);
+  // During take-up, strain near the travelling guide must not slide the print
+  // along the settled inlet strand. Limit local compression to under 4%.
+  const span = end - start - correction;
+  const register = Math.min(span, Math.max(-correction / .039, state.height * .32));
+  const handoff = Math.min(1, lift / (state.height * .2));
+  const ramp = span + (register - span) * handoff * handoff * (3 - 2 * handoff);
   function distanceAt(material: number) {
     const d = material + offset;
-    const u = Math.min(1, Math.max(0, (d - start) / (end - start - correction)));
+    const u = Math.min(1, Math.max(0, (d - start) / ramp));
     return d + correction * u;
   }
   return { points, lengths, length, feed: state.feed, top: state.top, distanceAt };

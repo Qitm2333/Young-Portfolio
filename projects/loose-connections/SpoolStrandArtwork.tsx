@@ -44,9 +44,9 @@ export const SpoolStrandArtwork = React.forwardRef<PrintLayer, Props>(function S
   const instances = useMemo(() => {
     if (!ready) return [];
     // Keep a wider footprint than the printed shape so the cord shows between marks, as in Willow.
-    const slots = layoutPhrase(period, boxes, unit * fit, seed, .82);
+    const slots = layoutPhrase(period, boxes, unit * fit, seed, 1.06);
     return Array.from({ length: 1 + Math.ceil(1.4 * height / period) }, (_, copy) => copy).flatMap(copy => slots.map(slot => ({ ...slot, copy,
-      size: slot.kind === 'symbol' ? slot.size * .76 : slot.size,
+      size: slot.kind === 'symbol' ? slot.size * .49 : slot.size,
       at: slot.at + copy * period - height * .095 })));
   }, [ready, boxes, unit, height, seed, fit, period]);
   const paths = useRef<SVGGElement>(null);

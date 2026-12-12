@@ -78,6 +78,29 @@ test('material stays ordered, follows both guides and does not squeeze into the 
     for (let d=top; d<top+f.length; d+=50) assert.ok(f.distanceAt(d+50)-f.distanceAt(d)>48);
   }
 });
+test('take-up settles without a lateral snap or vertical jerk as the top folds leave', () => {
+  for (const [w,h] of formats) {
+    const play = printedFrames(w,h,1.9);
+    const marks = Array.from({length: 32}, (_,j) => spoolPeriod(h) + h * (.18 + .02*j));
+    let previous, velocity;
+    for (let i = 480; i <= lastStep; i++) {
+      const f = play(i/120);
+      const points = marks.map(m => atDistance(f.points, f.lengths, f.distanceAt(m)));
+      if (previous) {
+        const dy = points.map((p,j) => p.y - previous[j].y);
+        for (const [j,p] of points.entries()) {
+          assert.ok(Math.abs(p.x - previous[j].x) < h * .0015, 'lateral snap at tick ' + i);
+        }
+        // Allow the lateral wave to carry the print, but not a sudden reversal along the cord.
+        if (velocity) for (let j = 0; j < marks.length; j++) {
+          assert.ok(Math.abs(dy[j] - velocity[j]) < h * .0005, `mark ${j} jerked at tick ${i} in ${w}x${h}`);
+        }
+        velocity = dy;
+      }
+      previous = points;
+    }
+  }
+});
 test('the next print repeat returns to the same visible marks at the loop boundary', () => {
   for (const [w,h] of formats) for (const rate of [1,1.9,2]) {
     const play=printedFrames(w,h,rate), first=play(0), end=play(slackCycleDuration(rate));
