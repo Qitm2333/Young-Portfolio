@@ -167,3 +167,26 @@ test('dense moving-wall contacts remain contained throughout contraction', () =>
     }
   }
 });
+
+test('letter births are sparse, repeatable and reset with the colony', () => {
+  const settings = { ...DEFAULT_GROWTH, rate: 3 };
+  for (const format of ['portrait', 'landscape']) {
+    const colony = new GrowthSimulation(format, 0, true);
+    let ticks = 0;
+    while (colony.bodies.length < 41 && ticks < 2400) {
+      colony.step(1 / 120, settings);
+      ticks++;
+    }
+    const letters = colony.bodies.filter(b => b.accent);
+    assert.equal(letters.map(b => b.accent.letter).join(''), 'LOOSE');
+    assert.ok(letters.every(b => b.parent >= 0 && b.radius > .075 * colony.unit));
+    const first = snapshot(colony);
+    colony.reset();
+    advance(colony, ticks / 120, settings);
+    assert.deepEqual(snapshot(colony), first);
+    for (let i = 0; i < 3600 && !colony.cycle; i++) colony.step(1 / 120, settings);
+    assert.equal(colony.cycle, 1);
+    assert.equal(colony.bodies.length, 1);
+    assert.equal(colony.bodies[0].accent, undefined);
+  }
+});

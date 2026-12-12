@@ -19,6 +19,12 @@ export const PROJECT_RESOURCES: Record<string, ProjectResourceDefinition> = {
     entry: 'projects/loose-connections/index.html',
     legacyEntries: [],
   },
+  'loose-connections-motion-edition': {
+    projectId: 'loose-connections',
+    title: { zh: '松散的联结 · 动态图版', en: 'Loose Connections · Motion edition' },
+    entry: 'projects/loose-connections/motion-edition/index.html',
+    legacyEntries: [],
+  },
   'young-typefaces': {
     projectId: YOUNG25_PROJECT_ID,
     title: { zh: '字体试样', en: 'Typeface trials' },

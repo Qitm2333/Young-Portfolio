@@ -1,0 +1,32 @@
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { ArrowUpLeft } from 'lucide-react';
+import { PROJECT_RESOURCES, projectCaseUrl } from '../../../src/data/projectResources';
+import { Cover } from './Cover';
+import './style.css';
+
+const params = new URLSearchParams(location.search);
+const lang = params.get('lang') === 'en' ? 'en' : 'zh';
+document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+document.title = PROJECT_RESOURCES['loose-connections-motion-edition'].title[lang];
+
+const pages = [{ id: '00', en: 'Cover', zh: '封面', component: Cover }];
+const current = pages.find(page => page.id === params.get('page')) ?? pages[0];
+const Page = current.component;
+
+createRoot(document.getElementById('root')!).render(<>
+  <header>
+    <a href={projectCaseUrl('loose-connections')}><ArrowUpLeft size={16} strokeWidth={1.5} />
+      {lang === 'en' ? 'Loose Connections' : '松散的联结'}
+    </a>
+    <span>{lang === 'en' ? 'Motion edition' : '动态图版'}</span>
+  </header>
+  <nav aria-label={document.title}>
+    {pages.map(page => <a key={page.id} href={'?' + new URLSearchParams({lang, page: page.id})}
+      aria-current={page === current ? 'page' : undefined}
+      onClick={event => { if (page === current) event.preventDefault(); }}>
+      <span>{page.id}</span>{page[lang]}
+    </a>)}
+  </nav>
+  <main><Page lang={lang} /></main>
+</>);

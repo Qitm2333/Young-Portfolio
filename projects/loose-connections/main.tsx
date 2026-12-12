@@ -16,7 +16,7 @@ import { SlackFeedControls } from './SlackFeedControls';
 import { PhraseStrandArtwork } from './PhraseStrandArtwork';
 import { STUDIES, initialStudy, type Study } from './studies';
 import { Paper, PrintDefinitions } from './Print';
-import { HangingTypography } from './HangingTypography';
+import { HangingLetters, HangingTypography } from './HangingTypography';
 import { HangingSpace } from './HangingSpace';
 import { HangingStudies } from './hanging/HangingStudies';
 import { defaultSettings, DURATION, HANGING_VARIATIONS, initialVariation, type StudySettings, type HangingVariation } from './hanging/variations';
@@ -102,6 +102,8 @@ function App() {
   }
   const [seek, setSeek] = useState({ time: 0, revision: 0 });
   const [playhead, setPlayhead] = useState(0);
+  const [baseline, setBaseline] = useState(params.get('baseline') !== '0');
+  const [lettering, setLettering] = useState(params.get('letters') !== '0');
   const [typography, setTypography] = useState(params.get('type') !== '0');
   const [softLight, setSoftLight] = useState(params.get('glow') !== '0');
   const [composition, setComposition] = useState<Composition>(params.get('study') === 'slices' ? 'touch' : COMPOSITIONS.includes(params.get('composition') as Composition) ? params.get('composition') as Composition : 'drift');
@@ -238,6 +240,8 @@ function App() {
     url.searchParams.delete('spool.pull');
     url.searchParams.set('composition', composition);
     url.searchParams.set('type', typography ? '1' : '0');
+    if (study === 'free') url.searchParams.set('letters', lettering ? '1' : '0'); else url.searchParams.delete('letters');
+    if (study === 'hanging') url.searchParams.set('baseline', baseline ? '1' : '0'); else url.searchParams.delete('baseline');
     url.searchParams.set('glow', softLight ? '1' : '0');
     url.searchParams.set('palette', PALETTES[palette].id);
     for (const [key, value] of Object.entries(freeSettings)) {
@@ -257,7 +261,7 @@ function App() {
       else url.searchParams.set(key, String(physics[control.key]));
     });
     history.replaceState(null, '', url);
-  }, [format, palette, study, cradle, composition, typography, softLight, hanging, studySettings, physics, wind, freeSettings, phraseText, symbolStudy, strandMode, strandFont, strandAccent, strandFontScale, strandRate, strandWind, slack]);
+  }, [format, palette, study, cradle, composition, typography, baseline, lettering, softLight, hanging, studySettings, physics, wind, freeSettings, phraseText, symbolStudy, strandMode, strandFont, strandAccent, strandFontScale, strandRate, strandWind, slack]);
 
   useEffect(() => {
     const update = () => setPaused(reduced.matches);
@@ -417,18 +421,24 @@ function App() {
           {study === 'free' && <button className="lc-growth-replay" onClick={replay}><RotateCcw size={12} />{zh ? '重新生长' : 'Grow again'}</button>}
           {study === 'network' && <button className="lc-growth-replay" onClick={replay}><RotateCcw size={12} />{zh ? '重新播放' : 'Replay'}</button>}
           {study === 'orbit' && <button className="lc-type-toggle" aria-pressed={typography} onClick={() => setTypography(value => !value)}><span>Aa</span>{zh ? '文字拼贴' : 'Cut-out type'}</button>}
-          {study === 'hanging' && <button className="lc-type-toggle" aria-pressed={typography} onClick={() => setTypography(value => !value)}><span>Aa</span>{zh ? '花体混排' : 'Mixed type'}</button>}
+          {study === 'free' && <button className="lc-type-toggle" aria-pressed={lettering} onClick={() => { setLettering(value => !value); replay(); }}><span>Aa</span>{zh ? '字母生长' : 'Growing type'}</button>}
+          {study === 'hanging' && hanging === 'original' && <div className="lc-segmented" role="group" aria-label={zh ? '文字' : 'Typography'}>
+            <button aria-pressed={typography && baseline} onClick={() => { setTypography(true); setBaseline(true); }}>{zh ? '挂点排字' : 'On the line'}</button>
+            <button aria-pressed={typography && !baseline} onClick={() => { setTypography(true); setBaseline(false); }}>{zh ? '题字' : 'Title'}</button>
+            <button aria-pressed={!typography} onClick={() => setTypography(false)}>{zh ? '无字' : 'None'}</button>
+          </div>}
+          {study === 'hanging' && hanging !== 'original' && <button className="lc-type-toggle" aria-pressed={typography} onClick={() => setTypography(value => !value)}><span>Aa</span>{zh ? '花体混排' : 'Mixed type'}</button>}
           <button className="lc-soft-light-toggle" aria-pressed={softLight} onClick={() => setSoftLight(value => !value)} title={zh ? '切换柔光后处理，对比原画' : 'Toggle soft light post-processing'}><Sparkles size={13} />{zh ? '柔光' : 'Soft light'}</button>
           <span className="lc-dimensions">{size.width} × {size.height}</span>
         </div>
         <div ref={stage} className={`lc-stage lc-${format}`} id={study === 'cradle' ? 'lc-cradle-preview' : study === 'hanging' ? 'lc-hanging-preview' : undefined} role={study === 'hanging' || study === 'cradle' ? 'tabpanel' : undefined} aria-labelledby={study === 'cradle' ? 'lc-cradle-' + cradle : study === 'hanging' ? `lc-hanging-${hanging}` : undefined}>
         <div className="lc-postprocess" data-soft-light={softLight && !(study === 'network' && isSpool)}>
-        {isThread ? <ThreadArtwork variant={cradle} key={`${study}-${seed}-${resetRevision}`} study={study} format={format} palette={colors} seed={seed} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} seek={seek} onTime={setPlayhead} /> : study === 'network' ? symbolStudy !== 'phrase' ? <SlackFeedArtwork softLight={softLight} print={isSpool ? { seed, text: phraseText, font: strandFont, accent: strandAccent, fontScale: strandFontScale } : undefined} key={`${seed}-${resetRevision}`} rate={strandRate} settings={slack} guides={slackGuides} seek={seek} onTime={setPlayhead} format={format} palette={colors} paused={paused} speed={speed} zh={zh} svgRef={svg} /> : <PhraseStrandArtwork key={`${seed}-${resetRevision}`} text={phraseText} study={symbolStudy} mode={strandMode} font={strandFont} accent={strandAccent} fontScale={strandFontScale} rate={strandRate} physics={strandPhysics} wind={strandWind.strength} seek={seek} onTime={setPlayhead} format={format} palette={colors} seed={seed} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} onRemix={() => setEdition(value => value + 1)} /> : study === 'orbit' ? <Experiments key={`${study}-${seed}-${resetRevision}`} study={study} format={format} palette={colors} seed={seed} typography={typography} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} onRemix={() => setEdition(value => value + 1)} /> : study === 'free' ? <FreeArtwork key={`${seed}-${resetRevision}`} format={format} palette={colors} seed={seed} speed={speed} paused={paused} zh={zh} settings={freeSettings} seek={seek} onTime={setPlayhead} svgRef={svg} onInteract={() => setPaused(false)} /> : <svg ref={svg} viewBox={`0 0 ${size.width} ${size.height}`} className="lc-canvas" aria-label={zh ? '彩色图形的平面构图' : 'A composition of colorful graphic forms'}>
+        {isThread ? <ThreadArtwork variant={cradle} key={`${study}-${seed}-${resetRevision}`} study={study} format={format} palette={colors} seed={seed} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} seek={seek} onTime={setPlayhead} /> : study === 'network' ? symbolStudy !== 'phrase' ? <SlackFeedArtwork softLight={softLight} print={isSpool ? { seed, text: phraseText, font: strandFont, accent: strandAccent, fontScale: strandFontScale } : undefined} key={`${seed}-${resetRevision}`} rate={strandRate} settings={slack} guides={slackGuides} seek={seek} onTime={setPlayhead} format={format} palette={colors} paused={paused} speed={speed} zh={zh} svgRef={svg} /> : <PhraseStrandArtwork key={`${seed}-${resetRevision}`} text={phraseText} study={symbolStudy} mode={strandMode} font={strandFont} accent={strandAccent} fontScale={strandFontScale} rate={strandRate} physics={strandPhysics} wind={strandWind.strength} seek={seek} onTime={setPlayhead} format={format} palette={colors} seed={seed} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} onRemix={() => setEdition(value => value + 1)} /> : study === 'orbit' ? <Experiments key={`${study}-${seed}-${resetRevision}`} study={study} format={format} palette={colors} seed={seed} typography={typography} motion={motion} speed={speed} amount={amount} paused={paused} zh={zh} svgRef={svg} onRemix={() => setEdition(value => value + 1)} /> : study === 'free' ? <FreeArtwork lettering={lettering} key={`${seed}-${resetRevision}`} format={format} palette={colors} seed={seed} speed={speed} paused={paused} zh={zh} settings={freeSettings} seek={seek} onTime={setPlayhead} svgRef={svg} onInteract={() => setPaused(false)} /> : <svg ref={svg} viewBox={`0 0 ${size.width} ${size.height}`} className="lc-canvas" aria-label={zh ? '彩色图形的平面构图' : 'A composition of colorful graphic forms'}>
           <defs><PrintDefinitions palette={colors} /><linearGradient id="lc-hanging-thread" x1="0" y1="0" x2="1" y2="0">
             {[0, .35, .67, 1].map((offset, i) => <stop key={offset} offset={offset} stopColor={colors.colors[[3, 1, 1, 0][i]]} />)}
           </linearGradient></defs>
           <Paper width={size.width} height={size.height} palette={colors} />
-          {typography && <HangingTypography format={format} palette={colors} />}
+          {typography && (hanging === 'original' && baseline ? <HangingLetters format={format} rise={rise} palette={colors} /> : <HangingTypography format={format} palette={colors} />)}
           <g className="lc-hanging-fallback" aria-hidden={spatialReady} style={{ visibility: spatialReady ? 'hidden' : undefined }}>
           <polyline points={Array.from({ length: 65 }, (_, i) => `${i / 64 * size.width},${hangingBaseY(i / 64 * size.width, size.width, size.height, rise)}`).join(' ')} fill="none" stroke="url(#lc-hanging-thread)" strokeWidth="2.4" />
           {strands.map((strand, i) => <circle key={i} cx={hangingX(size.width, i, count)} cy={hangingBaseY(hangingX(size.width, i, count), size.width, size.height, rise)} r={9.5 * scales[i]} fill={colors.colors[[1, 3, 0, 1, 3][i]]} />)}

@@ -1,5 +1,21 @@
 import React from 'react';
-import type { Format, Palette } from './score';
+import { FORMATS, hangingBaseY, hangingX, type Format, type Palette } from './score';
+import { strandTextStyle } from './strands/fonts';
+
+export function HangingLetters({ format, palette, rise }: { format: Format; palette: Palette; rise: number }) {
+  const { width, height } = FORMATS[format];
+  const word = 'Loose';
+  return <g className="lc-hanging-type" fill={palette.ink} pointerEvents="none" aria-label={word}>
+    {Array.from(word, (text, i) => {
+      const x = hangingX(width, i, word.length);
+      const base = (at: number) => hangingBaseY(at, width, height, rise);
+      const angle = Math.atan2(base(x + 1) - base(x - 1), 2) * 180 / Math.PI;
+      const size = (format === 'portrait' ? 274 : 282 - rise * .55) * (i ? 1 : .9);
+      return <text key={i} transform={`translate(${x} ${base(x)}) rotate(${angle})`} textAnchor="middle" y={i ? -12 : -17}
+        style={strandTextStyle({ text, script: i === 0 }, size, 'bodoni', 'allura')}>{text}</text>;
+    })}
+  </g>;
+}
 
 /** Narrow, leaning Chinese lettering with a small script counterpoint. */
 export function HangingTypography({ format, palette }: { format: Format; palette: Palette }) {

@@ -6,7 +6,16 @@ export const MAX_FORMS = 320;
 const TAU = Math.PI * 2;
 const contours: Piece['shape'][] = ['clover', 'bean', 'arch', 'disc', 'star', 'flower'];
 const proportions = { clover: [1, .96], bean: [1, .62], arch: [1, .65], disc: [1, 1], star: [1, .96], flower: [.93, 1] } as const;
+// Sparse births keep the five letters legible at full density. Radii are in paper units.
+const accents = new Map([
+  [2, { letter: 'L', radius: .114, width: .88 }],
+  [7, { letter: 'O', radius: .079, width: 1 }],
+  [15, { letter: 'O', radius: .119, width: 1 }],
+  [26, { letter: 'S', radius: .093, width: .78 }],
+  [40, { letter: 'E', radius: .103, width: .92 }],
+]);
 export type GrowingForm = {
+  accent?: { letter: string; radius: number; width: number };
   id: number; parent: number; piece: Piece; radius: number; born: number; matureAt: number;
   x: number; y: number; vx: number; vy: number; angle: number; spin: number;
   size: number; squashX: number; squashY: number; squashVX: number; squashVY: number;
@@ -32,7 +41,7 @@ export class GrowthSimulation {
   private initialSeed: number;
   private accumulator = 0;
   private contactArea = 0;
-  constructor(format: Format, seed = 0) {
+  constructor(format: Format, seed = 0, private readonly lettering = false) {
     const frame = FORMATS[format];
     this.width = frame.width; this.height = frame.height; this.unit = Math.min(this.width, this.height);
     const inset = this.unit * .085, width = this.width - inset * 2, height = this.height - inset * 2, radius = this.unit * .14;
@@ -50,10 +59,12 @@ export class GrowthSimulation {
     this.nextBirth = 1.05; this.randomState = this.initialSeed; this.spawn(-1);
   }
   private spawn(parentId: number) {
-    const id = this.bodies.length, parent = this.bodies[parentId];
+    const id = this.bodies.length;
+    const accent = this.lettering ? accents.get(id) : undefined;
+    const parent = this.bodies[parentId];
     const shape = !parent ? 'clover' : this.random() < .54 ? parent.piece.shape : contours[Math.floor(this.random() * contours.length)];
     const color = !parent ? 0 : (parent.piece.color + 1 + Math.floor(this.random() * 4)) % 5;
-    const radius = this.unit * (.0384 + this.random() * .0368) * (id === 0 ? 1.08 : 1);
+    const radius = this.unit * (accent?.radius ?? (.0384 + this.random() * .0368) * (id === 0 ? 1.08 : 1));
     let direction = this.random() * TAU;
     // Pick an opening around the parent. A split starts inside its silhouette,
     // then its rapidly growing contact radius pushes both neighbors apart.
@@ -69,21 +80,21 @@ export class GrowthSimulation {
     }
     const nx = Math.cos(direction), ny = Math.sin(direction);
     const body: GrowingForm = {
-      id, parent: parentId, piece: { shape, color, size: 1, flip: this.random() > .5 }, radius, born: this.time, matureAt: this.time + .28,
+      id, accent, parent: parentId, piece: { shape, color, size: 1, flip: this.random() > .5 }, radius, born: this.time, matureAt: this.time + .28,
       x: parent ? parent.x + nx * parent.radius * .6 : this.width / 2,
       y: parent ? parent.y + ny * parent.radius * .6 : this.height / 2,
       vx: parent ? parent.vx + nx * this.unit * .055 : 0, vy: parent ? parent.vy + ny * this.unit * .055 : 0,
-      angle: parent ? parent.angle + (this.random() - .5) * .9 : -.16, spin: (this.random() - .5) * .5,
+      angle: accent ? (this.random() - .5) * .38 : parent ? parent.angle + (this.random() - .5) * .9 : -.16, spin: (this.random() - .5) * .5,
       size: 0, squashX: 0, squashY: 0, squashVX: 0, squashVY: 0, stressX: 0, stressY: 0,
     };
     if (parent) {
       parent.vx -= nx * this.unit * .07; parent.vy -= ny * this.unit * .07;
     }
     this.bodies.push(body);
-    const [rx, ry] = proportions[shape]; this.contactArea += Math.PI * radius * radius * rx * ry;
+    const [rx, ry] = accent ? [accent.width, 1] : proportions[shape]; this.contactArea += Math.PI * radius * radius * rx * ry;
   }
   private support(body: GrowingForm, nx: number, ny: number) {
-    const [rx, ry] = proportions[body.piece.shape], c = Math.cos(body.angle), s = Math.sin(body.angle);
+    const [rx, ry] = body.accent ? [body.accent.width, 1] : proportions[body.piece.shape], c = Math.cos(body.angle), s = Math.sin(body.angle);
     const x = nx * c + ny * s, y = -nx * s + ny * c;
     return body.radius * body.size * Math.sqrt((rx * (1 + body.squashX) * x) ** 2 + (ry * (1 + body.squashY) * y) ** 2);
   }
@@ -121,7 +132,8 @@ export class GrowthSimulation {
         return;
       }
     }
-    const capacity = this.bounds.area * (.7 + settings.density * .012);
+    // Allow for the open counters and thin strokes when packing type.
+    const capacity = this.bounds.area * (.7 + settings.density * (this.lettering ? .004 : .012));
     if (this.phase === 'growing' && (this.contactArea >= capacity || this.bodies.length >= MAX_FORMS)) {
       this.phase = 'settling'; this.phaseTime = 0;
     }
@@ -133,10 +145,12 @@ export class GrowthSimulation {
       // Reproduction stays in the inner colony; contact pressure carries the
       // older forms outward. A short recovery prevents a parent splitting twice.
       const candidates = this.bodies.filter(b => this.time > b.matureAt + .45);
+      const next = this.bodies.length;
+      const side = this.lettering && accents.has(next) ? (next === 7 || next === 26 ? 1 : -1) : 0;
       let parent = candidates[0], best = -Infinity;
       for (const body of candidates) {
         const x = (body.x - this.width / 2) / this.width, y = (body.y - this.height / 2) / this.height;
-        const score = this.random() * .65 - (x * x + y * y) * 2.5;
+        const score = this.random() * .65 - (x * x + y * y) * 2.5 + side * x * 1.25;
         if (score > best) { best = score; parent = body; }
       }
       if (parent) { this.spawn(parent.id); parent.matureAt = this.time + .6; }
@@ -157,6 +171,7 @@ export class GrowthSimulation {
       body.stressX = body.stressY = 0;
       body.vx += (this.width / 2 - body.x) * attraction * h;
       body.vy += (this.height / 2 - body.y) * attraction * h;
+      if (body.accent) body.spin -= body.angle * 6 * h;
       body.vx *= Math.exp(-3.5 * h); body.vy *= Math.exp(-3.5 * h); body.spin *= Math.exp(-4 * h);
     }
     const compress = (body: GrowingForm, nx: number, ny: number, overlap: number) => {

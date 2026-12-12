@@ -6,7 +6,7 @@ const project: ProjectRecord = {
     tagIds: ['graphic', 'motion', 'dev', 'visual-language', 'svg', 'creative-tools'],
     image: 'project-assets/loose-connections/cover.webp',
     date: '2026-12',
-    resourceIds: ['loose-connections-playground'],
+    resourceIds: ['loose-connections-playground', 'loose-connections-motion-edition'],
   },
   zh: {
     title: '松散的联结',

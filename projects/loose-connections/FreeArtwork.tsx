@@ -5,16 +5,16 @@ import { centerY, FORMATS, geometryPaint, type Format, type Palette } from './sc
 import { GrowthSimulation, MAX_FORMS, type GrowthSettings } from './free/GrowthSimulation';
 
 type Props = {
-  format: Format; palette: Palette; seed: number; speed: number; paused: boolean; zh: boolean;
+  lettering: boolean; format: Format; palette: Palette; seed: number; speed: number; paused: boolean; zh: boolean;
   settings: GrowthSettings; seek: { time: number; revision: number }; onTime: (time: number) => void;
   svgRef: React.RefObject<SVGSVGElement | null>; onInteract: () => void;
 };
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export function FreeArtwork(props: Props) {
-  const { format, palette, seed, svgRef, zh } = props;
+  const { format, palette, seed, svgRef, zh, lettering } = props;
   const { width, height } = FORMATS[format];
-  const simulation = useMemo(() => new GrowthSimulation(format, seed), [format, seed]);
+  const simulation = useMemo(() => new GrowthSimulation(format, seed, lettering), [format, seed, lettering]);
   const config = useRef(props); config.current = props;
   const forms = useRef<(SVGGElement | null)[]>([]);
   const pointer = useRef<{ x: number; y: number; id: number } | null>(null);
@@ -30,19 +30,31 @@ export function FreeArtwork(props: Props) {
         if (!node) continue;
         node.style.display = body ? '' : 'none';
         if (!body) continue;
-        const key = `${body.piece.shape}-${body.piece.flip}`;
+        const key = body.accent?.letter ?? `${body.piece.shape}-${body.piece.flip}`;
         if (installed.get(i) !== key) {
           const contour = document.createElementNS(SVG_NS, 'g');
-          contour.setAttribute('transform', `translate(0 ${-centerY(body.piece)})`);
-          for (const part of glyphPaths(body.piece)) {
-            const path = document.createElementNS(SVG_NS, 'path');
-            path.setAttribute('d', part.d); if (part.transform) path.setAttribute('transform', part.transform); contour.append(path);
+          if (body.accent) {
+            const letter = document.createElementNS(SVG_NS, 'text');
+            letter.textContent = body.accent.letter;
+            letter.setAttribute('text-anchor', 'middle');
+            letter.setAttribute('y', '34');
+            letter.setAttribute('font-family', 'LC Bodoni, serif');
+            letter.setAttribute('font-style', 'italic');
+            letter.setAttribute('font-size', '96');
+            contour.append(letter);
+          } else {
+            contour.setAttribute('transform', `translate(0 ${-centerY(body.piece)})`);
+            for (const part of glyphPaths(body.piece)) {
+              const path = document.createElementNS(SVG_NS, 'path');
+              path.setAttribute('d', part.d); if (part.transform) path.setAttribute('transform', part.transform); contour.append(path);
+            }
           }
           node.replaceChildren(contour); installed.set(i, key);
+          if (body.accent) node.parentNode?.appendChild(node);
         }
         const scale = body.radius / 40 * body.size;
         node.setAttribute('transform', `translate(${body.x.toFixed(3)} ${body.y.toFixed(3)}) rotate(${(body.angle * 180 / Math.PI).toFixed(3)}) scale(${(scale * (1 + body.squashX)).toFixed(5)} ${(scale * (1 + body.squashY)).toFixed(5)})`);
-        node.setAttribute('fill', geometryPaint(current.palette, current.palette.colors[body.piece.color]));
+        node.setAttribute('fill', body.accent ? current.palette.ink : geometryPaint(current.palette, current.palette.colors[body.piece.color]));
       }
       if (svg) {
         svg.dataset.ready = 'true'; svg.dataset.motionTime = simulation.time.toFixed(3);
