@@ -6,6 +6,8 @@ export const SLACK_FEED_DURATION = 5.6;
 const NODE_COUNT = 240;
 const FEED_SURPLUS = 2.8;
 const FEED_RAMP_DURATION = 3.15;
+const TOP_ANCHOR = -.15;
+const BOTTOM_ANCHOR = 1.15;
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 
 export type SlackFeedState = {
@@ -17,13 +19,12 @@ export type SlackFeedState = {
   feed: number;
 };
 
-/** Start with a taut strand between two anchors. The feed length is then
- * introduced at the nozzle; the jet acts only on the first few links, so a
- * buckle has to travel through the rope instead of being drawn everywhere. */
+/** The fixed anchors are outside the crop. Both visible leads enter a
+ * central slack region; there is no receiving floor or gravitational pile. */
 export function createSlackFeed(width: number, height: number): SlackFeedState {
   const points = new Float64Array(NODE_COUNT * 2);
   const previous = new Float64Array(NODE_COUNT * 2);
-  const top = height * .11, bottom = height * .89;
+  const top = height * TOP_ANCHOR, bottom = height * BOTTOM_ANCHOR;
   for (let i = 0; i < NODE_COUNT; i++) {
     const u = i / (NODE_COUNT - 1), k = i * 2;
     // Sub-pixel asymmetry is enough to let a physical buckle choose its side.
@@ -35,14 +36,14 @@ export function createSlackFeed(width: number, height: number): SlackFeedState {
   points[0] = previous[0] = width * .5; points[1] = previous[1] = top;
   const end = (NODE_COUNT - 1) * 2;
   points[end] = previous[end] = width * .5; points[end + 1] = previous[end + 1] = bottom;
-  return { width, height, points, previous, elapsed: 0, feed: height * .78 };
+  return { width, height, points, previous, elapsed: 0, feed: height * (BOTTOM_ANCHOR - TOP_ANCHOR) };
 }
 
 /**
  * A deliberately small 2-D rope experiment, not a literal recreation of the
  * reference. Added material increases arc length between fixed anchors. A
- * localized downward jet introduces it at the top; gravity, inertia, bending
- * and self-contact determine where the slack folds and settles.
+ * pair of inward feed impulses compresses the central material; inertia,
+ * bending and self-contact determine the folds, without a floor or gravity.
  */
 export function stepSlackFeed(state: SlackFeedState, dt: number, feedRate = 1) {
   const h = Math.max(0, Math.min(dt, 1 / 30));
@@ -56,18 +57,20 @@ export function stepSlackFeed(state: SlackFeedState, dt: number, feedRate = 1) {
   const rampAt = (time: number) => clamp01((time - .2) / FEED_RAMP_DURATION);
   const progress = rampAt(state.elapsed);
   const previousProgress = rampAt(priorElapsed);
-  const span = state.height * .78;
-  state.feed = span * (1 + FEED_SURPLUS * progress);
+  const span = state.height * (BOTTOM_ANCHOR - TOP_ANCHOR);
+  // Preserve the baseline amount of added material; extending the anchors
+  // beyond the crop must not also inflate the visible pile.
+  const surplus = state.height * .78 * FEED_SURPLUS * progress;
+  state.feed = span + surplus;
   const baseRest = span / (NODE_COUNT - 1);
-  const surplus = span * FEED_SURPLUS * progress;
-  // Keep the upper lead mostly taut and concentrate new arc length near the
-  // receiving end. As feed accumulates, that active zone expands upward.
-  const foldFront = .86 - .55 * progress;
+  // Material is added between two taut leads. Expand the active material
+  // interval gradually, but never feed the off-canvas guide sections.
+  const halfZone = .08 + .17 * progress;
   const restWeights = new Float64Array(NODE_COUNT - 1);
   let weightTotal = 0;
   for (let i = 0; i < NODE_COUNT - 1; i++) {
     const u = (i + .5) / (NODE_COUNT - 1);
-    const ramp = clamp01((u - foldFront) / .1);
+    const ramp = clamp01((halfZone - Math.abs(u - .5)) / .065);
     const weight = ramp * ramp * (3 - 2 * ramp);
     restWeights[i] = weight;
     weightTotal += weight;
@@ -76,40 +79,27 @@ export function stepSlackFeed(state: SlackFeedState, dt: number, feedRate = 1) {
   for (let i = 0; i < restLengths.length; i++) {
     restLengths[i] = baseRest + surplus * restWeights[i] / Math.max(1e-8, weightTotal);
   }
-  const feedVelocity = span * FEED_SURPLUS * (progress - previousProgress) / h;
+  const feedVelocity = state.height * .78 * FEED_SURPLUS * (progress - previousProgress) / h;
   const { points: p, previous: old, width, height } = state;
   const dt2 = h * h, damping = Math.exp(-1.7 * h), last = NODE_COUNT - 1;
-  // An invisible receiving plane gives the accumulated slack somewhere to
-  // settle. It is only a collision condition: nothing is drawn in the artwork.
-  const floorY = height * .905;
-
   for (let i = 1; i < last; i++) {
     const k = i * 2, x = p[k], y = p[k + 1];
     const vx = (x - old[k]) * damping, vy = (y - old[k + 1]) * damping;
 
-    // The moving feed front is where new slack enters the active strand.
-    // Applying thrust at the top anchor (as before) moved the taut lead but
-    // did not actually drive the folds where surplus length was introduced.
     const u = i / last;
-    const nozzle = Math.exp(-Math.abs(u - (foldFront + .025)) / .035);
-    const lateralDrift = .42 * Math.sin(state.elapsed * .83 + i * .13)
-      + .18 * Math.sin(state.elapsed * .37 - i * .31);
+    const distance = Math.abs(u - .5);
+    const nozzle = Math.exp(-Math.abs(distance - (halfZone - .025)) / .035);
+    const direction = u < .5 ? 1 : -1;
     const thrust = feedVelocity * .38 * nozzle;
-    // The first folds collect at the receiving end, then the compressed zone
-    // grows upward as more material arrives. This is the spatial consequence
-    // of feeding into a fixed span, not a pre-drawn stack of identical loops.
-    const foldRamp = clamp01((u - foldFront) / .1);
+    const foldRamp = clamp01((halfZone - distance) / .065);
     const foldZone = foldRamp * foldRamp * (3 - 2 * foldRamp);
     const foldNoise = Math.sin(state.elapsed * .65 + i * .21)
       + .32 * Math.sin(state.elapsed * .31 - i * .37);
-    // A restrained, slowly varying disturbance breaks perfect symmetry at
-    // the buckle front without sweeping the entire strand sideways.
-    // Keep low-level motion alive after feed-rate eases out; otherwise the
-    // formed coil quickly reads as a held drawing rather than loose material.
+    // Only break symmetry locally. No vertical attraction, floor or hidden
+    // central shelf: the two constrained leads contain the fed-in slack.
     const receivingImpulse = width * .42 * progress * foldZone * foldNoise;
-    const gravity = height * .72;
-    p[k] = x + vx + (thrust * lateralDrift + receivingImpulse) * dt2;
-    p[k + 1] = y + vy + (gravity + thrust) * dt2;
+    p[k] = x + vx + receivingImpulse * dt2;
+    p[k + 1] = y + vy + direction * thrust * dt2;
     old[k] = x; old[k + 1] = y;
   }
 
@@ -147,8 +137,6 @@ export function stepSlackFeed(state: SlackFeedState, dt: number, feedRate = 1) {
     // Self-contact keeps neighboring folds from passing through each other.
     // Ignore nearby links on the same local arc; only non-local material pairs
     // repel, yielding soft, visibly separated overlaps rather than a hard wall.
-    // Strand thickness is independent of local rest length. Scaling this with
-    // the fed links inflated collisions into large round knots.
     const contactBase = Math.max(3.2, baseRest * .58);
     for (let i = 0; i < last; i++) {
       const a = i * 2;
@@ -170,19 +158,8 @@ export function stepSlackFeed(state: SlackFeedState, dt: number, feedRate = 1) {
       }
     }
 
-    // Inelastic contact with the lower receiving plane. This turns downward
-    // feed into an upward-growing pile rather than a full-height wandering S.
-    for (let i = 1; i < last; i++) {
-      const k = i * 2;
-      if (p[k + 1] > floorY) {
-        p[k + 1] = floorY;
-        old[k + 1] = Math.min(old[k + 1], floorY);
-        old[k] = p[k] - (p[k] - old[k]) * .32;
-      }
-    }
-
-    p[0] = width * .5; p[1] = height * .11;
-    const end = last * 2; p[end] = width * .5; p[end + 1] = height * .89;
+    p[0] = width * .5; p[1] = height * TOP_ANCHOR;
+    const end = last * 2; p[end] = width * .5; p[end + 1] = height * BOTTOM_ANCHOR;
   }
 
   // A rope pile needs tangential friction as well as non-penetration. Without
