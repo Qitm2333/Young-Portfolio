@@ -7,13 +7,13 @@ import { printDefaults } from './Board';
 const washes = ['base', 'spread', 'sweep'] as const;
 type Background = { paper: PaperId; wash: typeof washes[number]; speed: number; density: number; playing: boolean };
 
-function backgroundDefaults(): Background {
-  return { paper: 'air', wash: 'spread', speed: .65, density: 80, playing: true };
+function backgroundDefaults(wash: Background['wash'] = 'spread'): Background {
+  return { paper: 'air', wash, speed: .65, density: 80, playing: true };
 }
 
-function readBackground(): Background {
+function readBackground(wash: Background['wash']): Background {
   const params = new URLSearchParams(location.search);
-  const bg = backgroundDefaults();
+  const bg = backgroundDefaults(wash);
   if (params.has('paper')) bg.paper = initialPaper();
   bg.wash = washes.find(w => w === params.get('wash')) ?? bg.wash;
   const speed = Number(params.get('paperSpeed'));
@@ -30,14 +30,14 @@ export function slider(name: string, value: number, min: number, max: number, st
       <output>{value}{unit}</output>
     </label>;
   }
-export function useStudio(lang: Language, id: string, queryKey?: string) {
+export function useStudio(lang: Language, id: string, queryKey?: string, defaultWash: Background['wash'] = 'spread') {
   const zh = lang === 'zh';
   const label = (en: string, cn: string) => zh ? cn : en;
-  const [papers, setPapers] = useState<Record<string, Background>>(() => ({[id]:readBackground()}));
+  const [papers, setPapers] = useState<Record<string, Background>>(() => ({[id]:readBackground(defaultWash)}));
   const [playing, play] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [print, setPrint] = useState(() => ({ ...printDefaults, softLight: new URLSearchParams(location.search).get('glow') !== '0' }));
-  const bg = papers[id] ?? backgroundDefaults();
-  const setBackground = (patch: Partial<Background>) => setPapers(prev => ({...prev, [id]: {...(prev[id] ?? backgroundDefaults()), ...patch}}));
+  const bg = papers[id] ?? backgroundDefaults(defaultWash);
+  const setBackground = (patch: Partial<Background>) => setPapers(prev => ({...prev, [id]: {...(prev[id] ?? backgroundDefaults(defaultWash)), ...patch}}));
   const togglePaper = bg.playing ? label('Pause background','暂停背景') : label('Play background','播放背景');
   const resetPaper = label('Reset background','重置背景');
   useEffect(() => {
@@ -57,7 +57,7 @@ export function useStudio(lang: Language, id: string, queryKey?: string) {
           {bg.wash !== 'base' && <button aria-label={togglePaper} title={togglePaper} onClick={() => setBackground({playing:!bg.playing})}>
             {bg.playing ? <Pause /> : <Play />}
           </button>}
-          <button title={resetPaper} aria-label={resetPaper} onClick={() => setBackground(backgroundDefaults())}><RotateCcw /></button>
+          <button title={resetPaper} aria-label={resetPaper} onClick={() => setBackground(backgroundDefaults(defaultWash))}><RotateCcw /></button>
         </div>
         <PaperPicker includeAir value={bg.paper} lang={lang} onChange={paper => setBackground({paper})} />
         <div className="hang-options" role="group" aria-label={label('Paper motion','背景动效')}>

@@ -27,6 +27,9 @@ const waveStudies = [
   {id: 'counterflow', letter: 'C', en: 'Counterflow', zh: '交织'},
 ] as const;
 const study = current.id === '01' ? waveStudies.find(item=>item.id === params.get('study')) : undefined;
+const typesetting = current.id === '04' && params.get('study') === 'typesetting';
+const playground = !study && !typesetting;
+const Typesetting = React.lazy(() => import('./Typesetting'));
 const WaveDuets = React.lazy(() => import('./WaveDuets'));
 const Page = current.component;
 
@@ -45,12 +48,18 @@ createRoot(document.getElementById('root')!).render(<>
     </a>)}
   </nav>
   {current.id !== '00' && <nav className="wave-studies" aria-label={current.en}>
-    <a href={study ? '?' + new URLSearchParams({lang, page:'01', wave:'flow'}) : location.search}
-      aria-current={study ? undefined : 'page'} onClick={event => { if (!study) event.preventDefault(); }}><span>A</span>Playground</a>
+    <a href={study ? '?' + new URLSearchParams({lang, page:'01', wave:'flow'}) : typesetting ? '?' + new URLSearchParams({lang, page:'04'}) : location.search}
+      aria-current={playground ? 'page' : undefined} onClick={event => { if (playground) event.preventDefault(); }}><span>A</span>Playground</a>
     {current.id === '01' && waveStudies.map(item => <a key={item.id} href={'?' + new URLSearchParams({lang,page:'01',study:item.id})}
       aria-current={study === item ? 'page' : undefined} onClick={event => { if (study === item) event.preventDefault(); }}>
       <span>{item.letter}</span>{item[lang]}
     </a>)}
+    {current.id === '04' && <a href={'?' + new URLSearchParams({lang,page:'04',study:'typesetting'})}
+      aria-current={typesetting ? 'page' : undefined} onClick={event => { if (typesetting) event.preventDefault(); }}>
+      <span>B</span>{lang === 'en' ? 'Typesetting' : '曲线排版'}
+    </a>}
   </nav>}
-  <main><React.Suspense fallback={null}>{study ? <WaveDuets lang={lang} study={study.id} /> : <Page lang={lang} />}</React.Suspense></main>
+  <main><React.Suspense fallback={null}>
+    {typesetting ? <Typesetting lang={lang} /> : study ? <WaveDuets lang={lang} study={study.id} /> : <Page lang={lang} />}
+  </React.Suspense></main>
 </>);
