@@ -72,7 +72,9 @@ export class FocusLayer {
   private height = 1;
   private point = new THREE.Vector3();
   private focusPoint = new THREE.Vector3();
+  private layers: { index: number; distance: number }[];
   constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private camera: THREE.PerspectiveCamera, private mounts: THREE.Group[], paper: string, overhead = false) {
+    this.layers = mounts.map((_, i) => ({ index: i + 1, distance: 0 }));
     this.second.uniforms.paper.value.set(paper);
     if (overhead) {
       // In the upward view depth changes along each strand, including the two hoops.
@@ -103,7 +105,7 @@ export class FocusLayer {
   private renderOverhead(settings: StudySettings, mistRange: number) {
     const { renderer, scene, camera } = this;
     const u = this.first.uniforms;
-    u.focusDistance.value = -camera.position.y - settings.focus;
+    u.focusDistance.value = camera.position.length() - settings.focus;
     u.nearBlur.value = settings.nearBlur;
     u.mistRange.value = mistRange;
     u.haze.value = settings.mist / 100;
@@ -114,7 +116,7 @@ export class FocusLayer {
       this.diffuse(plane*plane*settings.depth/50);
     }
   }
-  render(settings: StudySettings, mistRange?: number) {
+  render(settings: StudySettings, mistRange?: number, holdOrder = false) {
     const { renderer, scene, camera } = this;
     if (mistRange !== undefined) {
       if (!settings.mist && !settings.depth) { renderer.render(scene, camera); return; }
@@ -127,11 +129,14 @@ export class FocusLayer {
     const autoClear = renderer.autoClear; renderer.autoClear = false;
     scene.updateMatrixWorld(true);
     const focus = -this.focusPoint.set(0, 0, settings.focus).applyMatrix4(camera.matrixWorldInverse).z;
-    const layers = this.mounts.map((mount, i) => {
+    const layers = this.layers;
+    for (const layer of layers) {
       // Use the middle of the hanging artwork rather than its upper anchor.
-      const distance = -mount.localToWorld(this.point.set(0, -160, 0)).applyMatrix4(camera.matrixWorldInverse).z;
-      return { index: i + 1, distance };
-    }).sort((a, b) => b.distance - a.distance);
+      const mount = this.mounts[layer.index - 1];
+      layer.distance = -mount.localToWorld(this.point.set(0, -160, 0)).applyMatrix4(camera.matrixWorldInverse).z;
+    }
+    // Coincident mounts lose their depth ordering. Keep the last stack but update the lens.
+    if (!holdOrder) layers.sort((a, b) => b.distance - a.distance);
     renderer.setRenderTarget(null); renderer.clear();
     camera.layers.set(0); renderer.render(scene, camera);
     for (const layer of layers) {

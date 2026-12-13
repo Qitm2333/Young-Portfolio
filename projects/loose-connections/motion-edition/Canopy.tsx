@@ -17,7 +17,8 @@ type Lettering = {
 export default function Canopy({lang, lettering}: {lang:Language; lettering?:Lettering}) {
   const {tools,board,background,playing,label,setPrint,zh} = useStudio(lang,lettering?.id ?? 'canopy',lettering ? 'layout' : 'study');
   const [settings,set] = useState(defaults);
-  const [open,toggle] = useState(true);
+  const initiallyOpen = !lettering;
+  const [open,toggle] = useState(initiallyOpen);
   const [ready,setReady] = useState<boolean>();
   const tap = () => toggle(value=>!value);
   const action = open ? label('Gather','合并') : label('Open','展开');
@@ -32,7 +33,7 @@ export default function Canopy({lang, lettering}: {lang:Language; lettering?:Let
     </StudioBoard>
     <aside className="hang-controls">{lettering ? lettering.controls : background}
       <section>
-        <Tools {...tools} onReset={()=>{lettering?.reset();set(defaults);toggle(true);setPrint(printDefaults);}}>
+        <Tools {...tools} onReset={()=>{lettering?.reset();set(defaults);toggle(initiallyOpen);setPrint(printDefaults);}}>
           <button className="flow-toggle" onClick={tap} aria-expanded={open}>{action}</button>
         </Tools>
         {slider(label('Opening speed','开合速度'),settings.speed,.5,1.5,.05,'×',speed=>set({...settings,speed}))}

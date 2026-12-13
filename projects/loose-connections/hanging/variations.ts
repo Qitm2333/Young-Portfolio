@@ -164,7 +164,7 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
   function interact(dx: number) {
     beamMotion.forEach((state, i) => { state.rollV += dx * .0015 * (i === 0 ? .3 : i === 1 ? 1 : -.7); state.yawV += dx * .0008; });
   }
-  function update(time: number, dt: number, wind: number, motion: Motion, _variation: number, rotation = 1, growthRate = 1) {
+  function update(time: number, dt: number, wind: number, motion: Motion, _variation: number, rotation = 1, growthRate = 1, spinResponse = .65) {
     if (id === 'grow' && dt > 0) {
       growth.age += dt * growthRate;
       while (growth.age + 1e-9 >= growthBirth(growth.count)) {
@@ -178,8 +178,8 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
       rig.roots[0].position.z *= recenter;
     }
     if (ring) {
-      const target = rotation * .065, response = -Math.expm1(-dt * .65);
-      spin += target * dt + (angularVelocity - target) * response / .65;
+      const target = rotation * .065, response = -Math.expm1(-dt * spinResponse);
+      spin += target * dt + (angularVelocity - target) * response / spinResponse;
       angularVelocity += (target - angularVelocity) * response;
       if (id === 'depth') {
         // Spin within the support plane. Its normal, and therefore the chosen view, stays fixed.

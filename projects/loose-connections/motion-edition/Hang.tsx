@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { DEFAULT_OPENING_SPEED } from '../spanMotion';
 import { Shuffle } from 'lucide-react';
 import { HangingSpace } from '../HangingSpace';
+import type { DepthWords } from '../hanging/DepthWords';
 import { HangingStudies } from '../hanging/HangingStudies';
 import { DEFAULT_PHYSICS, WIND_CONTROLS } from '../hanging/physics';
 import { defaultStudyWind, WILLOW_ENDPOINT_MASS, WILLOW_WIND_SCALE } from '../hanging/settings';
@@ -14,14 +16,16 @@ type Scene = typeof scenes[number]['id'];
 const motions = ['breeze', 'wave', 'breathe'] as const;
 const seek = { time: 0, revision: 0 };
 const palette = PALETTES[0];
-function defaults(id: Scene) {
+function defaults(id: Scene, lettering = false) {
   const wind = defaultStudyWind(id);
   const settings = defaultSettings(id);
   if (id === 'depth') {
     Object.assign(settings, { angle: 16.5, focus: 230, depth: 22, mist: 100 });
+    if (lettering) settings.nearBlur = false;
     Object.assign(wind, { strength: 100, windTurbulence: 100, windDirect: 0, windAzimuth: 0, windScale: 3 });
   } else if (id === 'below') {
     Object.assign(settings, { rotation: 10, facing: 25, focus: 175, depth: 68, mist: 18, nearBlur: false });
+    if (lettering) Object.assign(settings, {rotation: 10, focus: 105, depth: 24, facing: 15});
   }
   if (id === 'grow') {
     settings.growthRate = 3;
@@ -30,12 +34,18 @@ function defaults(id: Scene) {
   return { settings, wind, endMass: WILLOW_ENDPOINT_MASS, mistRange: 500, speed: 1, rise: 0, motion: 'breeze' as Motion, strands: ORIGINAL.slice(0,5), seed: 0 };
 }
 
-export default function Hang({lang}: {lang: 'en' | 'zh'}) {
-  const [scene, choose] = useState(() => scenes.find(s => s.id === new URLSearchParams(location.search).get('hanging')) ?? scenes[0]);
-  const [studies, setStudies] = useState(() => ({ original: defaults('original'), depth: defaults('depth'), below: defaults('below'), grow: defaults('grow'), willow: defaults('willow') }));
+type Typography = { layout: string; apex?: React.RefObject<SVGCircleElement | null>; topInset: number; lettering: DepthWords; controls: React.ReactNode; dots: React.ReactNode; reset: () => void };
+export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?: Typography}) {
+  const [scene, choose] = useState(() => scenes.find(s => s.id === (typography ? (typography.layout === 'below' ? 'below' : 'depth') : new URLSearchParams(location.search).get('hanging'))) ?? scenes[0]);
+  const [studies, setStudies] = useState(() => ({ original: defaults('original'), depth: defaults('depth', !!typography), below: defaults('below', !!typography), grow: defaults('grow'), willow: defaults('willow') }));
   const [ready, setReady] = useState<boolean>();
   const { id } = scene;
-  const {playing,play,print,setPrint,label,zh,background,board} = useStudio(lang,id,'hanging');
+  const {playing,play,print,setPrint,label,zh,background,board} = useStudio(lang,typography?.layout ?? id,typography ? 'layout' : 'hanging');
+  const [open, setOpen] = useState(false);
+  const [openingSpeed, setOpeningSpeed] = useState(DEFAULT_OPENING_SPEED);
+  const [drag, setDrag] = useState(1);
+  const toggle = () => { play(true); setOpen(value => !value); };
+  const action = open ? label('Gather','合并') : label('Open','展开');
   const rotating = id === 'depth' || id === 'below';
   const study = studies[id];
   const { settings, wind, speed, rise, motion, strands, seed } = study;
@@ -51,21 +61,24 @@ export default function Hang({lang}: {lang: 'en' | 'zh'}) {
   return <>
     <StudioBoard {...board}>
         {id === 'original' ? <HangingSpace {...props} /> :
-          <HangingStudies {...props} key={id} variation={id} settings={settings} seek={seek}
+          <HangingStudies {...props} lettering={typography?.lettering} key={id} variation={id} settings={settings} seek={seek}
+            aperture={typography ? {topInset:typography.topInset, apex:typography.apex, open, speed:openingSpeed, drag, toggle, action} : undefined}
             levelRings={id === 'below'} overheadMistRange={id === 'below' ? study.mistRange : undefined}
             onTime={() => {}} onAnchorDrag={() => play(true)} />}
+        {typography?.dots}
         {ready === false && <span role="status">{label('Loading scene…', '正在加载场景…')}</span>}
     </StudioBoard>
     <aside className="hang-controls">
-      <div className="wave-modes hang-scenes" role="group" aria-label={label('Hanging study', '悬挂类型')}>
+      {typography ? typography.controls : <div className="wave-modes hang-scenes" role="group" aria-label={label('Hanging study', '悬挂类型')}>
         {scenes.map(s => <button key={s.id} aria-pressed={s.id === id} onClick={() => choose(s)}>
           <small>{s.number}</small>{s[lang]}
         </button>)}
-      </div>
-      {background}
+      </div>}
+      {!typography && background}
       <section>
         <Tools label={label} playing={playing} play={play} settings={print} set={setPrint}
-          onReset={() => { update(defaults(id)); setPrint(printDefaults); }}>
+          onReset={() => { if (typography) { typography.reset(); setOpen(false); setOpeningSpeed(DEFAULT_OPENING_SPEED); setDrag(1); } update(defaults(id, !!typography)); setPrint(printDefaults); }}>
+          {typography && <button className="flow-toggle" onClick={toggle} aria-expanded={open}>{action}</button>}
           <button title={label('Remix', '重新组合')} aria-label={label('Remix', '重新组合')} onClick={() => remix()}><Shuffle /></button>
         </Tools>
         <div className="hang-options" role="group" aria-label={label('Movement','运动方式')}>
@@ -73,6 +86,10 @@ export default function Hang({lang}: {lang: 'en' | 'zh'}) {
             {(zh ? ['随风','波浪','呼吸'] : ['Breeze','Wave','Breathe'])[i]}
           </button>)}
         </div>
+        {typography && <>
+          {slider(label('Opening speed','开合速度'),openingSpeed,.5,1.5,.05,'×',setOpeningSpeed)}
+          {slider(label('Air drag','空气阻力'),drag,0,2,.05,'×',setDrag)}
+        </>}
         {slider(label('Tempo','节奏'),speed,.2,2,.1,'×',speed => update({speed}))}
         {id === 'grow' && slider(label('Growth speed','生长速度'),settings.growthRate,.2,3,.1,'×',growthRate => update({settings:{...settings,growthRate}}))}
         {id === 'willow' && slider(label('Endpoint mass','末端小球质量'),study.endMass,.25,10,.25,'×',endMass => update({endMass}))}
@@ -103,6 +120,7 @@ export default function Hang({lang}: {lang: 'en' | 'zh'}) {
         {WIND_CONTROLS.filter(c => c.key !== 'windRadial' || id === 'below').map(c =>
           slider(c[lang],wind[c.key],c.min,id === 'willow' && c.key === 'windScale' ? WILLOW_WIND_SCALE.max : c.max,c.step,c.unit,n => update({wind:{...wind,[c.key]:n}})))}
       </section>
+      {typography && background}
     </aside>
   </>;
 }

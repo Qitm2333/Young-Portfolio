@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { contours, pigment } from '../HangingSpace';
 import { FORMATS, pieceHeight, type Format, type Motion, type Palette, type Strand } from '../score';
+import { depthWords, type DepthWords } from './DepthWords';
+import { distanceAperture, gatheredPin, type Aperture } from './DistanceAperture';
 import { FocusLayer } from './FocusLayer';
 import { SurfaceSwipe } from './SurfaceSwipe';
 import { ropeFilaments } from './RopeFilaments';
@@ -12,6 +14,8 @@ import type { PhysicsSettings } from './physics';
 type Props = {
   variation: NewVariation; format: Format; strands: Strand[]; palette: Palette;
   overheadMistRange?: number;
+  lettering?: DepthWords;
+  aperture?: Aperture;
   levelRings?: boolean;
   rise: number; wind: number; motion: Motion; speed: number; paused: boolean; zh: boolean;
   settings: StudySettings; physics: PhysicsSettings; seek: { time: number; revision: number }; onTime: (time: number) => void;
@@ -36,8 +40,19 @@ export function HangingStudies(props: Props) {
     const camera = new THREE.PerspectiveCamera(24, width / height, 1, 12000);
     const distance = height / (2 * Math.tan(THREE.MathUtils.degToRad(12)));
     const study = createVariation(props.variation, props.format, props.strands, props.rise, () => config.current.physics, props.levelRings);
+    let aperture: ReturnType<typeof distanceAperture> | undefined;
+    const upward = props.variation === 'below' && !!props.aperture;
     function view() {
-      if (props.variation === 'below') { camera.fov = 70; camera.updateProjectionMatrix(); camera.position.set(0, -d * .9, 0); camera.up.set(0, 0, -1); }
+      if (upward) {
+        const t = aperture?.tilt ?? Number(props.aperture?.open);
+        const angle = t * Math.PI / 2;
+        const radius = THREE.MathUtils.lerp(distance, d * 1.16, t);
+        camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(height / (2 * radius)));
+        camera.updateProjectionMatrix();
+        camera.up.set(0, Math.cos(angle), Math.sin(angle));
+        study.lookAt.y = height * (.045 - (.5 - .37337)) * (1 - t);
+        camera.position.set(0, study.lookAt.y - radius * Math.sin(angle), radius * Math.cos(angle));
+      } else if (props.variation === 'below') { camera.fov = 70; camera.updateProjectionMatrix(); camera.position.set(0, -d * .9, 0); camera.up.set(0, 0, -1); }
       else if (props.variation === 'oblique') camera.position.set(0, -d * .9, distance * .85);
       else {
         const angle = (props.variation === 'depth' ? config.current.settings.angle : 0) * Math.PI / 180;
@@ -48,7 +63,7 @@ export function HangingStudies(props: Props) {
       camera.lookAt(props.variation === 'grow' ? new THREE.Vector3(0, study.growth.cameraY, 0) : study.lookAt); camera.updateMatrixWorld(true);
     }
     view(); scene.add(study.group);
-    const facing = ['depth', 'below', 'oblique'].includes(props.variation) ? study.rig.faces.map(face => new FacingSpring(face)) : [];
+    const facing = ['depth', 'below', 'oblique'].includes(props.variation) ? study.rig.faces.map(face => new FacingSpring(face, upward)) : [];
     function orient(dt: number, reset = false) {
       if (!facing.length) return;
       view(); study.group.updateMatrixWorld(true);
@@ -67,7 +82,7 @@ export function HangingStudies(props: Props) {
       const material = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, toneMapped: false }); materials.push(material); return material;
     });
     const threadColors = [props.palette.colors[3], props.palette.colors[1], props.palette.colors[0]].map(color => new THREE.Color(color));
-    study.supports.forEach(support => {
+    const supports = study.supports.map(support => {
       const points = support.closed ? support.points.slice(0, -1) : support.points;
       const curve = new THREE.CatmullRomCurve3(points, support.closed, 'centripetal');
       const geom = new THREE.TubeGeometry(curve, Math.max(32, points.length * 3), support.fine ? .45 : 1.05, 6, support.closed);
@@ -80,9 +95,12 @@ export function HangingStudies(props: Props) {
       geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
       const material = support.fine ? ink : new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
       if (!support.fine) materials.push(material);
-      support.parent.add(new THREE.Mesh(geom, material));
+      const mesh = new THREE.Mesh(geom, material);
+      support.parent.add(mesh);
+      return mesh;
     });
     const heads: (() => void)[] = [];
+    const pins: THREE.Mesh[] = [];
     const beads: THREE.Mesh[] = [];
     const cameraOrientation = new THREE.Quaternion(), parentOrientation = new THREE.Quaternion();
     let anchorHandle: THREE.Mesh | undefined;
@@ -90,6 +108,7 @@ export function HangingStudies(props: Props) {
       const scale = study.scaleOf(i);
       const bead = new THREE.Mesh(beadGeometry, dotMaterials[[1, 3, 0, 1, 3][i % 5]]);
       bead.scale.setScalar((props.variation === 'willow' ? 3.5 : 9.5) * scale); mount.add(bead); beads.push(bead);
+      pins.push(bead);
       if (props.variation === 'playground') {
         const material = new THREE.MeshBasicMaterial({ color: props.palette.colors[1], side: THREE.DoubleSide, transparent: true, opacity: .5, toneMapped: false });
         const handleGeometry = new THREE.RingGeometry(16 * scale, 17.5 * scale, 64);
@@ -101,6 +120,17 @@ export function HangingStudies(props: Props) {
       const tip = new THREE.Mesh(beadGeometry, dotMaterials[i % 4]); tip.scale.setScalar((props.variation === 'willow' ? 3 : 5.5) * scale); tail.tip.add(tip); beads.push(tip);
       if (study.focus) mount.traverse(object => object.layers.set(i + 1));
     });
+    aperture = props.aperture && (props.variation === 'depth' || upward)
+      ? distanceAperture(study, supports, pins, props.aperture.open) : undefined;
+    // Share each pin's lens layer so the rear cords recede with their pendants.
+    const suspension = aperture ? pins.map(pin => {
+      const material = new THREE.MeshBasicMaterial({color: props.palette.ink, transparent: true, depthWrite: upward, toneMapped: false});
+      materials.push(material);
+      const cord = new THREE.Mesh(threadGeometry, material);
+      cord.layers.mask = pin.layers.mask;
+      scene.add(cord);
+      return cord;
+    }) : [];
     const growingLinks: THREE.Mesh[] = [];
     const growingTop = props.variation === 'grow' ? new THREE.Mesh(threadGeometry, ink) : undefined;
     if (growingTop) scene.add(growingTop);
@@ -108,6 +138,28 @@ export function HangingStudies(props: Props) {
     function connect() {
       heads.forEach(update => update());
       study.group.updateMatrixWorld(true);
+      if (aperture && config.current.aperture) {
+        // Unproject the red dot at the hoop center's depth, even when the view tilts.
+        study.group.getWorldPosition(start).project(camera);
+        const { topInset, apex } = config.current.aperture;
+        const y = upward ? THREE.MathUtils.lerp(topInset, height / 2, aperture.tilt) : topInset;
+        if (apex?.current) apex.current.setAttribute('cy', String(y));
+        start.set(0, 1 - 2 * y / height, start.z).unproject(camera);
+        const split = THREE.MathUtils.smoothstep(aperture.span, .015, .20);
+        suspension.forEach((cord, i) => {
+          cord.visible = i === gatheredPin || split > 0;
+          if (!cord.visible) return;
+          const opacity = upward ? .46 : .45;
+          cord.material.opacity = i === gatheredPin ? THREE.MathUtils.lerp(.56, opacity, split) : opacity * split;
+          pins[i].getWorldPosition(end);
+          direction.subVectors(end, start);
+          const length = direction.length();
+          const thickness = upward ? .8 + .32 * aperture!.tilt : .8;
+          cord.scale.set(thickness, length, thickness);
+          cord.position.lerpVectors(start, end, .5);
+          cord.quaternion.setFromUnitVectors(upAxis, direction.normalize());
+        });
+      }
       if (props.variation === 'grow') {
         const rope = study.rig.ropes[0];
         if (rope) {
@@ -153,11 +205,18 @@ export function HangingStudies(props: Props) {
     let press: SurfaceSwipe | undefined;
     let pointerId: number | undefined;
     function render() {
+      const span = Math.min(1,aperture?.span ?? 1);
+      const reveal = upward && aperture ? Math.min(span, aperture.tilt) : span;
+      if (labels && config.current.lettering) labels.update(config.current.lettering,reveal);
       view(); connect();
-      if (focus) focus.render(config.current.settings, config.current.overheadMistRange); else renderer.render(scene, camera);
+      const lens = config.current.settings;
+      if (focus) focus.render(aperture && reveal < 1
+        ? {...lens, focus:lens.focus*reveal, depth:lens.depth*reveal, mist:lens.mist*reveal}
+        : lens, config.current.overheadMistRange, !!aperture && (!config.current.aperture?.open || span < .55));
+      else renderer.render(scene, camera);
     }
     function seek(to: number) {
-      study.reset(); time = 0; orient(0, true);
+      study.reset(); aperture?.reset(); time = 0; orient(0, true);
       const current = config.current;
       if (props.variation === 'willow') study.warmup(current.wind, current.motion);
       while (time < to) {
@@ -172,8 +231,16 @@ export function HangingStudies(props: Props) {
       const current = config.current;
       if (seekRevision !== current.seek.revision) { seekRevision = current.seek.revision; seek(current.seek.time); }
       if (!current.paused && dt) {
-        const step = dt * current.speed; time += step;
-        study.update(time, step, current.wind, current.motion, current.rise, current.settings.rotation, current.settings.growthRate); orient(step);
+        const step = dt * current.speed;
+        const count = aperture ? Math.ceil(step*90) : 1;
+        const h = step / count;
+        for (let n=0; n<count; n++) {
+          if (aperture && current.aperture) aperture.step(h,current.aperture);
+          time += h;
+          const rotation = current.settings.rotation * (aperture?.spinScale ?? 1);
+          study.update(time, h, current.wind, current.motion, current.rise, rotation, current.settings.growthRate, aperture ? 16 : undefined);
+        }
+        orient(step);
       } else study.update(time, 0, current.wind, current.motion, current.rise, current.settings.rotation, current.settings.growthRate);
       render(); element.dataset.motionTime = time.toFixed(3);
       if (props.variation === 'grow') { element.dataset.growthCount = String(study.growth.count); element.dataset.growthCamera = study.growth.cameraY.toFixed(2); }
@@ -224,7 +291,7 @@ export function HangingStudies(props: Props) {
         if (pointOnPlane(event)) study.dragAnchor(anchorPoint.add(dragOffset));
         element.style.cursor = 'grabbing'; event.preventDefault(); return;
       }
-      element.style.cursor = pickAnchor(event) || pick(event.clientX, event.clientY) ? 'grab' : 'default';
+      element.style.cursor = pickAnchor(event) || pick(event.clientX, event.clientY) ? 'grab' : config.current.aperture ? 'pointer' : 'default';
       if (!press) return;
       press.move(event.clientX, event.clientY, hitIndex, (index, dx, dy) => {
         if (config.current.paused) return;
@@ -234,7 +301,10 @@ export function HangingStudies(props: Props) {
     }
     function up(event: PointerEvent) {
       if (event.pointerId !== pointerId) return;
-      if (press && !press.moved && press.index !== undefined) config.current.onRemix(study.sources[study.rig.cards[press.index].strandIndex]);
+      if (press && !press.moved) {
+        if (config.current.aperture) config.current.aperture.toggle();
+        else if (press.index !== undefined) config.current.onRemix(study.sources[study.rig.cards[press.index].strandIndex]);
+      }
       press = undefined; pointerId = undefined; anchorPress = false;
       element.dataset.draggingAnchor = 'false'; element.style.cursor = 'grab';
       if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
@@ -289,6 +359,7 @@ export function HangingStudies(props: Props) {
       });
       cardMaterials.length = study.rig.cards.length;
     }
+    const labels = (props.variation === 'depth' || upward) && props.lettering ? depthWords(study, artwork, props.palette.ink) : undefined;
     // Initialize physics first: growth replay can replace its initial face.
     seek(config.current.seek.time); seekRevision = config.current.seek.revision;
     async function initialize() {
@@ -312,6 +383,7 @@ export function HangingStudies(props: Props) {
       resize.disconnect(); observer.disconnect(); document.removeEventListener('visibilitychange', schedule);
       element.removeEventListener('pointerdown', down); element.removeEventListener('pointermove', move); element.removeEventListener('pointerup', up);
       element.removeEventListener('pointercancel', cancel); element.removeEventListener('lostpointercapture', cancel);
+      labels?.dispose();
       geometry.forEach(items => items.forEach(item => item.dispose())); supportGeometry.forEach(item => item.dispose());
       study.group.traverse(object => { if (object instanceof THREE.InstancedMesh) object.dispose(); });
       beadGeometry.dispose(); threadGeometry.dispose(); materials.forEach(material => material.dispose());
@@ -320,8 +392,13 @@ export function HangingStudies(props: Props) {
   }, [props.variation, props.format, props.strands, props.palette, props.levelRings]);
 
   return <canvas ref={canvas} className="lc-hanging-space" data-spatial="true" data-variation={props.variation} role="button" tabIndex={0}
-    aria-label={props.zh ? `悬挂演绎，已选择第 ${selected + 1} 组，左右键选择，回车重新组合` : `Hanging study, group ${selected + 1}. Arrow keys select, Enter remixes.`}
+    aria-expanded={props.aperture?.open}
+    aria-label={props.aperture?.action ?? (props.zh ? `悬挂演绎，已选择第 ${selected + 1} 组，左右键选择，回车重新组合` : `Hanging study, group ${selected + 1}. Arrow keys select, Enter remixes.`)}
     onKeyDown={event => {
+      if (props.aperture) {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); props.aperture.toggle(); }
+        return;
+      }
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); setSelected(value => (value + (event.key === 'ArrowRight' ? 1 : props.strands.length - 1)) % props.strands.length); }
       if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); props.onRemix(selected); }
     }} />;

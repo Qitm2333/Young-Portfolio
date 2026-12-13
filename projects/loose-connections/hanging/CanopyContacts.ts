@@ -14,7 +14,7 @@ export function canopyContacts(rig: ReturnType<typeof createHangingRig>) {
     const body = rope.bodies[shape.joint];
     return [rope.particles[body.top], rope.particles[body.bottom]];
   }
-  return (dt: number, drag: number) => {
+  return (dt: number, drag: number, contact = 1) => {
     for (const s of shapes) {
       const [p,q] = ends(s);
       s.x = (p.position.x + q.position.x) / 2;
@@ -36,7 +36,7 @@ export function canopyContacts(rig: ReturnType<typeof createHangingRig>) {
         // Coincident centres split in strand order, even at zero wind.
         const nx = d < .001 ? 1 : x/d, ny = d < .001 ? 0 : .38*y/d;
         const closing = Math.max(0,(a.vx-b.vx)*nx + (a.vy-b.vy)*ny);
-        const speed = Math.min(3400, (1-d)*3300 + closing*13) * dt;
+        const speed = Math.min(3400, (1-d)*3300 + closing*13) * dt * contact;
         const da = speed*b.mass/(a.mass+b.mass), db = speed-da;
         a.dx -= da*nx; a.dy -= da*ny;
         b.dx += db*nx; b.dy += db*ny;

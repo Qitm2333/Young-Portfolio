@@ -11,6 +11,8 @@ import type { PhysicsSettings } from './hanging/physics';
 import { FORMATS, compositionScale, hangingBaseY, hangingX, geometryPaint, type Format, type Motion, type Palette, type Piece, type Strand } from './score';
 
 export type HangingOverlay = {
+  railBetweenPins?: boolean;
+  railY?: number;
   cardScale: (strand: number, joint: number, spacing: number) => number;
   draw: (rig: ReturnType<typeof createHangingRig>, camera: THREE.PerspectiveCamera, time: number, spacing: number) => void;
 };
@@ -81,8 +83,14 @@ export function HangingSpace(props: Props) {
     const geometries = new Map<string, THREE.ShapeGeometry[]>();
     const materials: THREE.MeshBasicMaterial[] = [];
     let currentRise = props.rise;
-    let spacing = 1, velocity = 0;
-    const linePoint = (u: number) => new THREE.Vector3(u * width - width / 2, height / 2 - hangingBaseY(u * width, width, height, currentRise), Math.sin(u * Math.PI) * 14);
+    let spacing = props.gather?.spacing ?? 1, velocity = 0;
+    const linePoint = (u: number) => {
+      const z = Math.sin(u * Math.PI) * 14;
+      const railY = props.overlay?.railY;
+      const y = railY === undefined ? height / 2 - hangingBaseY(u * width, width, height, currentRise)
+        : height * (.5 - railY) * (1 - (z + 1.5) / camera.position.z);
+      return new THREE.Vector3(u * width - width / 2, y, z);
+    };
     const stops = [new THREE.Color(props.palette.colors[3]), new THREE.Color(props.palette.colors[1]), new THREE.Color(props.palette.colors[1]), new THREE.Color(props.palette.colors[0])];
     function makeThread() {
       const thread = new THREE.CatmullRomCurve3(Array.from({ length: 33 }, (_, i) => linePoint(i / 32)));
@@ -122,11 +130,26 @@ export function HangingSpace(props: Props) {
       scene.add(anchor);
       return anchor;
     });
+    function sizeRail() {
+      const follow = config.current.overlay?.railBetweenPins;
+      const span = follow ? anchors[anchors.length - 1].position.x - anchors[0].position.x : width;
+      threadMesh.visible = span > 0;
+      threadMesh.scale.x = span / width;
+    }
     const textures = new Map<string, Promise<Pigment>>();
     const rig = createHangingRig(props.format, props.strands, props.rise, () => config.current.physics);
     const { cards, roots, faces, tassels } = rig;
     const contacts = props.gather ? canopyContacts(rig) : undefined;
     roots.forEach(root => scene.add(root));
+    function placePins() {
+      roots.forEach((root, i) => {
+        const x = (hangingX(width, i, roots.length) - width / 2) * spacing;
+        root.position.copy(linePoint(.5 + x / width));
+        anchors[i].position.copy(root.position); anchors[i].position.z += 1.5;
+      });
+    }
+    if (props.gather) placePins();
+    sizeRail();
     const filamentGeometry = new THREE.CylinderGeometry(1, 1, 1, 8);
     const filamentMaterial = new THREE.MeshBasicMaterial({ color: props.palette.ink, toneMapped: false });
     materials.push(filamentMaterial);
@@ -165,9 +188,7 @@ export function HangingSpace(props: Props) {
         threadMesh.geometry.dispose();
         threadMesh.geometry = makeThread();
         rig.place(currentRise);
-        roots.forEach((root, i) => {
-          anchors[i].position.copy(root.position); anchors[i].position.z += 1.5;
-        });
+        placePins();
       }
       const gather = current.gather;
       const step = current.paused ? 0 : dt * current.speed;
@@ -181,11 +202,7 @@ export function HangingSpace(props: Props) {
           const next = advanceSpan(spacing, velocity, gather.spacing === 1, spanDt * gather.speed, gather.spacing);
           spacing = current.paused ? gather.spacing : next.span;
           velocity = current.paused ? 0 : next.velocity;
-          roots.forEach((root,i)=>{
-            const x = (hangingX(width,i,roots.length)-width/2)*spacing;
-            root.position.copy(linePoint(.5+x/width));
-            anchors[i].position.copy(root.position); anchors[i].position.z += 1.5;
-          });
+          placePins();
           if (current.paused) {
             rig.reset();
             rig.step(elapsed.current,0,current.wind,current.motion);
@@ -199,6 +216,7 @@ export function HangingSpace(props: Props) {
       }
       heads.forEach(update => update());
       if (current.overlay) {
+        sizeRail();
         const overlay = current.overlay;
         for (const mesh of hits) {
           const card = cards[mesh.userData.index];
