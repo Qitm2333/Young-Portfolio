@@ -230,7 +230,12 @@ export function HangingStudies(props: Props) {
       if (labels && config.current.lettering) labels.update(config.current.lettering, willowType ? wordSpan : reveal);
       view(); connect();
       const lens = config.current.settings;
-      if (focus) focus.render(aperture && reveal < 1
+      if (aperture && !upward && span < .23) {
+        // The mounts coincide, so use actual paper depth instead of mount order.
+        camera.layers.enableAll();
+        renderer.render(scene, camera);
+        camera.layers.set(0);
+      } else if (focus) focus.render(aperture && reveal < 1
         ? {...lens, focus:lens.focus*reveal, depth:lens.depth*reveal, mist:lens.mist*reveal}
         : lens, config.current.overheadMistRange, !!aperture && (!config.current.aperture?.open || span < .55));
       else renderer.render(scene, camera);
@@ -261,7 +266,9 @@ export function HangingStudies(props: Props) {
             book.step(h, current.aperture.open, current.lettering, current.settings.growthRate);
           }
           time += h;
-          const rotation = current.settings.rotation * (aperture?.spinScale ?? 1);
+          const rotation = aperture && current.aperture
+            ? aperture.rotation(current.settings.rotation, current.aperture.closedRotation)
+            : current.settings.rotation;
           // While reeling in, Becoming owns the camera and retires links from
           // the bottom. Keep wind, gravity and the elastic support running.
           if (book?.retracting) study.rig.step(time, h, current.wind, current.motion);

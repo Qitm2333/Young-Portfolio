@@ -6,13 +6,25 @@ export const MAX_FORMS = 320;
 const TAU = Math.PI * 2;
 const contours: Piece['shape'][] = ['clover', 'bean', 'arch', 'disc', 'star', 'flower'];
 const proportions = { clover: [1, .96], bean: [1, .62], arch: [1, .65], disc: [1, 1], star: [1, .96], flower: [.93, 1] } as const;
-// Sparse births keep the five letters legible at full density. Radii are in paper units.
+// Sparse births keep the letters legible at full density. Radii are in paper units.
 const accents = new Map([
   [2, { letter: 'L', radius: .114, width: .88 }],
   [7, { letter: 'O', radius: .079, width: 1 }],
   [15, { letter: 'O', radius: .119, width: 1 }],
   [26, { letter: 'S', radius: .093, width: .78 }],
   [40, { letter: 'E', radius: .103, width: .92 }],
+]);
+const connection = new Map([
+  [2, { letter: 'C', radius: .087, width: .94 }],
+  [5, { letter: 'O', radius: .066, width: 1 }],
+  [9, { letter: 'N', radius: .081, width: 1 }],
+  [14, { letter: 'N', radius: .071, width: 1 }],
+  [19, { letter: 'E', radius: .078, width: .92 }],
+  [25, { letter: 'C', radius: .067, width: .94 }],
+  [31, { letter: 'T', radius: .084, width: .9 }],
+  [37, { letter: 'I', radius: .069, width: .5 }],
+  [44, { letter: 'O', radius: .082, width: 1 }],
+  [51, { letter: 'N', radius: .072, width: 1 }],
 ]);
 export type GrowingForm = {
   accent?: { letter: string; radius: number; width: number };
@@ -60,7 +72,7 @@ export class GrowthSimulation {
   }
   private spawn(parentId: number) {
     const id = this.bodies.length;
-    const accent = this.lettering ? accents.get(id) : undefined;
+    const accent = this.lettering ? (this.brisk ? connection : accents).get(id) : undefined;
     const parent = this.bodies[parentId];
     const shape = !parent ? 'clover' : this.random() < .54 ? parent.piece.shape : contours[Math.floor(this.random() * contours.length)];
     const color = !parent ? 0 : (parent.piece.color + 1 + Math.floor(this.random() * 4)) % 5;
@@ -149,7 +161,9 @@ export class GrowthSimulation {
       // older forms outward. A short recovery prevents a parent splitting twice.
       const candidates = this.bodies.filter(b => this.time > b.matureAt + (this.brisk ? .08 : .45));
       const next = this.bodies.length;
-      const side = this.lettering && accents.has(next) ? (next === 7 || next === 26 ? 1 : -1) : 0;
+      const side = !this.lettering ? 0 : this.brisk
+        ? (connection.has(next) ? (next % 2 ? 1 : -1) : 0)
+        : accents.has(next) ? (next === 7 || next === 26 ? 1 : -1) : 0;
       let parent = candidates[0], best = -Infinity;
       for (const body of candidates) {
         const x = (body.x - this.width / 2) / this.width, y = (body.y - this.height / 2) / this.height;

@@ -6,9 +6,9 @@ import { PALETTES } from '../score';
 import { Tools, printDefaults } from './Board';
 import { slider, StudioBoard, useStudio, type Language } from './Studio';
 
-const growDefaults = { ...DEFAULT_GROWTH, rate: 3, softness: 100 };
+const growDefaults = { ...DEFAULT_GROWTH, rate: 5, softness: 100 };
 const controls = [
-  { key: 'rate', zh: '分裂速度', en: 'Division rate', min: .2, max: 3, step: .1, unit: '×' },
+  { key: 'rate', zh: '分裂速度', en: 'Division rate', min: .2, max: 5, step: .1, unit: '×' },
   { key: 'attraction', zh: '向心吸引', en: 'Inward pull', min: 0, max: 100, step: 1, unit: '%' },
   { key: 'softness', zh: '柔软程度', en: 'Softness', min: 0, max: 100, step: 1, unit: '%' },
   { key: 'density', zh: '生长密度', en: 'Density', min: 0, max: 100, step: 1, unit: '%' },

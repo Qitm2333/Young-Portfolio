@@ -262,5 +262,5 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
     if (id !== 'playground') return;
     anchorMotion.target.set(THREE.MathUtils.clamp(position.x, -w * .34, w * .34), THREE.MathUtils.clamp(position.y, h * .06, h * .42), THREE.MathUtils.clamp(position.z, -d * .25, d * .25));
   }
-  return { id, strands, sources, rig, group, mounts, supports, carrier, scaleOf, update, reset, warmup, interact, dragAnchor, lookAt, growth, focus: id === 'depth' || id === 'close' };
+  return { id, strands, sources, rig, group, mounts, supports, carrier, scaleOf, update, reset, warmup, interact, dragAnchor, lookAt, growth, get angularVelocity() { return angularVelocity; }, focus: id === 'depth' || id === 'close' };
 }

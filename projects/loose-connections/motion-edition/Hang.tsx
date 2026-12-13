@@ -32,7 +32,7 @@ function defaults(id: Scene, lettering = false) {
     Object.assign(wind, { strength: 100, windTurbulence: 100, windDirect: 0 });
   }
   const mistRange = id === 'below' && lettering ? 285 : 500;
-  return { settings, wind, endMass: WILLOW_ENDPOINT_MASS, mistRange, speed: 1, rise: 0, motion: 'breeze' as Motion, strands: ORIGINAL.slice(0,5), seed: 0 };
+  return { settings, wind, closedRotation: 6, spinSpread: 100, endMass: WILLOW_ENDPOINT_MASS, mistRange, speed: 1, rise: 0, motion: 'breeze' as Motion, strands: ORIGINAL.slice(0,5), seed: 0 };
 }
 
 type Typography = { layout: string; apex?: React.RefObject<SVGCircleElement | null>; topInset: number; lettering: DepthWords; controls: React.ReactNode; dots: React.ReactNode; reset: () => void };
@@ -68,7 +68,7 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
     <StudioBoard {...board}>
         {id === 'original' ? <HangingSpace {...props} /> :
           <HangingStudies {...props} lettering={typography?.lettering} key={id} variation={id} settings={settings} seek={seek}
-            aperture={typography ? {topInset:typography.topInset, apex:typography.apex, open, speed:openingSpeed, drag, toggle, action} : undefined}
+            aperture={typography ? {topInset:typography.topInset, apex:typography.apex, open, speed:openingSpeed, closedRotation:study.closedRotation, spinSpread:study.spinSpread, drag, toggle, action} : undefined}
             levelRings={id === 'below'} overheadMistRange={id === 'below' ? study.mistRange : undefined}
             onTime={() => {}} onAnchorDrag={() => play(true)} />}
         {typography?.dots}
@@ -101,6 +101,10 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
         {id === 'willow' && slider(label('Endpoint mass','末端小球质量'),study.endMass,.25,10,.25,'×',endMass => update({endMass}))}
         {id === 'original' ? slider(label('Hang points','挂点起伏'),rise,0,100,1,'%',rise => update({rise})) : rotating && <>
           {slider(label('Rotation','旋转速度'),settings.rotation,-10,10,.1,'×',rotation => update({settings:{...settings, rotation}}))}
+          {typography && <>
+            {slider(label('Closed rotation','收拢转速'),study.closedRotation,-10,10,.1,'×',closedRotation => update({closedRotation}))}
+            {slider(label('Spin spread','外摆强度'),study.spinSpread,0,200,1,'%',spinSpread => update({spinSpread}))}
+          </>}
           {slider(label('Facing','迎镜倾向'),settings.facing,0,100,1,'%',facing => update({settings:{...settings, facing}}))}
         </>}
       </section>

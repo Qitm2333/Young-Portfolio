@@ -3,7 +3,7 @@ import { advanceSpan } from '../spanMotion';
 import { canopyContacts } from './CanopyContacts';
 import type { createVariation } from './variations';
 
-export type Aperture = {topInset:number; apex?:{readonly current:SVGCircleElement|null}; open:boolean; speed:number; drag:number; toggle:()=>void; action:string};
+export type Aperture = {topInset:number; apex?:{readonly current:SVGCircleElement|null}; open:boolean; speed:number; closedRotation:number; spinSpread:number; drag:number; toggle:()=>void; action:string};
 
 export const gatheredPin = 1;
 
@@ -15,6 +15,32 @@ export function distanceAperture(study: ReturnType<typeof createVariation>, supp
   const contact = canopyContacts(study.rig);
   let span = Number(open), velocity = 0, load = 0, spinKick = 0;
   let tilt = span, tiltVelocity = 0;
+  const radial = new THREE.Vector3();
+  // At a shared pin the hoop has no lever arm. Carry its azimuth into
+  // the hanging papers without moving the pin or changing their heights.
+  function turnBundle(dt: number, weight: number, spread: number) {
+    const response = -Math.expm1(-dt * 7 * weight);
+    // A rotating cone opens with angular speed squared, in either direction.
+    // Soften the opening kick so it can't fling the bundle above the pin.
+    const drive = spread / 100 * (study.angularVelocity / .52) ** 2;
+    const slope = 2 * Math.tanh(drive / 2);
+    study.rig.ropes.forEach((rope, i) => {
+      if (!rope) return;
+      const pin = rope.particles[0].position;
+      radial.copy(rest[i]).applyQuaternion(study.group.quaternion);
+      radial.y = 0;
+      radial.normalize();
+      for (const body of rope.bodies) {
+        for (const j of [body.top, body.bottom]) {
+          const p = rope.particles[j];
+          const drop = Math.max(0, pin.y - p.position.y);
+          const radius = rest[i].length() * .23 * -Math.expm1(-drop / 85) + drop * slope;
+          p.velocity.x += (6 * (pin.x + radial.x * radius - p.position.x) - p.velocity.x) * response;
+          p.velocity.z += (6 * (pin.z + radial.z * radius - p.position.z) - p.velocity.z) * response;
+        }
+      }
+    });
+  }
   function place() {
     for (const support of supports) {
       support.visible = span > .002;
@@ -55,12 +81,17 @@ export function distanceAperture(study: ReturnType<typeof createVariation>, supp
     const gathered = 1-THREE.MathUtils.smoothstep(span,.08,.8);
     const pull = Math.min(1,Math.abs(velocity)*rate/3+load);
     const drag = settings.drag*(.42*gathered+.36*pull+1.1*load);
-    if (gathered || drag > .001) contact(dt,drag,(below ? .25 : .55)*gathered);
+    const bundled = 1 - THREE.MathUtils.smoothstep(span, 0, .23);
+    if (bundled) turnBundle(dt, bundled, settings.spinSpread);
+    if (gathered || drag > .001) contact(dt,drag,(below ? .25 : .55) * (1 - bundled) * gathered);
   }
   return {
     reset, step,
     get span() { return span; },
     get tilt() { return THREE.MathUtils.clamp(tilt, 0, 1); },
-    get spinScale() { return Math.min(span, 1) + 2.15 * spinKick; },
+    rotation(openRate: number, closedRate: number) {
+      const base = THREE.MathUtils.lerp(closedRate, openRate, Math.min(span, 1));
+      return base + openRate * 2.15 * spinKick;
+    },
   };
 }
