@@ -1,11 +1,12 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
+import { DEFAULT_OPENING_SPEED } from '../spanMotion';
 import { FoldHorizontal, UnfoldHorizontal } from 'lucide-react';
 import { Board, pieces, printDefaults, PrintControls, Tools } from './Board';
 import { drawBandWaves, initialPaper, initialWash, PaperPicker, WashPicker, WavePaper } from './WavePaper';
 import { advanceFlow, advanceSpan, exciteFlow, flowMark, initialMode, launchTilt, modes, stillFlow, waveFrame } from './waveMotion';
 
 const base = { tempo: 1, amplitude: 112, wavelength: .72, slack: 1, entryTurn: 60, spinSpeed: 1,
-  burstSpeed: 3.5, decayMs: 1050, scale: printDefaults.scale, weight: printDefaults.weight };
+  openingSpeed: DEFAULT_OPENING_SPEED, burstSpeed: 3.5, decayMs: 1050, scale: printDefaults.scale, weight: printDefaults.weight };
 const presets = {
   base,
   flow: { ...base, tempo: 3, amplitude: 120, wavelength: .7, entryTurn: 720, spinSpeed: 2.5, scale: .8, weight: .9 },
@@ -56,7 +57,7 @@ export function Wave({lang}: {lang: 'en' | 'zh'}) {
   const flow = mode.id === 'flow';
   const ToggleIcon = open ? FoldHorizontal : UnfoldHorizontal;
   const action = open ? label('Close', '合上') : label('Open', '拉开');
-  const {tempo, burstSpeed, decayMs, amplitude, wavelength, slack, entryTurn, spinSpeed, scale, weight, softLight} = settings;
+  const {tempo, openingSpeed, burstSpeed, decayMs, amplitude, wavelength, slack, entryTurn, spinSpeed, scale, weight, softLight} = settings;
   const print = { label, settings: paper, set: setPaper };
   function toggleFlow() {
     if (playing) {
@@ -150,7 +151,7 @@ export function Wave({lang}: {lang: 'en' | 'zh'}) {
         washPhase.current = progress.current;
       }
       if (flow) {
-        aperture.current = advanceSpan(previous.span, previous.velocity, open, dt);
+        aperture.current = advanceSpan(previous.span, previous.velocity, open, dt * openingSpeed);
         if (!open && aperture.current.span === 0) {
           impulse.current = stillFlow;
           fed.current = 0;
@@ -194,7 +195,7 @@ export function Wave({lang}: {lang: 'en' | 'zh'}) {
     paint();
     schedule();
     return () => { cancelAnimationFrame(request); input.removeEventListener('input',seek); };
-  }, [mode, strand, flow, open, background, wash, playing, tempo, decayMs, amplitude, wavelength, slack, entryTurn, spinSpeed, scale]);
+  }, [mode, strand, flow, open, background, wash, playing, tempo, openingSpeed, decayMs, amplitude, wavelength, slack, entryTurn, spinSpeed, scale]);
 
   function slider(key: keyof typeof base,
     name: string, min: number, max: number, step: number, unit = '') {
@@ -251,6 +252,7 @@ export function Wave({lang}: {lang: 'en' | 'zh'}) {
           <output ref={time} />
         </label>
         {slider('tempo',label('Tempo','速度'),.1,3,.05,'×')}
+        {flow && slider('openingSpeed',label('Opening speed','开合速度'),.5,1.5,.05,'×')}
         {flow && slider('burstSpeed',label('Burst speed','开合倍率'),1,8,.1,'×')}
         {flow && slider('decayMs',label('Decay','衰减时间'),200,1500,10,' ms')}
         {mode.id !== 'knot' && slider('amplitude',label('Amplitude','振幅'),0,185,1,' px')}

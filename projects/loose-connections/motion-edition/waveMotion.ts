@@ -55,22 +55,7 @@ export function advanceFlow(motion: typeof stillFlow, dt: number, opening: boole
   return { ...motion, age, stretch, lift, waveSpeed, markSpeed, markStep, lead: lag * markSpeed };
 }
 
-// Exact damped spring step. Keep velocity when a tap reverses the target.
-export function advanceSpan(span: number, velocity: number, open: boolean, dt: number) {
-  const target = Number(open);
-  const offset = span - target;
-  const decay = open ? 15 : 27;
-  const frequency = open ? 12 : 0;
-  const damping = Math.exp(-decay * dt);
-  const cosine = Math.cos(frequency * dt);
-  // Critical damping on the way in keeps the pins from crossing.
-  const sine = frequency ? Math.sin(frequency * dt) / frequency : dt;
-  const slope = velocity + decay * offset;
-  const displacement = damping * (offset * cosine + slope * sine);
-  const speed = damping * (slope * cosine - offset * frequency * frequency * sine) - decay * displacement;
-  if (Math.abs(displacement) < .0005 && Math.abs(speed) < .025) return { span: target, velocity: 0 };
-  return { span: target + displacement, velocity: speed };
-}
+export { advanceSpan } from '../spanMotion';
 
 function wavePoint(u: number, phase: number, amplitude: number, wavelength: number) {
   const p = anchor(u);

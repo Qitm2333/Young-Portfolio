@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { glyphPaths } from './glyphs';
 import { createHangingRig } from './hanging-space';
+import { advanceSpan } from './spanMotion';
 import { SurfaceSwipe } from './hanging/SurfaceSwipe';
 import { canopyContacts } from './hanging/CanopyContacts';
 import { ropeFilaments } from './hanging/RopeFilaments';
@@ -149,7 +150,8 @@ export function HangingSpace(props: Props) {
     resize.observe(element);
 
     function tick(stamp: number) {
-      const dt = last ? Math.min((stamp - last) / 1000, .035) : 0;
+      const elapsedFrame = last ? Math.max(0, (stamp - last) / 1000) : 0;
+      const dt = Math.min(elapsedFrame, .035);
       last = stamp;
       const current = config.current;
       if (currentRise !== current.rise) {
@@ -165,18 +167,14 @@ export function HangingSpace(props: Props) {
       const step = current.paused ? 0 : dt * current.speed;
       const count = contacts ? Math.max(1, Math.ceil(step*90)) : 1;
       const h = step/count;
+      // Match the Wave clock through dropped frames without a large physics step.
+      const spanDt = elapsedFrame / count;
       for (let n=0; n<count; n++) {
         if (gather && (spacing !== gather.spacing || velocity !== 0)) {
           // Move only the pins. Keep the cord level and let the paper lag behind.
-          const offset = spacing - gather.spacing;
-          const rate = (gather.spacing === 1 ? 8 : 6.5) * gather.speed;
-          const slope = velocity + rate * offset;
-          const decay = Math.exp(-rate * h);
-          spacing = gather.spacing + (offset + slope * h) * decay;
-          velocity = (velocity - rate * slope * h) * decay;
-          if (current.paused || (Math.abs(spacing-gather.spacing)<.0001 && Math.abs(velocity)<.001)) {
-            spacing = gather.spacing; velocity = 0;
-          }
+          const next = advanceSpan(spacing, velocity, gather.spacing === 1, spanDt * gather.speed, gather.spacing);
+          spacing = current.paused ? gather.spacing : next.span;
+          velocity = current.paused ? 0 : next.velocity;
           roots.forEach((root,i)=>{
             const x = (hangingX(width,i,roots.length)-width/2)*spacing;
             root.position.copy(linePoint(.5+x/width));

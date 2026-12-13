@@ -1,4 +1,5 @@
 import React, {useState} from 'react';
+import { DEFAULT_OPENING_SPEED } from '../spanMotion';
 import {HangingSpace} from '../HangingSpace';
 import {DEFAULT_PHYSICS} from '../hanging/physics';
 import {defaultStudyWind} from '../hanging/settings';
@@ -8,7 +9,7 @@ import {slider, StudioBoard, useStudio, type Language} from './Studio';
 
 const wind = defaultStudyWind('original');
 const physics = {...DEFAULT_PHYSICS, ...wind};
-const defaults = {speed:1, spacing:0, drag:1, wind:wind.strength};
+const defaults = {speed:DEFAULT_OPENING_SPEED, spacing:0, drag:1, wind:wind.strength};
 
 export default function Canopy({lang}: {lang:Language}) {
   const {tools,board,background,playing,label,setPrint,zh} = useStudio(lang,'canopy','study');
