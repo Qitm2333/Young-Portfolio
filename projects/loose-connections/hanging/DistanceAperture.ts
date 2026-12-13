@@ -3,7 +3,7 @@ import { advanceSpan } from '../spanMotion';
 import { canopyContacts } from './CanopyContacts';
 import type { createVariation } from './variations';
 
-export type Aperture = {topInset:number; apex?:{readonly current:SVGCircleElement|null}; open:boolean; speed:number; closedRotation:number; spinSpread:number; drag:number; toggle:()=>void; action:string};
+export type Aperture = {topInset:number; apex?:{readonly current:SVGCircleElement|null}; moveFoot?:(progress:number)=>void; open:boolean; speed:number; gatherSpeed?:number; closedRotation:number; spinSpread:number; drag:number; toggle:()=>void; action:string};
 
 export const gatheredPin = 1;
 
@@ -64,7 +64,8 @@ export function distanceAperture(study: ReturnType<typeof createVariation>, supp
       tilt = view.span;
       tiltVelocity = view.velocity;
     }
-    const rate = settings.speed * (below ? .72 : 1);
+    const speed = settings.open ? settings.speed : (settings.gatherSpeed ?? settings.speed);
+    const rate = speed * (below ? .72 : 1);
     const next = advanceSpan(span,velocity,settings.open,dt*rate);
     // Radial acceleration in ring radii/s². Smooth the braking impulse on quick reversals.
     const acceleration = Math.abs(next.velocity-velocity)*rate/dt;

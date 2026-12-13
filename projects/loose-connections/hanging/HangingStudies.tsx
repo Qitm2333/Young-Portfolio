@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { contours, pigment } from '../HangingSpace';
 import { FORMATS, pieceHeight, type Format, type Motion, type Palette, type Strand } from '../score';
 import { becoming } from './Becoming';
+import { advanceSpan } from '../spanMotion';
 import { depthWords, willowWords, type DepthWords } from './DepthWords';
 import { distanceAperture, gatheredPin, type Aperture } from './DistanceAperture';
 import { motionAperture, type MotionControl } from './MotionAperture';
@@ -44,11 +45,13 @@ export function HangingStudies(props: Props) {
     const camera = new THREE.PerspectiveCamera(24, width / height, 1, 12000);
     const distance = height / (2 * Math.tan(THREE.MathUtils.degToRad(12)));
     const fringe = props.variation === 'depth' && !!props.lettering;
+    const willowType = props.variation === 'willow' && !!props.lettering;
     const study = createVariation(props.variation, props.format, props.strands, props.rise, () => config.current.physics,
-      props.levelRings, fringe ? 'distance' : props.choreography ? 'motion' : undefined);
+      props.levelRings, fringe ? 'distance' : willowType ? 'willow-depth' : props.choreography ? 'motion' : undefined);
     const book = props.variation === 'grow' && props.lettering
       ? becoming(study, props.strands.flatMap(strand => strand.pieces), props.palette.ink, height) : undefined;
     const bookOffset = height * (.31 - (.5 - .37337));
+    let foot = {span: Number(!!props.aperture?.open), velocity: 0};
     if (book) study.mounts[0].scale.setScalar(1);
     let aperture: ReturnType<typeof distanceAperture> | undefined;
     const upward = props.variation === 'below' && !!props.aperture;
@@ -84,7 +87,7 @@ export function HangingStudies(props: Props) {
       facing.forEach(spring => reset ? spring.reset(camera.position, config.current.settings.facing) : spring.step(camera.position, dt, config.current.settings.facing));
     }
     const overhead = props.variation === 'below' && props.overheadMistRange !== undefined;
-    const focus = study.focus || overhead ? new FocusLayer(renderer, scene, camera, study.mounts, props.palette.paper, overhead) : undefined;
+    const focus = study.focus || overhead || willowType ? new FocusLayer(renderer, scene, camera, study.mounts, props.palette.paper, overhead || willowType) : undefined;
     const geometry = new Map<string, THREE.ShapeGeometry[]>();
     const supportGeometry: THREE.BufferGeometry[] = [];
     const materials: THREE.MeshBasicMaterial[] = [];
@@ -171,6 +174,7 @@ export function HangingStudies(props: Props) {
         const { topInset, apex } = config.current.aperture;
         const y = props.choreography ? topInset : upward ? THREE.MathUtils.lerp(topInset, height / 2, aperture.tilt) : topInset;
         if (apex?.current) apex.current.setAttribute('cy', String(y));
+        if (upward) config.current.aperture.moveFoot?.(aperture.tilt);
         start.set(props.choreography?.anchorX ?? 0, 1 - 2 * y / height, start.z).unproject(camera);
         const split = THREE.MathUtils.smoothstep(aperture.span, .015, .20);
         const kite = props.choreography?.id === 'kite';
@@ -199,6 +203,7 @@ export function HangingStudies(props: Props) {
           if (book && control) {
             const top = control.topInset + camera.position.y - bookOffset - book.correction;
             control.apex?.current?.setAttribute('cy', String(top));
+            control.moveFoot?.(foot.span);
             start.set(camera.position.x, camera.position.y + height/2 - top, 0);
           } else start.set(0, height * .55, 0);
           end.copy(rope.particles[0].position);
@@ -255,7 +260,7 @@ export function HangingStudies(props: Props) {
         camera.layers.set(0);
       } else if (focus) focus.render(aperture && reveal < 1
         ? {...lens, focus:lens.focus*reveal, depth:lens.depth*reveal, mist:lens.mist*reveal}
-        : lens, config.current.overheadMistRange, !!aperture && (!config.current.aperture?.open || span < .55));
+        : lens, willowType ? 720 : config.current.overheadMistRange, !!aperture && (!config.current.aperture?.open || span < .55));
       else renderer.render(scene, camera);
     }
     function seek(to: number) {
@@ -282,6 +287,8 @@ export function HangingStudies(props: Props) {
           if (aperture && current.aperture) aperture.step(h,current.aperture);
           if (book && current.aperture && current.lettering) {
             book.step(h, current.aperture.open, current.lettering, current.settings.growthRate);
+            // Spring in both directions, preserving velocity on a quick second tap.
+            foot = advanceSpan(foot.span, foot.velocity, true, h * .64, Number(current.aperture.open));
           }
           time += h;
           const rotation = aperture && current.aperture
@@ -415,7 +422,7 @@ export function HangingStudies(props: Props) {
       });
       cardMaterials.length = study.rig.cards.length;
     }
-    const willowType = props.variation === 'willow' && !!props.lettering;
+
     let wordSpan = Number(!!props.aperture?.open);
     const labels = willowType ? willowWords(study, artwork, props.palette.ink)
       : (props.variation === 'depth' || upward) && props.lettering

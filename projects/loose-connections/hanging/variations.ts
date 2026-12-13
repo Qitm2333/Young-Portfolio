@@ -40,7 +40,7 @@ export const entranceX = (time: number, width: number) => (ease((time - .7) / 4.
 export type Support = { parent: THREE.Object3D; points: THREE.Vector3[]; closed?: boolean; fine?: boolean };
 
 /** Each study changes the suspension or viewpoint, while sharing world-space rope physics. */
-export function createVariation(id: NewVariation, format: Format, source: Strand[], rise: number, getPhysics: () => PhysicsSettings = () => DEFAULT_PHYSICS, levelRings = false, layoutMode?: 'motion' | 'distance') {
+export function createVariation(id: NewVariation, format: Format, source: Strand[], rise: number, getPhysics: () => PhysicsSettings = () => DEFAULT_PHYSICS, levelRings = false, layoutMode?: 'motion' | 'distance' | 'willow-depth') {
   const { width: w, height: h } = FORMATS[format], d = Math.min(w, h);
   const group = new THREE.Group();
   const sources: number[] = [];
@@ -51,7 +51,7 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
     strands.push({ ...strand, pieces: strand.pieces.slice(0, count).map(piece => ({ ...piece })) });
   }
   const ring = id === 'depth' || id === 'below' || id === 'oblique';
-  const willow = id === 'willow' ? willowComposition(format, source) : undefined;
+  const willow = id === 'willow' ? willowComposition(format, source, layoutMode === 'willow-depth') : undefined;
   if (willow) { strands.push(...willow.strands); sources.push(...willow.sources); }
   else if (ring) for (let i = 0; i < (id === 'below' ? 14 : outerPins); i++) take(i, id === 'depth' || layoutMode === 'motion' ? undefined : 4);
   else if (id === 'balance') for (let i = 0; i < 4; i++) take(i, 3);
@@ -120,7 +120,7 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
       }), false, true);
     }
     hoop(0, outerPins, 1, Math.PI / 8);
-    if (fringe) hoop(outerPins, mounts.length - outerPins, .72, Math.PI / 10);
+    if (fringe) hoop(outerPins, mounts.length - outerPins, .55, Math.PI / 10);
   } else if (id === 'balance') {
     group.position.y = h * .22;
     const main = new THREE.Group(); group.add(main); beams.push(main);

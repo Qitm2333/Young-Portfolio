@@ -14,8 +14,15 @@ const positions = [.046, .16, .295, .455, .62, .832];
 const limits = [88, 126, 184];
 
 // The top line borrows the actual distance between the pins, including spring overshoot.
-export function useTogetherFlow(words: string[], speed: number, enabled: boolean, railY?: number) {
+export function useTogetherFlow(words: string[], speed: number, enabled: boolean, railY?: number, footMotion?: 'center' | 'exit') {
   const apex = useRef<SVGCircleElement>(null);
+  const foot = useRef<SVGCircleElement>(null);
+  function moveFoot(progress: number) {
+    const rest = height - bottomInset;
+    const target = footMotion === 'center' ? height / 2 : height + 48;
+    const y = rest + (target - rest) * progress;
+    foot.current?.setAttribute('cy', String(y));
+  }
   const suspension = useRef<SVGLineElement>(null);
   const line = useRef<SVGLineElement>(null);
   const bottom = useRef<SVGLineElement>(null);
@@ -91,8 +98,8 @@ export function useTogetherFlow(words: string[], speed: number, enabled: boolean
     });
   }
   const element = !enabled ? <>
+    <circle ref={foot} cx={width/2} cy={height-bottomInset} r="7" fill={colors[2]}/>
     <circle ref={apex} cx={width/2} cy={topInset} r="8" fill={colors[0]}/>
-    <circle cx={width/2} cy={height-bottomInset} r="7" fill={colors[2]}/>
   </> : <>
   <g transform={'translate(540 '+topInset+')'} fill={ink}>
     <defs><mask id="together-gaps" maskUnits="userSpaceOnUse" x="-540" y="-70" width="1080" height="140">
@@ -120,5 +127,5 @@ export function useTogetherFlow(words: string[], speed: number, enabled: boolean
   const thread = railY !== undefined && <line ref={suspension} key={String(enabled)}
     x1={width/2} y1={topInset} x2={width/2} y2={height*railY-9}
     stroke={ink} strokeWidth="1.6" opacity=".56"/>;
-  return {element:<>{thread}{element}</>,draw,apex};
+  return {element:<>{thread}{element}</>,draw,apex,moveFoot};
 }

@@ -35,7 +35,7 @@ export default function HangType({lang}: {lang: Language}) {
   const animateDots = together && flow.animate;
   // Screen-space center of Distance's ring at the default 16.5° view.
   const railY = .37337;
-  const marquee = useTogetherFlow(flow.words,flow.speed,animateDots,together ? railY : undefined);
+  const marquee = useTogetherFlow(flow.words,flow.speed,animateDots,together ? railY : undefined, below ? 'center' : growing ? 'exit' : undefined);
   const [settings, set] = useState(defaults);
   const {words, size} = settings;
   const label = (en: string, zh: string) => lang === 'en' ? en : zh;
@@ -100,7 +100,7 @@ export default function HangType({lang}: {lang: Language}) {
   </section>;
   if (!together) {
     const dots = !willow && <svg className="lc-canvas" viewBox="0 0 1080 1440" pointerEvents="none" aria-hidden="true">{marquee.element}</svg>;
-    return <Hang key={layout} lang={lang} typography={{layout, topInset, apex:below || growing ? marquee.apex : undefined,
+    return <Hang key={layout} lang={lang} typography={{layout, topInset, moveFoot:marquee.moveFoot, apex:below || growing ? marquee.apex : undefined,
       lettering:active, controls:<>{tabs}{wordControls}</>, dots, reset:()=>update(willow ? willowDefaults : growing ? growthDefaults : below ? belowDefaults : distanceDefaults)}}/>;
   }
   const controls = <>

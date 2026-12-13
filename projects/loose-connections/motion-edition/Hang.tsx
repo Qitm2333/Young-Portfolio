@@ -27,6 +27,7 @@ function defaults(id: Scene, lettering = false) {
     Object.assign(settings, { rotation: 10, facing: 25, focus: 175, depth: 68, mist: 18, nearBlur: false });
     if (lettering) Object.assign(settings, { focus: 100, depth: 50, mist: 100, facing: 15 });
   }
+  if (id === 'willow' && lettering) Object.assign(settings, { focus: 0, depth: 26, mist: 87, nearBlur: true });
   if (id === 'grow') {
     settings.growthRate = 3;
     Object.assign(wind, { strength: 100, windTurbulence: 100, windDirect: 0 });
@@ -35,13 +36,13 @@ function defaults(id: Scene, lettering = false) {
   return { settings, wind, closedRotation: 6, spinSpread: 100, endMass: WILLOW_ENDPOINT_MASS, mistRange, speed: 1, rise: 0, motion: 'breeze' as Motion, strands: ORIGINAL.slice(0,5), seed: 0 };
 }
 
-type Typography = { layout: string; apex?: React.RefObject<SVGCircleElement | null>; topInset: number; lettering: DepthWords; controls: React.ReactNode; dots: React.ReactNode; reset: () => void };
+type Typography = { layout: string; apex?: React.RefObject<SVGCircleElement | null>; topInset: number; moveFoot?: (progress:number) => void; lettering: DepthWords; controls: React.ReactNode; dots: React.ReactNode; reset: () => void };
 export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?: Typography}) {
   const [scene, choose] = useState(() => {
     const id = typography ? (typography.layout === 'distance' ? 'depth' : typography.layout) : new URLSearchParams(location.search).get('hanging');
     return scenes.find(s => s.id === id) ?? scenes[0];
   });
-  const [studies, setStudies] = useState(() => ({ original: defaults('original'), depth: defaults('depth', !!typography), below: defaults('below', !!typography), grow: defaults('grow'), willow: defaults('willow') }));
+  const [studies, setStudies] = useState(() => ({ original: defaults('original'), depth: defaults('depth', !!typography), below: defaults('below', !!typography), grow: defaults('grow'), willow: defaults('willow', !!typography) }));
   const [ready, setReady] = useState<boolean>();
   const { id } = scene;
   const {playing,play,print,setPrint,label,zh,background,board} = useStudio(lang,typography?.layout ?? id,typography ? 'layout' : 'hanging');
@@ -49,6 +50,7 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
   const [open, setOpen] = useState(showWords);
   const defaultOpeningSpeed = typography?.layout === 'distance' ? .5 : DEFAULT_OPENING_SPEED;
   const [openingSpeed, setOpeningSpeed] = useState(defaultOpeningSpeed);
+  const [gatherSpeed, setGatherSpeed] = useState(defaultOpeningSpeed);
   const [drag, setDrag] = useState(1);
   const toggle = () => { play(true); setOpen(value => !value); };
   const action = showWords ? (open ? label('Hide words','隐藏文字') : label('Show words','显示文字'))
@@ -69,7 +71,7 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
     <StudioBoard {...board}>
         {id === 'original' ? <HangingSpace {...props} /> :
           <HangingStudies {...props} lettering={typography?.lettering} key={id} variation={id} settings={settings} seek={seek}
-            aperture={typography ? {topInset:typography.topInset, apex:typography.apex, open, speed:openingSpeed, closedRotation:study.closedRotation, spinSpread:study.spinSpread, drag, toggle, action} : undefined}
+            aperture={typography ? {topInset:typography.topInset, apex:typography.apex, open, moveFoot:typography.moveFoot, speed:openingSpeed, gatherSpeed:id === 'depth' ? gatherSpeed : undefined, closedRotation:study.closedRotation, spinSpread:study.spinSpread, drag, toggle, action} : undefined}
             levelRings={id === 'below'} overheadMistRange={id === 'below' ? study.mistRange : undefined}
             onTime={() => {}} onAnchorDrag={() => play(true)} />}
         {typography?.dots}
@@ -84,7 +86,7 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
       {!typography && background}
       <section>
         <Tools label={label} playing={playing} play={play} settings={print} set={setPrint}
-          onReset={() => { if (typography) { typography.reset(); setOpen(showWords); setOpeningSpeed(defaultOpeningSpeed); setDrag(1); } update(defaults(id, !!typography)); setPrint(printDefaults); }}>
+          onReset={() => { if (typography) { typography.reset(); setOpen(showWords); setOpeningSpeed(defaultOpeningSpeed); setGatherSpeed(defaultOpeningSpeed); setDrag(1); } update(defaults(id, !!typography)); setPrint(printDefaults); }}>
           {typography && <button className="flow-toggle" onClick={toggle} aria-expanded={open}>{action}</button>}
           <button title={label('Remix', '重新组合')} aria-label={label('Remix', '重新组合')} onClick={() => remix()}><Shuffle /></button>
         </Tools>
@@ -94,7 +96,8 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
           </button>)}
         </div>
         {typography && rotating && <>
-          {slider(label('Opening speed','开合速度'),openingSpeed,.5,1.5,.05,'×',setOpeningSpeed)}
+          {slider(id === 'depth' ? label('Opening speed','展开速度') : label('Open / gather speed','开合速度'),openingSpeed,id === 'depth' ? .2 : .5,1.5,.05,'×',setOpeningSpeed)}
+          {id === 'depth' && slider(label('Gather speed','收拢速度'),gatherSpeed,.2,1.5,.05,'×',setGatherSpeed)}
           {slider(label('Air drag','空气阻力'),drag,0,2,.05,'×',setDrag)}
         </>}
         {slider(label('Tempo','节奏'),speed,.2,2,.1,'×',speed => update({speed}))}
@@ -109,7 +112,7 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
           {slider(label('Facing','迎镜倾向'),settings.facing,0,100,1,'%',facing => update({settings:{...settings, facing}}))}
         </>}
       </section>
-      {rotating && <section>
+      {(rotating || showWords) && <section>
         <h2>{label('Camera','镜头')}</h2>
         {id === 'depth' && <>
           <div className="hang-options" role="group" aria-label={label('View', '视角')}>
@@ -119,7 +122,7 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
           </div>
           {slider(label('View angle','视角角度'),settings.angle,-45,45,.5,'°',angle => update({settings:{...settings,angle}}))}
         </>}
-        {slider(label('Focus plane','焦平面'),settings.focus,-450,450,5,'',focus => update({settings:{...settings,focus}}))}
+        {slider(label('Focus plane','焦平面'),settings.focus,showWords ? -950 : -450,450,5,'',focus => update({settings:{...settings,focus}}))}
         {slider(label('Defocus','景深模糊'),settings.depth,0,100,1,'%',depth => update({settings:{...settings,depth}}))}
         {slider(label('Mist','雾感'),settings.mist,0,100,1,'%',mist => update({settings:{...settings,mist}}))}
         {id === 'below' && slider(label('Mist range','雾层范围'),study.mistRange,50,500,5,'',mistRange => update({mistRange}))}

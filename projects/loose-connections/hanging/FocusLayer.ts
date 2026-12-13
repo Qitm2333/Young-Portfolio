@@ -73,11 +73,11 @@ export class FocusLayer {
   private point = new THREE.Vector3();
   private focusPoint = new THREE.Vector3();
   private layers: { index: number; distance: number }[];
-  constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private camera: THREE.PerspectiveCamera, private mounts: THREE.Group[], paper: string, overhead = false) {
+  constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private camera: THREE.PerspectiveCamera, private mounts: THREE.Group[], paper: string, axial = false) {
     this.layers = mounts.map((_, i) => ({ index: i + 1, distance: 0 }));
     this.second.uniforms.paper.value.set(paper);
-    if (overhead) {
-      // In the upward view depth changes along each strand, including the two hoops.
+    if (axial) {
+      // Resolve depth along each cord, not just at its upper mount.
       this.source.depthTexture = new THREE.DepthTexture(1, 1);
       this.first.defines = { AXIAL_DEPTH: 1 };
       Object.assign(this.first.uniforms, {
@@ -102,7 +102,7 @@ export class FocusLayer {
     this.renderer.setRenderTarget(null);
     this.quad.material = this.second; this.quad.render(this.renderer);
   }
-  private renderOverhead(settings: StudySettings, mistRange: number) {
+  private renderAxial(settings: StudySettings, mistRange: number) {
     const { renderer, scene, camera } = this;
     const u = this.first.uniforms;
     u.focusDistance.value = camera.position.length() - settings.focus;
@@ -122,7 +122,7 @@ export class FocusLayer {
       if (!settings.mist && !settings.depth) { renderer.render(scene, camera); return; }
       const auto = renderer.autoClear;
       renderer.autoClear = false;
-      try { this.renderOverhead(settings, mistRange); }
+      try { this.renderAxial(settings, mistRange); }
       finally { renderer.autoClear = auto; }
       return;
     }
