@@ -72,13 +72,13 @@ export function useStudio(lang: Language, id: string, queryKey?: string, default
   return { playing, play, print, setPrint, label, zh, background, board: {bg, softLight:print.softLight}, tools: {label, playing, play, settings:print, set:setPrint} };
 }
 
-export function StudioBoard({bg,softLight,children,overlay}: {bg: Background; softLight:boolean; children:React.ReactNode; overlay?:React.ReactNode}) {
+export function StudioBoard({bg,softLight,clipTime,children,overlay}: {bg: Background; softLight:boolean; clipTime?:number; children:React.ReactNode; overlay?:React.ReactNode}) {
   return (
     <div className="artboard hang-board">
       <svg width="0" height="0" aria-hidden="true" style={{position:'absolute'}}><defs><SoftLightFilter /></defs></svg>
       <div className="lc-postprocess" data-soft-light={softLight}>
         <svg width="100%" height="100%" viewBox="0 0 1080 1440" aria-hidden="true" opacity={bg.density/100}>
-          <WavePaper id={bg.paper} wash={bg.wash} open={bg.wash === 'base' ? undefined : true}
+          <WavePaper clipTime={clipTime} id={bg.paper} wash={bg.wash} open={bg.wash === 'base' ? undefined : true}
             playing={bg.playing && bg.density > 0} speed={bg.speed} />
         </svg>
         {children}

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { DEFAULT_OPENING_SPEED } from '../spanMotion';
 import { Shuffle } from 'lucide-react';
+import { isOpenFrame, clipFps } from '../distanceClip';
+import { DistanceTimeline, useDistanceClip } from './DistanceTimeline';
 import { HangingSpace } from '../HangingSpace';
 import type { DepthWords } from '../hanging/DepthWords';
 import { HangingStudies } from '../hanging/HangingStudies';
@@ -10,6 +12,7 @@ import { slider, StudioBoard, useStudio } from './Studio';
 import { defaultSettings, HANGING_VARIATIONS } from '../hanging/variations';
 import { ORIGINAL, PALETTES, randomStrand, type Motion } from '../score';
 import { printDefaults, Tools } from './Board';
+import { folioTop, folioBottom } from './TogetherFlow';
 
 const scenes = HANGING_VARIATIONS.filter(item => item.id === 'original' || item.id === 'depth' || item.id === 'below' || item.id === 'grow' || item.id === 'willow');
 type Scene = typeof scenes[number]['id'];
@@ -17,15 +20,24 @@ const motions = ['breeze', 'wave', 'breathe'] as const;
 const seek = { time: 0, revision: 0 };
 const palette = PALETTES[0];
 
-function DistanceCaption() {
-  return <svg className="lc-canvas distance-caption" viewBox="0 0 1080 1440" pointerEvents="none" role="img" aria-label="Connection, Distance, 02 / 05">
-    <g fill={palette.ink} opacity=".8" fontSize="21" style={{fontVariantNumeric:'tabular-nums'}}>
+const folios = {
+  distance: 'Distance', below: 'Looking Up',
+  grow: 'Becoming', willow: 'Willow',
+} as const;
+
+export type FolioLayout = keyof typeof folios;
+
+function HangCaption({layout}: {layout: FolioLayout}) {
+  const title = folios[layout];
+  return <svg className="lc-canvas hang-caption" viewBox="0 0 1080 1440" pointerEvents="none" role="img" aria-label={`Connection, ${title}`}>
+    <g fill={palette.ink} opacity=".58" fontSize="21">
       <text x="90" y="94" textAnchor="start">Connection</text>
-      <text x="990" y="94" textAnchor="end">02 / 05</text>
+      <text x="990" y="94" textAnchor="end">{title}</text>
     </g>
-    <circle cx="90" cy="1351" r="5" fill={palette.colors[0]}/>
-    <circle cx="540" cy="1351" r="7" fill={palette.colors[2]}/>
-    <circle cx="990" cy="1351" r="5" fill={palette.colors[2]}/>
+    {layout === 'willow' && <circle cx="540" cy={folioTop} r="8" fill={palette.colors[0]}/>}
+    <circle cx="90" cy={folioBottom} r="5" fill={palette.colors[0]}/>
+    {(layout === 'distance' || layout === 'willow') && <circle cx="540" cy={folioBottom} r="7" fill={palette.colors[2]}/>}
+    <circle cx="990" cy={folioBottom} r="5" fill={palette.colors[2]}/>
   </svg>;
 }
 
@@ -49,7 +61,7 @@ function defaults(id: Scene, lettering = false) {
   return { settings, wind, closedRotation: id === 'depth' && lettering ? 4.5 : 6, spinSpread: 100, endMass: WILLOW_ENDPOINT_MASS, mistRange, speed: 1, rise: 0, motion: 'breeze' as Motion, strands: ORIGINAL.slice(0,5), seed: 0 };
 }
 
-type Typography = { layout: string; apex?: React.RefObject<SVGCircleElement | null>; topInset: number; moveFoot?: (progress:number) => void; lettering: DepthWords; controls: React.ReactNode; dots: React.ReactNode; reset: () => void };
+type Typography = { layout: FolioLayout; apex?: React.RefObject<SVGCircleElement | null>; topInset: number; moveFoot?: (progress:number) => void; lettering: DepthWords; controls: React.ReactNode; dots: React.ReactNode; reset: () => void };
 export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?: Typography}) {
   const [scene, choose] = useState(() => {
     const id = typography ? (typography.layout === 'distance' ? 'depth' : typography.layout) : new URLSearchParams(location.search).get('hanging');
@@ -60,13 +72,19 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
   const { id } = scene;
   const {playing,play,print,setPrint,label,zh,background,board} = useStudio(lang,typography?.layout ?? id,typography ? 'layout' : 'hanging');
   const showWords = !!typography && id === 'willow';
-  const [open, setOpen] = useState(showWords);
-  const defaultOpeningSpeed = typography?.layout === 'distance' ? .5 : DEFAULT_OPENING_SPEED;
+  const distance = typography?.layout === 'distance';
+  const clip = useDistanceClip(distance, playing, play);
+  const [manualOpen, setOpen] = useState(showWords);
+  const open = clip.active ? isOpenFrame(clip.frame) : manualOpen;
+  const defaultOpeningSpeed = distance ? .3 : DEFAULT_OPENING_SPEED;
   const [openingSpeed, setOpeningSpeed] = useState(defaultOpeningSpeed);
   const [gatherSpeed, setGatherSpeed] = useState(defaultOpeningSpeed);
   const [drag, setDrag] = useState(1);
-  const toggle = () => { play(true); setOpen(value => !value); };
-  const action = showWords ? (open ? label('Hide words','隐藏文字') : label('Show words','显示文字'))
+  const toggle = () => {
+    if (clip.active) { clip.toggle(); return; }
+    play(true); setOpen(!open);
+  };
+  const action = clip.active ? (playing ? label('Pause clip','暂停片段') : label('Play clip','播放片段')) : showWords ? (open ? label('Hide words','隐藏文字') : label('Show words','显示文字'))
     : id === 'grow' ? (open ? label('Pull back','抽回') : label('Grow','生长')) : open ? label('Gather','合并') : label('Open','展开');
   const rotating = id === 'depth' || id === 'below';
   const study = studies[id];
@@ -80,16 +98,19 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
     format: 'portrait' as const, palette, strands, rise, motion, speed, paused: !playing, zh,
     physics: { ...DEFAULT_PHYSICS, ...wind, ...(id === 'willow' ? {endMass:study.endMass} : {}) }, wind: wind.strength, onReady: setReady, onRemix: remix,
   };
-  return <>
-    <StudioBoard {...board} overlay={typography?.layout === 'distance' && <DistanceCaption />}>
+  const artwork = (
+    <StudioBoard {...board} clipTime={clip.active ? clip.frame / clipFps : undefined} overlay={typography && <HangCaption layout={typography.layout} />}>
         {id === 'original' ? <HangingSpace {...props} /> :
-          <HangingStudies {...props} lettering={typography?.lettering} key={id} variation={id} settings={settings} seek={seek}
+          <HangingStudies {...props} lettering={typography?.lettering} key={id} bake={clip.request} clipFrame={clip.active ? clip.frame : undefined} variation={id} settings={settings} seek={seek}
             aperture={typography ? {topInset:typography.topInset, apex:typography.apex, open, moveFoot:typography.moveFoot, speed:openingSpeed, gatherSpeed:id === 'depth' ? gatherSpeed : undefined, closedRotation:study.closedRotation, spinSpread:study.spinSpread, drag, toggle, action} : undefined}
             levelRings={id === 'below'} overheadMistRange={id === 'below' ? study.mistRange : undefined}
             onTime={() => {}} onAnchorDrag={() => play(true)} />}
         {typography?.dots}
         {ready === false && <span role="status">{label('Loading scene…', '正在加载场景…')}</span>}
     </StudioBoard>
+  );
+  return <>
+    {distance ? <div className="clip-stage">{artwork}<DistanceTimeline clip={clip} zh={zh}/></div> : artwork}
     <aside className="hang-controls">
       {typography ? typography.controls : <div className="wave-modes hang-scenes" role="group" aria-label={label('Hanging study', '悬挂类型')}>
         {scenes.map(s => <button key={s.id} aria-pressed={s.id === id} onClick={() => choose(s)}>
@@ -98,9 +119,9 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
       </div>}
       {!typography && background}
       <section>
-        <Tools label={label} playing={playing} play={play} settings={print} set={setPrint}
-          onReset={() => { if (typography) { typography.reset(); setOpen(showWords); setOpeningSpeed(defaultOpeningSpeed); setGatherSpeed(defaultOpeningSpeed); setDrag(1); } update(defaults(id, !!typography)); setPrint(printDefaults); }}>
-          {typography && <button className="flow-toggle" onClick={toggle} aria-expanded={open}>{action}</button>}
+        <Tools label={label} playing={playing} play={clip.active ? clip.toggle : play} settings={print} set={setPrint}
+          onReset={() => { if (clip.active) clip.select(false); if (typography) { typography.reset(); setOpen(showWords); setOpeningSpeed(defaultOpeningSpeed); setGatherSpeed(defaultOpeningSpeed); setDrag(1); } update(defaults(id, !!typography)); setPrint(printDefaults); }}>
+          {typography && !clip.active && <button className="flow-toggle" onClick={toggle} aria-expanded={open}>{action}</button>}
           <button title={label('Remix', '重新组合')} aria-label={label('Remix', '重新组合')} onClick={() => remix()}><Shuffle /></button>
         </Tools>
         <div className="hang-options" role="group" aria-label={label('Movement','运动方式')}>

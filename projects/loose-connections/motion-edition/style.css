@@ -143,6 +143,27 @@ input[type=color]::-moz-color-swatch { border: 0; border-radius: 50%; }
 .paper-picker button:hover span { outline: 1px solid #303b3680; outline-offset: 2px; }
 .slider output { font-variant-numeric: tabular-nums; text-align: right; color: #58645b; }
 .hang-board, .hang-board .lc-postprocess { position: relative; }
+.clip-stage { width: 100%; max-width: 480px; justify-self: center; min-width: 0; }
+.clip-stage .hang-board { position: relative; top: auto; }
+.clip-mode { display: flex; align-items: center; gap: 8px; height: 32px; margin-top: 6px; color: #58645b; font-size: 12px; }
+.clip-mode label { gap: 7px; }
+.clip-mode input { margin: 0; }
+.clip-mode span { margin-left: auto; font-variant-numeric: tabular-nums; }
+.clip-mode button { width: 26px; height: 26px; padding: 0; }
+.clip-mode button svg { width: 14px; height: 14px; }
+.hang-board .clip-screen { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hang-board .clip-screen[hidden] { display: none; }
+.distance-timeline { margin-top: 0; display: flex; align-items: center; gap: 2px; color: #47544e; }
+.distance-timeline button { width: 28px; height: 32px; flex: none; padding: 0; }
+.distance-timeline svg { width: 14px; height: 14px; }
+.distance-timeline output { font: 11px/1.2 Arial, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.clip-track { position: relative; flex: 1; min-width: 0; margin: 0 9px 0 5px; }
+.clip-track span { position: absolute; height: 3px; top: calc(50% - 1.5px); background: #74bca5; pointer-events: none; }
+.clip-track input[type=range] { display: block; position: relative; margin: 0; }
+@media (min-width: 761px) {
+  .clip-stage { max-width: none; position: sticky; top: 20px; }
+  .wave-studies + main:has(.clip-stage) { grid-template-columns: min(41%, max(350px, calc((100svh - 274px) * .75))) minmax(0, 1fr); }
+}
 .hang-paper .paper-picker { margin-top: 4px; display: grid; grid-template-columns: repeat(6, minmax(0, 54px)); }
 .hang-paper .paper-picker button { width: 100%; min-width: 0; }
 @media (max-width: 400px) { .hang-paper .paper-picker { gap: 6px; } }

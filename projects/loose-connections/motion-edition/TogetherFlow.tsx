@@ -5,6 +5,7 @@ import {advanceFlow, exciteFlow, flowMark, stillFlow} from './waveMotion';
 
 const {width, height} = FORMATS.portrait;
 export const topInset = 270;
+export const folioTop = 86, folioBottom = 1351;
 const bottomInset = 212;
 const length = hangingX(width,4,5)-hangingX(width,0,5);
 const {colors,ink} = PALETTES[0];
@@ -17,10 +18,10 @@ const limits = [88, 126, 184];
 export function useTogetherFlow(words: string[], speed: number, enabled: boolean, railY?: number, footMotion?: 'center' | 'exit' | 'footer', apexY = topInset) {
   const apex = useRef<SVGCircleElement>(null);
   const foot = useRef<SVGCircleElement>(null);
+  const footY = footMotion ? folioBottom : height - bottomInset;
   function moveFoot(progress: number) {
-    const rest = height - bottomInset;
     const target = footMotion === 'center' ? height / 2 : height + 48;
-    const y = rest + (target - rest) * progress;
+    const y = footY + (target - footY) * progress;
     foot.current?.setAttribute('cy', String(y));
   }
   const suspension = useRef<SVGLineElement>(null);
@@ -98,7 +99,7 @@ export function useTogetherFlow(words: string[], speed: number, enabled: boolean
     });
   }
   const element = !enabled ? <>
-    {footMotion !== 'footer' && <circle ref={foot} cx={width/2} cy={height-bottomInset} r="7" fill={colors[2]}/>}
+    {footMotion !== 'footer' && <circle ref={foot} cx={width/2} cy={footY} r="7" fill={colors[2]}/>}
     <circle ref={apex} cx={width/2} cy={apexY} r="8" fill={colors[0]}/>
   </> : <>
   <g transform={'translate(540 '+topInset+')'} fill={ink}>

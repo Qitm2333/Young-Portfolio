@@ -180,12 +180,17 @@ function paintSheet(canvas: HTMLCanvasElement, id: PaperId, spread: number, time
   }
 }
 
-function SpreadWash({id, open, playing, motion, speed = 1}: {id: PaperId; open: boolean; playing: boolean; motion: BandMotion; speed?: number}) {
+function SpreadWash({id, open, playing, motion, clipTime, speed = 1}: {id: PaperId; open: boolean; playing: boolean; motion: BandMotion; clipTime?: number; speed?: number}) {
   const canvas = React.useRef<HTMLCanvasElement>(null);
   const spring = React.useRef({ position: Number(open), velocity: 0, time: 0 });
   React.useLayoutEffect(() => {
     const state = spring.current;
     const goal = Number(open);
+    if (clipTime !== undefined) {
+      if (playing && !matchMedia('(prefers-reduced-motion: reduce)').matches) state.time = clipTime * speed;
+      paintSheet(canvas.current!, id, goal, state.time, motion);
+      return;
+    }
     const rate = open ? 5.7 : 6.6;
     let last = performance.now(), request = 0;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -216,7 +221,7 @@ function SpreadWash({id, open, playing, motion, speed = 1}: {id: PaperId; open: 
     }
     draw(last);
     return () => cancelAnimationFrame(request);
-  }, [id,open,playing,motion,speed]);
+  }, [id,open,playing,motion,speed,clipTime]);
   return <foreignObject width="1080" height="1440">
     <canvas ref={canvas} width="540" height="720" style={{display:'block',width:'100%',height:'100%'}} />
   </foreignObject>;
@@ -406,9 +411,9 @@ function InkStudy({id, wash, open}: {id: PaperId; wash: Wash; open: boolean}) {
   </foreignObject>;
 }
 
-export function WavePaper({id, open, wash, playing, waveCanvas, speed}: {id: PaperId; open?: boolean; wash: Wash; playing: boolean; waveCanvas?: React.Ref<HTMLCanvasElement>; speed?: number}) {
+export function WavePaper({id, open, wash, playing, waveCanvas, clipTime, speed}: {id: PaperId; open?: boolean; wash: Wash; playing: boolean; waveCanvas?: React.Ref<HTMLCanvasElement>; clipTime?: number; speed?: number}) {
   const flow = open !== undefined && (wash === 'spread' || wash === 'sweep')
-    ? <SpreadWash id={id} open={open} playing={playing} motion={wash} speed={speed} /> : null;
+    ? <SpreadWash clipTime={clipTime} id={id} open={open} playing={playing} motion={wash} speed={speed} /> : null;
   if (id === 'original') return <>
     <CachedPaper width={1080} height={1440} palette={PALETTES[0]} softLight={false} />
     {flow}

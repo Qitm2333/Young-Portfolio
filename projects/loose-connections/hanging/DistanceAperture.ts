@@ -53,7 +53,9 @@ export function distanceAperture(study: ReturnType<typeof createVariation>, supp
       pins[i].visible = i === gatheredPin || span > 0;
     });
   }
-  function reset() {
+  function reset(initial = open) {
+    span = tilt = Number(initial);
+    velocity = tiltVelocity = load = spinKick = 0;
     place();
     study.rig.reset();
     study.rig.step(0,0,0,'breeze');

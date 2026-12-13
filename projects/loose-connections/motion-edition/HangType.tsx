@@ -2,8 +2,8 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Vector3 } from 'three';
 import type { HangingOverlay } from '../HangingSpace';
 import { centerY, FORMATS, PALETTES } from '../score';
-import { topInset, useTogetherFlow } from './TogetherFlow';
-import Hang from './Hang';
+import { folioTop, topInset, useTogetherFlow } from './TogetherFlow';
+import Hang, { type FolioLayout } from './Hang';
 import Canopy from './Canopy';
 import { slider, type Language } from './Studio';
 
@@ -19,7 +19,7 @@ const slot = (strand: number, joint: number) =>
   strand >= 1 && strand <= 3 && joint === (strand === 2 ? 1 : 2) ? strand - 1 : -1;
 
 export default function HangType({lang}: {lang: Language}) {
-  const [layout, choose] = useState(() => {
+  const [layout, choose] = useState<'together' | FolioLayout>(() => {
     const id = new URLSearchParams(location.search).get('layout');
     return id === 'willow' || id === 'grow' || id === 'below' || id === 'distance' ? id : 'together';
   });
@@ -35,7 +35,7 @@ export default function HangType({lang}: {lang: Language}) {
   const animateDots = together && flow.animate;
   // Screen-space center of Distance's ring at the default 16.5° view.
   const railY = .37337;
-  const apexY = layout === 'distance' ? 86 : topInset;
+  const apexY = together ? topInset : folioTop;
   const marquee = useTogetherFlow(flow.words,flow.speed,animateDots,together ? railY : undefined, below ? 'center' : growing ? 'exit' : layout === 'distance' ? 'footer' : undefined, apexY);
   const [settings, set] = useState(defaults);
   const {words, size} = settings;

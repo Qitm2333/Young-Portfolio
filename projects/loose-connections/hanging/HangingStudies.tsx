@@ -4,6 +4,8 @@ import { contours, pigment } from '../HangingSpace';
 import { FORMATS, pieceHeight, type Format, type Motion, type Palette, type Strand } from '../score';
 import { becoming } from './Becoming';
 import { advanceSpan } from '../spanMotion';
+import { distanceCache, type BakeRequest } from './DistanceCache';
+import { clipFps, isOpenFrame } from '../distanceClip';
 import { depthWords, willowWords, type DepthWords } from './DepthWords';
 import { distanceAperture, gatheredPin, type Aperture } from './DistanceAperture';
 import { motionAperture, type MotionControl } from './MotionAperture';
@@ -18,6 +20,8 @@ import type { PhysicsSettings } from './physics';
 type Props = {
   variation: NewVariation; format: Format; strands: Strand[]; palette: Palette;
   overheadMistRange?: number;
+  clipFrame?: number;
+  bake?: BakeRequest;
   lettering?: DepthWords;
   aperture?: Aperture;
   choreography?: MotionControl;
@@ -30,6 +34,7 @@ type Props = {
 
 export function HangingStudies(props: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const screen = useRef<HTMLCanvasElement>(null);
   const config = useRef(props); config.current = props;
   const [selected, setSelected] = useState(0);
 
@@ -151,7 +156,7 @@ export function HangingStudies(props: Props) {
     aperture = props.choreography && props.aperture
       ? motionAperture(study, supports, pins, props.aperture.open, () => config.current.choreography!)
       : props.aperture && (props.variation === 'depth' || upward)
-      ? distanceAperture(study, supports, pins, props.aperture.open) : undefined;
+      ? distanceAperture(study, supports, pins, props.clipFrame === undefined && props.aperture.open) : undefined;
     // Share each pin's lens layer so the rear cords recede with their pendants.
     const suspension = aperture ? pins.map(pin => {
       const material = new THREE.MeshBasicMaterial({color: props.palette.ink, transparent: true, depthWrite: upward, toneMapped: false});
@@ -262,11 +267,11 @@ export function HangingStudies(props: Props) {
         camera.layers.set(0);
       } else if (focus) focus.render(aperture && reveal < 1
         ? {...lens, focus:lens.focus*reveal, depth:lens.depth*reveal, mist:lens.mist*reveal}
-        : lens, willowType ? 720 : config.current.overheadMistRange, !!aperture && (!config.current.aperture?.open || span < .55));
+        : lens, willowType ? 720 : config.current.overheadMistRange, config.current.clipFrame === undefined && !!aperture && (!config.current.aperture?.open || span < .55));
       else renderer.render(scene, camera);
     }
     function seek(to: number) {
-      study.reset(); aperture?.reset(); time = 0; orient(0, true);
+      study.reset(); aperture?.reset(config.current.clipFrame === undefined ? config.current.aperture?.open : false); time = 0; orient(0, true);
       const current = config.current;
       if (props.variation === 'willow') study.warmup(current.wind, current.motion);
       while (time < to) {
@@ -276,9 +281,50 @@ export function HangingStudies(props: Props) {
       }
       study.update(time, 0, current.wind, current.motion, current.rise, current.settings.rotation, current.settings.growthRate);
     }
+    const cache = fringe && screen.current ? distanceCache(element, screen.current) : undefined;
+    let clipCursor = -1, caching = false;
+    function renderClip(target: number, current: Props) {
+      if (!aperture || !current.aperture) return;
+      const controls = current.aperture;
+      if (target === 0) {
+        seek(0);
+        clipCursor = -24;
+      }
+      // Simulate every intervening step even when preview frames are skipped.
+      const subdivisions = Math.ceil(current.speed * 4);
+      const dt = current.speed / (clipFps * subdivisions);
+      while (clipCursor < target) {
+        const control = {...controls, open:isOpenFrame(clipCursor)};
+        for (let i=0; i<subdivisions; i++) {
+          aperture.step(dt, control);
+          time += dt;
+          study.update(time, dt, current.wind, current.motion, current.rise,
+            aperture.rotation(current.settings.rotation, controls.closedRotation), current.settings.growthRate, 16);
+        }
+        orient(current.speed / clipFps);
+        clipCursor++;
+      }
+      render();
+      element.dataset.motionTime = (target / clipFps).toFixed(3);
+      element.dataset.clipFrame = String(target);
+    }
     function tick(stamp: number) {
       const dt = last ? Math.min((stamp - last) / 1000, .04) : 0; last = stamp;
       const current = config.current;
+      if (current.clipFrame !== undefined && current.bake && cache && current.aperture) {
+        caching = true;
+        const {speed,gatherSpeed,closedRotation,spinSpread,drag} = current.aperture;
+        const key = JSON.stringify(['distance-v1',element.width,element.height,current.strands,current.palette,
+          current.lettering,current.settings,current.motion,current.physics,current.wind,current.speed,
+          speed,gatherSpeed,closedRotation,spinSpread,drag,current.aperture.topInset]);
+        cache.update(key,current.bake,current.clipFrame,index=>renderClip(index,current));
+        if (visible && !document.hidden) frame = requestAnimationFrame(tick);
+        return;
+      }
+      if (caching) {
+        cache?.clear(); caching = false; clipCursor = -1;
+        delete element.dataset.clipFrame; seek(0);
+      }
       if (seekRevision !== current.seek.revision) { seekRevision = current.seek.revision; seek(current.seek.time); }
       if (!current.paused && dt) {
         const step = dt * current.speed;
@@ -355,7 +401,7 @@ export function HangingStudies(props: Props) {
       element.style.cursor = pickAnchor(event) || pick(event.clientX, event.clientY) ? 'grab' : config.current.aperture ? 'pointer' : 'default';
       if (!press) return;
       press.move(event.clientX, event.clientY, hitIndex, (index, dx, dy) => {
-        if (config.current.paused) return;
+        if (config.current.paused || config.current.clipFrame !== undefined) return;
         study.rig.pluckFromView(index, dx, dy, camera);
         if (props.variation === 'balance') study.interact(dx);
       });
@@ -452,6 +498,7 @@ export function HangingStudies(props: Props) {
       resize.disconnect(); observer.disconnect(); document.removeEventListener('visibilitychange', schedule);
       element.removeEventListener('pointerdown', down); element.removeEventListener('pointermove', move); element.removeEventListener('pointerup', up);
       element.removeEventListener('pointercancel', cancel); element.removeEventListener('lostpointercapture', cancel);
+      cache?.clear();
       book?.dispose();
       labels?.dispose();
       geometry.forEach(items => items.forEach(item => item.dispose())); supportGeometry.forEach(item => item.dispose());
@@ -461,7 +508,7 @@ export function HangingStudies(props: Props) {
     };
   }, [props.variation, props.format, props.strands, props.palette, props.levelRings, props.choreography?.id, !!props.lettering]);
 
-  return <canvas ref={canvas} className="lc-hanging-space" data-spatial="true" data-variation={props.variation} role="button" tabIndex={0}
+  return <><canvas ref={canvas} className="lc-hanging-space" data-spatial="true" data-variation={props.variation} role="button" tabIndex={0}
     aria-expanded={props.aperture?.open}
     aria-label={props.aperture?.action ?? (props.zh ? `悬挂演绎，已选择第 ${selected + 1} 组，左右键选择，回车重新组合` : `Hanging study, group ${selected + 1}. Arrow keys select, Enter remixes.`)}
     onKeyDown={event => {
@@ -471,5 +518,7 @@ export function HangingStudies(props: Props) {
       }
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); setSelected(value => (value + (event.key === 'ArrowRight' ? 1 : props.strands.length - 1)) % props.strands.length); }
       if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); props.onRemix(selected); }
-    }} />;
+    }} />
+    {props.variation === 'depth' && props.lettering && <canvas ref={screen} hidden aria-hidden="true" className="clip-screen"/>}
+  </>;
 }
