@@ -42,9 +42,10 @@ export function HangingStudies(props: Props) {
     renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
     const { width, height } = FORMATS[props.format], d = Math.min(width, height);
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(24, width / height, 1, 12000);
-    const distance = height / (2 * Math.tan(THREE.MathUtils.degToRad(12)));
     const fringe = props.variation === 'depth' && !!props.lettering;
+    // The gathered papers can sit fractions of a unit apart, far from the camera.
+    const camera = new THREE.PerspectiveCamera(24, width / height, fringe ? d * .5 : 1, 12000);
+    const distance = height / (2 * Math.tan(THREE.MathUtils.degToRad(12)));
     const willowType = props.variation === 'willow' && !!props.lettering;
     const study = createVariation(props.variation, props.format, props.strands, props.rise, () => config.current.physics,
       props.levelRings, fringe ? 'distance' : willowType ? 'willow-depth' : props.choreography ? 'motion' : undefined);
@@ -256,7 +257,8 @@ export function HangingStudies(props: Props) {
       if (aperture && !upward && span < .23) {
         // The mounts coincide, so use actual paper depth instead of mount order.
         camera.layers.enableAll();
-        renderer.render(scene, camera);
+        if (fringe && focus) focus.renderGathered();
+        else renderer.render(scene, camera);
         camera.layers.set(0);
       } else if (focus) focus.render(aperture && reveal < 1
         ? {...lens, focus:lens.focus*reveal, depth:lens.depth*reveal, mist:lens.mist*reveal}

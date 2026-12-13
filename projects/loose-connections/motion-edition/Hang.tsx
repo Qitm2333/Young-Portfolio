@@ -16,6 +16,19 @@ type Scene = typeof scenes[number]['id'];
 const motions = ['breeze', 'wave', 'breathe'] as const;
 const seek = { time: 0, revision: 0 };
 const palette = PALETTES[0];
+
+function DistanceCaption() {
+  return <svg className="lc-canvas distance-caption" viewBox="0 0 1080 1440" pointerEvents="none" role="img" aria-label="Connection, Distance, 02 / 05">
+    <g fill={palette.ink} opacity=".8" fontSize="21" style={{fontVariantNumeric:'tabular-nums'}}>
+      <text x="90" y="94" textAnchor="start">Connection</text>
+      <text x="990" y="94" textAnchor="end">02 / 05</text>
+    </g>
+    <circle cx="90" cy="1351" r="5" fill={palette.colors[0]}/>
+    <circle cx="540" cy="1351" r="7" fill={palette.colors[2]}/>
+    <circle cx="990" cy="1351" r="5" fill={palette.colors[2]}/>
+  </svg>;
+}
+
 function defaults(id: Scene, lettering = false) {
   const wind = defaultStudyWind(id);
   const settings = defaultSettings(id);
@@ -33,7 +46,7 @@ function defaults(id: Scene, lettering = false) {
     Object.assign(wind, { strength: 100, windTurbulence: 100, windDirect: 0 });
   }
   const mistRange = id === 'below' && lettering ? 285 : 500;
-  return { settings, wind, closedRotation: 6, spinSpread: 100, endMass: WILLOW_ENDPOINT_MASS, mistRange, speed: 1, rise: 0, motion: 'breeze' as Motion, strands: ORIGINAL.slice(0,5), seed: 0 };
+  return { settings, wind, closedRotation: id === 'depth' && lettering ? 4.5 : 6, spinSpread: 100, endMass: WILLOW_ENDPOINT_MASS, mistRange, speed: 1, rise: 0, motion: 'breeze' as Motion, strands: ORIGINAL.slice(0,5), seed: 0 };
 }
 
 type Typography = { layout: string; apex?: React.RefObject<SVGCircleElement | null>; topInset: number; moveFoot?: (progress:number) => void; lettering: DepthWords; controls: React.ReactNode; dots: React.ReactNode; reset: () => void };
@@ -68,7 +81,7 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
     physics: { ...DEFAULT_PHYSICS, ...wind, ...(id === 'willow' ? {endMass:study.endMass} : {}) }, wind: wind.strength, onReady: setReady, onRemix: remix,
   };
   return <>
-    <StudioBoard {...board}>
+    <StudioBoard {...board} overlay={typography?.layout === 'distance' && <DistanceCaption />}>
         {id === 'original' ? <HangingSpace {...props} /> :
           <HangingStudies {...props} lettering={typography?.lettering} key={id} variation={id} settings={settings} seek={seek}
             aperture={typography ? {topInset:typography.topInset, apex:typography.apex, open, moveFoot:typography.moveFoot, speed:openingSpeed, gatherSpeed:id === 'depth' ? gatherSpeed : undefined, closedRotation:study.closedRotation, spinSpread:study.spinSpread, drag, toggle, action} : undefined}

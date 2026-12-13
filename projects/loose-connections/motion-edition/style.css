@@ -142,7 +142,7 @@ input[type=color]::-moz-color-swatch { border: 0; border-radius: 50%; }
 .paper-picker button[aria-pressed=true] span { outline: 1px solid currentColor; outline-offset: 2px; }
 .paper-picker button:hover span { outline: 1px solid #303b3680; outline-offset: 2px; }
 .slider output { font-variant-numeric: tabular-nums; text-align: right; color: #58645b; }
-.hang-board .lc-postprocess { position: relative; }
+.hang-board, .hang-board .lc-postprocess { position: relative; }
 .hang-paper .paper-picker { margin-top: 4px; display: grid; grid-template-columns: repeat(6, minmax(0, 54px)); }
 .hang-paper .paper-picker button { width: 100%; min-width: 0; }
 @media (max-width: 400px) { .hang-paper .paper-picker { gap: 6px; } }

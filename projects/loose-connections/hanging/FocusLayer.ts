@@ -57,6 +57,7 @@ const blur = `
 export class FocusLayer {
   private source = new THREE.WebGLRenderTarget(1, 1, { samples: 4 });
   private horizontal = new THREE.WebGLRenderTarget(1, 1);
+  private gathered?: THREE.WebGLRenderTarget;
   private first = new THREE.ShaderMaterial({
     uniforms: { image: { value: this.source.texture }, direction: { value: new THREE.Vector2() }, haze: { value: 0 }, paper: { value: new THREE.Color() } },
     vertexShader, fragmentShader: blur, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
@@ -93,6 +94,28 @@ export class FocusLayer {
     this.width = Math.max(1, width); this.height = Math.max(1, height);
     this.source.setSize(Math.round(this.width * ratio), Math.round(this.height * ratio));
     this.horizontal.setSize(Math.round(this.width * ratio), Math.round(this.height * ratio));
+  }
+  renderGathered() {
+    const { renderer, camera, scene } = this;
+    // Only supersample the single gathered pass, not all eighteen depth layers.
+    const width = Math.round(this.width * 2), height = Math.round(this.height * 2);
+    if (this.source.width >= width || width > renderer.capabilities.maxTextureSize || height > renderer.capabilities.maxTextureSize) {
+      renderer.render(scene, camera);
+      return;
+    }
+    const target = this.gathered ??= new THREE.WebGLRenderTarget(width, height, { samples: 4 });
+    target.setSize(width, height);
+    renderer.setRenderTarget(target);
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    // A bilinear lookup at each output pixel averages the four subpixels.
+    const u = this.second.uniforms;
+    u.image.value = target.texture;
+    u.direction.value.set(0, 0);
+    u.haze.value = 0;
+    this.quad.material = this.second;
+    this.quad.render(renderer);
+    u.image.value = this.horizontal.texture;
   }
   private diffuse(sigma: number) {
     this.first.uniforms.direction.value.set(sigma / this.width, 0);
@@ -152,6 +175,7 @@ export class FocusLayer {
     camera.layers.set(0); renderer.autoClear = autoClear;
   }
   dispose() {
+    this.gathered?.dispose();
     this.source.dispose(); this.horizontal.dispose(); this.first.dispose(); this.second.dispose(); this.quad.dispose();
   }
 }
