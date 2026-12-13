@@ -64,9 +64,11 @@ export function becoming(study: Study, forms: Piece[], ink: string, height: numb
   const runs = [2, 1, 3, 1, 2, 3, 1, 3, 2, 1, 2, 1];
   let line = 0, index = 0, shape = 1, beat = 0, charms = runs[0];
   const interval = .27;
-  const catchAt = (t: number) => THREE.MathUtils.smoothstep(t, .54, .9);
+  const pullAt = (t: number) => THREE.MathUtils.smoothstep(t, .04, .45);
   let feed: ReturnType<typeof beginFeed> | undefined;
-  let catchCount = 0;
+  // Spread the change of framing over the first run. Waiting for cameraY
+  // to move would pile this correction on top of the tracking motion.
+  const follow = () => THREE.MathUtils.smoothstep(growth.count - 1 - remaining / interval, 1, 10);
   let size = 1;
   let remaining = 0;
   let retract: ReturnType<typeof rewind> | undefined;
@@ -82,7 +84,6 @@ export function becoming(study: Study, forms: Piece[], ink: string, height: numb
   function append(settings: DepthWords) {
     const text = words(settings.words[line]);
     const isWord = charms === 0 && index < text.length;
-    catchCount = charms === 1 ? runs[beat % runs.length] : 0;
     const form: Piece = isWord ? {shape:'disc', size:.92, color:0} : {...forms[shape++ % forms.length]};
     if (!isWord && charms > 1) form.size *= charms === 3 ? .55 : .78;
     feed = beginFeed(rig, form);
@@ -108,7 +109,7 @@ export function becoming(study: Study, forms: Piece[], ink: string, height: numb
     let rope = rig.ropes[0]!;
     const correction = pinCorrection;
     let camera = growth.cameraY + THREE.MathUtils.lerp(0, height * (.056 - .18337),
-      THREE.MathUtils.smoothstep(-growth.cameraY, 0, height * .34));
+      follow());
     if (growth.retired) {
       // Rebase the offscreen support and the camera together. Restore the
       // arch above the first visible link without displacing that link.
@@ -238,20 +239,21 @@ export function becoming(study: Study, forms: Piece[], ink: string, height: numb
     if (feed) {
       // Start paying out on the click itself, then settle into the regular beat.
       const t = 1 - remaining / interval;
-      if (catchCount) {
-        // Spread the catch across the end of the last charm's growth. Only
-        // the papers receive momentum; tension moves the support and tail.
-        const weight = catchAt(t) - catchAt(t - advance / interval);
-        if (weight > 0) {
-          const { bodies, particles } = rig.ropes[0]!;
-          const speed = height * .5 * weight;
-          for (let i = bodies.length - catchCount; i < bodies.length; i++) {
-            particles[bodies[i].top].velocity.y -= speed;
-            particles[bodies[i].bottom].velocity.y -= speed;
-          }
-        }
+      // Each new paper, including a word, pulls once. Let the constraints
+      // carry the impulse back up the strand without resetting its velocity.
+      const weight = pullAt(t) - pullAt(t - advance / interval);
+      if (weight > 0) {
+        const { bodies, particles } = rig.ropes[0]!;
+        const link = bodies.at(-1)!, above = bodies.at(-2)!;
+        const speed = height * .72 * weight;
+        particles[link.top].velocity.y -= speed;
+        particles[link.bottom].velocity.y -= speed;
+        // Transfer a smaller tug to the attachment while the link is still short.
+        particles[above.top].velocity.y -= speed * .36;
+        particles[above.bottom].velocity.y -= speed * .36;
       }
-      const progress = growth.count === 2 ? 1 - (1-t)**2 : THREE.MathUtils.smoothstep(t, 0, 1);
+      // Give the tip time to carry the new weight and settle before the next beat.
+      const progress = THREE.MathUtils.smoothstep(t, 0, .64);
       size = .012 + .988 * progress;
       feed(size);
       if (size >= 1) feed = undefined;
@@ -283,8 +285,7 @@ export function becoming(study: Study, forms: Piece[], ink: string, height: numb
   // Start on the series' common pin, then leave space for the tail above the lower dot.
   function cameraOffset(initial: number) {
     if (retract) return initial + pinCorrection;
-    const follow = THREE.MathUtils.smoothstep(-growth.cameraY, 0, height * .34);
-    return THREE.MathUtils.lerp(initial, height * .056, follow) + pinCorrection;
+    return THREE.MathUtils.lerp(initial, height * .056, follow()) + pinCorrection;
   }
   function factor(i:number) { return retract ? factors[i] : i === rig.faces.length - 1 ? size : 1; }
   return { step, draw, cameraOffset, factor, get retracting() { return !!retract; }, get pan() { return pan; }, get correction() { return pinCorrection; }, dispose() {clear();sheet.dispose();} };
