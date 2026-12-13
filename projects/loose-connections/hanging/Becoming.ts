@@ -70,11 +70,9 @@ export function becoming(study: Study, forms: Piece[], ink: string, height: numb
   let size = 1;
   let remaining = 0;
   let retract: ReturnType<typeof rewind> | undefined;
-  let returnYaw = 0;
+  let restCorrection = 0, returned = false;
   const factors: number[] = [1];
   let pinCorrection = 0, pan = 0;
-  const followDelay = .32;
-  let followAge = followDelay;
   function clear() {
     slots.forEach(slot => slot.print.dispose());
     slots.clear();
@@ -104,141 +102,113 @@ export function becoming(study: Study, forms: Piece[], ink: string, height: numb
       index = 0;
     }
   }
-  // Reel the visible spans into the original charm. Keep the free tail at
-  // full length, and move the camera back by the amount of cord recovered.
+  // Reel towards the arch in material coordinates. Each link keeps bending
+  // under wind and gravity, including on the frame its neighbour disappears.
   function rewind() {
-    const rope = rig.ropes[0]!;
-    const {particles, bodies} = rope;
-    const first = bodies[0], last = bodies.at(-1)!;
-    const start = particles.map(p => p.position.clone());
-    const camera = growth.cameraY, drift = pan, correction = pinCorrection;
-    const initialYaw = growth.retired ? 0 : rig.faces[0].rotation.y;
-    const mount = study.mounts[0].position;
+    let rope = rig.ropes[0]!;
+    const correction = pinCorrection;
+    let camera = growth.cameraY + THREE.MathUtils.lerp(0, height * (.056 - .18337),
+      THREE.MathUtils.smoothstep(-growth.cameraY, 0, height * .34));
     if (growth.retired) {
-      // The first live card is above the frame. Restore the original arch
-      // there before it becomes visible, leaving the rest of the string intact.
-      const face = new THREE.Group();
-      rig.faces[0].removeFromParent();
-      rig.pivots[0].add(face);
-      rig.faces[0] = face;
-      rig.cards[0].piece = forms[0];
-      rig.cards[0].scale = study.scaleOf(0) * forms[0].size;
+      // Rebase the offscreen support and the camera together. Restore the
+      // arch above the first visible link without displacing that link.
+      const origin = rig.roots[0].position.clone();
+      const first = rope.bodies[0], bottom = rope.particles[first.bottom].position;
+      const delta = rope.particles[first.top].position.clone().sub(bottom);
+      delta.setLength(pieceHeight(forms[0]) * study.scaleOf(0)).add(bottom).sub(rope.particles[first.top].position);
+      for (let i = 0; i < rope.particles.length; i++) {
+        const p = rope.particles[i];
+        p.position.sub(origin);
+        if (i <= first.top) p.position.add(delta);
+      }
+      camera -= origin.y; pan -= origin.x;
+      rope = rig.trimGrowth(rope.bodies.length, forms[0]);
     }
-    const lengths = bodies.map((body, i) => i ? start[bodies[i-1].bottom].distanceTo(start[body.bottom]) : 0);
-    const total = lengths.reduce((a,b) => a+b, 0);
-    const duration = .23 + .59 * (1 - Math.exp(-total / (height * .57)));
-    const initialSize = size;
-    const delta = new THREE.Vector3(), offset = new THREE.Vector3();
-    const rest = new THREE.Vector3(0, -1, 0);
-    const tailStart = start[last.bottom];
-    const initialView = camera + THREE.MathUtils.lerp(height * .18337, height * .056,
-      THREE.MathUtils.smoothstep(-camera, 0, height * .34)) + correction;
-    const headLength = 44 * study.scaleOf(0);
-    const archLength = pieceHeight(forms[0]) * study.scaleOf(0);
-    const endY = mount.y - headLength - archLength - height * .18337;
-    // The returning strand carries both its inward pull and its existing swing.
-    // Average over the hanging papers, not the much lighter free tip.
-    let lateral = 0;
-    for (let i = 1; i < bodies.length; i++) {
-      const p = particles[bodies[i].bottom];
-      lateral += lengths[i] * p.velocity.x;
-    }
-    lateral /= Math.max(1, total);
-    const slope = (start[first.bottom].x - tailStart.x) / Math.max(total, headLength);
-    const skew = .95 * Math.tanh(5 * slope + 2.4 * lateral / height);
-    let sway = 0, swaySpeed = .22 * height * Math.tanh(lateral / height);
-    let swing = 0, trailing = 0;
-    let elapsed = 0, previousLength = 0, lift = 0, velocity = 0;
+    const drift = pan, cameraSpeed = growth.cameraV;
+    const tailStart = rope.bodies.at(-1)!.bottom + 1;
+    // Capture the actual paid-out lengths, including a partly grown final form.
+    const spans = [0];
+    for (const c of rope.constraints) if (c.kind !== 'bend') spans[c.b] = c.length;
+    const initial = rope.bodies.map((body, i) => {
+      let length = 0;
+      if (i) for (let j = rope.bodies[i - 1].bottom + 1; j <= body.bottom; j++) length += spans[j];
+      return length;
+    });
+    const total = initial.reduce((sum, l) => sum + l, 0);
+    const duration = .28 + .64 * -Math.expm1(-total / (height * .59));
+    const overlap = Math.min(total, height * .22);
+    const first = rope.bodies[0].bottom;
+    const top = rope.particles[first], tip = rope.particles[rope.bodies.at(-1)!.bottom];
+    const lean = (top.position.x - tip.position.x) / Math.max(total, height * .1);
+    const side = Math.tanh(lean * 6 + tip.velocity.x / height * 3);
+    const sideways = (side * 1.05 + (side >= 0 ? .48 : -.48)) / Math.hypot(1, total / (height * .62));
+    const shift = new THREE.Vector3(), segment = new THREE.Vector3();
+    const span = spans.slice();
+    const scales = initial.map(() => 1);
+    let elapsed = 0, recovered = 0;
+    factors.splice(0, factors.length, ...scales);
     return (dt: number) => {
       elapsed += dt;
       const t = Math.min(1, elapsed / duration);
-      const progress = THREE.MathUtils.smootherstep(t, 0, 1);
-      returnYaw = initialYaw * (1-progress);
-      const window = Math.min(total, height * .19);
-      let cursor = 0, removed = 0;
-      for (let i = bodies.length - 1; i > 0; i--) {
-        const u = THREE.MathUtils.smoothstep(t * (total + window) - cursor, 0, lengths[i] + window);
-        factors[i] = (1-u) * (i === bodies.length-1 ? initialSize : 1);
-        removed += u * lengths[i];
-        cursor += lengths[i];
+      const travel = t * (total + overlap);
+      let cursor = 0, count = initial.length, removed = 0;
+      for (let i = initial.length - 1; i > 0; i--) {
+        const length = initial[i];
+        const u = THREE.MathUtils.smootherstep(travel - cursor, 0, length + overlap);
+        factors[i] = (i === initial.length - 1 ? size : 1) * (1 - u);
+        scales[i] = 1 - u;
+        if (factors[i] < .01) count = i;
+        cursor += length;
+        removed += length * u;
       }
-      const recovered = removed / Math.max(.001, total);
-      // The last links catch the upper tether. Integrate the impulse from
-      // actual cord travel, and let the support settle after payout stops.
-      const travel = removed - previousLength;
-      previousLength = removed;
-      const catchWeight = 1 - THREE.MathUtils.smoothstep(total - removed, 0, height * .15);
-      const impulse = travel * (.55 + 11 * catchWeight) / Math.hypot(1, skew);
-      velocity += impulse;
-      velocity -= 175 * lift * dt;
-      velocity *= Math.exp(-16 * dt);
-      lift += velocity * dt;
-      // A slower transverse response lets the pendant swing past the pin.
-      swaySpeed += impulse * skew - 75 * sway * dt;
-      swaySpeed *= Math.exp(-7 * dt);
-      sway += swaySpeed * dt;
-      for (const p of particles) p.previous.copy(p.position);
-      pan = drift * (1-progress);
-      const pin = particles[0].position.lerpVectors(start[0], mount, recovered);
-      for (let i=1; i<=first.bottom; i++) {
-        const length = i <= first.top ? headLength * i / first.top : headLength + archLength;
-        delta.subVectors(start[i], start[0]).lerp(offset.copy(rest).multiplyScalar(length), progress);
-        particles[i].position.copy(pin).add(delta);
-      }
-      for (let i=1; i<bodies.length; i++) {
-        const from = bodies[i-1].bottom;
-        const factor = factors[i] / (i === bodies.length-1 ? initialSize : 1);
-        for (let j=from+1; j<=bodies[i].bottom; j++) {
-          delta.subVectors(start[j], start[from]);
-          particles[j].position.copy(particles[from].position).addScaledVector(delta, factor);
+      // Shorten along each live tangent, not along the vertical axis. Move
+      // downstream particles by the same delta so no artificial strain builds.
+      const { particles, bodies } = rope;
+      shift.set(0, 0, 0);
+      for (let i = 1; i < bodies.length; i++) {
+        const start = bodies[i - 1].bottom, end = bodies[i].bottom;
+        const ratio = i < count ? scales[i] * spans[end] / span[end] : 0;
+        for (let j = start + 1; j <= end; j++) {
+          const p = particles[j];
+          segment.subVectors(p.position, particles[j - 1].position).add(shift);
+          shift.addScaledVector(segment, ratio - 1);
+          p.position.add(shift);
+          span[j] = spans[j] * scales[i];
         }
       }
-      // Keep the tip moving smoothly even when the normal follow threshold
-      // is crossed in reverse. The recovering spans determine the camera.
-      const tailY = THREE.MathUtils.lerp(tailStart.y - initialView, endY, recovered);
-      growth.cameraY = particles[last.bottom].position.y - tailY - height * .18337;
-      // Keep the top anchor in the same frame of reference as the returning pin.
-      pinCorrection = correction * (1-recovered);
-      for (let i=last.bottom+1; i<particles.length; i++) {
-        delta.subVectors(start[i], tailStart);
-        delta.lerp(offset.copy(rest).multiplyScalar(delta.length()), THREE.MathUtils.smoothstep(t,.12,1));
-        particles[i].position.copy(particles[last.bottom].position).add(delta);
-      }
-      // Apply after computing the view so the camera cannot cancel the rise.
-      // Let the pendants and free tip follow the knot at different rates.
-      swing += (Math.atan2(sway, height * .19) - swing) * -Math.expm1(-dt * 23);
-      trailing += (swing - trailing) * -Math.expm1(-dt * 15);
-      const sin = Math.sin(swing), cos = Math.cos(swing);
-      const px = pin.x, py = pin.y;
-      const base = particles[last.bottom].position;
-      const bx = base.x, by = base.y;
-      const tailSin = Math.sin(trailing), tailCos = Math.cos(trailing);
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i].position;
-        if (i <= last.bottom) {
-          const x = p.x - px, y = p.y - py;
-          p.x = px + sway + x*cos - y*sin;
-          p.y = py + lift + x*sin + y*cos;
-        } else {
-          const x = p.x - bx, y = p.y - by;
-          p.x = base.x + x*tailCos - y*tailSin;
-          p.y = base.y + x*tailSin + y*tailCos;
+      for (let i = bodies.at(-1)!.bottom + 1; i < particles.length; i++) particles[i].position.add(shift);
+      if (count < bodies.length) rope = rig.trimGrowth(count);
+      if (count > 1) {
+        const last = rope.bodies.at(-1)!.bottom;
+        span[last + 1] = spans[tailStart];
+        for (const c of rope.constraints) {
+          if (c.b <= first || c.a >= last) continue;
+          c.length = span[c.b] + (c.kind === 'bend' ? span[c.b - 1] : 0);
         }
       }
-      // Resume physics as the arch crosses rest. A full camera lock here
-      // would cancel its downward velocity in a single frame.
-      if (t < 1 || lift > 0) return false;
-      followAge = 0;
-      study.reset();
-      const live = rig.ropes[0]!;
-      // Only the arch and free tail survive. Transfer their world poses and
-      // velocities across the topology change instead of restarting at rest.
-      live.particles.forEach((p, i) => {
-        const source = particles[i <= first.bottom ? i : last.bottom + i - first.bottom];
-        p.position.copy(source.position);
-        p.previous.copy(source.position);
-        p.velocity.subVectors(source.position, source.previous).divideScalar(dt);
-      });
+      // The last stretch of cord carries the support and papers upward together.
+      // Let the free tip lag a little, rather than snap against a taut link.
+      const impulse = (removed - recovered) * Math.exp(-(total - (removed + recovered) * .5) / (height * .22));
+      recovered = removed;
+      // A fast reel brings neighbouring links up to speed. Damp relative
+      // motion only, tapering off as the last link stops feeding.
+      const coupling = -Math.expm1(-dt * 9 * Math.sin(Math.PI * t));
+      const carry = rope.particles[first].velocity;
+      for (let i = first + 1; i < rope.particles.length; i++) {
+        rope.particles[i].velocity.lerp(carry, coupling);
+      }
+      for (let i = 0; i < rope.particles.length; i++) {
+        const p = rope.particles[i];
+        p.velocity.y += impulse * (p.tail ? 1.38 : 1.55);
+        p.velocity.x += impulse * sideways * (p.tail ? .45 : .55 + .45 * Math.min(1, i / first));
+      }
+      const progress = recovered / total;
+      pan = drift * (1 - progress);
+      growth.cameraY = camera * (1 - progress) + cameraSpeed * elapsed * (1 - t) ** 3;
+      pinCorrection = THREE.MathUtils.lerp(correction, restCorrection, progress);
+      if (t < 1) return false;
+      returned = true;
+      Object.assign(growth, { age: 0, count: 1, retired: 0, cameraY: 0, cameraV: 0 });
       return true;
     };
   }
@@ -252,7 +222,11 @@ export function becoming(study: Study, forms: Piece[], ink: string, height: numb
       }
       return;
     }
-    if (!open) followAge = Math.min(followDelay, followAge + dt);
+    if (growth.count === 1) {
+      const displacement = rig.ropes[0]!.particles[0].position.y - study.mounts[0].position.y;
+      pinCorrection += (displacement - pinCorrection) * (returned ? -Math.expm1(-dt * 1.2) : 1);
+      restCorrection = pinCorrection;
+    }
     const advance = dt * rate / 3;
     if (open) {
       remaining -= advance;
@@ -292,8 +266,6 @@ export function becoming(study: Study, forms: Piece[], ink: string, height: numb
     }
   }
   function draw(settings:DepthWords, artwork:Map<THREE.Group,THREE.Mesh[]>) {
-    // A restored arch must not inherit the retired strand's first paper twist.
-    if (retract) rig.faces[0].rotation.y = returnYaw;
     // The previous face may have finished growing between rendered frames.
     for (let i = retract ? 0 : Math.max(0, rig.faces.length - 2); i < rig.faces.length; i++) {
       const scale = rig.cards[i].scale * factor(i);
@@ -310,12 +282,8 @@ export function becoming(study: Study, forms: Piece[], ink: string, height: numb
   }
   // Start on the series' common pin, then leave space for the tail above the lower dot.
   function cameraOffset(initial: number) {
-    if (retract) return initial;
+    if (retract) return initial + pinCorrection;
     const follow = THREE.MathUtils.smoothstep(-growth.cameraY, 0, height * .34);
-    if (growth.count === 1 && rig.ropes[0]) {
-      const displacement = rig.ropes[0].particles[0].position.y - study.mounts[0].position.y;
-      pinCorrection = displacement * THREE.MathUtils.smootherstep(followAge, 0, followDelay);
-    }
     return THREE.MathUtils.lerp(initial, height * .056, follow) + pinCorrection;
   }
   function factor(i:number) { return retract ? factors[i] : i === rig.faces.length - 1 ? size : 1; }

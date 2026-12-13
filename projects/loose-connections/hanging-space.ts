@@ -268,6 +268,33 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
     indices[0] = [0]; counts[0] = 1; roots[0].position.set(0, 0, 0); ropes[0] = undefined;
     tassels[0].index = 0;
   }
+  // Retire reeled-in papers without replacing the surviving pivots or twists.
+  // The free tail moves to the new bottom, retaining its own motion.
+  function trimGrowth(count: number, restore?: Piece) {
+    const old = ropes[0]!;
+    if (restore) {
+      const face = new THREE.Group();
+      faces[0].removeFromParent();
+      pivots[0].add(face); faces[0] = face;
+      strands[0].pieces[0] = cards[0].piece = { ...restore };
+      cards[0].scale = scales[0] * restore.size;
+      twists[0] = { angle: 0, velocity: 0 };
+      roots[0].position.set(0, 0, 0);
+    }
+    pivots[count]?.removeFromParent();
+    parents[0] = pivots[count - 1];
+    cards.length = faces.length = pivots.length = states.length = twists.length = count;
+    indices[0].length = strands[0].pieces.length = counts[0] = count;
+    const rope = build(0);
+    const from = old.bodies.at(-1)!.bottom, to = rope.bodies.at(-1)!.bottom;
+    const shift = rope.particles[to].position.clone().sub(old.particles[from].position);
+    for (let j = 1; j + from < old.particles.length; j++) {
+      const src = old.particles[from + j], dest = rope.particles[to + j];
+      dest.position.copy(src.position).add(shift);
+      dest.velocity.copy(src.velocity);
+    }
+    return rope;
+  }
   function retireFirst() {
     if (strands.length !== 1 || cards.length < 2) return;
     const old = ropes[0]!;
@@ -347,5 +374,5 @@ export function createHangingRig(format: Format, strands: Strand[], rise: number
     return rope ? rope.head.slice(1).map(index => rope.particles[index].position) : [];
   }
   place(rise);
-  return { cards, roots, pivots, faces, states, tassels, ropes, place, step, reset, push, pluck, pluckFromView, setCount, headPoints, append, retireFirst, resetGrowth, setElasticSupport };
+  return { cards, roots, pivots, faces, states, tassels, ropes, place, step, reset, push, pluck, pluckFromView, setCount, headPoints, append, trimGrowth, retireFirst, resetGrowth, setElasticSupport };
 }

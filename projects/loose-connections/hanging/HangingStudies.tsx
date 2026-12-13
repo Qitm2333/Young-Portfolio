@@ -261,7 +261,10 @@ export function HangingStudies(props: Props) {
           }
           time += h;
           const rotation = current.settings.rotation * (aperture?.spinScale ?? 1);
-          study.update(time, book?.retracting ? 0 : h, current.wind, current.motion, current.rise, rotation, book ? 0 : current.settings.growthRate, aperture ? 16 : undefined);
+          // While reeling in, Becoming owns the camera and retires links from
+          // the bottom. Keep wind, gravity and the elastic support running.
+          if (book?.retracting) study.rig.step(time, h, current.wind, current.motion);
+          else study.update(time, h, current.wind, current.motion, current.rise, rotation, book ? 0 : current.settings.growthRate, aperture ? 16 : undefined);
         }
         orient(step);
       } else study.update(time, 0, current.wind, current.motion, current.rise, current.settings.rotation, current.settings.growthRate);
