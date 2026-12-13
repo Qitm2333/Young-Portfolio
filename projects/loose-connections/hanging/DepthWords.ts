@@ -92,3 +92,47 @@ export function depthWords(study: ReturnType<typeof createVariation>, artwork: M
     dispose() { labels.forEach(label => label.dispose()); sheet?.dispose(); },
   };
 }
+
+// Each word occupies three consecutive leaves. Their particles keep moving even
+// while the ink replaces the paper, so switching never restarts the breeze.
+export function willowWords(study: ReturnType<typeof createVariation>, artwork: Map<THREE.Group, THREE.Mesh[]>, ink: string) {
+  const { rig } = study;
+  const sheet = new THREE.PlaneGeometry(1, 1);
+  const tangent = new THREE.Vector3(), up = new THREE.Vector3();
+  const orientation = new THREE.Quaternion();
+  const slots = [[1, 9], [3, 9], [5, 14], [8, 14]].map(([strand, joint], i) => {
+    const start = rig.cards.findIndex(c => c.strandIndex === strand && c.joint === joint);
+    const print = paperWord(sheet, study.group, ink);
+    function update(settings: DepthWords, span: number) {
+      const word = settings.words[i].trim();
+      const phase = word ? THREE.MathUtils.smoothstep(span, i * .12, i * .12 + .64) : 0;
+      const scale = 1 - THREE.MathUtils.smoothstep(phase, 0, .45);
+      for (let j = start; j <= start + 2; j++) {
+        const card = rig.cards[j];
+        for (const mesh of artwork.get(rig.faces[j]) ?? []) {
+          mesh.visible = scale > 0;
+          mesh.scale.set(card.scale * scale, -card.scale * scale, card.scale * scale);
+          mesh.position.y = -centerY(card.piece) * card.scale * (1 - scale);
+        }
+      }
+      const rope = rig.ropes[strand]!;
+      const a = rope.particles[rope.bodies[joint].top].position;
+      const b = rope.particles[rope.bodies[joint + 2].bottom].position;
+      tangent.subVectors(a, b);
+      const height = Math.min(settings.size * .70, (tangent.length() + 22) / 2.44);
+      print.update(word, height * THREE.MathUtils.smoothstep(phase, .4, 1));
+      if (!print.label.visible) return;
+      // Follow the full 3D chord, retaining the middle paper's twist.
+      print.label.position.lerpVectors(a, b, .5);
+      rig.faces[start + 1].getWorldQuaternion(orientation);
+      up.set(0, 1, 0).applyQuaternion(orientation);
+      print.label.quaternion.setFromUnitVectors(up, tangent.normalize()).multiply(orientation);
+      print.label.rotateZ(Math.PI / 2);
+    }
+    return { update, dispose: print.dispose };
+  });
+  return {
+    update: (settings: DepthWords, span: number) => slots.forEach(slot => slot.update(settings, span)),
+    dispose() { slots.forEach(slot => slot.dispose()); sheet.dispose(); },
+  };
+}

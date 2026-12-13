@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { contours, pigment } from '../HangingSpace';
 import { FORMATS, pieceHeight, type Format, type Motion, type Palette, type Strand } from '../score';
 import { becoming } from './Becoming';
-import { depthWords, type DepthWords } from './DepthWords';
+import { depthWords, willowWords, type DepthWords } from './DepthWords';
 import { distanceAperture, gatheredPin, type Aperture } from './DistanceAperture';
 import { FocusLayer } from './FocusLayer';
 import { SurfaceSwipe } from './SurfaceSwipe';
@@ -227,7 +227,7 @@ export function HangingStudies(props: Props) {
     function render() {
       const span = Math.min(1,aperture?.span ?? 1);
       const reveal = upward && aperture ? Math.min(span, aperture.tilt) : span;
-      if (labels && config.current.lettering) labels.update(config.current.lettering,reveal);
+      if (labels && config.current.lettering) labels.update(config.current.lettering, willowType ? wordSpan : reveal);
       view(); connect();
       const lens = config.current.settings;
       if (focus) focus.render(aperture && reveal < 1
@@ -252,6 +252,7 @@ export function HangingStudies(props: Props) {
       if (seekRevision !== current.seek.revision) { seekRevision = current.seek.revision; seek(current.seek.time); }
       if (!current.paused && dt) {
         const step = dt * current.speed;
+        if (willowType) wordSpan = THREE.MathUtils.clamp(wordSpan + (current.aperture?.open ? 1 : -1) * step / .72, 0, 1);
         const count = aperture || book ? Math.ceil(step*90) : 1;
         const h = step / count;
         for (let n=0; n<count; n++) {
@@ -385,7 +386,10 @@ export function HangingStudies(props: Props) {
       });
       cardMaterials.length = study.rig.cards.length;
     }
-    const labels = (props.variation === 'depth' || upward) && props.lettering
+    const willowType = props.variation === 'willow' && !!props.lettering;
+    let wordSpan = Number(!!props.aperture?.open);
+    const labels = willowType ? willowWords(study, artwork, props.palette.ink)
+      : (props.variation === 'depth' || upward) && props.lettering
       ? depthWords(study, artwork, props.palette.ink, upward ? facing : undefined) : undefined;
     // Initialize physics first: growth replay can replace its initial face.
     seek(config.current.seek.time); seekRevision = config.current.seek.revision;

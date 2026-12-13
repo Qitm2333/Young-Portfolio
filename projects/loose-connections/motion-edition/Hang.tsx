@@ -45,11 +45,13 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
   const [ready, setReady] = useState<boolean>();
   const { id } = scene;
   const {playing,play,print,setPrint,label,zh,background,board} = useStudio(lang,typography?.layout ?? id,typography ? 'layout' : 'hanging');
-  const [open, setOpen] = useState(false);
+  const showWords = !!typography && id === 'willow';
+  const [open, setOpen] = useState(showWords);
   const [openingSpeed, setOpeningSpeed] = useState(DEFAULT_OPENING_SPEED);
   const [drag, setDrag] = useState(1);
   const toggle = () => { play(true); setOpen(value => !value); };
-  const action = id === 'grow' ? (open ? label('Pull back','抽回') : label('Grow','生长')) : open ? label('Gather','合并') : label('Open','展开');
+  const action = showWords ? (open ? label('Hide words','隐藏文字') : label('Show words','显示文字'))
+    : id === 'grow' ? (open ? label('Pull back','抽回') : label('Grow','生长')) : open ? label('Gather','合并') : label('Open','展开');
   const rotating = id === 'depth' || id === 'below';
   const study = studies[id];
   const { settings, wind, speed, rise, motion, strands, seed } = study;
@@ -81,7 +83,7 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
       {!typography && background}
       <section>
         <Tools label={label} playing={playing} play={play} settings={print} set={setPrint}
-          onReset={() => { if (typography) { typography.reset(); setOpen(false); setOpeningSpeed(DEFAULT_OPENING_SPEED); setDrag(1); } update(defaults(id, !!typography)); setPrint(printDefaults); }}>
+          onReset={() => { if (typography) { typography.reset(); setOpen(showWords); setOpeningSpeed(DEFAULT_OPENING_SPEED); setDrag(1); } update(defaults(id, !!typography)); setPrint(printDefaults); }}>
           {typography && <button className="flow-toggle" onClick={toggle} aria-expanded={open}>{action}</button>}
           <button title={label('Remix', '重新组合')} aria-label={label('Remix', '重新组合')} onClick={() => remix()}><Shuffle /></button>
         </Tools>
@@ -90,7 +92,7 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
             {(zh ? ['随风','波浪','呼吸'] : ['Breeze','Wave','Breathe'])[i]}
           </button>)}
         </div>
-        {typography && id !== 'grow' && <>
+        {typography && rotating && <>
           {slider(label('Opening speed','开合速度'),openingSpeed,.5,1.5,.05,'×',setOpeningSpeed)}
           {slider(label('Air drag','空气阻力'),drag,0,2,.05,'×',setDrag)}
         </>}

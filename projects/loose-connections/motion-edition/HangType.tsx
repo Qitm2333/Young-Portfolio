@@ -11,6 +11,7 @@ const { width, height } = FORMATS.portrait;
 const flowDefaults = {words: ['the','space','between'], speed: 1, animate: false};
 const growthDefaults = {words:['we are still becoming', 'little by little', 'one thing leads to another', 'everything is connected'], size:75};
 const belowDefaults = {words: ['look', 'up', 'with', 'me'], size: 100};
+const willowDefaults = {words: ['we', 'sway', 'as', 'one'], size: 100};
 const distanceDefaults = {words: ['far', 'yet', 'so', 'close'], size: 100};
 const defaults = { words: ['you', '&', 'me'], size: 100 };
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
@@ -20,11 +21,13 @@ const slot = (strand: number, joint: number) =>
 export default function HangType({lang}: {lang: Language}) {
   const [layout, choose] = useState(() => {
     const id = new URLSearchParams(location.search).get('layout');
-    return id === 'grow' || id === 'below' || id === 'distance' ? id : 'together';
+    return id === 'willow' || id === 'grow' || id === 'below' || id === 'distance' ? id : 'together';
   });
   const together = layout === 'together';
   const below = layout === 'below';
   const growing = layout === 'grow';
+  const willow = layout === 'willow';
+  const [leaves, setLeaves] = useState(willowDefaults);
   const [poem, setPoem] = useState(growthDefaults);
   const [up, setUp] = useState(belowDefaults);
   const [distance, setDistance] = useState(distanceDefaults);
@@ -83,10 +86,11 @@ export default function HangType({lang}: {lang: Language}) {
       <button aria-pressed={layout === 'distance'} onClick={()=>choose('distance')}><small>02</small>{label('Distance','距离')}</button>
       <button aria-pressed={below} onClick={()=>choose('below')}><small>03</small>{label('Looking Up','仰望')}</button>
       <button aria-pressed={growing} onClick={()=>choose('grow')}><small>04</small>{label('Becoming','长成书签')}</button>
+      <button aria-pressed={willow} onClick={()=>choose('willow')}><small>05</small>{label('Willow','柳枝')}</button>
     </div>
   );
-  const active = growing ? poem : together ? settings : below ? up : distance;
-  const update = growing ? setPoem : together ? set : below ? setUp : setDistance;
+  const active = willow ? leaves : growing ? poem : together ? settings : below ? up : distance;
+  const update = willow ? setLeaves : growing ? setPoem : together ? set : below ? setUp : setDistance;
   const wordControls = <section className="strand-type">
     <div style={{gridTemplateColumns:growing ? 'minmax(0,1fr)' : 'repeat('+active.words.length+',minmax(0,1fr))'}}>
       {active.words.map((word, i) => <label key={i}>{(growing ? label('Line ', '诗句 ') : label('Word ', '词语 '))+(i+1)}<input type="text" value={word}
@@ -95,9 +99,9 @@ export default function HangType({lang}: {lang: Language}) {
     {slider(label('Type size','字号'),active.size,60,135,1,'%',value => update({...active,size:value}))}
   </section>;
   if (!together) {
-    const dots = <svg className="lc-canvas" viewBox="0 0 1080 1440" pointerEvents="none" aria-hidden="true">{marquee.element}</svg>;
+    const dots = !willow && <svg className="lc-canvas" viewBox="0 0 1080 1440" pointerEvents="none" aria-hidden="true">{marquee.element}</svg>;
     return <Hang key={layout} lang={lang} typography={{layout, topInset, apex:below || growing ? marquee.apex : undefined,
-      lettering:active, controls:<>{tabs}{wordControls}</>, dots, reset:()=>update(growing ? growthDefaults : below ? belowDefaults : distanceDefaults)}}/>;
+      lettering:active, controls:<>{tabs}{wordControls}</>, dots, reset:()=>update(willow ? willowDefaults : growing ? growthDefaults : below ? belowDefaults : distanceDefaults)}}/>;
   }
   const controls = <>
     {tabs}
