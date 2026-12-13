@@ -5,7 +5,7 @@ import { FORMATS, pieceHeight, type Format, type Motion, type Palette, type Stra
 import { becoming } from './Becoming';
 import { advanceSpan } from '../spanMotion';
 import { distanceCache, type BakeRequest } from './DistanceCache';
-import { clipFps, isOpenFrame } from '../distanceClip';
+import { clipFps, isOpenFrame, distanceTiming, lookingUpTiming } from '../distanceClip';
 import { depthWords, willowWords, type DepthWords } from './DepthWords';
 import { distanceAperture, gatheredPin, type Aperture } from './DistanceAperture';
 import { motionAperture, type MotionControl } from './MotionAperture';
@@ -61,6 +61,7 @@ export function HangingStudies(props: Props) {
     if (book) study.mounts[0].scale.setScalar(1);
     let aperture: ReturnType<typeof distanceAperture> | undefined;
     const upward = props.variation === 'below' && !!props.aperture;
+    const timing = upward ? lookingUpTiming : distanceTiming;
     function view() {
       if (upward) {
         const t = aperture?.tilt ?? Number(props.aperture?.open);
@@ -171,16 +172,20 @@ export function HangingStudies(props: Props) {
     const growingTop = props.variation === 'grow' ? new THREE.Mesh(threadGeometry, ink) : undefined;
     if (growingTop) scene.add(growingTop);
     const start = new THREE.Vector3(), end = new THREE.Vector3(), direction = new THREE.Vector3(), upAxis = new THREE.Vector3(0, 1, 0);
+    function positionDots(tilt: number) {
+      const control = config.current.aperture!;
+      const y = upward && !props.choreography ? THREE.MathUtils.lerp(control.topInset, height / 2, tilt) : control.topInset;
+      control.apex?.current?.setAttribute('cy', String(y));
+      if (upward) control.moveFoot?.(tilt);
+      return y;
+    }
     function connect() {
       heads.forEach(update => update());
       study.group.updateMatrixWorld(true);
       if (aperture && config.current.aperture) {
         // Unproject the red dot at the hoop center's depth, even when the view tilts.
         study.group.getWorldPosition(start).project(camera);
-        const { topInset, apex } = config.current.aperture;
-        const y = props.choreography ? topInset : upward ? THREE.MathUtils.lerp(topInset, height / 2, aperture.tilt) : topInset;
-        if (apex?.current) apex.current.setAttribute('cy', String(y));
-        if (upward) config.current.aperture.moveFoot?.(aperture.tilt);
+        const y = positionDots(aperture.tilt);
         start.set(props.choreography?.anchorX ?? 0, 1 - 2 * y / height, start.z).unproject(camera);
         const split = THREE.MathUtils.smoothstep(aperture.span, .015, .20);
         const kite = props.choreography?.id === 'kite';
@@ -281,10 +286,10 @@ export function HangingStudies(props: Props) {
       }
       study.update(time, 0, current.wind, current.motion, current.rise, current.settings.rotation, current.settings.growthRate);
     }
-    const cache = fringe && screen.current ? distanceCache(element, screen.current) : undefined;
+    const cache = screen.current ? distanceCache(element, screen.current, upward ? positionDots : undefined) : undefined;
     let clipCursor = -1, caching = false;
     function renderClip(target: number, current: Props) {
-      if (!aperture || !current.aperture) return;
+      if (!aperture || !current.aperture) return 0;
       const controls = current.aperture;
       if (target === 0) {
         seek(0);
@@ -294,7 +299,7 @@ export function HangingStudies(props: Props) {
       const subdivisions = Math.ceil(current.speed * 4);
       const dt = current.speed / (clipFps * subdivisions);
       while (clipCursor < target) {
-        const control = {...controls, open:isOpenFrame(clipCursor)};
+        const control = {...controls, open:isOpenFrame(clipCursor, timing)};
         for (let i=0; i<subdivisions; i++) {
           aperture.step(dt, control);
           time += dt;
@@ -307,6 +312,7 @@ export function HangingStudies(props: Props) {
       render();
       element.dataset.motionTime = (target / clipFps).toFixed(3);
       element.dataset.clipFrame = String(target);
+      return aperture.tilt;
     }
     function tick(stamp: number) {
       const dt = last ? Math.min((stamp - last) / 1000, .04) : 0; last = stamp;
@@ -314,7 +320,8 @@ export function HangingStudies(props: Props) {
       if (current.clipFrame !== undefined && current.bake && cache && current.aperture) {
         caching = true;
         const {speed,gatherSpeed,closedRotation,spinSpread,drag} = current.aperture;
-        const key = JSON.stringify(['distance-v1',element.width,element.height,current.strands,current.palette,
+        const sceneKey = upward ? ['below-v4',...timing,current.levelRings,current.overheadMistRange,current.rise] : ['distance-v6',...timing];
+        const key = JSON.stringify([sceneKey,element.width,element.height,current.strands,current.palette,
           current.lettering,current.settings,current.motion,current.physics,current.wind,current.speed,
           speed,gatherSpeed,closedRotation,spinSpread,drag,current.aperture.topInset]);
         cache.update(key,current.bake,current.clipFrame,index=>renderClip(index,current));
@@ -519,6 +526,6 @@ export function HangingStudies(props: Props) {
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); setSelected(value => (value + (event.key === 'ArrowRight' ? 1 : props.strands.length - 1)) % props.strands.length); }
       if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); props.onRemix(selected); }
     }} />
-    {props.variation === 'depth' && props.lettering && <canvas ref={screen} hidden aria-hidden="true" className="clip-screen"/>}
+    {(props.variation === 'depth' || props.variation === 'below') && props.lettering && <canvas ref={screen} hidden aria-hidden="true" className="clip-screen"/>}
   </>;
 }

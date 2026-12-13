@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { DEFAULT_OPENING_SPEED } from '../spanMotion';
 import { Shuffle } from 'lucide-react';
-import { isOpenFrame, clipFps } from '../distanceClip';
+import { isOpenFrame, clipFps, distanceTiming, lookingUpTiming } from '../distanceClip';
 import { DistanceTimeline, useDistanceClip } from './DistanceTimeline';
 import { HangingSpace } from '../HangingSpace';
 import type { DepthWords } from '../hanging/DepthWords';
@@ -73,9 +73,11 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
   const {playing,play,print,setPrint,label,zh,background,board} = useStudio(lang,typography?.layout ?? id,typography ? 'layout' : 'hanging');
   const showWords = !!typography && id === 'willow';
   const distance = typography?.layout === 'distance';
-  const clip = useDistanceClip(distance, playing, play);
+  const hasTimeline = distance || typography?.layout === 'below';
+  const timing = typography?.layout === 'below' ? lookingUpTiming : distanceTiming;
+  const clip = useDistanceClip(hasTimeline, playing, play);
   const [manualOpen, setOpen] = useState(showWords);
-  const open = clip.active ? isOpenFrame(clip.frame) : manualOpen;
+  const open = clip.active ? isOpenFrame(clip.frame, timing) : manualOpen;
   const defaultOpeningSpeed = distance ? .3 : DEFAULT_OPENING_SPEED;
   const [openingSpeed, setOpeningSpeed] = useState(defaultOpeningSpeed);
   const [gatherSpeed, setGatherSpeed] = useState(defaultOpeningSpeed);
@@ -110,7 +112,7 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
     </StudioBoard>
   );
   return <>
-    {distance ? <div className="clip-stage">{artwork}<DistanceTimeline clip={clip} zh={zh}/></div> : artwork}
+    {hasTimeline ? <div className="clip-stage">{artwork}<DistanceTimeline timing={timing} clip={clip} zh={zh}/></div> : artwork}
     <aside className="hang-controls">
       {typography ? typography.controls : <div className="wave-modes hang-scenes" role="group" aria-label={label('Hanging study', '悬挂类型')}>
         {scenes.map(s => <button key={s.id} aria-pressed={s.id === id} onClick={() => choose(s)}>

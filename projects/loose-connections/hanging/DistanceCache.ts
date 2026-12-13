@@ -2,10 +2,10 @@ import { clipFrames } from '../distanceClip';
 
 export type BakeStatus = {phase:'loading'|'baking'|'cached'|'memory'|'failed'; count:number};
 export type BakeRequest = {revision:number; report:(status:BakeStatus)=>void};
-type Entry = {key:string; frames:Blob[]};
+type Entry = {key:string; frames:Blob[]; tilts?:number[]};
 
-// Keep just the last complete take. A cancelled rebuild never replaces a good one.
-async function store(entry?: Entry): Promise<Entry | undefined> {
+// Each layout keeps its last complete take, even during a cancelled rebuild.
+async function store(slot:string, entry?: Entry): Promise<Entry | undefined> {
   const db = await new Promise<IDBDatabase>((resolve,reject) => {
     const request = indexedDB.open('connection-distance',1);
     request.onupgradeneeded = () => request.result.createObjectStore('clips');
@@ -17,7 +17,7 @@ async function store(entry?: Entry): Promise<Entry | undefined> {
     return await new Promise<Entry | undefined>((resolve,reject) => {
       const tx = db.transaction('clips',entry ? 'readwrite' : 'readonly');
       const clips = tx.objectStore('clips');
-      const request = entry ? clips.put(entry,'latest') : clips.get('latest');
+      const request = entry ? clips.put(entry,slot) : clips.get(slot);
       tx.oncomplete = () => resolve(entry ?? request.result);
       tx.onabort = () => reject(tx.error);
     });
@@ -30,41 +30,47 @@ function capture(canvas: HTMLCanvasElement) {
   }, 'image/png'));
 }
 
-export function distanceCache(source: HTMLCanvasElement, screen: HTMLCanvasElement) {
+export function distanceCache(source: HTMLCanvasElement, screen: HTMLCanvasElement, applyTilt?: (tilt:number)=>void) {
+  const slot = applyTilt ? 'below' : 'latest';
+  let tilts: number[] | undefined;
   let identity = '', generation = 0, target = -1;
   let frames: Blob[] = [];
   const decoded = new Map<number,Promise<ImageBitmap>>();
   const ctx = screen.getContext('2d')!;
   const release = (bitmap:Promise<ImageBitmap>) => { void bitmap.then(img => img.close(), () => {}); };
   function clear() {
-    generation++; identity = ''; target = -1; frames = [];
+    generation++; identity = ''; target = -1; frames = []; tilts = undefined;
     decoded.forEach(release); decoded.clear();
     screen.hidden = true; source.style.opacity = '';
     delete screen.dataset.clipFrame;
   }
-  async function bake(key:string, request:BakeRequest, force:boolean, draw:(frame:number)=>void) {
+  async function bake(key:string, request:BakeRequest, force:boolean, draw:(frame:number)=>number) {
     const token = generation;
     const report = request.report;
     report({phase:'loading',count:0});
     try {
-      const entry = force ? undefined : await store().catch(() => undefined);
+      const entry = force ? undefined : await store(slot).catch(() => undefined);
       if (token !== generation) return;
       let persistent = true;
-      if (entry?.key === key && entry.frames.length === clipFrames) {
+      if (entry?.key === key && entry.frames.length === clipFrames && (!applyTilt || entry.tilts?.length === clipFrames)) {
         frames = entry.frames;
+        tilts = entry.tilts;
       } else {
         const take:Blob[] = [];
+        const angles:number[] | undefined = applyTilt ? [] : undefined;
         await document.fonts.ready;
         for (let i=0; i<clipFrames; i++) {
           if (token !== generation) return;
-          draw(i);
+          const tilt = draw(i);
+          angles?.push(tilt);
           take.push(await capture(source));
           if (token !== generation) return;
           report({phase:'baking',count:i+1});
         }
-        persistent = !!await store({key,frames:take}).catch(() => undefined);
+        persistent = !!await store(slot,{key,frames:take,tilts:angles}).catch(() => undefined);
         if (token !== generation) return;
         frames = take;
+        tilts = angles;
       }
       screen.width = source.width; screen.height = source.height;
       report({phase:persistent ? 'cached' : 'memory',count:clipFrames});
@@ -91,12 +97,13 @@ export function distanceCache(source: HTMLCanvasElement, screen: HTMLCanvasEleme
       if (token !== generation || index !== target) return;
       ctx.clearRect(0,0,screen.width,screen.height);
       ctx.drawImage(image,0,0);
+      if (tilts) applyTilt?.(tilts[index]);
       screen.dataset.clipFrame = String(index);
       screen.hidden = false; source.style.opacity = '0';
     }).catch(() => { if (token === generation) request.report({phase:'failed',count:0}); });
   }
   let revision = 0;
-  function update(key:string, request:BakeRequest, frame:number, draw:(frame:number)=>void) {
+  function update(key:string, request:BakeRequest, frame:number, draw:(frame:number)=>number) {
     if (identity !== key || request.revision !== revision) {
       const force = request.revision !== revision;
       clear(); identity = key; revision = request.revision;

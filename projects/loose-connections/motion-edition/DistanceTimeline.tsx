@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pause, Play, RefreshCw, RotateCcw, StepBack, StepForward } from 'lucide-react';
-import { clipFps, clipFrames, openFrame, gatherFrame } from '../distanceClip';
+import { clipFps, clipFrames, type ClipTiming } from '../distanceClip';
 import type { BakeStatus } from '../hanging/DistanceCache';
 
 export function useDistanceClip(enabled: boolean, playing: boolean, play: (value: boolean) => void) {
@@ -50,7 +50,7 @@ export function useDistanceClip(enabled: boolean, playing: boolean, play: (value
     request: active ? {revision, report} : undefined};
 }
 
-export function DistanceTimeline({clip, zh}: {clip: ReturnType<typeof useDistanceClip>; zh: boolean}) {
+export function DistanceTimeline({clip, zh, timing}: {timing: ClipTiming; clip: ReturnType<typeof useDistanceClip>; zh: boolean}) {
   const {frame, playing, seek, active} = clip;
   const label = (en: string, cn: string) => zh ? cn : en;
   const control = (title: string, icon: React.ReactNode, click: () => void) =>
@@ -71,7 +71,9 @@ export function DistanceTimeline({clip, zh}: {clip: ReturnType<typeof useDistanc
     {control(label('Previous frame','上一帧'), <StepBack/>, () => seek(frame - 1))}
     {control(label('Next frame','下一帧'), <StepForward/>, () => seek(frame + 1))}
     <div className="clip-track">
-      <span style={{left:100*openFrame/clipFrames+'%',right:100*(1-gatherFrame/clipFrames)+'%'}} />
+      {timing.map(({openFrame, gatherFrame}) => (
+        <span key={openFrame} style={{left:100*openFrame/clipFrames+'%',right:100*(1-gatherFrame/clipFrames)+'%'}} />
+      ))}
       <input type="range" min="0" max={clipFrames} step="1" value={frame} aria-label={label('Clip time','片段时间')}
         aria-valuetext={seconds+' s'} onChange={e => seek(e.target.valueAsNumber)} />
     </div>
