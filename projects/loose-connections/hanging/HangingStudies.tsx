@@ -44,7 +44,7 @@ export function HangingStudies(props: Props) {
     const book = props.variation === 'grow' && props.lettering
       ? becoming(study, props.strands.flatMap(strand => strand.pieces), props.palette.ink, height) : undefined;
     const bookOffset = height * (.31 - (.5 - .37337));
-    if (book) study.mounts[0].scale.setScalar(1.29);
+    if (book) study.mounts[0].scale.setScalar(1);
     let aperture: ReturnType<typeof distanceAperture> | undefined;
     const upward = props.variation === 'below' && !!props.aperture;
     function view() {
@@ -65,6 +65,7 @@ export function HangingStudies(props: Props) {
       }
       if (props.variation === 'willow') camera.up.set(-.407, .913, 0);
       if (props.variation === 'grow') {
+        if (book) camera.position.x = study.lookAt.x = book.pan;
         camera.position.y = study.growth.cameraY + (book ? book.cameraOffset(bookOffset) : 0);
         study.lookAt.y = camera.position.y;
       }
@@ -180,7 +181,7 @@ export function HangingStudies(props: Props) {
           if (book && control) {
             const top = control.topInset + camera.position.y - bookOffset - book.correction;
             control.apex?.current?.setAttribute('cy', String(top));
-            start.set(0, camera.position.y + height/2 - top, 0);
+            start.set(camera.position.x, camera.position.y + height/2 - top, 0);
           } else start.set(0, height * .55, 0);
           end.copy(rope.particles[0].position);
           growingTop!.position.copy(start).add(end).multiplyScalar(.5);
@@ -203,7 +204,7 @@ export function HangingStudies(props: Props) {
       growingLinks.forEach((mesh, previous) => {
         const index = previous + 1;
         const previousCard = study.rig.cards[previous];
-        start.set(0, -pieceHeight(previousCard.piece) * study.scaleOf(0), 0);
+        start.set(0, -pieceHeight(previousCard.piece) * study.scaleOf(0) * (book?.factor(previous) ?? 1), 0);
         study.rig.faces[previous].localToWorld(start); study.group.worldToLocal(start);
         study.rig.pivots[index].getWorldPosition(end); study.group.worldToLocal(end);
         mesh.position.copy(start).add(end).multiplyScalar(.5);
@@ -251,7 +252,7 @@ export function HangingStudies(props: Props) {
       if (seekRevision !== current.seek.revision) { seekRevision = current.seek.revision; seek(current.seek.time); }
       if (!current.paused && dt) {
         const step = dt * current.speed;
-        const count = aperture ? Math.ceil(step*90) : 1;
+        const count = aperture || book ? Math.ceil(step*90) : 1;
         const h = step / count;
         for (let n=0; n<count; n++) {
           if (aperture && current.aperture) aperture.step(h,current.aperture);
@@ -260,7 +261,7 @@ export function HangingStudies(props: Props) {
           }
           time += h;
           const rotation = current.settings.rotation * (aperture?.spinScale ?? 1);
-          study.update(time, h, current.wind, current.motion, current.rise, rotation, book ? 0 : current.settings.growthRate, aperture ? 16 : undefined);
+          study.update(time, book?.retracting ? 0 : h, current.wind, current.motion, current.rise, rotation, book ? 0 : current.settings.growthRate, aperture ? 16 : undefined);
         }
         orient(step);
       } else study.update(time, 0, current.wind, current.motion, current.rise, current.settings.rotation, current.settings.growthRate);
