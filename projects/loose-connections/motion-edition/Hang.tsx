@@ -47,7 +47,8 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
   const {playing,play,print,setPrint,label,zh,background,board} = useStudio(lang,typography?.layout ?? id,typography ? 'layout' : 'hanging');
   const showWords = !!typography && id === 'willow';
   const [open, setOpen] = useState(showWords);
-  const [openingSpeed, setOpeningSpeed] = useState(DEFAULT_OPENING_SPEED);
+  const defaultOpeningSpeed = typography?.layout === 'distance' ? .5 : DEFAULT_OPENING_SPEED;
+  const [openingSpeed, setOpeningSpeed] = useState(defaultOpeningSpeed);
   const [drag, setDrag] = useState(1);
   const toggle = () => { play(true); setOpen(value => !value); };
   const action = showWords ? (open ? label('Hide words','隐藏文字') : label('Show words','显示文字'))
@@ -83,7 +84,7 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
       {!typography && background}
       <section>
         <Tools label={label} playing={playing} play={play} settings={print} set={setPrint}
-          onReset={() => { if (typography) { typography.reset(); setOpen(showWords); setOpeningSpeed(DEFAULT_OPENING_SPEED); setDrag(1); } update(defaults(id, !!typography)); setPrint(printDefaults); }}>
+          onReset={() => { if (typography) { typography.reset(); setOpen(showWords); setOpeningSpeed(defaultOpeningSpeed); setDrag(1); } update(defaults(id, !!typography)); setPrint(printDefaults); }}>
           {typography && <button className="flow-toggle" onClick={toggle} aria-expanded={open}>{action}</button>}
           <button title={label('Remix', '重新组合')} aria-label={label('Remix', '重新组合')} onClick={() => remix()}><Shuffle /></button>
         </Tools>

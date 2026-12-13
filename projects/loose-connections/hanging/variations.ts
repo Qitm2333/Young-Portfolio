@@ -4,6 +4,7 @@ import { FORMATS, compositionScale, type Format, type Motion, type Strand } from
 import { AnchorMotion, DEFAULT_PHYSICS, type PhysicsSettings } from './physics';
 import { addRadialWind, sampleWind, type WindSampler } from './WindField';
 import { willowComposition } from './willow';
+import { addDistanceFringe, outerPins } from './DistanceFringe';
 import { createWillowWind, WILLOW_WARMUP_SECONDS } from './WillowWind';
 
 export const HANGING_VARIATIONS = [
@@ -39,7 +40,7 @@ export const entranceX = (time: number, width: number) => (ease((time - .7) / 4.
 export type Support = { parent: THREE.Object3D; points: THREE.Vector3[]; closed?: boolean; fine?: boolean };
 
 /** Each study changes the suspension or viewpoint, while sharing world-space rope physics. */
-export function createVariation(id: NewVariation, format: Format, source: Strand[], rise: number, getPhysics: () => PhysicsSettings = () => DEFAULT_PHYSICS, levelRings = false, fullStrands = false) {
+export function createVariation(id: NewVariation, format: Format, source: Strand[], rise: number, getPhysics: () => PhysicsSettings = () => DEFAULT_PHYSICS, levelRings = false, layoutMode?: 'motion' | 'distance') {
   const { width: w, height: h } = FORMATS[format], d = Math.min(w, h);
   const group = new THREE.Group();
   const sources: number[] = [];
@@ -52,13 +53,15 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
   const ring = id === 'depth' || id === 'below' || id === 'oblique';
   const willow = id === 'willow' ? willowComposition(format, source) : undefined;
   if (willow) { strands.push(...willow.strands); sources.push(...willow.sources); }
-  else if (ring) for (let i = 0; i < (id === 'below' ? 14 : 8); i++) take(i, id === 'depth' || fullStrands ? undefined : 4);
+  else if (ring) for (let i = 0; i < (id === 'below' ? 14 : outerPins); i++) take(i, id === 'depth' || layoutMode === 'motion' ? undefined : 4);
   else if (id === 'balance') for (let i = 0; i < 4; i++) take(i, 3);
   else if (id === 'grow' || id === 'entrance' || id === 'playground') take(0);
   else for (let i = 0; i < 4; i++) take(i, 3);
   const growthForms = source.flatMap(strand => strand.pieces).map(piece => ({ ...piece }));
   if (id === 'grow') strands[0].pieces = [growthForms[0]];
-  const rig = createHangingRig(format, strands, rise, getPhysics, willow?.layout);
+  const fringe = id === 'depth' && layoutMode === 'distance';
+  const layout = fringe ? addDistanceFringe(strands, sources, format) : willow?.layout;
+  const rig = createHangingRig(format, strands, rise, getPhysics, layout);
   if (id === 'grow') rig.setElasticSupport(0, true);
   const growth = { age: 0, count: 1, retired: 0, cameraY: 0, cameraV: 0 };
   const mounts = rig.roots.map(root => {
@@ -103,16 +106,21 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
   } else if (ring) {
     const rx = (id === 'depth' ? d * .305 : w * .285), rz = id === 'depth' ? rx / Math.sqrt(1 + .24 ** 2) : d * .245;
     group.position.y = baseline;
-    mounts.forEach((mount, i) => {
-      const angle = i / mounts.length * Math.PI * 2 + Math.PI / 8;
-      mount.position.set(Math.cos(angle) * rx, Math.sin(angle) * rz * .24, Math.sin(angle) * rz);
-      mount.scale.setScalar(id === 'oblique' ? .94 : .96);
-      mount.rotation.y = id === 'oblique' ? angle : Math.cos(angle) * .17;
-    });
-    line(group, Array.from({ length: 97 }, (_, i) => {
-      const a = i / 96 * Math.PI * 2;
-      return point(Math.cos(a) * rx, Math.sin(a) * rz * .24, Math.sin(a) * rz);
-    }), false, true);
+    function hoop(first: number, count: number, radius: number, phase: number) {
+      for (let j = 0; j < count; j++) {
+        const mount = mounts[first + j];
+        const angle = j / count * Math.PI * 2 + phase;
+        mount.position.set(Math.cos(angle) * rx, Math.sin(angle) * rz * .24, Math.sin(angle) * rz).multiplyScalar(radius);
+        mount.scale.setScalar(id === 'oblique' ? .94 : .96);
+        mount.rotation.y = id === 'oblique' ? angle : Math.cos(angle) * .17;
+      }
+      line(group, Array.from({ length: 97 }, (_, i) => {
+        const a = i / 96 * Math.PI * 2;
+        return point(Math.cos(a) * rx, Math.sin(a) * rz * .24, Math.sin(a) * rz).multiplyScalar(radius);
+      }), false, true);
+    }
+    hoop(0, outerPins, 1, Math.PI / 8);
+    if (fringe) hoop(outerPins, mounts.length - outerPins, .72, Math.PI / 10);
   } else if (id === 'balance') {
     group.position.y = h * .22;
     const main = new THREE.Group(); group.add(main); beams.push(main);
@@ -149,7 +157,7 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
   const rest = mounts.map(mount => mount.position.clone());
   const anchorMotion = new AnchorMotion(); anchorMotion.reset(rest[0]);
   const orientations = mounts.map(mount => mount.quaternion.clone());
-  const fixedScales = willow?.layout.scales ?? strands.map(strand => compositionScale(format, strand));
+  const fixedScales = layout?.scales ?? strands.map(strand => compositionScale(format, strand));
   const scaleOf = (i: number) => fixedScales[i];
   const ringAxis = new THREE.Vector3(0, 1, id === 'depth' ? -.24 : 0).normalize();
   const inverseOrbit = new THREE.Quaternion();
