@@ -2,10 +2,11 @@ import { clipFrames } from '../distanceClip';
 
 export type BakeStatus = {phase:'loading'|'baking'|'cached'|'memory'|'failed'; count:number};
 export type BakeRequest = {revision:number; report:(status:BakeStatus)=>void};
-type Entry = {key:string; frames:Blob[]; tilts?:number[]};
+export type ClipPose = number | [top: number, foot: number];
+type Entry = {key:string; frames:Blob[]; poses?:ClipPose[]; tilts?:number[]};
 
 // Each layout keeps its last complete take, even during a cancelled rebuild.
-async function store(slot:string, entry?: Entry): Promise<Entry | undefined> {
+export async function store<T = Entry>(slot:string, entry?: T): Promise<T | undefined> {
   const db = await new Promise<IDBDatabase>((resolve,reject) => {
     const request = indexedDB.open('connection-distance',1);
     request.onupgradeneeded = () => request.result.createObjectStore('clips');
@@ -14,7 +15,7 @@ async function store(slot:string, entry?: Entry): Promise<Entry | undefined> {
     request.onblocked = () => reject(new Error('Cache blocked'));
   });
   try {
-    return await new Promise<Entry | undefined>((resolve,reject) => {
+    return await new Promise<T | undefined>((resolve,reject) => {
       const tx = db.transaction('clips',entry ? 'readwrite' : 'readonly');
       const clips = tx.objectStore('clips');
       const request = entry ? clips.put(entry,slot) : clips.get(slot);
@@ -30,21 +31,20 @@ function capture(canvas: HTMLCanvasElement) {
   }, 'image/png'));
 }
 
-export function distanceCache(source: HTMLCanvasElement, screen: HTMLCanvasElement, applyTilt?: (tilt:number)=>void) {
-  const slot = applyTilt ? 'below' : 'latest';
-  let tilts: number[] | undefined;
+export function distanceCache(source: HTMLCanvasElement, screen: HTMLCanvasElement, slot: string, applyPose?: (pose:ClipPose)=>void) {
+  let poses: ClipPose[] | undefined;
   let identity = '', generation = 0, target = -1;
   let frames: Blob[] = [];
   const decoded = new Map<number,Promise<ImageBitmap>>();
   const ctx = screen.getContext('2d')!;
   const release = (bitmap:Promise<ImageBitmap>) => { void bitmap.then(img => img.close(), () => {}); };
   function clear() {
-    generation++; identity = ''; target = -1; frames = []; tilts = undefined;
+    generation++; identity = ''; target = -1; frames = []; poses = undefined;
     decoded.forEach(release); decoded.clear();
     screen.hidden = true; source.style.opacity = '';
     delete screen.dataset.clipFrame;
   }
-  async function bake(key:string, request:BakeRequest, force:boolean, draw:(frame:number)=>number) {
+  async function bake(key:string, request:BakeRequest, force:boolean, draw:(frame:number)=>ClipPose) {
     const token = generation;
     const report = request.report;
     report({phase:'loading',count:0});
@@ -52,25 +52,27 @@ export function distanceCache(source: HTMLCanvasElement, screen: HTMLCanvasEleme
       const entry = force ? undefined : await store(slot).catch(() => undefined);
       if (token !== generation) return;
       let persistent = true;
-      if (entry?.key === key && entry.frames.length === clipFrames && (!applyTilt || entry.tilts?.length === clipFrames)) {
+      // Older Looking Up takes store just the camera tilt.
+      const saved = entry?.poses ?? entry?.tilts;
+      if (entry?.key === key && entry.frames.length === clipFrames && (!applyPose || saved?.length === clipFrames)) {
         frames = entry.frames;
-        tilts = entry.tilts;
+        poses = saved;
       } else {
         const take:Blob[] = [];
-        const angles:number[] | undefined = applyTilt ? [] : undefined;
+        const metadata:ClipPose[] | undefined = applyPose ? [] : undefined;
         await document.fonts.ready;
         for (let i=0; i<clipFrames; i++) {
           if (token !== generation) return;
-          const tilt = draw(i);
-          angles?.push(tilt);
+          const pose = draw(i);
+          metadata?.push(pose);
           take.push(await capture(source));
           if (token !== generation) return;
           report({phase:'baking',count:i+1});
         }
-        persistent = !!await store(slot,{key,frames:take,tilts:angles}).catch(() => undefined);
+        persistent = !!await store(slot,{key,frames:take,poses:metadata}).catch(() => undefined);
         if (token !== generation) return;
         frames = take;
-        tilts = angles;
+        poses = metadata;
       }
       screen.width = source.width; screen.height = source.height;
       report({phase:persistent ? 'cached' : 'memory',count:clipFrames});
@@ -97,13 +99,13 @@ export function distanceCache(source: HTMLCanvasElement, screen: HTMLCanvasEleme
       if (token !== generation || index !== target) return;
       ctx.clearRect(0,0,screen.width,screen.height);
       ctx.drawImage(image,0,0);
-      if (tilts) applyTilt?.(tilts[index]);
+      if (poses) applyPose?.(poses[index]);
       screen.dataset.clipFrame = String(index);
       screen.hidden = false; source.style.opacity = '0';
     }).catch(() => { if (token === generation) request.report({phase:'failed',count:0}); });
   }
   let revision = 0;
-  function update(key:string, request:BakeRequest, frame:number, draw:(frame:number)=>number) {
+  function update(key:string, request:BakeRequest, frame:number, draw:(frame:number)=>ClipPose) {
     if (identity !== key || request.revision !== revision) {
       const force = request.revision !== revision;
       clear(); identity = key; revision = request.revision;

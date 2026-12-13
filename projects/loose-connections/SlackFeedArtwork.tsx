@@ -7,6 +7,8 @@ import { slackCycleDuration, slackPlayer, slackFeedPoints, slackFraming, type Sl
 
 type Props = Pick<ArtworkProps, 'format' | 'palette' | 'paused' | 'speed' | 'zh' | 'svgRef'> & {
   transparent?: boolean;
+  cached?: SlackFeedState;
+  clipFrame?: number;
   print?: StrandPrint;
   softLight: boolean;
   rate: number;
@@ -57,7 +59,15 @@ export function SlackFeedArtwork(props: Props) {
   const redraw = useRef(draw);
   redraw.current = draw;
   useLayoutEffect(() => { draw(); }, [!!print, guides]);
+  const preview = props.clipFrame !== undefined;
+  useLayoutEffect(() => {
+    if (!props.cached) return;
+    frame.current = props.cached;
+    redraw.current();
+    group.current?.setAttribute('data-time', props.cached.elapsed.toFixed(3));
+  }, [props.cached]);
   useEffect(() => {
+    if (preview) return;
     const play = slackPlayer(width, height, settings, rate), duration = slackCycleDuration(rate);
     let clock = 0, last = 0, revision = -1, reported = -1, raf = 0;
     const resetStamp = () => { last = 0; };
@@ -79,9 +89,9 @@ export function SlackFeedArtwork(props: Props) {
     document.addEventListener('visibilitychange', resetStamp);
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', resetStamp); };
-  }, [width, height, settings, rate]);
+  }, [width, height, settings, rate, preview]);
 
-  return <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} className={'lc-canvas lc-symbol-canvas ' + (print ? 'lc-spool-canvas' : 'lc-slack-canvas')} role="img"
+  return <svg ref={svgRef} data-clip-frame={props.cached ? props.clipFrame : undefined} viewBox={`0 0 ${width} ${height}`} className={'lc-canvas lc-symbol-canvas ' + (print ? 'lc-spool-canvas' : 'lc-slack-canvas')} role="img"
     aria-label={print ? (zh ? '连续长串：送入、折叠与抽离' : 'Continuous strand: feed, fold and release') : (zh ? '定向送绳：从下方持续送入材料，折叠后从上方抽离' : 'Directional feed: material enters from below, folding before take-up from above')}>
     {print && !props.transparent && <CachedPaper softLight={props.softLight} width={width} height={height} palette={palette} />}
     <g style={print && props.softLight ? { filter: 'blur(.45px)', opacity: .84 } : undefined}

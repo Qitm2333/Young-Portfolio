@@ -1,7 +1,11 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Shuffle } from 'lucide-react';
-import { FreeArtwork } from '../FreeArtwork';
-import { DEFAULT_GROWTH } from '../free/GrowthSimulation';
+import { FreeArtwork, type GrowthFrame } from '../FreeArtwork';
+import { DEFAULT_GROWTH, GrowthSimulation } from '../free/GrowthSimulation';
+import { clipFps, clipFrames } from '../distanceClip';
+import { FolioCaption } from './FolioCaption';
+import { DistanceTimeline, useDistanceClip } from './DistanceTimeline';
+import { useVectorClip } from './VectorClip';
 import { PALETTES } from '../score';
 import { Tools, printDefaults } from './Board';
 import { slider, StudioBoard, useStudio, type Language } from './Studio';
@@ -21,19 +25,51 @@ export default function Grow({lang}: {lang: Language}) {
   const [lettering, setLettering] = useState(true);
   const svgRef = useRef<SVGSVGElement>(null);
   const [revision, restart] = useState(0);
+  const clip = useDistanceClip(true, playing, play);
+  const bake = useCallback(function* () {
+    const sim = new GrowthSimulation('portrait', seed, lettering, true);
+    // Capacity depends on the random shapes and lettering. Measure one complete
+    // cycle in solver ticks so even the last contraction fits the take.
+    let ticks = 0;
+    while (!sim.cycle) {
+      sim.step(1/120, settings);
+      if (++ticks % 8 === 0) yield 0;
+    }
+    sim.reset();
+    const frames: GrowthFrame[] = [];
+    let tick = 0;
+    for (let i = 0; i < clipFrames; i++) {
+      // Finish on the same small seed as the opening, not a half-compressed cluster.
+      const target = Math.round(i * ticks / (clipFrames - 1));
+      while (tick < target) {
+        sim.step(1/120, settings);
+        if (++tick % 8 === 0) yield i;
+      }
+      frames.push({time:i / clipFps, cycle:sim.cycle, phase:sim.phase, containerScale:sim.containerScale,
+        bodies:sim.bodies.map(({piece,accent,x,y,radius,size,angle,squashX,squashY}) =>
+          ({piece,accent,x,y,radius,size,angle,squashX,squashY}))});
+      yield i + 1;
+    }
+    return frames;
+  }, [settings,seed,lettering]);
+  const pose = useVectorClip('multiply', JSON.stringify(['multiply-v2',seed,lettering,settings,clipFrames]), clip.request, clip.frame, bake);
   function reset() {
+    if (clip.active) clip.select(false);
     setSettings(growDefaults); setSeed(0); setLettering(true); setPrint(printDefaults);
     restart(n=>n+1); play(true);
   }
   return <>
-    <StudioBoard {...board}>
-      <FreeArtwork key={revision} transparent brisk lettering={lettering} format="portrait" palette={PALETTES[0]} seed={seed}
-        speed={1} paused={!playing} zh={zh} settings={settings} seek={seek} onTime={()=>{}} svgRef={svgRef} onInteract={()=>play(true)} />
-    </StudioBoard>
+    <div className="clip-stage">
+      <StudioBoard {...board} clipTime={clip.active ? clip.frame / clipFps : undefined} overlay={<FolioCaption title="Grow" />}>
+        <FreeArtwork key={revision} cached={pose} clipFrame={clip.active ? clip.frame : undefined} transparent brisk lettering={lettering} format="portrait" palette={PALETTES[0]} seed={seed}
+          speed={1} paused={!playing} zh={zh} settings={settings} seek={seek} onTime={()=>{}} svgRef={svgRef} onInteract={()=>play(true)} />
+      </StudioBoard>
+      <DistanceTimeline clip={clip} timing={[]} zh={zh} />
+    </div>
     <aside className="hang-controls">
       {background}
       <section>
-        <Tools {...tools} onReset={reset}>
+        <Tools {...tools} play={clip.active ? clip.toggle : play} onReset={reset}>
           <button title={label('Remix','重新组合')} aria-label={label('Remix','重新组合')} onClick={()=>{ setSeed(s=>s+1); play(true); }}><Shuffle /></button>
         </Tools>
         {controls.map(c=>slider(c[lang],settings[c.key],c.min,c.max,c.step,c.unit,n=>setSettings({...settings,[c.key]:n})))}

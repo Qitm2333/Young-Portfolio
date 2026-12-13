@@ -4,8 +4,8 @@ import { contours, pigment } from '../HangingSpace';
 import { FORMATS, pieceHeight, type Format, type Motion, type Palette, type Strand } from '../score';
 import { becoming } from './Becoming';
 import { advanceSpan } from '../spanMotion';
-import { distanceCache, type BakeRequest } from './DistanceCache';
-import { clipFps, isOpenFrame, distanceTiming, lookingUpTiming } from '../distanceClip';
+import { distanceCache, type BakeRequest, type ClipPose } from './DistanceCache';
+import { clipFps, isOpenFrame, clipTiming, willowFocus } from '../distanceClip';
 import { depthWords, willowWords, type DepthWords } from './DepthWords';
 import { distanceAperture, gatheredPin, type Aperture } from './DistanceAperture';
 import { motionAperture, type MotionControl } from './MotionAperture';
@@ -20,6 +20,7 @@ import type { PhysicsSettings } from './physics';
 type Props = {
   variation: NewVariation; format: Format; strands: Strand[]; palette: Palette;
   overheadMistRange?: number;
+  focusAmplitude?: number;
   clipFrame?: number;
   bake?: BakeRequest;
   lettering?: DepthWords;
@@ -61,7 +62,7 @@ export function HangingStudies(props: Props) {
     if (book) study.mounts[0].scale.setScalar(1);
     let aperture: ReturnType<typeof distanceAperture> | undefined;
     const upward = props.variation === 'below' && !!props.aperture;
-    const timing = upward ? lookingUpTiming : distanceTiming;
+    const timing = clipTiming(props.variation);
     function view() {
       if (upward) {
         const t = aperture?.tilt ?? Number(props.aperture?.open);
@@ -179,6 +180,14 @@ export function HangingStudies(props: Props) {
       if (upward) control.moveFoot?.(tilt);
       return y;
     }
+    function bookTop(control: Aperture) {
+      return control.topInset + camera.position.y - bookOffset - book!.correction;
+    }
+    function placeBookDots(top: number, span: number) {
+      const control = config.current.aperture;
+      control?.apex?.current?.setAttribute('cy', String(top));
+      control?.moveFoot?.(span);
+    }
     function connect() {
       heads.forEach(update => update());
       study.group.updateMatrixWorld(true);
@@ -212,9 +221,8 @@ export function HangingStudies(props: Props) {
           beads[0].position.copy(rope.particles[0].position); study.mounts[0].worldToLocal(beads[0].position);
           const control = config.current.aperture;
           if (book && control) {
-            const top = control.topInset + camera.position.y - bookOffset - book.correction;
-            control.apex?.current?.setAttribute('cy', String(top));
-            control.moveFoot?.(foot.span);
+            const top = bookTop(control);
+            placeBookDots(top, foot.span);
             start.set(camera.position.x, camera.position.y + height/2 - top, 0);
           } else start.set(0, height * .55, 0);
           end.copy(rope.particles[0].position);
@@ -258,12 +266,15 @@ export function HangingStudies(props: Props) {
     let seekRevision = -1;
     let press: SurfaceSwipe | undefined;
     let pointerId: number | undefined;
-    function render() {
+    function render(seconds = time) {
       const span = Math.min(1,aperture?.span ?? 1);
       const reveal = upward && aperture ? Math.min(span, aperture.tilt) : span;
       if (labels && config.current.lettering) labels.update(config.current.lettering, willowType ? wordSpan : reveal);
       view(); connect();
-      const lens = config.current.settings;
+      const {settings, focusAmplitude} = config.current;
+      const lens = willowType && focusAmplitude !== undefined
+        ? {...settings, focus: willowFocus(settings.focus, focusAmplitude, seconds)} : settings;
+      if (willowType) element.dataset.focusPlane = lens.focus.toFixed(2);
       if (aperture && !upward && span < .23) {
         // The mounts coincide, so use actual paper depth instead of mount order.
         camera.layers.enableAll();
@@ -276,6 +287,9 @@ export function HangingStudies(props: Props) {
       else renderer.render(scene, camera);
     }
     function seek(to: number) {
+      book?.reset();
+      foot = {span: 0, velocity: 0};
+      wordSpan = Number(!!config.current.aperture?.open);
       study.reset(); aperture?.reset(config.current.clipFrame === undefined ? config.current.aperture?.open : false); time = 0; orient(0, true);
       const current = config.current;
       if (props.variation === 'willow') study.warmup(current.wind, current.motion);
@@ -286,10 +300,30 @@ export function HangingStudies(props: Props) {
       }
       study.update(time, 0, current.wind, current.motion, current.rise, current.settings.rotation, current.settings.growthRate);
     }
-    const cache = screen.current ? distanceCache(element, screen.current, upward ? positionDots : undefined) : undefined;
+    function advance(current: Props, h: number, control = current.aperture) {
+      if (aperture && control) aperture.step(h, control);
+      if (book && control && current.lettering) {
+        book.step(h, control.open, current.lettering, current.settings.growthRate);
+        // Spring in both directions, preserving velocity on a quick second tap.
+        foot = advanceSpan(foot.span, foot.velocity, true, h * .64, Number(control.open));
+      }
+      time += h;
+      const rotation = aperture && control
+        ? aperture.rotation(current.settings.rotation, control.closedRotation)
+        : current.settings.rotation;
+      // Becoming owns the camera and retires links while the rope keeps moving.
+      if (book?.retracting) study.rig.step(time, h, current.wind, current.motion);
+      else study.update(time, h, current.wind, current.motion, current.rise, rotation, book ? 0 : current.settings.growthRate, aperture ? 16 : undefined);
+    }
+    function restoreDots(pose: ClipPose) {
+      if (typeof pose === 'number') positionDots(pose);
+      else placeBookDots(...pose);
+    }
+    const cache = screen.current ? distanceCache(element, screen.current,
+      fringe ? 'latest' : props.variation, upward || book ? restoreDots : undefined) : undefined;
     let clipCursor = -1, caching = false;
-    function renderClip(target: number, current: Props) {
-      if (!aperture || !current.aperture) return 0;
+    function renderClip(target: number, current: Props): ClipPose {
+      if (!current.aperture) return 0;
       const controls = current.aperture;
       if (target === 0) {
         seek(0);
@@ -299,20 +333,15 @@ export function HangingStudies(props: Props) {
       const subdivisions = Math.ceil(current.speed * 4);
       const dt = current.speed / (clipFps * subdivisions);
       while (clipCursor < target) {
-        const control = {...controls, open:isOpenFrame(clipCursor, timing)};
-        for (let i=0; i<subdivisions; i++) {
-          aperture.step(dt, control);
-          time += dt;
-          study.update(time, dt, current.wind, current.motion, current.rise,
-            aperture.rotation(current.settings.rotation, controls.closedRotation), current.settings.growthRate, 16);
-        }
+        const control = willowType ? controls : {...controls, open:isOpenFrame(clipCursor, timing)};
+        for (let i=0; i<subdivisions; i++) advance(current, dt, control);
         orient(current.speed / clipFps);
         clipCursor++;
       }
-      render();
+      render(target / clipFps);
       element.dataset.motionTime = (target / clipFps).toFixed(3);
       element.dataset.clipFrame = String(target);
-      return aperture.tilt;
+      return book ? [bookTop(controls), foot.span] : aperture?.tilt ?? 0;
     }
     function tick(stamp: number) {
       const dt = last ? Math.min((stamp - last) / 1000, .04) : 0; last = stamp;
@@ -320,7 +349,9 @@ export function HangingStudies(props: Props) {
       if (current.clipFrame !== undefined && current.bake && cache && current.aperture) {
         caching = true;
         const {speed,gatherSpeed,closedRotation,spinSpread,drag} = current.aperture;
-        const sceneKey = upward ? ['below-v4',...timing,current.levelRings,current.overheadMistRange,current.rise] : ['distance-v6',...timing];
+        const sceneKey = willowType ? ['willow-v2',current.focusAmplitude,current.aperture.open]
+          : book ? ['grow-v1',...timing]
+          : upward ? ['below-v4',...timing,current.levelRings,current.overheadMistRange,current.rise] : ['distance-v6',...timing];
         const key = JSON.stringify([sceneKey,element.width,element.height,current.strands,current.palette,
           current.lettering,current.settings,current.motion,current.physics,current.wind,current.speed,
           speed,gatherSpeed,closedRotation,spinSpread,drag,current.aperture.topInset]);
@@ -338,22 +369,7 @@ export function HangingStudies(props: Props) {
         if (willowType) wordSpan = THREE.MathUtils.clamp(wordSpan + (current.aperture?.open ? 1 : -1) * step / .72, 0, 1);
         const count = aperture || book ? Math.ceil(step*90) : 1;
         const h = step / count;
-        for (let n=0; n<count; n++) {
-          if (aperture && current.aperture) aperture.step(h,current.aperture);
-          if (book && current.aperture && current.lettering) {
-            book.step(h, current.aperture.open, current.lettering, current.settings.growthRate);
-            // Spring in both directions, preserving velocity on a quick second tap.
-            foot = advanceSpan(foot.span, foot.velocity, true, h * .64, Number(current.aperture.open));
-          }
-          time += h;
-          const rotation = aperture && current.aperture
-            ? aperture.rotation(current.settings.rotation, current.aperture.closedRotation)
-            : current.settings.rotation;
-          // While reeling in, Becoming owns the camera and retires links from
-          // the bottom. Keep wind, gravity and the elastic support running.
-          if (book?.retracting) study.rig.step(time, h, current.wind, current.motion);
-          else study.update(time, h, current.wind, current.motion, current.rise, rotation, book ? 0 : current.settings.growthRate, aperture ? 16 : undefined);
-        }
+        for (let n=0; n<count; n++) advance(current, h);
         orient(step);
       } else study.update(time, 0, current.wind, current.motion, current.rise, current.settings.rotation, current.settings.growthRate);
       render(); element.dataset.motionTime = time.toFixed(3);
@@ -526,6 +542,6 @@ export function HangingStudies(props: Props) {
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); setSelected(value => (value + (event.key === 'ArrowRight' ? 1 : props.strands.length - 1)) % props.strands.length); }
       if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); props.onRemix(selected); }
     }} />
-    {(props.variation === 'depth' || props.variation === 'below') && props.lettering && <canvas ref={screen} hidden aria-hidden="true" className="clip-screen"/>}
+    {props.lettering && <canvas ref={screen} hidden aria-hidden="true" className="clip-screen"/>}
   </>;
 }

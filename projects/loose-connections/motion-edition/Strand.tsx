@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Shuffle } from 'lucide-react';
 import { PhraseStrandArtwork } from '../PhraseStrandArtwork';
 import { SlackFeedArtwork } from '../SlackFeedArtwork';
@@ -8,8 +8,12 @@ import { DEFAULT_PHYSICS, WIND_CONTROLS } from '../hanging/physics';
 import { defaultStudyWind, WILLOW_ENDPOINT_MASS, WILLOW_WIND_SCALE } from '../hanging/settings';
 import { STRAND_FONTS, STRAND_ACCENTS, initialFont, initialAccent, type StrandFont, type StrandAccent } from '../strands/fonts';
 import { SYMBOL_STUDIES, type StrandMode } from '../strands/studies';
-import { DEFAULT_SLACK_FEED } from '../strands/SlackFeedSimulation';
-import { PALETTES } from '../score';
+import { DEFAULT_SLACK_FEED, slackCycleDuration, slackPlayer, type SlackFeedState } from '../strands/SlackFeedSimulation';
+import { clipFps, clipFrames } from '../distanceClip';
+import { FolioCaption } from './FolioCaption';
+import { DistanceTimeline, useDistanceClip } from './DistanceTimeline';
+import { useVectorClip } from './VectorClip';
+import { FORMATS, PALETTES } from '../score';
 import { Tools, printDefaults } from './Board';
 import { slider, StudioBoard, useStudio, type Language } from './Studio';
 
@@ -17,7 +21,7 @@ const scenes = SYMBOL_STUDIES.filter(s=>s.id !== 'slack');
 const seek = {time:0,revision:0};
 const defaultWords = 'a little room to grow';
 const defaultRates = { phrase: 1, spool: 1.5 };
-const fineCord: CordStyle = { mode: 'ends', width: .85, opacity: 55 };
+const fineCord: CordStyle = { mode: 'fine', width: .85, opacity: 55 };
 export default function Strand({lang, filament = false}: {lang: Language; filament?: boolean}) {
   const [id, choose] = useState<'phrase'|'spool'>(()=>filament || new URLSearchParams(location.search).get('strand')==='spool' ? 'spool' : 'phrase');
   const [cord, setCord] = useState(fineCord);
@@ -38,19 +42,38 @@ export default function Strand({lang, filament = false}: {lang: Language; filame
   const remix = () => setSeed(s=>s+1);
   const common = {format:'portrait' as const, transparent:true, palette:PALETTES[0], zh, svgRef, seek, onTime:()=>{}, paused:!playing, speed:1, rate:rates[id]};
   const print = {seed,text,font,accent,fontScale,cord:filament ? cord : undefined};
+  const clip = useDistanceClip(filament, playing, play);
+  const rate = rates.spool;
+  const bake = useCallback(function* () {
+    const {width,height} = FORMATS.portrait;
+    const sample = slackPlayer(width,height,settings,rate);
+    const duration = slackCycleDuration(rate);
+    const frames: SlackFeedState[] = [];
+    for (let i = 0; i < clipFrames; i++) {
+      // The player mutates one state. Snapshot each absolute sample, not a RAF delta.
+      frames.push(structuredClone(sample(duration * i / clipFrames)));
+      yield i + 1;
+    }
+    return frames;
+  }, [settings,rate]);
+  const pose = useVectorClip('filament', JSON.stringify(['filament-v1',settings,rate,clipFrames]), clip.request, clip.frame, bake);
   function reset() {
+    if (clip.active) clip.select(false);
     if (filament) setCord(fineCord);
     setRates({...rates,[id]:defaultRates[id]}); setPrint(printDefaults); setSeed(0);
     if (phrase) { setMode('scroll'); setWind(defaultStudyWind('willow')); }
     else { setSettings({...DEFAULT_SLACK_FEED}); setGuides(false); }
     restart(n=>n+1); play(true);
   }
-  return <>
-    <StudioBoard {...board}>
+  const artwork = (
+    <StudioBoard {...board} clipTime={clip.active ? clip.frame / clipFps : undefined} overlay={filament && <FolioCaption title="Strand" />}>
       {phrase ? <PhraseStrandArtwork {...common} {...print} key={revision} study="phrase" mode={mode} motion="breeze" amount={62}
         physics={{...DEFAULT_PHYSICS,...wind,endMass:WILLOW_ENDPOINT_MASS}} wind={wind.strength} onRemix={remix} /> :
-        <SlackFeedArtwork {...common} key={revision} print={print} softLight={false} settings={settings} guides={guides} />}
+        <SlackFeedArtwork {...common} key={revision} cached={pose} clipFrame={clip.active ? clip.frame : undefined} print={print} softLight={false} settings={settings} guides={guides} />}
     </StudioBoard>
+  );
+  return <>
+    {filament ? <div className="clip-stage">{artwork}<DistanceTimeline clip={clip} timing={[]} zh={zh} /></div> : artwork}
     <aside className="hang-controls">
       {filament ? <section>
         <h2>{label('Feed & unravel','推出与抽离')}</h2>
@@ -67,7 +90,7 @@ export default function Strand({lang, filament = false}: {lang: Language; filame
       </div>}
       {background}
       <section>
-        <Tools {...tools} onReset={reset}>
+        <Tools {...tools} play={clip.active ? clip.toggle : play} onReset={reset}>
           <button title={label('Remix','重新组合')} aria-label={label('Remix','重新组合')} onClick={remix}><Shuffle /></button>
         </Tools>
         {phrase && <div className="hang-options">

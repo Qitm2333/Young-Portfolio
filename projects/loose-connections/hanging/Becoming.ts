@@ -81,6 +81,12 @@ export function becoming(study: Study, forms: Piece[], ink: string, height: numb
     feed = undefined; size = 1;
     pan = 0;
   }
+  function reset() {
+    clear();
+    line = index = beat = remaining = pinCorrection = restCorrection = 0;
+    shape = 1; charms = runs[0]; returned = false; retract = undefined;
+    factors.length = 1; factors[0] = 1;
+  }
   function append(settings: DepthWords) {
     const text = words(settings.words[line]);
     const isWord = charms === 0 && index < text.length;
@@ -288,5 +294,5 @@ export function becoming(study: Study, forms: Piece[], ink: string, height: numb
     return THREE.MathUtils.lerp(initial, height * .056, follow()) + pinCorrection;
   }
   function factor(i:number) { return retract ? factors[i] : i === rig.faces.length - 1 ? size : 1; }
-  return { step, draw, cameraOffset, factor, get retracting() { return !!retract; }, get pan() { return pan; }, get correction() { return pinCorrection; }, dispose() {clear();sheet.dispose();} };
+  return { reset, step, draw, cameraOffset, factor, get retracting() { return !!retract; }, get pan() { return pan; }, get correction() { return pinCorrection; }, dispose() {clear();sheet.dispose();} };
 }

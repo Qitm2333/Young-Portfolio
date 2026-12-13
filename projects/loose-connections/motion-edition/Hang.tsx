@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { DEFAULT_OPENING_SPEED } from '../spanMotion';
 import { Shuffle } from 'lucide-react';
-import { isOpenFrame, clipFps, distanceTiming, lookingUpTiming } from '../distanceClip';
+import { isOpenFrame, clipFps, clipTiming } from '../distanceClip';
 import { DistanceTimeline, useDistanceClip } from './DistanceTimeline';
 import { HangingSpace } from '../HangingSpace';
 import type { DepthWords } from '../hanging/DepthWords';
@@ -12,7 +12,7 @@ import { slider, StudioBoard, useStudio } from './Studio';
 import { defaultSettings, HANGING_VARIATIONS } from '../hanging/variations';
 import { ORIGINAL, PALETTES, randomStrand, type Motion } from '../score';
 import { printDefaults, Tools } from './Board';
-import { folioTop, folioBottom } from './TogetherFlow';
+import { FolioCaption } from './FolioCaption';
 
 const scenes = HANGING_VARIATIONS.filter(item => item.id === 'original' || item.id === 'depth' || item.id === 'below' || item.id === 'grow' || item.id === 'willow');
 type Scene = typeof scenes[number]['id'];
@@ -27,19 +27,6 @@ const folios = {
 
 export type FolioLayout = keyof typeof folios;
 
-function HangCaption({layout}: {layout: FolioLayout}) {
-  const title = folios[layout];
-  return <svg className="lc-canvas hang-caption" viewBox="0 0 1080 1440" pointerEvents="none" role="img" aria-label={`Connection, ${title}`}>
-    <g fill={palette.ink} opacity=".58" fontSize="21">
-      <text x="90" y="94" textAnchor="start">Connection</text>
-      <text x="990" y="94" textAnchor="end">{title}</text>
-    </g>
-    {layout === 'willow' && <circle cx="540" cy={folioTop} r="8" fill={palette.colors[0]}/>}
-    <circle cx="90" cy={folioBottom} r="5" fill={palette.colors[0]}/>
-    {(layout === 'distance' || layout === 'willow') && <circle cx="540" cy={folioBottom} r="7" fill={palette.colors[2]}/>}
-    <circle cx="990" cy={folioBottom} r="5" fill={palette.colors[2]}/>
-  </svg>;
-}
 
 function defaults(id: Scene, lettering = false) {
   const wind = defaultStudyWind(id);
@@ -52,13 +39,13 @@ function defaults(id: Scene, lettering = false) {
     Object.assign(settings, { rotation: 10, facing: 25, focus: 175, depth: 68, mist: 18, nearBlur: false });
     if (lettering) Object.assign(settings, { focus: 100, depth: 50, mist: 100, facing: 15 });
   }
-  if (id === 'willow' && lettering) Object.assign(settings, { focus: 0, depth: 26, mist: 87, nearBlur: true });
+  if (id === 'willow' && lettering) Object.assign(settings, { focus: -100, depth: 15, mist: 87, nearBlur: true });
   if (id === 'grow') {
     settings.growthRate = 3;
     Object.assign(wind, { strength: 100, windTurbulence: 100, windDirect: 0 });
   }
   const mistRange = id === 'below' && lettering ? 285 : 500;
-  return { settings, wind, closedRotation: id === 'depth' && lettering ? 4.5 : 6, spinSpread: 100, endMass: WILLOW_ENDPOINT_MASS, mistRange, speed: 1, rise: 0, motion: 'breeze' as Motion, strands: ORIGINAL.slice(0,5), seed: 0 };
+  return { settings, wind, animateFocus: true, focusAmplitude: 700, closedRotation: id === 'depth' && lettering ? 4.5 : 6, spinSpread: 100, endMass: WILLOW_ENDPOINT_MASS, mistRange, speed: 1, rise: 0, motion: 'breeze' as Motion, strands: ORIGINAL.slice(0,5), seed: 0 };
 }
 
 type Typography = { layout: FolioLayout; apex?: React.RefObject<SVGCircleElement | null>; topInset: number; moveFoot?: (progress:number) => void; lettering: DepthWords; controls: React.ReactNode; dots: React.ReactNode; reset: () => void };
@@ -73,11 +60,11 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
   const {playing,play,print,setPrint,label,zh,background,board} = useStudio(lang,typography?.layout ?? id,typography ? 'layout' : 'hanging');
   const showWords = !!typography && id === 'willow';
   const distance = typography?.layout === 'distance';
-  const hasTimeline = distance || typography?.layout === 'below';
-  const timing = typography?.layout === 'below' ? lookingUpTiming : distanceTiming;
+  const hasTimeline = !!typography;
+  const timing = clipTiming(id);
   const clip = useDistanceClip(hasTimeline, playing, play);
   const [manualOpen, setOpen] = useState(showWords);
-  const open = clip.active ? isOpenFrame(clip.frame, timing) : manualOpen;
+  const open = clip.active && !showWords ? isOpenFrame(clip.frame, timing) : manualOpen;
   const defaultOpeningSpeed = distance ? .3 : DEFAULT_OPENING_SPEED;
   const [openingSpeed, setOpeningSpeed] = useState(defaultOpeningSpeed);
   const [gatherSpeed, setGatherSpeed] = useState(defaultOpeningSpeed);
@@ -101,11 +88,12 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
     physics: { ...DEFAULT_PHYSICS, ...wind, ...(id === 'willow' ? {endMass:study.endMass} : {}) }, wind: wind.strength, onReady: setReady, onRemix: remix,
   };
   const artwork = (
-    <StudioBoard {...board} clipTime={clip.active ? clip.frame / clipFps : undefined} overlay={typography && <HangCaption layout={typography.layout} />}>
+    <StudioBoard {...board} clipTime={clip.active ? clip.frame / clipFps : undefined} overlay={typography && <FolioCaption title={folios[typography.layout]} top={showWords} bottom={showWords || distance} />}>
         {id === 'original' ? <HangingSpace {...props} /> :
           <HangingStudies {...props} lettering={typography?.lettering} key={id} bake={clip.request} clipFrame={clip.active ? clip.frame : undefined} variation={id} settings={settings} seek={seek}
             aperture={typography ? {topInset:typography.topInset, apex:typography.apex, open, moveFoot:typography.moveFoot, speed:openingSpeed, gatherSpeed:id === 'depth' ? gatherSpeed : undefined, closedRotation:study.closedRotation, spinSpread:study.spinSpread, drag, toggle, action} : undefined}
             levelRings={id === 'below'} overheadMistRange={id === 'below' ? study.mistRange : undefined}
+            focusAmplitude={showWords && study.animateFocus ? study.focusAmplitude : undefined}
             onTime={() => {}} onAnchorDrag={() => play(true)} />}
         {typography?.dots}
         {ready === false && <span role="status">{label('Loading scene…', '正在加载场景…')}</span>}
@@ -159,6 +147,10 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
           {slider(label('View angle','视角角度'),settings.angle,-45,45,.5,'°',angle => update({settings:{...settings,angle}}))}
         </>}
         {slider(label('Focus plane','焦平面'),settings.focus,showWords ? -950 : -450,450,5,'',focus => update({settings:{...settings,focus}}))}
+        {showWords && <>
+          <div className="details"><label><input type="checkbox" checked={study.animateFocus} onChange={e=>update({animateFocus:e.target.checked})} />{label('Focus wave','焦平面波动')}</label></div>
+          {study.animateFocus && slider(label('Focus amplitude','移焦振幅'),study.focusAmplitude,0,950,5,'',focusAmplitude => update({focusAmplitude}))}
+        </>}
         {slider(label('Defocus','景深模糊'),settings.depth,0,100,1,'%',depth => update({settings:{...settings,depth}}))}
         {slider(label('Mist','雾感'),settings.mist,0,100,1,'%',mist => update({settings:{...settings,mist}}))}
         {id === 'below' && slider(label('Mist range','雾层范围'),study.mistRange,50,500,5,'',mistRange => update({mistRange}))}
