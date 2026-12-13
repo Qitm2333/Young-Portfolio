@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Shuffle } from 'lucide-react';
 import { PhraseStrandArtwork } from '../PhraseStrandArtwork';
 import { SlackFeedArtwork } from '../SlackFeedArtwork';
+import type { CordStyle } from '../SpoolStrandArtwork';
 import { feedControls } from '../SlackFeedControls';
 import { DEFAULT_PHYSICS, WIND_CONTROLS } from '../hanging/physics';
 import { defaultStudyWind, WILLOW_ENDPOINT_MASS, WILLOW_WIND_SCALE } from '../hanging/settings';
@@ -16,8 +17,10 @@ const scenes = SYMBOL_STUDIES.filter(s=>s.id !== 'slack');
 const seek = {time:0,revision:0};
 const defaultWords = 'a little room to grow';
 const defaultRates = { phrase: 1, spool: 1.5 };
-export default function Strand({lang}: {lang: Language}) {
-  const [id, choose] = useState<'phrase'|'spool'>(()=>new URLSearchParams(location.search).get('strand')==='spool' ? 'spool' : 'phrase');
+const fineCord: CordStyle = { mode: 'ends', width: .85, opacity: 55 };
+export default function Strand({lang, filament = false}: {lang: Language; filament?: boolean}) {
+  const [id, choose] = useState<'phrase'|'spool'>(()=>filament || new URLSearchParams(location.search).get('strand')==='spool' ? 'spool' : 'phrase');
+  const [cord, setCord] = useState(fineCord);
   const {board, background, tools, label, zh, playing, play, setPrint} = useStudio(lang,id,'strand');
   const [text, setText] = useState(defaultWords);
   const [font, setFont] = useState<StrandFont>(()=>initialFont(null));
@@ -34,8 +37,9 @@ export default function Strand({lang}: {lang: Language}) {
   const phrase = id==='phrase';
   const remix = () => setSeed(s=>s+1);
   const common = {format:'portrait' as const, transparent:true, palette:PALETTES[0], zh, svgRef, seek, onTime:()=>{}, paused:!playing, speed:1, rate:rates[id]};
-  const print = {seed,text,font,accent,fontScale};
+  const print = {seed,text,font,accent,fontScale,cord:filament ? cord : undefined};
   function reset() {
+    if (filament) setCord(fineCord);
     setRates({...rates,[id]:defaultRates[id]}); setPrint(printDefaults); setSeed(0);
     if (phrase) { setMode('scroll'); setWind(defaultStudyWind('willow')); }
     else { setSettings({...DEFAULT_SLACK_FEED}); setGuides(false); }
@@ -48,9 +52,19 @@ export default function Strand({lang}: {lang: Language}) {
         <SlackFeedArtwork {...common} key={revision} print={print} softLight={false} settings={settings} guides={guides} />}
     </StudioBoard>
     <aside className="hang-controls">
-      <div className="wave-modes" role="group" aria-label={label('Strand study','符号串类型')}>
+      {filament ? <section>
+        <h2>{label('Feed & unravel','推出与抽离')}</h2>
+        <div className="hang-options" role="group" aria-label={label('Thread','线条')}>
+          {(['ends','fine','off'] as const).map((mode,i)=><button key={mode} aria-pressed={cord.mode===mode}
+            onClick={()=>setCord({...cord,mode})}>{(zh ? ['首尾','细线','无线'] : ['Ends','Fine','None'])[i]}</button>)}
+        </div>
+        {cord.mode !== 'off' && <>
+          {slider(label('Line weight','线宽'),cord.width,.25,1.75,.05,'',width=>setCord({...cord,width}))}
+          {slider(label('Line opacity','线条不透明度'),cord.opacity,0,100,1,'%',opacity=>setCord({...cord,opacity}))}
+        </>}
+      </section> : <div className="wave-modes" role="group" aria-label={label('Strand study','符号串类型')}>
         {scenes.map(s=><button key={s.id} aria-pressed={s.id===id} onClick={()=>choose(s.id)}><small>{s.number}</small>{s[lang]}</button>)}
-      </div>
+      </div>}
       {background}
       <section>
         <Tools {...tools} onReset={reset}>
