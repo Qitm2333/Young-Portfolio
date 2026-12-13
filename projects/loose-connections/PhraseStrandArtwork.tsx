@@ -20,6 +20,7 @@ export function phraseWords(text: string): Word[] {
 }
 const centers: Record<Piece['shape'], number> = { arch: 25, bean: 23, clover: 32.58, disc: 38, triangle: 34, star: 39, flower: 38, spark: 38, snowflake: 38 };
 type Props = ArtworkProps & {
+  transparent?: boolean;
   text: string; study: SymbolStudy; mode: StrandMode; font: StrandFont; accent: StrandAccent;
   fontScale: number; rate: number; physics: PhysicsSettings; wind: number;
   seek: { time: number; revision: number }; onTime: (time: number) => void;
@@ -120,7 +121,7 @@ export function PhraseStrandArtwork(props: Props) {
     raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
   }, [ready, base, baseLengths, slots, boxes, period, physical, study, width, height, unit]);
   return <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} className="lc-canvas lc-symbol-canvas lc-phrase-canvas" aria-label={zh ? '图形短句：' + text : 'Symbol phrase: ' + text}>
-    <defs><PrintDefinitions palette={palette} />{instances.map((slot, i) => slot.kind === 'text' && <path key={`${slot.copy}-${slot.index}`} id={`lc-strand-word-${slot.copy}-${slot.index}`} ref={n => { wordPaths.current[i] = n; }} />)}</defs><Paper width={width} height={height} palette={palette} />
+    <defs><PrintDefinitions palette={palette} />{instances.map((slot, i) => slot.kind === 'text' && <path key={`${slot.copy}-${slot.index}`} id={`lc-strand-word-${slot.copy}-${slot.index}`} ref={n => { wordPaths.current[i] = n; }} />)}</defs>{!props.transparent && <Paper width={width} height={height} palette={palette} />}
     <g visibility="hidden" aria-hidden="true">{words.map((word, i) => <text key={i} ref={n => { measure.current[i] = n; }} style={textStyle(word)}>{word.text}</text>)}</g>
     <g ref={group} opacity={ready ? 1 : 0} data-phrase-ready={ready}>
       <g ref={pathGroup} fill="none" stroke={palette.ink} strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" opacity=".38">{Array.from({ length: words.length * copies.length + 1 }, (_, i) => <path key={i} />)}</g>

@@ -3,7 +3,7 @@ import { FORMATS, type Format } from './score';
 import { DEFAULT_SLACK_FEED, slackCycleDuration, slackFraming, type SlackFeedSettings } from './strands/SlackFeedSimulation';
 import type { SlackLabResult } from './strands/SlackFeedLab.worker';
 
-const controls = [
+export const feedControls = [
   { key: 'bending', zh: '弯曲刚度', en: 'Bending stiffness', min: .05, max: 12, step: .05, help: ['抵抗弯曲的力度；与线密度共同决定响应。', 'Resistance to bending; interacts with linear density.'] },
   { key: 'density', zh: '线密度', en: 'Linear density', min: .2, max: 5, step: .1, help: ['单位长度的质量，控制惯性。', 'Mass per unit length, governing inertia.'] },
   { key: 'bendDamping', zh: '弯曲内耗', en: 'Bending dissipation', min: 0, max: 20, step: .5, help: ['消减相邻绳段的弯曲运动。', 'Dissipates relative bending motion.'] },
@@ -39,7 +39,7 @@ export function SlackFeedControls({ number, settings, onChange, rate, onChoose, 
   }, [open, time, width, height, settings, rate, duration]);
   return <section className="lc-slack-controls" aria-label={number + (zh ? ' 弹性细杆参数' : ' Elastic centerline settings')}>
     <div className="lc-slack-heading"><span>{number}{zh ? ' · 材料实验' : ' · MATERIAL STUDY'}</span><button onClick={() => onChange({ ...DEFAULT_SLACK_FEED })}>{zh ? '恢复这组参数' : 'Reset material'}</button></div>
-    <div className="lc-slack-fields">{controls.map(control => <label key={control.key}><span>{zh ? control.zh : control.en}<output>{settings[control.key].toFixed(2)}{control.key === 'pushStrength' && '×'}</output></span><input type="range" aria-label={zh ? control.zh : control.en} min={control.min} max={control.max} step={control.step} value={settings[control.key]} onChange={event => onChange({ ...settings, [control.key]: Number(event.target.value) })} /><small>{control.help[zh ? 0 : 1]}</small></label>)}
+    <div className="lc-slack-fields">{feedControls.map(control => <label key={control.key}><span>{zh ? control.zh : control.en}<output>{settings[control.key].toFixed(2)}{control.key === 'pushStrength' && '×'}</output></span><input type="range" aria-label={zh ? control.zh : control.en} min={control.min} max={control.max} step={control.step} value={settings[control.key]} onChange={event => onChange({ ...settings, [control.key]: Number(event.target.value) })} /><small>{control.help[zh ? 0 : 1]}</small></label>)}
     </div>
     <div className="lc-slack-options"><label><input type="checkbox" checked={settings.clamped} onChange={event => onChange({ ...settings, clamped: event.target.checked })} />{zh ? '固定上端朝向' : 'Clamp upper tangent'}</label><label><input type="checkbox" checked={guides} onChange={event => onGuides(event.target.checked)} />{zh ? '显示夹持点' : 'Show guides'}</label><span>{zh ? '调参后从头播放' : 'Material changes replay the study'}</span></div>
     <details className="lc-slack-lab" open={open} onToggle={event => setOpen(event.currentTarget.open)}><summary>{zh ? '九宫格 · 刚度 × 送绳速度' : 'Compare nine · stiffness × feed rate'}</summary>

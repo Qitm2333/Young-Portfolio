@@ -11,9 +11,15 @@ const lang = params.get('lang') === 'en' ? 'en' : 'zh';
 document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
 document.title = PROJECT_RESOURCES['loose-connections-motion-edition'].title[lang];
 
+const Hang = React.lazy(() => import('./Hang'));
+const Grow = React.lazy(() => import('./Grow'));
+const Strand = React.lazy(() => import('./Strand'));
 const pages = [
   { id: '00', en: 'Cover', zh: '封面', component: Cover },
   { id: '01', en: 'Wave', zh: 'Wave', component: Wave },
+  { id: '02', en: 'Hang', zh: 'Hang', component: Hang },
+  { id: '03', en: 'Grow', zh: 'Grow', component: Grow },
+  { id: '04', en: 'Strand', zh: 'Strand', component: Strand },
 ];
 const current = pages.find(page => page.id === params.get('page')) ?? pages[0];
 const Page = current.component;
@@ -32,8 +38,8 @@ createRoot(document.getElementById('root')!).render(<>
       <span>{page.id}</span>{page[lang]}
     </a>)}
   </nav>
-  {current.id === '01' && <nav className="wave-studies" aria-label="Wave">
+  {current.id !== '00' && <nav className="wave-studies" aria-label={current.en}>
     <a href={location.search} aria-current="page" onClick={event => event.preventDefault()}><span>A</span>Playground</a>
   </nav>}
-  <main><Page lang={lang} /></main>
+  <main><React.Suspense fallback={null}><Page lang={lang} /></React.Suspense></main>
 </>);

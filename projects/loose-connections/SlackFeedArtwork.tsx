@@ -6,6 +6,7 @@ import type { ArtworkProps } from './TouchArtwork';
 import { slackCycleDuration, slackPlayer, slackFeedPoints, slackFraming, type SlackFeedState, type SlackFeedSettings } from './strands/SlackFeedSimulation';
 
 type Props = Pick<ArtworkProps, 'format' | 'palette' | 'paused' | 'speed' | 'zh' | 'svgRef'> & {
+  transparent?: boolean;
   print?: StrandPrint;
   softLight: boolean;
   rate: number;
@@ -82,7 +83,7 @@ export function SlackFeedArtwork(props: Props) {
 
   return <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} className={'lc-canvas lc-symbol-canvas ' + (print ? 'lc-spool-canvas' : 'lc-slack-canvas')} role="img"
     aria-label={print ? (zh ? '连续长串：送入、折叠与抽离' : 'Continuous strand: feed, fold and release') : (zh ? '定向送绳：从下方持续送入材料，折叠后从上方抽离' : 'Directional feed: material enters from below, folding before take-up from above')}>
-    {print && <CachedPaper softLight={props.softLight} width={width} height={height} palette={palette} />}
+    {print && !props.transparent && <CachedPaper softLight={props.softLight} width={width} height={height} palette={palette} />}
     <g style={print && props.softLight ? { filter: 'blur(.45px)', opacity: .84 } : undefined}
       transform={slackFraming(width, height)} ref={group} data-slack-feed="directional" data-spool-flow={print ? 'material-length' : undefined}>
       {guides && <StrandGuides width={width} height={height} settings={settings} ink={palette.ink} upperGuide={upperGuide} />}

@@ -8,6 +8,8 @@ const [coral, lemon, mint, blue] = colors;
 // Centre and half-height in % of the sheet, ink, density, horizontal cut.
 type Band = [number, number, string, number, ('left'|'right'|'shore'|'mirror'|'centre')?];
 const bands: Record<PaperId, Band[]> = {
+  // Let the washes fade out before they reach the two suspended rings.
+  air: [[-5, 34, mint, .24], [105, 34, coral, .19]],
   // Transparent passes over the original printed gradient, not a replacement sheet.
   original: [[0, 23, paper, .42], [12, 15, wash[0], .44], [25, 17, mint, .33], [39, 12, wash[1], .4]],
   tide: [
@@ -37,7 +39,7 @@ const bands: Record<PaperId, Band[]> = {
 
 const studies = [
   ['original','Original','原版'], ['tide','Tide','潮汐'], ['echo','Echo','回声'],
-  ['weave','Weave','交织'], ['mist','Mist','薄雾'],
+  ['weave','Weave','交织'], ['mist','Mist','薄雾'], ['air','Air','留白'],
 ] as const;
 export type PaperId = typeof studies[number][0];
 export function initialPaper(): PaperId {
@@ -114,13 +116,13 @@ function paintSheet(canvas: HTMLCanvasElement, id: PaperId, spread: number, time
     const pitch = w*1.42;
     const ribbon = weave ? weaveGradient(ctx,ink,pitch) : null;
     const offset = weave ? w*(time*.285 + .105*(Math.sin(time*1.21+y*.13)-Math.sin(y*.13))) : 0;
-    const emphasis = (.42 + .64*smooth((Math.abs(y-50)-12)/20)) * Math.min(1,.39/density);
+    const emphasis = id === 'air' ? .5 : (.42 + .64*smooth((Math.abs(y-50)-12)/20)) * Math.min(1,.39/density);
     // Bundle neighbouring scanlines into uneven, translucent passes of ink.
     for (let row = 0; row < 2*half;) {
       const rows = 1 + Math.floor(rand()*4);
       const t = (row + rows/2)/half - 1;
       const edge = Math.min(1, Math.abs(t));
-      const strength = density * Math.pow(1-edge*edge, 1.6) * (.83+.17*rand());
+      const strength = density * Math.pow(1-edge*edge, 1.6) * (id === 'air' ? 1 : .83+.17*rand());
       if (ribbon) {
         // Consume the same grain samples as the still print, even during the crossfade.
         let end = .5;
@@ -178,7 +180,7 @@ function paintSheet(canvas: HTMLCanvasElement, id: PaperId, spread: number, time
   }
 }
 
-function SpreadWash({id, open, playing, motion}: {id: PaperId; open: boolean; playing: boolean; motion: BandMotion}) {
+function SpreadWash({id, open, playing, motion, speed = 1}: {id: PaperId; open: boolean; playing: boolean; motion: BandMotion; speed?: number}) {
   const canvas = React.useRef<HTMLCanvasElement>(null);
   const spring = React.useRef({ position: Number(open), velocity: 0, time: 0 });
   React.useLayoutEffect(() => {
@@ -205,7 +207,7 @@ function SpreadWash({id, open, playing, motion}: {id: PaperId; open: boolean; pl
         state.position = goal;
         state.velocity = 0;
       }
-      if (!reduced && playing) state.time += dt;
+      if (!reduced && playing) state.time += dt * speed;
       if (!state.position) state.time = 0;
       paintSheet(canvas.current!, id, state.position, state.time, motion);
       if (state.position !== goal || state.velocity !== 0 || (!reduced && open && playing)) {
@@ -214,7 +216,7 @@ function SpreadWash({id, open, playing, motion}: {id: PaperId; open: boolean; pl
     }
     draw(last);
     return () => cancelAnimationFrame(request);
-  }, [id,open,playing,motion]);
+  }, [id,open,playing,motion,speed]);
   return <foreignObject width="1080" height="1440">
     <canvas ref={canvas} width="540" height="720" style={{display:'block',width:'100%',height:'100%'}} />
   </foreignObject>;
@@ -404,9 +406,9 @@ function InkStudy({id, wash, open}: {id: PaperId; wash: Wash; open: boolean}) {
   </foreignObject>;
 }
 
-export function WavePaper({id, open, wash, playing, waveCanvas}: {id: PaperId; open?: boolean; wash: Wash; playing: boolean; waveCanvas: React.Ref<HTMLCanvasElement>}) {
+export function WavePaper({id, open, wash, playing, waveCanvas, speed}: {id: PaperId; open?: boolean; wash: Wash; playing: boolean; waveCanvas?: React.Ref<HTMLCanvasElement>; speed?: number}) {
   const flow = open !== undefined && (wash === 'spread' || wash === 'sweep')
-    ? <SpreadWash id={id} open={open} playing={playing} motion={wash} /> : null;
+    ? <SpreadWash id={id} open={open} playing={playing} motion={wash} speed={speed} /> : null;
   if (id === 'original') return <>
     <CachedPaper width={1080} height={1440} palette={PALETTES[0]} softLight={false} />
     {flow}
@@ -421,9 +423,9 @@ export function WavePaper({id, open, wash, playing, waveCanvas}: {id: PaperId; o
   </g>;
 }
 
-export function PaperPicker({value, onChange, lang}: {value: PaperId; onChange: (id: PaperId) => void; lang: 'zh'|'en'}) {
+export function PaperPicker({value, onChange, lang, includeAir = false}: {value: PaperId; onChange: (id: PaperId) => void; lang: 'zh'|'en'; includeAir?: boolean}) {
   return <div className="paper-picker" role="group" aria-label={lang === 'en' ? 'Background' : '背景'}>
-    {studies.map(([id,en,zh]) => <button key={id} aria-pressed={value===id} onClick={()=>onChange(id)}>
+    {studies.filter(([id]) => includeAir || id !== 'air').map(([id,en,zh]) => <button key={id} aria-pressed={value===id} onClick={()=>onChange(id)}>
       <span style={{backgroundImage: id === 'original' ? 'linear-gradient('+wash.join(',')+', '+paper+' 65%)' : 'url('+sheet(id).url+')'}} />
       {lang === 'en' ? en : zh}
     </button>)}

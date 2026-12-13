@@ -1,0 +1,108 @@
+import React, { useState } from 'react';
+import { Shuffle } from 'lucide-react';
+import { HangingSpace } from '../HangingSpace';
+import { HangingStudies } from '../hanging/HangingStudies';
+import { DEFAULT_PHYSICS, WIND_CONTROLS } from '../hanging/physics';
+import { defaultStudyWind, WILLOW_ENDPOINT_MASS, WILLOW_WIND_SCALE } from '../hanging/settings';
+import { slider, StudioBoard, useStudio } from './Studio';
+import { defaultSettings, HANGING_VARIATIONS } from '../hanging/variations';
+import { ORIGINAL, PALETTES, randomStrand, type Motion } from '../score';
+import { printDefaults, Tools } from './Board';
+
+const scenes = HANGING_VARIATIONS.filter(item => item.id === 'original' || item.id === 'depth' || item.id === 'below' || item.id === 'grow' || item.id === 'willow');
+type Scene = typeof scenes[number]['id'];
+const motions = ['breeze', 'wave', 'breathe'] as const;
+const seek = { time: 0, revision: 0 };
+const palette = PALETTES[0];
+function defaults(id: Scene) {
+  const wind = defaultStudyWind(id);
+  const settings = defaultSettings(id);
+  if (id === 'depth') {
+    Object.assign(settings, { angle: 16.5, focus: 230, depth: 22, mist: 100 });
+    Object.assign(wind, { strength: 100, windTurbulence: 100, windDirect: 0, windAzimuth: 0, windScale: 3 });
+  } else if (id === 'below') {
+    Object.assign(settings, { rotation: 10, facing: 25, focus: 175, depth: 68, mist: 18, nearBlur: false });
+  }
+  if (id === 'grow') {
+    settings.growthRate = 3;
+    Object.assign(wind, { strength: 100, windTurbulence: 100, windDirect: 0 });
+  }
+  return { settings, wind, endMass: WILLOW_ENDPOINT_MASS, mistRange: 500, speed: 1, rise: 0, motion: 'breeze' as Motion, strands: ORIGINAL.slice(0,5), seed: 0 };
+}
+
+export default function Hang({lang}: {lang: 'en' | 'zh'}) {
+  const [scene, choose] = useState(() => scenes.find(s => s.id === new URLSearchParams(location.search).get('hanging')) ?? scenes[0]);
+  const [studies, setStudies] = useState(() => ({ original: defaults('original'), depth: defaults('depth'), below: defaults('below'), grow: defaults('grow'), willow: defaults('willow') }));
+  const [ready, setReady] = useState<boolean>();
+  const { id } = scene;
+  const {playing,play,print,setPrint,label,zh,background,board} = useStudio(lang,id,'hanging');
+  const rotating = id === 'depth' || id === 'below';
+  const study = studies[id];
+  const { settings, wind, speed, rise, motion, strands, seed } = study;
+  const update = (patch: Partial<typeof study>) => setStudies(prev => ({...prev, [id]: {...prev[id], ...patch}}));
+
+  function remix(index?: number) {
+    update({ seed: seed+1, strands: strands.map((s,i) => index === undefined || index === i ? randomStrand(seed+1,i) : s) });
+  }
+  const props = {
+    format: 'portrait' as const, palette, strands, rise, motion, speed, paused: !playing, zh,
+    physics: { ...DEFAULT_PHYSICS, ...wind, ...(id === 'willow' ? {endMass:study.endMass} : {}) }, wind: wind.strength, onReady: setReady, onRemix: remix,
+  };
+  return <>
+    <StudioBoard {...board}>
+        {id === 'original' ? <HangingSpace {...props} /> :
+          <HangingStudies {...props} key={id} variation={id} settings={settings} seek={seek}
+            levelRings={id === 'below'} overheadMistRange={id === 'below' ? study.mistRange : undefined}
+            onTime={() => {}} onAnchorDrag={() => play(true)} />}
+        {ready === false && <span role="status">{label('Loading scene…', '正在加载场景…')}</span>}
+    </StudioBoard>
+    <aside className="hang-controls">
+      <div className="wave-modes hang-scenes" role="group" aria-label={label('Hanging study', '悬挂类型')}>
+        {scenes.map(s => <button key={s.id} aria-pressed={s.id === id} onClick={() => choose(s)}>
+          <small>{s.number}</small>{s[lang]}
+        </button>)}
+      </div>
+      {background}
+      <section>
+        <Tools label={label} playing={playing} play={play} settings={print} set={setPrint}
+          onReset={() => { update(defaults(id)); setPrint(printDefaults); }}>
+          <button title={label('Remix', '重新组合')} aria-label={label('Remix', '重新组合')} onClick={() => remix()}><Shuffle /></button>
+        </Tools>
+        <div className="hang-options" role="group" aria-label={label('Movement','运动方式')}>
+          {motions.map((m,i) => <button key={m} aria-pressed={m === motion} onClick={() => update({motion:m})}>
+            {(zh ? ['随风','波浪','呼吸'] : ['Breeze','Wave','Breathe'])[i]}
+          </button>)}
+        </div>
+        {slider(label('Tempo','节奏'),speed,.2,2,.1,'×',speed => update({speed}))}
+        {id === 'grow' && slider(label('Growth speed','生长速度'),settings.growthRate,.2,3,.1,'×',growthRate => update({settings:{...settings,growthRate}}))}
+        {id === 'willow' && slider(label('Endpoint mass','末端小球质量'),study.endMass,.25,10,.25,'×',endMass => update({endMass}))}
+        {id === 'original' ? slider(label('Hang points','挂点起伏'),rise,0,100,1,'%',rise => update({rise})) : rotating && <>
+          {slider(label('Rotation','旋转速度'),settings.rotation,-10,10,.1,'×',rotation => update({settings:{...settings, rotation}}))}
+          {slider(label('Facing','迎镜倾向'),settings.facing,0,100,1,'%',facing => update({settings:{...settings, facing}}))}
+        </>}
+      </section>
+      {rotating && <section>
+        <h2>{label('Camera','镜头')}</h2>
+        {id === 'depth' && <>
+          <div className="hang-options" role="group" aria-label={label('View', '视角')}>
+            {[16.5,-10,35].map((angle,i) => <button key={angle} aria-pressed={settings.angle === angle} onClick={() => update({settings:{...settings,angle}})}>
+              {(zh ? ['正视','低视角','高视角'] : ['Front','From below','From above'])[i]}
+            </button>)}
+          </div>
+          {slider(label('View angle','视角角度'),settings.angle,-45,45,.5,'°',angle => update({settings:{...settings,angle}}))}
+        </>}
+        {slider(label('Focus plane','焦平面'),settings.focus,-450,450,5,'',focus => update({settings:{...settings,focus}}))}
+        {slider(label('Defocus','景深模糊'),settings.depth,0,100,1,'%',depth => update({settings:{...settings,depth}}))}
+        {slider(label('Mist','雾感'),settings.mist,0,100,1,'%',mist => update({settings:{...settings,mist}}))}
+        {id === 'below' && slider(label('Mist range','雾层范围'),study.mistRange,50,500,5,'',mistRange => update({mistRange}))}
+        <div className="details"><label><input type="checkbox" checked={settings.nearBlur} onChange={e=>update({settings:{...settings,nearBlur:e.target.checked}})} />{label('Foreground blur','前景失焦')}</label></div>
+      </section>}
+      <section>
+        <h2>{label('Wind','风场')}</h2>
+        {slider(label('Wind strength','总风力'),wind.strength,0,100,1,'%',strength => update({wind:{...wind,strength}}))}
+        {WIND_CONTROLS.filter(c => c.key !== 'windRadial' || id === 'below').map(c =>
+          slider(c[lang],wind[c.key],c.min,id === 'willow' && c.key === 'windScale' ? WILLOW_WIND_SCALE.max : c.max,c.step,c.unit,n => update({wind:{...wind,[c.key]:n}})))}
+      </section>
+    </aside>
+  </>;
+}

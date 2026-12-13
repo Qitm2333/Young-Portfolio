@@ -137,6 +137,20 @@ input[type=color]::-moz-color-swatch { border: 0; border-radius: 50%; }
 .paper-picker button[aria-pressed=true] span { outline: 1px solid currentColor; outline-offset: 2px; }
 .paper-picker button:hover span { outline: 1px solid #303b3680; outline-offset: 2px; }
 .slider output { font-variant-numeric: tabular-nums; text-align: right; color: #58645b; }
+.hang-board .lc-postprocess { position: relative; }
+.hang-paper .paper-picker { margin-top: 4px; display: grid; grid-template-columns: repeat(6, minmax(0, 54px)); }
+.hang-paper .paper-picker button { width: 100%; min-width: 0; }
+@media (max-width: 400px) { .hang-paper .paper-picker { gap: 6px; } }
+.hang-controls section + section { margin-top: 16px; padding-top: 16px; }
+.hang-controls .wave-modes { margin-bottom: 12px; }
+.hang-board .lc-hanging-space { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.hang-board [role=status] { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.hang-options { display: flex; gap: 2px; max-width: 360px; margin-bottom: 8px; }
+.hang-options button { flex: 1; height: 31px; font: inherit; font-size: 12px; color: #59665e; }
+.hang-options button[aria-pressed=true] { background: #303b36; color: #f6f7f4; border-radius: 2px; }
+.hang-controls .slider { grid-template-columns: clamp(100px, 26%, 180px) minmax(0, 1fr) 48px; }
+@media (min-width: 761px) { .hang-board { position: sticky; top: 20px; } }
+@media (max-width: 420px) { .hang-controls .wave-modes button { font-size: 11px; gap: 3px; } }
 @media (max-width: 900px) {
   .wave-modes { justify-content: space-between; gap: 6px; }
   .wave-modes button { font-size: 12px; gap: 4px; }
@@ -146,3 +160,27 @@ input[type=color]::-moz-color-swatch { border: 0; border-radius: 50%; }
   .wave-modes { margin-bottom: 14px; }
 }
 @media (max-width: 370px) { .wave-modes button { gap: 2px; font-size: 11px; } }
+@font-face{font-family:LC Serif;src:url('../../torras-little-ice/inline-notes/fonts/CormorantGaramond-Light.woff2') format('woff2');font-weight:300;font-style:normal;font-display:swap}
+@font-face{font-family:LC Serif;src:url('../../torras-little-ice/inline-notes/fonts/CormorantGaramond-LightItalic.woff2') format('woff2');font-weight:300;font-style:italic;font-display:swap}
+@font-face{font-family:LC Script;src:url('.././fonts/PinyonScript-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:LC Allura;src:url('.././fonts/Allura.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:LC Caveat;src:url('.././fonts/Caveat.ttf') format('truetype');font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:LC Bodoni;src:url('.././fonts/BodoniModa-Italic.ttf') format('truetype');font-weight:400 900;font-style:italic;font-display:swap}
+@font-face{font-family:LC Literata;src:url('.././fonts/Literata-Italic.ttf') format('truetype');font-weight:200 900;font-style:italic;font-display:swap}
+@font-face{font-family:LC Strand Sans;src:url('../../torras-little-ice/inline-notes/fonts/InterTight-LightItalic.woff2') format('woff2');font-weight:300;font-style:italic;font-display:swap}
+@font-face{font-family:LC Strand Mono;src:url('../../torras-little-ice/inline-notes/fonts/IBMPlexMono-LightItalic.ttf') format('truetype');font-weight:300;font-style:italic;font-display:swap}
+.hang-board .lc-canvas { position:absolute; inset:0; display:block; width:100%; height:100%; user-select:none; }
+.hang-board .lc-growth-canvas { touch-action:none; cursor:grab; }
+.hang-board .lc-growth-canvas:active { cursor:grabbing; }
+.hang-scenes { flex-wrap:wrap; row-gap:0; column-gap:16px; justify-content:flex-start; }
+.strand-type > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin:14px 0 6px; }
+.strand-type > div label { min-width:0; color:#59665e; font-size:12px; }
+.strand-type select, .strand-type input[type=text] { display:block; width:100%; color:#303b36; font:inherit; padding:8px 0; border:0; background:transparent; border-bottom:1px solid var(--rule); }
+.strand-type input[type=text] { cursor:text; }
+@media (max-width: 520px) {
+  header + nav { gap: 12px; justify-content:space-between; }
+  header + nav a { gap:4px; font-size:12px; }
+  header + nav span { font-size:10px; }
+  .hang-scenes { display:grid; grid-template-columns:repeat(3,auto); column-gap:12px; }
+}
+@media (max-width: 370px) { header + nav { gap:6px; } }

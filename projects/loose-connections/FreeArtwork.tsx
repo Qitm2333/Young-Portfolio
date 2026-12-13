@@ -5,6 +5,7 @@ import { centerY, FORMATS, geometryPaint, type Format, type Palette } from './sc
 import { GrowthSimulation, MAX_FORMS, type GrowthSettings } from './free/GrowthSimulation';
 
 type Props = {
+  transparent?: boolean;
   lettering: boolean; format: Format; palette: Palette; seed: number; speed: number; paused: boolean; zh: boolean;
   settings: GrowthSettings; seek: { time: number; revision: number }; onTime: (time: number) => void;
   svgRef: React.RefObject<SVGSVGElement | null>; onInteract: () => void;
@@ -113,7 +114,7 @@ export function FreeArtwork(props: Props) {
     aria-label={zh ? '自由构成：一个图形分裂、挤压，逐渐生长成彩色群落' : 'Free compositions: one form dividing and softly expanding into a colony'}
     role="img" onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={() => { pointer.current = null; }}>
     <defs><PrintDefinitions palette={palette} /></defs>
-    <Paper width={width} height={height} palette={palette} />
+    {!props.transparent && <Paper width={width} height={height} palette={palette} />}
     <g filter={palette.id === 'bloom' ? 'url(#lc-pastel-pigment)' : undefined}>
       {Array.from({ length: MAX_FORMS }, (_, i) => <g key={i} data-growth-form={i} ref={node => { forms.current[i] = node; }} />)}
     </g>

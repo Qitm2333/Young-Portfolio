@@ -11,6 +11,8 @@ import type { PhysicsSettings } from './physics';
 
 type Props = {
   variation: NewVariation; format: Format; strands: Strand[]; palette: Palette;
+  overheadMistRange?: number;
+  levelRings?: boolean;
   rise: number; wind: number; motion: Motion; speed: number; paused: boolean; zh: boolean;
   settings: StudySettings; physics: PhysicsSettings; seek: { time: number; revision: number }; onTime: (time: number) => void;
   onAnchorDrag: () => void;
@@ -33,7 +35,7 @@ export function HangingStudies(props: Props) {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(24, width / height, 1, 12000);
     const distance = height / (2 * Math.tan(THREE.MathUtils.degToRad(12)));
-    const study = createVariation(props.variation, props.format, props.strands, props.rise, () => config.current.physics);
+    const study = createVariation(props.variation, props.format, props.strands, props.rise, () => config.current.physics, props.levelRings);
     function view() {
       if (props.variation === 'below') { camera.fov = 70; camera.updateProjectionMatrix(); camera.position.set(0, -d * .9, 0); camera.up.set(0, 0, -1); }
       else if (props.variation === 'oblique') camera.position.set(0, -d * .9, distance * .85);
@@ -52,7 +54,8 @@ export function HangingStudies(props: Props) {
       view(); study.group.updateMatrixWorld(true);
       facing.forEach(spring => reset ? spring.reset(camera.position, config.current.settings.facing) : spring.step(camera.position, dt, config.current.settings.facing));
     }
-    const focus = study.focus ? new FocusLayer(renderer, scene, camera, study.mounts, props.palette.paper) : undefined;
+    const overhead = props.variation === 'below' && props.overheadMistRange !== undefined;
+    const focus = study.focus || overhead ? new FocusLayer(renderer, scene, camera, study.mounts, props.palette.paper, overhead) : undefined;
     const geometry = new Map<string, THREE.ShapeGeometry[]>();
     const supportGeometry: THREE.BufferGeometry[] = [];
     const materials: THREE.MeshBasicMaterial[] = [];
@@ -151,7 +154,7 @@ export function HangingStudies(props: Props) {
     let pointerId: number | undefined;
     function render() {
       view(); connect();
-      if (focus) focus.render(config.current.settings); else renderer.render(scene, camera);
+      if (focus) focus.render(config.current.settings, config.current.overheadMistRange); else renderer.render(scene, camera);
     }
     function seek(to: number) {
       study.reset(); time = 0; orient(0, true);
@@ -314,7 +317,7 @@ export function HangingStudies(props: Props) {
       beadGeometry.dispose(); threadGeometry.dispose(); materials.forEach(material => material.dispose());
       textures.forEach(value => { void value.then(shade => shade.texture.dispose()).catch(() => {}); }); focus?.dispose(); renderer.dispose();
     };
-  }, [props.variation, props.format, props.strands, props.palette]);
+  }, [props.variation, props.format, props.strands, props.palette, props.levelRings]);
 
   return <canvas ref={canvas} className="lc-hanging-space" data-spatial="true" data-variation={props.variation} role="button" tabIndex={0}
     aria-label={props.zh ? `悬挂演绎，已选择第 ${selected + 1} 组，左右键选择，回车重新组合` : `Hanging study, group ${selected + 1}. Arrow keys select, Enter remixes.`}

@@ -39,7 +39,7 @@ export const entranceX = (time: number, width: number) => (ease((time - .7) / 4.
 export type Support = { parent: THREE.Object3D; points: THREE.Vector3[]; closed?: boolean; fine?: boolean };
 
 /** Each study changes the suspension or viewpoint, while sharing world-space rope physics. */
-export function createVariation(id: NewVariation, format: Format, source: Strand[], rise: number, getPhysics: () => PhysicsSettings = () => DEFAULT_PHYSICS) {
+export function createVariation(id: NewVariation, format: Format, source: Strand[], rise: number, getPhysics: () => PhysicsSettings = () => DEFAULT_PHYSICS, levelRings = false) {
   const { width: w, height: h } = FORMATS[format], d = Math.min(w, h);
   const group = new THREE.Group();
   const sources: number[] = [];
@@ -84,14 +84,17 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
   } else if (id === 'below') {
     // Both rings are horizontal; every cord's rest direction is world gravity.
     for (let circle = 0; circle < 2; circle++) {
-      const radius = d * (circle ? .135 : .275), y = h * (circle ? .13 : .045);
+      const raised = circle === 1 && !levelRings;
+      const y = h * (raised ? .13 : .045);
+      // Preserve the inner hoop's apparent radius when lowering it toward the camera.
+      const radius = d * (circle ? (levelRings ? .121 : .135) : .275);
       const count = circle ? 6 : 8, first = circle ? 8 : 0;
       for (let j = 0; j < count; j++) {
         const angle = j / count * Math.PI * 2 + (circle ? Math.PI / 6 : 0);
         const mount = mounts[first + j];
         mount.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
         mount.rotation.y = Math.PI / 2 - angle;
-        mount.scale.setScalar(circle ? .92 : .84);
+        mount.scale.setScalar(raised ? .92 : .84);
       }
       line(group, Array.from({ length: 97 }, (_, i) => {
         const angle = i / 96 * Math.PI * 2; return point(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
