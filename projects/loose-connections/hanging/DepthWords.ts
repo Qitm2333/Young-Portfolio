@@ -8,40 +8,15 @@ const font = 'italic 300 192px Edition, serif';
 // In order of arrival at the front of the rotating support.
 const depthSlots = [[2,1], [4,3], [6,2], [0,2]];
 
-export function depthWords(study: ReturnType<typeof createVariation>, artwork: Map<THREE.Group, THREE.Mesh[]>, ink: string, springs?: FacingSpring[]) {
-  let fontReady = false;
-  void document.fonts.load(font).then(() => { fontReady = true; }, () => {});
-  const sheet = springs ? new THREE.PlaneGeometry(1, 1) : undefined;
-  const slots = springs ? [[0, 3], [2, 3], [4, 3], [6, 3]] : depthSlots;
-  const labels = slots.map(([strand, joint]) => {
-    const target = Math.min(joint, study.strands[strand].pieces.length - 1);
-    const index = study.rig.cards.findIndex(card => card.strandIndex === strand && card.joint === target);
-    const face = study.rig.faces[index], card = study.rig.cards[index];
+function wordTexture() {
     const canvas = document.createElement('canvas');
     canvas.width = 768; canvas.height = 256;
     const ctx = canvas.getContext('2d')!;
     const texture = new THREE.CanvasTexture(canvas);
-    const print = {map:texture, color:ink, toneMapped:false};
-    let label: THREE.Group | THREE.Sprite;
-    let material: THREE.MeshBasicMaterial | THREE.SpriteMaterial;
-    if (sheet && springs) {
-      label = new THREE.Group();
-      material = new THREE.MeshBasicMaterial({...print, transparent:true, alphaTest:.05});
-      // Print both sides of the same sheet so the reverse reads without mirroring.
-      const front = new THREE.Mesh(sheet, material);
-      const back = new THREE.Mesh(sheet, material);
-      back.rotation.y = Math.PI;
-      label.add(front, back);
-      springs[index].artwork.add(label);
-    } else {
-      material = new THREE.SpriteMaterial({...print, depthWrite:false});
-      label = new THREE.Sprite(material);
-      label.layers.set(strand+1);
-      face.add(label);
-    }
-    label.position.y = -centerY(card.piece) * card.scale - (sheet ? 18 : 0);
     let last = '', measured = false;
-    function update(word: string, size: number, span: number) {
+    let fontReady = false;
+    void document.fonts.load(font).then(() => { fontReady = true; }, () => {});
+    function paint(word: string) {
       if (last !== word || measured !== fontReady) {
         last = word; measured = fontReady;
         ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -58,6 +33,48 @@ export function depthWords(study: ReturnType<typeof createVariation>, artwork: M
         ctx.restore();
         texture.needsUpdate = true;
       }
+    }
+    return {texture, paint};
+}
+
+export function paperWord(sheet:THREE.PlaneGeometry, parent:THREE.Group, ink:string) {
+  const {texture, paint} = wordTexture();
+  const label = new THREE.Group();
+  const material = new THREE.MeshBasicMaterial({map:texture, color:ink, toneMapped:false, transparent:true, alphaTest:.05});
+  const front = new THREE.Mesh(sheet, material), back = new THREE.Mesh(sheet, material);
+  back.rotation.y = Math.PI;
+  label.add(front,back); parent.add(label);
+  return {label, update(word:string, height:number) {
+    paint(word);
+    label.visible = !!word && height > 0;
+    label.scale.set(height*3,height,1);
+  }, dispose() { texture.dispose(); material.dispose(); label.removeFromParent(); }};
+}
+
+function distanceWord(face:THREE.Group, strand:number, ink:string) {
+  const {texture, paint} = wordTexture();
+  const material = new THREE.SpriteMaterial({map:texture, color:ink, toneMapped:false, depthWrite:false});
+  const label = new THREE.Sprite(material);
+  label.layers.set(strand+1); face.add(label);
+  return {label, update(word:string, height:number) {
+    paint(word);
+    label.visible = !!word && height > 0;
+    label.scale.set(height*3,height,1);
+    const m = face.matrixWorld.elements;
+    material.rotation = -.42*Math.atan2(m[4],m[5]);
+  }, dispose() { texture.dispose(); material.dispose(); label.removeFromParent(); }};
+}
+
+export function depthWords(study: ReturnType<typeof createVariation>, artwork: Map<THREE.Group, THREE.Mesh[]>, ink: string, springs?: FacingSpring[]) {
+  const sheet = springs ? new THREE.PlaneGeometry(1, 1) : undefined;
+  const slots = springs ? [[0, 3], [2, 3], [4, 3], [6, 3]] : depthSlots;
+  const labels = slots.map(([strand, joint]) => {
+    const target = Math.min(joint, study.strands[strand].pieces.length - 1);
+    const index = study.rig.cards.findIndex(card => card.strandIndex === strand && card.joint === target);
+    const face = study.rig.faces[index], card = study.rig.cards[index];
+    const print = sheet && springs ? paperWord(sheet, springs[index].artwork, ink) : distanceWord(face,strand,ink);
+    print.label.position.y = -centerY(card.piece) * card.scale - (sheet ? 18 : 0);
+    function update(word: string, size: number, span: number) {
       const meshes = artwork.get(face);
       const paper = word ? 1-THREE.MathUtils.smoothstep(span,.26,.48) : 1;
       if (meshes) for (const mesh of meshes) {
@@ -66,15 +83,9 @@ export function depthWords(study: ReturnType<typeof createVariation>, artwork: M
         mesh.position.y = -centerY(card.piece)*card.scale*(1-paper);
       }
       const reveal = THREE.MathUtils.smoothstep(span,.48,.91);
-      label.visible = !!word && reveal > 0;
-      const height = size*.64*reveal;
-      label.scale.set(height*3,height,1);
-      if (material instanceof THREE.SpriteMaterial) {
-        const m = face.matrixWorld.elements;
-        material.rotation = -.42*Math.atan2(m[4],m[5]);
-      }
+      print.update(word, size*.64*reveal);
     }
-    return {update, dispose() {texture.dispose(); material.dispose(); label.removeFromParent();}};
+    return {update, dispose:print.dispose};
   });
   return {
     update: (settings: DepthWords, span: number) => labels.forEach((label,i) => label.update(settings.words[i].trim(),settings.size,span)),

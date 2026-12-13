@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { contours, pigment } from '../HangingSpace';
 import { FORMATS, pieceHeight, type Format, type Motion, type Palette, type Strand } from '../score';
+import { becoming } from './Becoming';
 import { depthWords, type DepthWords } from './DepthWords';
 import { distanceAperture, gatheredPin, type Aperture } from './DistanceAperture';
 import { FocusLayer } from './FocusLayer';
@@ -40,6 +41,10 @@ export function HangingStudies(props: Props) {
     const camera = new THREE.PerspectiveCamera(24, width / height, 1, 12000);
     const distance = height / (2 * Math.tan(THREE.MathUtils.degToRad(12)));
     const study = createVariation(props.variation, props.format, props.strands, props.rise, () => config.current.physics, props.levelRings);
+    const book = props.variation === 'grow' && props.lettering
+      ? becoming(study, props.strands.flatMap(strand => strand.pieces), props.palette.ink, height) : undefined;
+    const bookOffset = height * (.31 - (.5 - .37337));
+    if (book) study.mounts[0].scale.setScalar(1.29);
     let aperture: ReturnType<typeof distanceAperture> | undefined;
     const upward = props.variation === 'below' && !!props.aperture;
     function view() {
@@ -59,8 +64,11 @@ export function HangingStudies(props: Props) {
         camera.position.set(0, distance * Math.sin(angle), distance * Math.cos(angle));
       }
       if (props.variation === 'willow') camera.up.set(-.407, .913, 0);
-      if (props.variation === 'grow') camera.position.y = study.growth.cameraY;
-      camera.lookAt(props.variation === 'grow' ? new THREE.Vector3(0, study.growth.cameraY, 0) : study.lookAt); camera.updateMatrixWorld(true);
+      if (props.variation === 'grow') {
+        camera.position.y = study.growth.cameraY + (book ? book.cameraOffset(bookOffset) : 0);
+        study.lookAt.y = camera.position.y;
+      }
+      camera.lookAt(study.lookAt); camera.updateMatrixWorld(true);
     }
     view(); scene.add(study.group);
     const facing = ['depth', 'below', 'oblique'].includes(props.variation) ? study.rig.faces.map(face => new FacingSpring(face, upward)) : [];
@@ -108,6 +116,10 @@ export function HangingStudies(props: Props) {
       const scale = study.scaleOf(i);
       const bead = new THREE.Mesh(beadGeometry, dotMaterials[[1, 3, 0, 1, 3][i % 5]]);
       bead.scale.setScalar((props.variation === 'willow' ? 3.5 : 9.5) * scale); mount.add(bead); beads.push(bead);
+      if (book) {
+        bead.material = dotMaterials[3];
+        bead.scale.setScalar(11 / mount.scale.x);
+      }
       pins.push(bead);
       if (props.variation === 'playground') {
         const material = new THREE.MeshBasicMaterial({ color: props.palette.colors[1], side: THREE.DoubleSide, transparent: true, opacity: .5, toneMapped: false });
@@ -164,7 +176,13 @@ export function HangingStudies(props: Props) {
         const rope = study.rig.ropes[0];
         if (rope) {
           beads[0].position.copy(rope.particles[0].position); study.mounts[0].worldToLocal(beads[0].position);
-          start.set(0, height * .55, 0); end.copy(rope.particles[0].position);
+          const control = config.current.aperture;
+          if (book && control) {
+            const top = control.topInset + camera.position.y - bookOffset - book.correction;
+            control.apex?.current?.setAttribute('cy', String(top));
+            start.set(0, camera.position.y + height/2 - top, 0);
+          } else start.set(0, height * .55, 0);
+          end.copy(rope.particles[0].position);
           growingTop!.position.copy(start).add(end).multiplyScalar(.5);
           direction.subVectors(end, start); growingTop!.scale.set(.425, direction.length(), .425);
           growingTop!.quaternion.setFromUnitVectors(upAxis, direction.normalize());
@@ -174,6 +192,7 @@ export function HangingStudies(props: Props) {
         }
         while (growingLinks.length > study.rig.cards.length - 1) growingLinks.pop()!.removeFromParent();
         syncGrowthArtwork();
+        if (book && config.current.lettering) book.draw(config.current.lettering, artwork);
       }
       // Endpoint dots remain round in the upward view; the paper keeps its own free orientation.
       camera.getWorldQuaternion(cameraOrientation);
@@ -236,9 +255,12 @@ export function HangingStudies(props: Props) {
         const h = step / count;
         for (let n=0; n<count; n++) {
           if (aperture && current.aperture) aperture.step(h,current.aperture);
+          if (book && current.aperture && current.lettering) {
+            book.step(h, current.aperture.open, current.lettering, current.settings.growthRate);
+          }
           time += h;
           const rotation = current.settings.rotation * (aperture?.spinScale ?? 1);
-          study.update(time, h, current.wind, current.motion, current.rise, rotation, current.settings.growthRate, aperture ? 16 : undefined);
+          study.update(time, h, current.wind, current.motion, current.rise, rotation, book ? 0 : current.settings.growthRate, aperture ? 16 : undefined);
         }
         orient(step);
       } else study.update(time, 0, current.wind, current.motion, current.rise, current.settings.rotation, current.settings.growthRate);
@@ -384,6 +406,7 @@ export function HangingStudies(props: Props) {
       resize.disconnect(); observer.disconnect(); document.removeEventListener('visibilitychange', schedule);
       element.removeEventListener('pointerdown', down); element.removeEventListener('pointermove', move); element.removeEventListener('pointerup', up);
       element.removeEventListener('pointercancel', cancel); element.removeEventListener('lostpointercapture', cancel);
+      book?.dispose();
       labels?.dispose();
       geometry.forEach(items => items.forEach(item => item.dispose())); supportGeometry.forEach(item => item.dispose());
       study.group.traverse(object => { if (object instanceof THREE.InstancedMesh) object.dispose(); });

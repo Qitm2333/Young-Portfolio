@@ -37,7 +37,10 @@ function defaults(id: Scene, lettering = false) {
 
 type Typography = { layout: string; apex?: React.RefObject<SVGCircleElement | null>; topInset: number; lettering: DepthWords; controls: React.ReactNode; dots: React.ReactNode; reset: () => void };
 export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?: Typography}) {
-  const [scene, choose] = useState(() => scenes.find(s => s.id === (typography ? (typography.layout === 'below' ? 'below' : 'depth') : new URLSearchParams(location.search).get('hanging'))) ?? scenes[0]);
+  const [scene, choose] = useState(() => {
+    const id = typography ? (typography.layout === 'distance' ? 'depth' : typography.layout) : new URLSearchParams(location.search).get('hanging');
+    return scenes.find(s => s.id === id) ?? scenes[0];
+  });
   const [studies, setStudies] = useState(() => ({ original: defaults('original'), depth: defaults('depth', !!typography), below: defaults('below', !!typography), grow: defaults('grow'), willow: defaults('willow') }));
   const [ready, setReady] = useState<boolean>();
   const { id } = scene;
@@ -46,7 +49,7 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
   const [openingSpeed, setOpeningSpeed] = useState(DEFAULT_OPENING_SPEED);
   const [drag, setDrag] = useState(1);
   const toggle = () => { play(true); setOpen(value => !value); };
-  const action = open ? label('Gather','合并') : label('Open','展开');
+  const action = id === 'grow' ? (open ? label('Pull back','抽回') : label('Grow','生长')) : open ? label('Gather','合并') : label('Open','展开');
   const rotating = id === 'depth' || id === 'below';
   const study = studies[id];
   const { settings, wind, speed, rise, motion, strands, seed } = study;
@@ -87,7 +90,7 @@ export default function Hang({lang, typography}: {lang: 'en' | 'zh'; typography?
             {(zh ? ['随风','波浪','呼吸'] : ['Breeze','Wave','Breathe'])[i]}
           </button>)}
         </div>
-        {typography && <>
+        {typography && id !== 'grow' && <>
           {slider(label('Opening speed','开合速度'),openingSpeed,.5,1.5,.05,'×',setOpeningSpeed)}
           {slider(label('Air drag','空气阻力'),drag,0,2,.05,'×',setDrag)}
         </>}
