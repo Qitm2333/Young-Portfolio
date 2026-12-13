@@ -108,6 +108,11 @@ input[type=color]::-moz-color-swatch { border: 0; border-radius: 50%; }
 }
 
 .wave-studies { font-size: 13px; }
+.duet { cursor: pointer; }
+@media (max-width: 420px) {
+  nav.wave-studies { gap: 10px; font-size: 12px; }
+  nav.wave-studies a { gap: 4px; }
+}
 .wave-studies + main {
   margin-top: 26px;
   grid-template-columns: min(41%, max(350px, calc((100svh - 204px) * .75))) minmax(0, 1fr);

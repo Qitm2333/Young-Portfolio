@@ -4,6 +4,7 @@ import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { glyphPaths } from './glyphs';
 import { createHangingRig } from './hanging-space';
 import { SurfaceSwipe } from './hanging/SurfaceSwipe';
+import { canopyContacts } from './hanging/CanopyContacts';
 import { ropeFilaments } from './hanging/RopeFilaments';
 import type { PhysicsSettings } from './hanging/physics';
 import { FORMATS, compositionScale, hangingBaseY, hangingX, geometryPaint, type Format, type Motion, type Palette, type Piece, type Strand } from './score';
@@ -12,6 +13,7 @@ type Props = {
   format: Format; strands: Strand[]; palette: Palette; rise: number; wind: number;
   motion: Motion; speed: number; paused: boolean; zh: boolean; physics: PhysicsSettings;
   onReady: (ready: boolean) => void; onRemix: (strand: number) => void;
+  gather?: { spacing: number; speed: number; drag: number; action: string; toggle: () => void };
 };
 type Pigment = { texture: THREE.CanvasTexture };
 
@@ -72,6 +74,7 @@ export function HangingSpace(props: Props) {
     const geometries = new Map<string, THREE.ShapeGeometry[]>();
     const materials: THREE.MeshBasicMaterial[] = [];
     let currentRise = props.rise;
+    let spacing = 1, velocity = 0;
     const linePoint = (u: number) => new THREE.Vector3(u * width - width / 2, height / 2 - hangingBaseY(u * width, width, height, currentRise), Math.sin(u * Math.PI) * 14);
     const stops = [new THREE.Color(props.palette.colors[3]), new THREE.Color(props.palette.colors[1]), new THREE.Color(props.palette.colors[1]), new THREE.Color(props.palette.colors[0])];
     function makeThread() {
@@ -94,6 +97,13 @@ export function HangingSpace(props: Props) {
     const threadMesh = new THREE.Mesh(makeThread(), threadMaterial);
     scene.add(threadMesh);
     const anchorGeometry = new THREE.CircleGeometry(1, 40);
+    // Give each sheet a stable print order when the pendants share a pin.
+    function layer(mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>, order: number) {
+      if (!props.gather) return;
+      mesh.renderOrder = order;
+      mesh.material.depthTest = false;
+      mesh.material.depthWrite = false;
+    }
     const anchors = props.strands.map((strand, i) => {
       const material = new THREE.MeshBasicMaterial({ color: props.palette.colors[[1, 3, 0, 1, 3][i % 5]], side: THREE.DoubleSide, toneMapped: false });
       materials.push(material);
@@ -101,12 +111,14 @@ export function HangingSpace(props: Props) {
       const u = hangingX(width, i, props.strands.length) / width;
       anchor.position.copy(linePoint(u)); anchor.position.z += 1.5;
       anchor.scale.setScalar(9.5 * compositionScale(props.format, strand));
+      layer(anchor, 1000 + i);
       scene.add(anchor);
       return anchor;
     });
     const textures = new Map<string, Promise<Pigment>>();
     const rig = createHangingRig(props.format, props.strands, props.rise, () => config.current.physics);
     const { cards, roots, faces, tassels } = rig;
+    const contacts = props.gather ? canopyContacts(rig) : undefined;
     roots.forEach(root => scene.add(root));
     const filamentGeometry = new THREE.CylinderGeometry(1, 1, 1, 8);
     const filamentMaterial = new THREE.MeshBasicMaterial({ color: props.palette.ink, toneMapped: false });
@@ -118,6 +130,7 @@ export function HangingSpace(props: Props) {
       materials.push(material);
       const dot = new THREE.Mesh(anchorGeometry, material);
       dot.scale.setScalar(5.5 * scale);
+      layer(dot, 1+i);
       tassels[i].tip.add(dot);
       return update;
     });
@@ -148,10 +161,37 @@ export function HangingSpace(props: Props) {
           anchors[i].position.copy(root.position); anchors[i].position.z += 1.5;
         });
       }
-      if (!current.paused && dt) {
-        const step = dt * current.speed;
-        elapsed.current += step;
-        rig.step(elapsed.current, step, current.wind, current.motion);
+      const gather = current.gather;
+      const step = current.paused ? 0 : dt * current.speed;
+      const count = contacts ? Math.max(1, Math.ceil(step*90)) : 1;
+      const h = step/count;
+      for (let n=0; n<count; n++) {
+        if (gather && (spacing !== gather.spacing || velocity !== 0)) {
+          // Move only the pins. Keep the cord level and let the paper lag behind.
+          const offset = spacing - gather.spacing;
+          const rate = (gather.spacing === 1 ? 8 : 6.5) * gather.speed;
+          const slope = velocity + rate * offset;
+          const decay = Math.exp(-rate * h);
+          spacing = gather.spacing + (offset + slope * h) * decay;
+          velocity = (velocity - rate * slope * h) * decay;
+          if (current.paused || (Math.abs(spacing-gather.spacing)<.0001 && Math.abs(velocity)<.001)) {
+            spacing = gather.spacing; velocity = 0;
+          }
+          roots.forEach((root,i)=>{
+            const x = (hangingX(width,i,roots.length)-width/2)*spacing;
+            root.position.copy(linePoint(.5+x/width));
+            anchors[i].position.copy(root.position); anchors[i].position.z += 1.5;
+          });
+          if (current.paused) {
+            rig.reset();
+            rig.step(elapsed.current,0,current.wind,current.motion);
+          }
+        }
+        if (h > 0) {
+          elapsed.current += h;
+          contacts?.(h, gather?.drag ?? 0);
+          rig.step(elapsed.current, h, current.wind, current.motion);
+        }
       }
       heads.forEach(update => update());
       renderer.render(scene, camera);
@@ -180,7 +220,7 @@ export function HangingSpace(props: Props) {
       element.setPointerCapture(event.pointerId);
     }
     function move(event: PointerEvent) {
-      element.style.cursor = pick(event.clientX, event.clientY) ? 'grab' : 'default';
+      element.style.cursor = pick(event.clientX, event.clientY) ? 'grab' : config.current.gather ? 'pointer' : 'default';
       if (!press || event.pointerId !== pointerId) return;
       press.move(event.clientX, event.clientY, hitIndex, (index, dx, dy) => {
         if (!config.current.paused) rig.pluckFromView(index, dx, dy, camera);
@@ -188,7 +228,10 @@ export function HangingSpace(props: Props) {
     }
     function up(event: PointerEvent) {
       if (event.pointerId !== pointerId) return;
-      if (press && !press.moved && press.index !== undefined) config.current.onRemix(cards[press.index].strandIndex);
+      if (press && !press.moved) {
+        if (config.current.gather) config.current.gather.toggle();
+        else if (press.index !== undefined) config.current.onRemix(cards[press.index].strandIndex);
+      }
       press = undefined; pointerId = undefined;
       if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
     }
@@ -212,6 +255,7 @@ export function HangingSpace(props: Props) {
       for (const geometry of geometries.get(key)!) {
         const mesh = new THREE.Mesh(geometry, material);
         mesh.scale.set(card.scale, -card.scale, card.scale);
+        layer(mesh, 1 + props.strands.length + i);
         mesh.userData = { index: i };
         faces[i].add(mesh);
         hits.push(mesh);
@@ -249,6 +293,10 @@ export function HangingSpace(props: Props) {
 
   return <canvas ref={canvas} className="lc-hanging-space" data-spatial="true" role="button" tabIndex={0}
     onKeyDown={event => {
+      if (props.gather) {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); props.gather.toggle(); }
+        return;
+      }
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault();
         setSelected(value => (value + (event.key === 'ArrowRight' ? 1 : props.strands.length - 1)) % props.strands.length);
@@ -256,5 +304,5 @@ export function HangingSpace(props: Props) {
       if (event.key === 'Enter') { event.preventDefault(); props.onRemix(selected); }
       if (event.key === ' ') { event.preventDefault(); event.stopPropagation(); props.onRemix(selected); }
     }}
-    aria-label={props.zh ? `第 ${selected + 1} 串挂饰，左右键选择，回车或空格重新组合` : `Strand ${selected + 1}: use arrow keys to select, Enter or Space to remix`} />;
+    aria-label={props.gather?.action ?? (props.zh ? `第 ${selected + 1} 串挂饰，左右键选择，回车或空格重新组合` : `Strand ${selected + 1}: use arrow keys to select, Enter or Space to remix`)} />;
 }

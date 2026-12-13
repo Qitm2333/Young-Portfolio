@@ -22,6 +22,12 @@ const pages = [
   { id: '04', en: 'Strand', zh: 'Strand', component: Strand },
 ];
 const current = pages.find(page => page.id === params.get('page')) ?? pages[0];
+const waveStudies = [
+  {id: 'canopy', letter: 'B', en: 'Canopy', zh: '流苏'},
+  {id: 'counterflow', letter: 'C', en: 'Counterflow', zh: '交织'},
+] as const;
+const study = current.id === '01' ? waveStudies.find(item=>item.id === params.get('study')) : undefined;
+const WaveDuets = React.lazy(() => import('./WaveDuets'));
 const Page = current.component;
 
 createRoot(document.getElementById('root')!).render(<>
@@ -39,7 +45,12 @@ createRoot(document.getElementById('root')!).render(<>
     </a>)}
   </nav>
   {current.id !== '00' && <nav className="wave-studies" aria-label={current.en}>
-    <a href={location.search} aria-current="page" onClick={event => event.preventDefault()}><span>A</span>Playground</a>
+    <a href={study ? '?' + new URLSearchParams({lang, page:'01', wave:'flow'}) : location.search}
+      aria-current={study ? undefined : 'page'} onClick={event => { if (!study) event.preventDefault(); }}><span>A</span>Playground</a>
+    {current.id === '01' && waveStudies.map(item => <a key={item.id} href={'?' + new URLSearchParams({lang,page:'01',study:item.id})}
+      aria-current={study === item ? 'page' : undefined} onClick={event => { if (study === item) event.preventDefault(); }}>
+      <span>{item.letter}</span>{item[lang]}
+    </a>)}
   </nav>}
-  <main><React.Suspense fallback={null}><Page lang={lang} /></React.Suspense></main>
+  <main><React.Suspense fallback={null}>{study ? <WaveDuets lang={lang} study={study.id} /> : <Page lang={lang} />}</React.Suspense></main>
 </>);

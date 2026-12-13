@@ -27,7 +27,7 @@ export default function Grow({lang}: {lang: Language}) {
   }
   return <>
     <StudioBoard {...board}>
-      <FreeArtwork key={revision} transparent lettering={lettering} format="portrait" palette={PALETTES[0]} seed={seed}
+      <FreeArtwork key={revision} transparent brisk lettering={lettering} format="portrait" palette={PALETTES[0]} seed={seed}
         speed={1} paused={!playing} zh={zh} settings={settings} seek={seek} onTime={()=>{}} svgRef={svgRef} onInteract={()=>play(true)} />
     </StudioBoard>
     <aside className="hang-controls">

@@ -41,7 +41,7 @@ export class GrowthSimulation {
   private initialSeed: number;
   private accumulator = 0;
   private contactArea = 0;
-  constructor(format: Format, seed = 0, private readonly lettering = false) {
+  constructor(format: Format, seed = 0, private readonly lettering = false, private readonly brisk = false) {
     const frame = FORMATS[format];
     this.width = frame.width; this.height = frame.height; this.unit = Math.min(this.width, this.height);
     const inset = this.unit * .085, width = this.width - inset * 2, height = this.height - inset * 2, radius = this.unit * .14;
@@ -117,14 +117,17 @@ export class GrowthSimulation {
     while (this.accumulator + 1e-10 >= h) { this.advance(h, settings); this.accumulator -= h; }
   }
   private advance(h: number, settings: GrowthSettings) {
-    this.time += h; this.clock += h * settings.rate;
+    // The edition speeds up reproduction, not gravity, contact or the paper spring.
+    const cadence = this.brisk ? 1 + Math.max(0, settings.rate-1)*.32 : 1;
+    this.time += h; this.clock += h * settings.rate * cadence;
     if (this.phase === 'contracting') {
       this.phaseTime += h;
-      const u = Math.min(1, this.phaseTime / .86);
+      const duration = this.brisk ? .49 : .86;
+      const u = Math.min(1, this.phaseTime / duration);
       // Moving walls accelerate inward. Geometry keeps its natural size until
       // the space is physically smaller than a form; this is not a scene zoom.
       this.containerScale = 1 - u * u * u;
-      this.boundaryRate = -3 * u * u / .86;
+      this.boundaryRate = -3 * u * u / duration;
       if (u >= 1) {
         this.bodies.length = 0; this.contactArea = 0; this.clock = this.phaseTime = 0;
         this.nextBirth = 1.05; this.phase = 'growing'; this.containerScale = 1; this.boundaryRate = 0; this.cycle++;
@@ -139,12 +142,12 @@ export class GrowthSimulation {
     }
     if (this.phase === 'settling') {
       this.phaseTime += h;
-      if (this.phaseTime >= 2) { this.phase = 'contracting'; this.phaseTime = 0; }
+      if (this.phaseTime >= (this.brisk ? .72 : 2)) { this.phase = 'contracting'; this.phaseTime = 0; }
     }
     if (this.phase === 'growing' && this.clock >= this.nextBirth) {
       // Reproduction stays in the inner colony; contact pressure carries the
       // older forms outward. A short recovery prevents a parent splitting twice.
-      const candidates = this.bodies.filter(b => this.time > b.matureAt + .45);
+      const candidates = this.bodies.filter(b => this.time > b.matureAt + (this.brisk ? .08 : .45));
       const next = this.bodies.length;
       const side = this.lettering && accents.has(next) ? (next === 7 || next === 26 ? 1 : -1) : 0;
       let parent = candidates[0], best = -Infinity;
@@ -153,8 +156,9 @@ export class GrowthSimulation {
         const score = this.random() * .65 - (x * x + y * y) * 2.5 + side * x * 1.25;
         if (score > best) { best = score; parent = body; }
       }
-      if (parent) { this.spawn(parent.id); parent.matureAt = this.time + .6; }
-      this.nextBirth = this.clock + Math.max(.19, .86 / Math.sqrt(1 + this.bodies.length * .14));
+      if (parent) { this.spawn(parent.id); parent.matureAt = this.time + (this.brisk ? .32 : .6); }
+      // If the first pair is still opening, retry instead of losing an entire beat.
+      if (parent || !this.brisk) this.nextBirth = this.clock + Math.max(.19, .86 / Math.sqrt(1 + this.bodies.length * .14));
     }
     const softness = settings.softness / 100, spring = 1150 - softness * 470;
     const attraction = settings.attraction / 100 * 1.9;

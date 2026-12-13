@@ -6,6 +6,7 @@ import { GrowthSimulation, MAX_FORMS, type GrowthSettings } from './free/GrowthS
 
 type Props = {
   transparent?: boolean;
+  brisk?: boolean;
   lettering: boolean; format: Format; palette: Palette; seed: number; speed: number; paused: boolean; zh: boolean;
   settings: GrowthSettings; seek: { time: number; revision: number }; onTime: (time: number) => void;
   svgRef: React.RefObject<SVGSVGElement | null>; onInteract: () => void;
@@ -15,7 +16,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 export function FreeArtwork(props: Props) {
   const { format, palette, seed, svgRef, zh, lettering } = props;
   const { width, height } = FORMATS[format];
-  const simulation = useMemo(() => new GrowthSimulation(format, seed, lettering), [format, seed, lettering]);
+  const simulation = useMemo(() => new GrowthSimulation(format, seed, lettering, props.brisk), [format, seed, lettering, props.brisk]);
   const config = useRef(props); config.current = props;
   const forms = useRef<(SVGGElement | null)[]>([]);
   const pointer = useRef<{ x: number; y: number; id: number } | null>(null);
