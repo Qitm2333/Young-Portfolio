@@ -83,6 +83,17 @@ function bandGradient(ctx: CanvasRenderingContext2D, ink: string, y: number, tim
   return gradient;
 }
 
+// Two repeats span the page at every offset. Shift the same gradient per row
+// to carry the sloping ink edges through the frame without moving the grain.
+function weaveGradient(ctx: CanvasRenderingContext2D, ink: string, pitch: number) {
+  const gradient = ctx.createLinearGradient(-pitch,0,pitch,0);
+  for (let i=0; i<=24; i++) {
+    const opacity = .06 + .94*smooth(Math.abs(i%12-6)/6);
+    gradient.addColorStop(i/24,ink + Math.round(255*opacity).toString(16).padStart(2,'0'));
+  }
+  return gradient;
+}
+
 function paintSheet(canvas: HTMLCanvasElement, id: PaperId, spread: number, time = 0, motion: BandMotion = 'spread') {
   const {width:w, height:h} = canvas;
   const ctx = canvas.getContext('2d')!;
@@ -94,11 +105,15 @@ function paintSheet(canvas: HTMLCanvasElement, id: PaperId, spread: number, time
     ctx.fillRect(0, 0, w, h);
   }
   const amount = smooth(spread) * smooth(time/.55);
+  const weave = id === 'weave' && motion === 'sweep' && amount > 0;
   let seed = 41;
   const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   for (const [y, radius, ink, density, cut] of bands[id]) {
     const start = (y-radius)*h/100, half = radius*h/100;
-    const moving = amount > 0 ? bandGradient(ctx,ink,y,time,motion) : null;
+    const moving = !weave && amount > 0 ? bandGradient(ctx,ink,y,time,motion) : null;
+    const pitch = w*1.42;
+    const ribbon = weave ? weaveGradient(ctx,ink,pitch) : null;
+    const offset = weave ? w*(time*.285 + .105*(Math.sin(time*1.21+y*.13)-Math.sin(y*.13))) : 0;
     const emphasis = (.42 + .64*smooth((Math.abs(y-50)-12)/20)) * Math.min(1,.39/density);
     // Bundle neighbouring scanlines into uneven, translucent passes of ink.
     for (let row = 0; row < 2*half;) {
@@ -106,6 +121,21 @@ function paintSheet(canvas: HTMLCanvasElement, id: PaperId, spread: number, time
       const t = (row + rows/2)/half - 1;
       const edge = Math.min(1, Math.abs(t));
       const strength = density * Math.pow(1-edge*edge, 1.6) * (.83+.17*rand());
+      if (ribbon) {
+        // Consume the same grain samples as the still print, even during the crossfade.
+        let end = .5;
+        if (cut) {
+          rand();
+          end += t*.27 + (rand()-.5)*.08;
+        }
+        const x = (end*w + (cut === 'left' ? .75 : 1.25)*pitch + offset) % pitch;
+        ctx.globalAlpha = strength;
+        ctx.fillStyle = ribbon;
+        ctx.setTransform(1,0,0,1,x,0);
+        ctx.fillRect(-x, Math.round(start)+row, w, rows);
+        row += rows;
+        continue;
+      }
       ctx.globalAlpha = strength * (1-.32*amount*emphasis);
       ctx.fillStyle = ink;
       if (cut) {
@@ -140,6 +170,12 @@ function paintSheet(canvas: HTMLCanvasElement, id: PaperId, spread: number, time
     }
   }
   ctx.globalAlpha = 1;
+  if (weave) ctx.resetTransform();
+  if (weave && amount < 1) {
+    ctx.globalAlpha = 1-amount;
+    ctx.drawImage(sheet(id).canvas,0,0);
+    ctx.globalAlpha = 1;
+  }
 }
 
 function SpreadWash({id, open, playing, motion}: {id: PaperId; open: boolean; playing: boolean; motion: BandMotion}) {
