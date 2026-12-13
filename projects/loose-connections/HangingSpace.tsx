@@ -10,7 +10,13 @@ import { ropeFilaments } from './hanging/RopeFilaments';
 import type { PhysicsSettings } from './hanging/physics';
 import { FORMATS, compositionScale, hangingBaseY, hangingX, geometryPaint, type Format, type Motion, type Palette, type Piece, type Strand } from './score';
 
+export type HangingOverlay = {
+  cardScale: (strand: number, joint: number, spacing: number) => number;
+  draw: (rig: ReturnType<typeof createHangingRig>, camera: THREE.PerspectiveCamera, time: number, spacing: number) => void;
+};
+
 type Props = {
+  overlay?: HangingOverlay;
   format: Format; strands: Strand[]; palette: Palette; rise: number; wind: number;
   motion: Motion; speed: number; paused: boolean; zh: boolean; physics: PhysicsSettings;
   onReady: (ready: boolean) => void; onRemix: (strand: number) => void;
@@ -192,6 +198,16 @@ export function HangingSpace(props: Props) {
         }
       }
       heads.forEach(update => update());
+      if (current.overlay) {
+        const overlay = current.overlay;
+        for (const mesh of hits) {
+          const card = cards[mesh.userData.index];
+          const size = card.scale * overlay.cardScale(card.strandIndex, card.joint, spacing);
+          mesh.scale.set(size, -size, size);
+          mesh.visible = size > 0;
+        }
+        overlay.draw(rig, camera, elapsed.current, spacing);
+      }
       renderer.render(scene, camera);
       element.dataset.motionTime = elapsed.current.toFixed(3);
       if (visible && !document.hidden) frame = requestAnimationFrame(tick);
