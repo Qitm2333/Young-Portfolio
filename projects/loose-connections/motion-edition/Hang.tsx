@@ -25,13 +25,14 @@ function defaults(id: Scene, lettering = false) {
     Object.assign(wind, { strength: 100, windTurbulence: 100, windDirect: 0, windAzimuth: 0, windScale: 3 });
   } else if (id === 'below') {
     Object.assign(settings, { rotation: 10, facing: 25, focus: 175, depth: 68, mist: 18, nearBlur: false });
-    if (lettering) Object.assign(settings, {rotation: 10, focus: 105, depth: 24, facing: 15});
+    if (lettering) Object.assign(settings, { focus: 100, depth: 50, mist: 100, facing: 15 });
   }
   if (id === 'grow') {
     settings.growthRate = 3;
     Object.assign(wind, { strength: 100, windTurbulence: 100, windDirect: 0 });
   }
-  return { settings, wind, endMass: WILLOW_ENDPOINT_MASS, mistRange: 500, speed: 1, rise: 0, motion: 'breeze' as Motion, strands: ORIGINAL.slice(0,5), seed: 0 };
+  const mistRange = id === 'below' && lettering ? 285 : 500;
+  return { settings, wind, endMass: WILLOW_ENDPOINT_MASS, mistRange, speed: 1, rise: 0, motion: 'breeze' as Motion, strands: ORIGINAL.slice(0,5), seed: 0 };
 }
 
 type Typography = { layout: string; apex?: React.RefObject<SVGCircleElement | null>; topInset: number; lettering: DepthWords; controls: React.ReactNode; dots: React.ReactNode; reset: () => void };

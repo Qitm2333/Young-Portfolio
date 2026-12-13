@@ -359,7 +359,8 @@ export function HangingStudies(props: Props) {
       });
       cardMaterials.length = study.rig.cards.length;
     }
-    const labels = (props.variation === 'depth' || upward) && props.lettering ? depthWords(study, artwork, props.palette.ink) : undefined;
+    const labels = (props.variation === 'depth' || upward) && props.lettering
+      ? depthWords(study, artwork, props.palette.ink, upward ? facing : undefined) : undefined;
     // Initialize physics first: growth replay can replace its initial face.
     seek(config.current.seek.time); seekRevision = config.current.seek.revision;
     async function initialize() {
