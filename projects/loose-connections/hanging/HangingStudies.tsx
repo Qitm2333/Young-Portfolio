@@ -5,6 +5,7 @@ import { FORMATS, pieceHeight, type Format, type Motion, type Palette, type Stra
 import { becoming } from './Becoming';
 import { depthWords, willowWords, type DepthWords } from './DepthWords';
 import { distanceAperture, gatheredPin, type Aperture } from './DistanceAperture';
+import { motionAperture, type MotionControl } from './MotionAperture';
 import { FocusLayer } from './FocusLayer';
 import { SurfaceSwipe } from './SurfaceSwipe';
 import { ropeFilaments } from './RopeFilaments';
@@ -17,6 +18,7 @@ type Props = {
   overheadMistRange?: number;
   lettering?: DepthWords;
   aperture?: Aperture;
+  choreography?: MotionControl;
   levelRings?: boolean;
   rise: number; wind: number; motion: Motion; speed: number; paused: boolean; zh: boolean;
   settings: StudySettings; physics: PhysicsSettings; seek: { time: number; revision: number }; onTime: (time: number) => void;
@@ -40,7 +42,7 @@ export function HangingStudies(props: Props) {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(24, width / height, 1, 12000);
     const distance = height / (2 * Math.tan(THREE.MathUtils.degToRad(12)));
-    const study = createVariation(props.variation, props.format, props.strands, props.rise, () => config.current.physics, props.levelRings);
+    const study = createVariation(props.variation, props.format, props.strands, props.rise, () => config.current.physics, props.levelRings, !!props.choreography);
     const book = props.variation === 'grow' && props.lettering
       ? becoming(study, props.strands.flatMap(strand => strand.pieces), props.palette.ink, height) : undefined;
     const bookOffset = height * (.31 - (.5 - .37337));
@@ -86,7 +88,12 @@ export function HangingStudies(props: Props) {
     const textures = new Map<number, ReturnType<typeof pigment>>();
     const beadGeometry = new THREE.CircleGeometry(1, 32);
     const threadGeometry = new THREE.CylinderGeometry(1, 1, 1, 8);
-    const ink = new THREE.MeshBasicMaterial({ color: props.palette.ink, toneMapped: false, transparent: props.variation === 'willow', opacity: props.variation === 'willow' ? .62 : 1 }); materials.push(ink);
+    const joined = !!props.choreography;
+    // Leave the rig at full length: the artwork shrinks around each link's midpoint.
+    const paperScale = props.choreography?.id === 'kite' ? .6 : 1;
+    const ink = new THREE.MeshBasicMaterial({ color: props.palette.ink, toneMapped: false,
+      transparent: joined || props.variation === 'willow', opacity: joined ? .54 : props.variation === 'willow' ? .62 : 1 });
+    materials.push(ink);
     const dotMaterials = props.palette.colors.map(color => {
       const material = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, toneMapped: false }); materials.push(material); return material;
     });
@@ -128,12 +135,14 @@ export function HangingStudies(props: Props) {
         supportGeometry.push(handleGeometry); materials.push(material);
         anchorHandle = new THREE.Mesh(handleGeometry, material); mount.add(anchorHandle);
       }
-      heads.push(ropeFilaments(study.rig, i, threadGeometry, ink, scale, props.variation === 'willow'));
+      heads.push(ropeFilaments(study.rig, i, threadGeometry, ink, scale, joined || props.variation === 'willow', joined, paperScale));
       const tail = study.rig.tassels[i];
       const tip = new THREE.Mesh(beadGeometry, dotMaterials[i % 4]); tip.scale.setScalar((props.variation === 'willow' ? 3 : 5.5) * scale); tail.tip.add(tip); beads.push(tip);
       if (study.focus) mount.traverse(object => object.layers.set(i + 1));
     });
-    aperture = props.aperture && (props.variation === 'depth' || upward)
+    aperture = props.choreography && props.aperture
+      ? motionAperture(study, supports, pins, props.aperture.open, () => config.current.choreography!)
+      : props.aperture && (props.variation === 'depth' || upward)
       ? distanceAperture(study, supports, pins, props.aperture.open) : undefined;
     // Share each pin's lens layer so the rear cords recede with their pendants.
     const suspension = aperture ? pins.map(pin => {
@@ -144,6 +153,7 @@ export function HangingStudies(props: Props) {
       scene.add(cord);
       return cord;
     }) : [];
+    const bridle = new THREE.Vector3();
     const growingLinks: THREE.Mesh[] = [];
     const growingTop = props.variation === 'grow' ? new THREE.Mesh(threadGeometry, ink) : undefined;
     if (growingTop) scene.add(growingTop);
@@ -155,21 +165,25 @@ export function HangingStudies(props: Props) {
         // Unproject the red dot at the hoop center's depth, even when the view tilts.
         study.group.getWorldPosition(start).project(camera);
         const { topInset, apex } = config.current.aperture;
-        const y = upward ? THREE.MathUtils.lerp(topInset, height / 2, aperture.tilt) : topInset;
+        const y = props.choreography ? topInset : upward ? THREE.MathUtils.lerp(topInset, height / 2, aperture.tilt) : topInset;
         if (apex?.current) apex.current.setAttribute('cy', String(y));
-        start.set(0, 1 - 2 * y / height, start.z).unproject(camera);
+        start.set(props.choreography?.anchorX ?? 0, 1 - 2 * y / height, start.z).unproject(camera);
         const split = THREE.MathUtils.smoothstep(aperture.span, .015, .20);
+        const kite = props.choreography?.id === 'kite';
+        if (kite) pins[gatheredPin].getWorldPosition(bridle);
         suspension.forEach((cord, i) => {
-          cord.visible = i === gatheredPin || split > 0;
+          const branch = kite && i !== gatheredPin;
+          const origin = branch ? bridle : start;
+          cord.visible = joined || i === gatheredPin || split > 0;
           if (!cord.visible) return;
-          const opacity = upward ? .46 : .45;
+          const opacity = joined ? (kite && !branch ? .52 : .31) : upward ? .46 : .45;
           cord.material.opacity = i === gatheredPin ? THREE.MathUtils.lerp(.56, opacity, split) : opacity * split;
           pins[i].getWorldPosition(end);
-          direction.subVectors(end, start);
+          direction.subVectors(end, origin);
           const length = direction.length();
-          const thickness = upward ? .8 + .32 * aperture!.tilt : .8;
+          const thickness = joined ? .75 : upward ? .8 + .32 * aperture!.tilt : .8;
           cord.scale.set(thickness, length, thickness);
-          cord.position.lerpVectors(start, end, .5);
+          cord.position.lerpVectors(origin, end, .5);
           cord.quaternion.setFromUnitVectors(upAxis, direction.normalize());
         });
       }
@@ -370,7 +384,11 @@ export function HangingStudies(props: Props) {
       cardMaterials[i] = material;
       const meshes: THREE.Mesh[] = [];
       for (const shape of geometry.get(key)!) {
-        const mesh = new THREE.Mesh(shape, material); mesh.scale.set(card.scale, -card.scale, card.scale); mesh.userData.index = i;
+        const mesh = new THREE.Mesh(shape, material);
+        const size = card.scale * paperScale;
+        mesh.scale.set(size, -size, size);
+        if (paperScale !== 1) mesh.position.y = -pieceHeight(card.piece) * study.scaleOf(card.strandIndex) * (1 - paperScale) / 2;
+        mesh.userData.index = i;
         if (study.focus) mesh.layers.set(card.strandIndex + 1);
         (facing[i]?.artwork ?? face).add(mesh); hits.push(mesh); meshes.push(mesh);
       }
@@ -428,7 +446,7 @@ export function HangingStudies(props: Props) {
       beadGeometry.dispose(); threadGeometry.dispose(); materials.forEach(material => material.dispose());
       textures.forEach(value => { void value.then(shade => shade.texture.dispose()).catch(() => {}); }); focus?.dispose(); renderer.dispose();
     };
-  }, [props.variation, props.format, props.strands, props.palette, props.levelRings]);
+  }, [props.variation, props.format, props.strands, props.palette, props.levelRings, props.choreography?.id]);
 
   return <canvas ref={canvas} className="lc-hanging-space" data-spatial="true" data-variation={props.variation} role="button" tabIndex={0}
     aria-expanded={props.aperture?.open}

@@ -30,7 +30,9 @@ const study = current.id === '01' ? waveStudies.find(item=>item.id === params.ge
 const typesetting = current.id === '04' && params.get('study') === 'typesetting';
 const typography = current.id === '02' && params.get('study') === 'typography';
 const filament = current.id === '04' && params.get('study') === 'filament';
-const playground = !study && !typesetting && !typography && !filament;
+const motion = current.id === '02' && params.get('study') === 'motion';
+const playground = !study && !typesetting && !typography && !filament && !motion;
+const HangMotion = React.lazy(() => import('./HangMotion'));
 const HangType = React.lazy(() => import('./HangType'));
 const Typesetting = React.lazy(() => import('./Typesetting'));
 const WaveDuets = React.lazy(() => import('./WaveDuets'));
@@ -61,6 +63,10 @@ createRoot(document.getElementById('root')!).render(<>
       aria-current={typography ? 'page' : undefined} onClick={event => { if (typography) event.preventDefault(); }}>
       <span>B</span>{lang === 'en' ? 'Typography' : '文字挂饰'}
     </a>}
+    {current.id === '02' && <a href={'?' + new URLSearchParams({lang,page:'02',study:'motion'})}
+      aria-current={motion ? 'page' : undefined} onClick={event => { if (motion) event.preventDefault(); }}>
+      <span>C</span>{lang === 'en' ? 'Motion' : '动态形态'}
+    </a>}
     {current.id === '04' && <a href={'?' + new URLSearchParams({lang,page:'04',study:'typesetting'})}
       aria-current={typesetting ? 'page' : undefined} onClick={event => { if (typesetting) event.preventDefault(); }}>
       <span>B</span>{lang === 'en' ? 'Typesetting' : '曲线排版'}
@@ -71,6 +77,6 @@ createRoot(document.getElementById('root')!).render(<>
     </a>}
   </nav>}
   <main><React.Suspense fallback={null}>
-    {filament ? <Strand lang={lang} filament /> : typesetting ? <Typesetting lang={lang} /> : study ? <WaveDuets lang={lang} study={study.id} /> : typography ? <HangType lang={lang} /> : <Page lang={lang} />}
+    {motion ? <HangMotion lang={lang} /> : filament ? <Strand lang={lang} filament /> : typesetting ? <Typesetting lang={lang} /> : study ? <WaveDuets lang={lang} study={study.id} /> : typography ? <HangType lang={lang} /> : <Page lang={lang} />}
   </React.Suspense></main>
 </>);

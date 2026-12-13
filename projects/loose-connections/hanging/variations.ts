@@ -39,7 +39,7 @@ export const entranceX = (time: number, width: number) => (ease((time - .7) / 4.
 export type Support = { parent: THREE.Object3D; points: THREE.Vector3[]; closed?: boolean; fine?: boolean };
 
 /** Each study changes the suspension or viewpoint, while sharing world-space rope physics. */
-export function createVariation(id: NewVariation, format: Format, source: Strand[], rise: number, getPhysics: () => PhysicsSettings = () => DEFAULT_PHYSICS, levelRings = false) {
+export function createVariation(id: NewVariation, format: Format, source: Strand[], rise: number, getPhysics: () => PhysicsSettings = () => DEFAULT_PHYSICS, levelRings = false, fullStrands = false) {
   const { width: w, height: h } = FORMATS[format], d = Math.min(w, h);
   const group = new THREE.Group();
   const sources: number[] = [];
@@ -52,7 +52,7 @@ export function createVariation(id: NewVariation, format: Format, source: Strand
   const ring = id === 'depth' || id === 'below' || id === 'oblique';
   const willow = id === 'willow' ? willowComposition(format, source) : undefined;
   if (willow) { strands.push(...willow.strands); sources.push(...willow.sources); }
-  else if (ring) for (let i = 0; i < (id === 'below' ? 14 : 8); i++) take(i, id !== 'depth' ? 4 : undefined);
+  else if (ring) for (let i = 0; i < (id === 'below' ? 14 : 8); i++) take(i, id === 'depth' || fullStrands ? undefined : 4);
   else if (id === 'balance') for (let i = 0; i < 4; i++) take(i, 3);
   else if (id === 'grow' || id === 'entrance' || id === 'playground') take(0);
   else for (let i = 0; i < 4; i++) take(i, 3);
