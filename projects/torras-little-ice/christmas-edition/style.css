@@ -48,17 +48,24 @@
 .village .window { fill: #e18518; }
 .snowfall, .sparkler { pointer-events: none; }
 .snowfall text { fill: currentColor; color: #5487a0; text-anchor: middle; dominant-baseline: central; font-family: 'Weekday Mono', monospace; }
-.festive[data-night=true] { --edition-paper: #101919; --edition-ink: #bcded6; --edition-accent: #69d69a; --edition-secondary: #ffda73; }
+.festive[data-night=true] { --edition-paper: #171719; --edition-ink: #bcded6; --edition-accent: #69d69a; --edition-secondary: #ffda73; }
 .festive[data-night=true] .motion-plate::after { opacity: .095; mix-blend-mode: soft-light; }
-.festive[data-night=true] .strands .column-row { color: #4fa579; }
-.festive[data-night=true] .strands text { letter-spacing: -.043em; }
-.sparkler text { dominant-baseline: central; text-anchor: middle; font-family: 'Weekday Mono', monospace; }
-.sparkler .sparks text { stroke: currentColor; stroke-width: .7; color: #ffcf57; }
-.sparkler .star-core { fill: #fffac2; font-size: 91px; stroke: #ffdf65; stroke-width: 3px; text-shadow: 0 0 9px #ffe056, 0 0 21px #ffb812; }
-body:has(.edition-capture[data-night=true]) { background: #101919; }
+.festive[data-night=true] .strands .column-row { color: #e9e7d9; }
+.festive[data-night=true] .strands .column-row:nth-child(-n+4) { color: #b5ea36; }
+.festive[data-night=true] .strands text { letter-spacing: -.054em; }
+.festive[data-night=true] .strands tspan { stroke: currentColor; stroke-width: .52px; }
+.festive[data-night=true] .strands .fold { stroke-opacity: .96; }
+.festive[data-night=true] .tree-ending { fill: #ff316d; font-size: 39px; }
+body:has(.edition-capture[data-night=true]) { background: #171719; }
 
 .rail-scene .engine, .rail-scene .coach { color: #b43233; }
 .rail-scene .engine { color: #862836; }
 .rail-scene .steam, .rail-scene .tracks { color: #577689; }
 .rail-scene .cabin { color: #50726c; }
 @media (max-width: 385px) { .study-tabs { flex-wrap: wrap; } .study-tabs button { font-size: 9px; } }
+
+.rail-scene .paper { fill: var(--edition-paper); }
+.rail-scene .station { color: #344d59; }
+.rail-scene .full-moon { color: #ad831c; }
+.rail-scene .winter-sky { color: #63839a; }
+.rail-scene .clouds text { font-size: 16px; color: #89a2b6; }

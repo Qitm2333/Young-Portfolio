@@ -22,9 +22,50 @@ const engine = [
   '   (O)   (O)  (o) \\_ ',
 ];
 const smoke = ['.', '°', 'o', 'O', '˚', '·'];
+// Thin lines of cloud part around the moon. Keep the punctuation on a
+// fixed grid so that the edge of the moon stays round at mobile sizes.
+function WinterSky() {
+  const stars = [[-484,-403,26],[-420,-286,17],[-342,-330,32],[-45,-341,20],[59,-434,32],
+    [162,-299,23],[252,-377,16],[331,-424,26],[406,-334,36],[480,-395,15],[600,-287,28],[-645,-412,23]];
+  return <g className="winter-sky">
+    <g transform="translate(-185 -378)">
+      <Print x={-75} y={-65} size={25} tone="full-moon" lines={[
+        '   .--.   ', '  /    \\  ', ' |      | ', ' |      | ', '  \\    /  ', '   ‘--’   ',
+      ]} />
+      {[-48,-33,-18,-3,12,27,42].map((y,i) => {
+        const edge = 15 + Math.sqrt(67 ** 2 - y ** 2);
+        return <g key={y} className="clouds">
+          <text x={-edge} y={y} style={{textAnchor: 'end'}}>{'·'.repeat([28,37,40,32,21,28,15][i])}</text>
+          <text x={edge} y={y}>{'·'.repeat([38,64,71,51,39,18,23][i])}</text>
+        </g>;
+      })}
+    </g>
+    {stars.map(([x,y,size],i) => <text key={i} x={x} y={y} style={{fontSize:size}}>{['☆','°','✧','+'][i%4]}</text>)}
+  </g>;
+}
+
+const station = [
+  '      /\\______',
+  '     /  \\     \\',
+  '    /_()_\\_____\\',
+  '     |   |     |',
+  '     | # | # # |',
+  '     |___|_____|',
+  '     | _ |     |',
+  '     ||@|| # # |',
+  ' ____||_||_____|_',
+];
+
+function Platform() {
+  return <g className="platform" transform="translate(605 53)">
+    <path className="paper" d="M57 54L95 -6H180L222 54H211V185H69V54Z" />
+    <Print x={0} y={0} size={23} tone="station" lines={station} />
+  </g>;
+}
+
 export function Train() {
   return <g className="village rail-scene" aria-hidden="true">
-    <Print x={-336} y={-383} size={29} tone="moon" lines={['  .--.'," /  .’", '|  (  ', ' \\  ’.', '  ‘--’']} />
+    <WinterSky />
     <Track speed={12} span={1100}>
       <Print x={-550} y={-268} size={32} tone="ridge" lines={ridge} />
     </Track>
@@ -36,7 +77,16 @@ export function Train() {
       <Print x={253} y={-136} size={15} tone="distant" lines={pine} />
       <Print x={404} y={-178} size={21} tone="distant" lines={pine} />
     </Track>
+    <Track speed={86} span={1840}>
+      <g transform="translate(-82 -10)">
+        <path className="paper" d="M65 104L145 38H275V-2H315V38H371L423 105V201H81V105Z" />
+        <Print x={0} y={0} size={27} tone="cabin" lines={cabin} />
+      </g>
+      <Print x={621} y={-20} size={21} tone="fir" lines={pine} />
+      <Print x={-527} y={-39} size={23} tone="fir" lines={pine} />
+    </Track>
     <g className="locomotive">
+      <path className="paper" d="M-578 143H97V120H218V158H321V120H355V158H389V229H-578Z" />
       <Print x={-589} y={147} size={26} tone="coach" lines={carriage} />
       <Print x={-246} y={147} size={26} tone="coach" lines={carriage} />
       <Print x={97} y={123} size={26} tone="engine" lines={engine} />
@@ -45,6 +95,7 @@ export function Train() {
     <Track speed={157} span={1080}>
       <Print x={-540} y={232} size={25} tone="tracks" lines={['='.repeat(72), ' |  '.repeat(18)]} />
     </Track>
+    <Track speed={179} span={2130}><Platform /></Track>
     <Track speed={218} span={1590}>
       <Print x={-608} y={311} size={31} tone="fence" lines={[' | | | | | | | | |', '-+-+-+-+-+-+-+-+-+', ' | | | | | | | | |']} />
       <Print x={-135} y={343} size={26} tone="fir" lines={['    /\\    /\\', '   /..\\  /  \\',' _/_  _\\/ *  \\__','/   \\/    \\    \\']} />

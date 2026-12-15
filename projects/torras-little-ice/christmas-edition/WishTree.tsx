@@ -38,7 +38,7 @@ export function WishTree({ night, landscape, paused, reduced, seek, onWish, next
 }) {
   const host = useRef<HTMLElement>(null);
   const star = useRef<SVGGElement>(null);
-  const pitch = night ? (landscape ? 50 : 58) : (landscape ? 81 : 85);
+  const pitch = night ? (landscape ? 46 : 54) : (landscape ? 81 : 85);
   const extent = night ? 9 : 5;
   const draw = useRef<(time: number) => void>(() => {});
   const clock = useArtClock({ active: true, paused, reduced, seek, initialTime: seek,
@@ -64,8 +64,10 @@ export function WishTree({ night, landscape, paused, reduced, seek, onWish, next
       }
       snow(time);
       illuminate?.(time, reduced);
-      const pulse = reduced ? 1 : .96 + .08 * Math.sin(time * Math.PI / 1200);
-      set(star.current!, 'transform', 'scale(' + pulse + ')');
+      if (!night) {
+        const pulse = reduced ? 1 : .96 + .08 * Math.sin(time * Math.PI / 1200);
+        set(star.current!, 'transform', 'scale(' + pulse + ')');
+      }
       rows.forEach(row => {
         const edge = row.paint(time, reduced) + 24;
         set(row.left, 'transform', 'translate(' + -edge + ' 0)');
@@ -108,7 +110,10 @@ export function WishTree({ night, landscape, paused, reduced, seek, onWish, next
           <g className={i % 2 ? 'right' : 'right column-copy-italic'}><text dominantBaseline="central"><tspan className={i % 3 === 1 ? 'column-copy-tone-1' : 'column-copy-tone-0'}>{right}</tspan></text></g>
         </g>
       </g>)}
-      <path transform={`translate(0 ${pitch * extent})`} d="M-14-27v54 M0-27v54 M14-27v54" stroke="currentColor" strokeWidth="2.2" />
+      {night ? <g className="tree-ending" textAnchor="middle">
+        <text y={pitch * 9.5}>||||</text>
+        <text y={pitch * 11} style={{fontSize: pitch * .8}}><tspan fill="#abeb44">// </tspan><tspan fill="#ff4178">MERRY </tspan><tspan fill="#49dff8">CHRIST</tspan><tspan fill="#ffb93b">MAS</tspan><tspan fill="#abeb44"> *</tspan></text>
+      </g> : <path transform={`translate(0 ${pitch * extent})`} d="M-14-27v54 M0-27v54 M14-27v54" stroke="currentColor" strokeWidth="2.2" />}
     </svg>
   </section>;
 }

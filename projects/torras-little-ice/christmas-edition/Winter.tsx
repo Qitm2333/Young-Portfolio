@@ -27,36 +27,29 @@ export function snowClock(host: Element, width: number, height: number, clearing
   return (time: number) => snow.forEach(paint => paint(time));
 }
 
-const sparks = ['·', '⁺', '·', '/', '*', '·', '×', '·', '|', '˚', '·', '˙'];
+// A fixed six-stroke asterisk. Only the tiny surrounding points change in brightness.
 export function Sparkler() {
   return <g className="sparkler" aria-hidden="true">
-    <defs><radialGradient id="ember"><stop stopColor="#fffed0" stopOpacity=".92" />
-      <stop offset=".14" stopColor="#ffd342" stopOpacity=".56" />
-      <stop offset=".45" stopColor="#ffae14" stopOpacity=".16" />
-      <stop offset="1" stopColor="#f79800" stopOpacity="0" /></radialGradient></defs>
-    <circle r="99" fill="url(#ember)" />
-    <g className="sparks">{range(15).map(i => <text key={i} fontSize={12 + noise(i) * 13}
-      fill={['#fffac0','#ffc134','#fff2a4','#ffae39'][i % 4]}>{sparks[i % sparks.length]}</text>)}</g>
-    <text className="star-core" x="0" y="-9">*</text>
+    <defs>
+      <radialGradient id="starlight">
+        <stop stopColor="#ffe9a1" stopOpacity=".46" />
+        <stop offset=".18" stopColor="#ffbf31" stopOpacity=".22" />
+        <stop offset=".52" stopColor="#ffb300" stopOpacity=".055" />
+        <stop offset="1" stopColor="#ffb300" stopOpacity="0" />
+      </radialGradient>
+      <linearGradient id="ray" x1="0" x2="0" y1="0" y2="1">
+        <stop stopColor="#ffcd56" stopOpacity="0" /><stop offset="1" stopColor="#ffd644" stopOpacity=".48" />
+      </linearGradient>
+    </defs>
+    <circle r="109" fill="url(#starlight)" />
+    {range(12).map(i => <path key={i} transform={'rotate(' + (i*30 + 14) + ')'}
+      d={'M0 -' + (38 + noise(i)*46) + 'L1 0H-1Z'} fill="url(#ray)" />)}
+    <g className="sparks" fill="#ffd856">{range(16).map(i => {
+      const a = i * 2.4, r = 37 + 55 * noise(i+18);
+      return <circle key={i} cx={Math.cos(a)*r} cy={Math.sin(a)*r*.7} r={.7 + noise(i)*1.5} />;
+    })}</g>
+    <path className="star-core" d="M0-26V26 M-22.52-13L22.52 13 M-22.52 13L22.52-13" stroke="#ffdf62" strokeWidth="8" />
   </g>;
-}
-export function sparkClock(host: Element) {
-  const jets = Array.from(host.querySelectorAll('.sparks text'), (node, i) => {
-    const lifetime = 1150 + noise(i + 41) * 1120;
-    return (ms: number) => {
-      const phase = noise(i + 24) + ms / lifetime;
-      const t = fraction(phase), seed = 123 * Math.floor(phase) + i;
-      const angle = noise(seed) * 2 * Math.PI;
-      const distance = 12 + (1 - (1 - t) ** 2) * (24 + 68 * noise(seed + 36));
-      const x = Math.cos(angle) * distance;
-      const streak = i % sparks.length === 8 ? 1 + .26 * (1 - t) : 1;
-      const y = Math.sin(angle) * distance + 28 * t * t;
-      const alpha = Math.min(1, t * 12) * (1 - t ** 2) * (.84 + .16 * Math.sin(ms / 174 + i));
-      set(node, 'opacity', (alpha * (y > 48 && Math.abs(x) < 83 ? .18 : 1)).toFixed(2));
-      set(node, 'transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + (angle * 180 / Math.PI + 90).toFixed(1) + ') scale(1 ' + streak.toFixed(2) + ')');
-    };
-  });
-  return (time: number) => jets.forEach(paint => paint(time));
 }
 
 // Individual type blocks share the same grid. The sky, roofs and tree line
