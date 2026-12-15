@@ -67,6 +67,12 @@ export const PROJECT_RESOURCES: Record<string, ProjectResourceDefinition> = {
     entry: 'projects/torras-little-ice/motion-edition/index.html',
     legacyEntries: [],
   },
+  'little-ice-christmas-edition': {
+    projectId: 'torras-little-ice',
+    title: { zh: '字里行间 · 圣诞特别版', en: 'Between the words · Christmas edition' },
+    entry: 'projects/torras-little-ice/christmas-edition/index.html',
+    legacyEntries: [],
+  },
 };
 
 export function getProjectResource(id: string) {

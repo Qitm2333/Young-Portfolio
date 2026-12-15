@@ -1,0 +1,103 @@
+import { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { projectCaseUrl, projectResourceUrl } from '../../../src/data/projectResources';
+import { Study, studies } from './Studies';
+import { WishTree, period, wishes } from './WishTree';
+import '../inline-notes/style.css';
+import '../motion-edition/style.css';
+import './style.css';
+
+const query = new URLSearchParams(location.search);
+const lang = query.get('lang') === 'zh' ? 'zh' : 'en';
+const zh = lang === 'zh';
+document.documentElement.lang = zh ? 'zh-CN' : 'en';
+const capture = query.get('capture') === '1';
+const initial = Math.max(0, studies.findIndex(item => item.id === query.get('study')));
+const start = query.has('time') ? Math.min(30000, Math.max(0, Number(query.get('time')) || 0)) : capture ? 0 : 3080;
+const media = matchMedia('(prefers-reduced-motion: reduce)');
+
+function App() {
+  const [ready, setReady] = useState(false);
+  const [landscape, setLandscape] = useState(query.get('format') === 'landscape');
+  const [paused, setPaused] = useState(query.get('paused') === '1');
+  const [reduced, setReduced] = useState(media.matches);
+  const [active, setActive] = useState(initial);
+  const selected = studies[active];
+  const night = selected.id === 'code';
+  const isWish = selected.id === 'wish' || night;
+  const [wish, setWish] = useState(Math.floor(start / period) % wishes.length);
+  const [scene, setScene] = useState({ time: start, revision: 0 });
+  const nextLabel = zh ? '下一份祝福' : 'Next wish';
+  const jump = (time: number) => setScene(prev => ({ time, revision: prev.revision + 1 }));
+  const select = (index: number) => {
+    setActive((index + studies.length) % studies.length);
+    setWish(0);
+    jump(paused ? 3300 : 0);
+  };
+  const next = () => jump(((wish + 1) % wishes.length) * period + (paused ? 3000 : 0));
+  const restart = () => { setPaused(false); jump(isWish ? wish * period : 0); };
+  useEffect(() => {
+    const fonts = ['300 48px "Weekday Mono"', '100 48px "Edition Thin"', 'italic 100 48px "Edition Thin"'];
+    void Promise.allSettled(fonts.map(font => document.fonts.load(font))).then(() => setReady(true));
+    const update = () => setReduced(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  useEffect(() => {
+    const handle = (event: KeyboardEvent) => {
+      if (event.target instanceof Element && event.target.closest('a,button,[role="button"]')) return;
+      if (event.code === 'Space' && !reduced) { event.preventDefault(); setPaused(value => !value); }
+      if (event.code === 'KeyR' && !reduced) restart();
+      if (event.target instanceof HTMLInputElement) return;
+      if (event.code === 'ArrowRight') select(active + 1);
+      if (event.code === 'ArrowLeft') select(active - 1);
+    };
+    window.addEventListener('keydown', handle);
+    return () => window.removeEventListener('keydown', handle);
+  }, [active, wish, paused, reduced]);
+  useEffect(() => {
+    if (capture) return;
+    const url = new URL(location.href);
+    url.searchParams.set('study', selected.id);
+    url.searchParams.set('format', landscape ? 'landscape' : 'portrait');
+    history.replaceState(null, '', url);
+  }, [selected, landscape]);
+  const format = landscape ? 'landscape' : 'portrait';
+  const record = new URLSearchParams({ lang, capture: '1', format, study: selected.id, time: String(isWish ? wish * period : 0) });
+  return <main className={'motion-edition festive edition-' + format + (capture ? ' edition-capture' : '')} data-night={night} data-ready={ready}>
+    {!capture && <>
+      <header className="edition-top">
+        <a className="edition-back" href={projectCaseUrl('torras-little-ice')}>↖ Little Ice <span>/ Studies & extensions</span></a>
+        <a className="edition-study-link" href={projectResourceUrl('little-ice-motion-edition', lang)!}>Motion edition ↗</a>
+      </header>
+      <div className="edition-intro">
+        <div><p className="edition-kicker">CHRISTMAS EDITION / 2026</p><h1>Between the words<span>.</span></h1></div>
+        <div className="edition-tools">
+          <div className="edition-formats">
+            <button aria-pressed={!landscape} onClick={() => setLandscape(false)}>3:4 <span>{zh ? '竖版' : 'Portrait'}</span></button>
+            <button aria-pressed={landscape} onClick={() => setLandscape(true)}>4:3 <span>{zh ? '横版' : 'Landscape'}</span></button>
+          </div>
+          <a href={'?' + record} target="_blank" rel="noreferrer">{zh ? '录制画面' : 'Capture'} ↗</a>
+        </div>
+      </div>
+    </>}
+    <div className="edition-stage">
+      {!capture && <nav className="study-tabs" aria-label={zh ? '圣诞习作' : 'Christmas studies'}>
+        {studies.map((item,i) => <button key={item.id} onClick={() => select(i)} aria-current={active === i ? 'page' : undefined}>
+          <span>0{i+1}</span>{item[lang]}</button>)}
+      </nav>}
+      <article className="motion-frame motion-plate" aria-label={isWish ? wishes[wish].join(' ') : selected[lang]}>
+        {ready && !isWish && <Study id={selected.id} key={scene.revision} landscape={landscape} paused={paused} reduced={reduced} seek={scene.time} />}
+        {ready && isWish && <WishTree night={night} key={scene.revision} landscape={landscape} paused={paused} reduced={reduced}
+          seek={scene.time} onWish={setWish} next={next} label={nextLabel} />}
+      </article>
+      {!capture && <footer className="edition-transport">
+        {isWish ? <div><span>0{wish + 1} / 03</span><button onClick={next}>{nextLabel} →</button></div> : <div><span>0{active + 1} / 04</span><button onClick={() => select(active + 1)}>{zh ? '下一张' : 'Next study'} →</button></div>}
+        {!reduced && <div><button onClick={() => setPaused(!paused)}>{paused ? (zh ? '播放' : 'Play') : (zh ? '暂停' : 'Pause')}</button>
+          <button onClick={restart}>{zh ? '重播' : 'Replay'}</button></div>}
+      </footer>}
+    </div>
+  </main>;
+}
+
+createRoot(document.getElementById('root')!).render(<App />);

@@ -1,0 +1,63 @@
+.festive {
+  --edition-accent: #286349;
+  --edition-secondary: #393d35;
+  --berry: #b1393e;
+}
+.festive .edition-intro h1 span, .wish-star { color: var(--berry); }
+.festive .column-row .berry { fill: var(--berry); }
+.festive .edition-kicker, .festive .edition-tools a, .festive .edition-study-link { color: var(--edition-accent); }
+.festive .edition-formats button:not([aria-pressed=true]) { color: #636a60; }
+.festive .edition-intro { margin: 20px 0 10px; }
+.festive .motion-plate { position: relative; aspect-ratio: 3 / 4; }
+.festive.edition-landscape .motion-plate { aspect-ratio: 4 / 3; }
+.festive .edition-transport { margin-top: 5px; color: #48564b; font-size: 11px; }
+.festive button:hover, .festive a:hover { color: var(--berry); }
+.wish-star { cursor: pointer; touch-action: manipulation; }
+.wish-star:focus-visible { outline: 2px solid var(--edition-accent); }
+
+@media (max-width: 760px) {
+  .festive .edition-intro { gap: 8px; margin-bottom: 12px; }
+}
+
+.festive .study-tabs { display: flex; justify-content: space-between; gap: 6px; margin: 0 auto 14px; }
+.study-tabs button { font-size: 11px; color: #596355; min-height: 36px; border-bottom: 1px solid transparent; }
+.study-tabs span { font-size: 9px; color: #697768; margin-right: 7px; }
+.study-tabs button[aria-current=page] { color: #242820; border-color: var(--edition-accent); }
+.festive .edition-stage { --room: max(360px, 75dvh - 191px); }
+@media (min-width: 761px) {
+  .festive:not(.edition-capture).edition-portrait .edition-stage { width: min(100%,640px,var(--room)); }
+  .festive:not(.edition-capture).edition-landscape .edition-stage { width: min(100%,960px,max(480px,133.333dvh - 340px)); }
+}
+@media(max-width:540px) { .study-tabs span { display:block; text-align:left; margin-bottom:3px; } .study-tabs button { font-size:10px; } }
+.specimen text { fill: currentColor; font: 300 48px 'Weekday Mono', monospace; letter-spacing: -.065em; white-space: pre; text-anchor: middle; dominant-baseline: central; }
+.specimen .soft, .specimen .slant, .specimen .mist { font: 100 48px 'Edition Thin',monospace; color: #60695d; }
+.specimen .slant { font-style: italic; }
+.specimen .mist { color:#abb3aa; }
+.specimen .door { color: var(--berry); }
+.specimen .gold { color: #b0791c; }
+.specimen .ink { color: var(--edition-ink); }
+.specimen .pine { color: var(--edition-accent); }
+
+.village text { font: 300 30px 'Weekday Mono', monospace; text-anchor: start; letter-spacing: 0; }
+.village .ridge { color: #a4b9c6; }
+.village .distant { color: #86a89a; }
+.village .moon, .village .paint { color: #ce4040; fill: currentColor; }
+.village .fir { color: #127457; }
+.village .smoke, .village .fence, .village .trail { color: #65899b; }
+.village .cabin { color: #253d55; }
+.village .window { fill: #e18518; }
+.snowfall, .sparkler { pointer-events: none; }
+.snowfall text { fill: currentColor; color: #5487a0; text-anchor: middle; dominant-baseline: central; font-family: 'Weekday Mono', monospace; }
+.festive[data-night=true] { --edition-paper: #101919; --edition-ink: #bcded6; --edition-accent: #69d69a; --edition-secondary: #ffda73; }
+.festive[data-night=true] .motion-plate::after { opacity: .095; mix-blend-mode: soft-light; }
+.festive[data-night=true] .column-side-copy { opacity: .23; }
+.festive[data-night=true] .column-copy-tone-1 { opacity: .72; }
+.festive[data-night=true] .snowfall text { color: #9eb5a5; font-size: 16px !important; }
+.festive[data-night=true] .fold { filter: drop-shadow(0 0 6px #68efac33); }
+.festive[data-night=true] .bulb { fill: currentColor; text-shadow: 0 0 8px currentColor; }
+.hue-0 { color:#ffda56; } .hue-1 { color:#ff5b88; } .hue-2 { color:#5be7fa; }
+.hue-3 { color:#a6ef6a; } .hue-4 { color:#ff9851; } .hue-5 { color:#bc90ff; } .hue-6 { color:#48eca0; }
+.sparkler text { dominant-baseline: central; text-anchor: middle; font-family: 'Weekday Mono', monospace; }
+.sparkler .sparks text { stroke: currentColor; stroke-width: .7; color: #ffcf57; }
+.sparkler .star-core { fill: #fffac2; font-size: 128px; stroke: #ffdf65; stroke-width: 3px; text-shadow: 0 0 12px #ffe056, 0 0 32px #ffb812; }
+body:has(.edition-capture[data-night=true]) { background: #101919; }

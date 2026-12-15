@@ -1,0 +1,74 @@
+import { useId, type ReactNode } from 'react';
+import { REST_HEX_EXTENTS } from '../hex-flow/motion';
+import { columnCubeOutline } from '../motion-edition/columnCube';
+import { createColumnRowScore } from '../motion-edition/ColumnEdition';
+import { CUBE_OPEN_SPIN_DURATION, openingSpin } from '../playground/cubeSpin';
+
+const scale = .43;
+export function set(node: Element, key: string, value: string) {
+  if (node.getAttribute(key) !== value) node.setAttribute(key, value);
+}
+
+// The outer group supplies the baseline. A fold can contain several editions
+// of its text; switching the active one happens while the cube is closed.
+export function Fold({ children, delay = 0, tone = '' }: { children: ReactNode; delay?: number; tone?: string }) {
+  const id = useId();
+  return <g className={'fold ' + tone} data-delay={delay}>
+    <defs><path id={id} /><clipPath id={id + '-clip'}><rect y="-38" height="76" width="0" /></clipPath></defs>
+    <g transform={'scale(' + scale + ')'} stroke="currentColor" strokeWidth={2.2 / scale} strokeLinecap="round" strokeLinejoin="round" fill="none">
+      <path className="fold-cube" />
+      <g className="fold-pair"><use href={'#' + id} /><use href={'#' + id} transform="rotate(180)" /></g>
+    </g>
+    <g clipPath={'url(#' + id + '-clip)'}>{children}</g>
+  </g>;
+}
+
+export function prepareFold(group: SVGGElement, period: number, holdExtra = 0) {
+  const texts = Array.from(group.querySelectorAll<SVGTextElement>('text'));
+  const cube = group.querySelector('.fold-cube')!, pair = group.querySelector('.fold-pair')!;
+  const path = group.querySelector('defs path')!, clip = group.querySelector('rect')!;
+  const scores = texts.map(text => {
+    const motion = createColumnRowScore(text.getComputedTextLength());
+    const close = motion.closeAt + holdExtra;
+    const contact = motion.contactAt + holdExtra;
+    const coastTime = (period - contact) / 1000;
+    const repeat = openingSpin(motion.coast.angleAt(coastTime), motion.coast.speedAt(coastTime),
+      2 * Math.PI * 4000 / 720, Math.PI / 2);
+    return { ...motion, close, contact, repeat };
+  });
+  const delay = Number(group.dataset.delay);
+  let selected = -1;
+  return (time: number, still: boolean) => {
+    const elapsed = time - delay;
+    const cycle = Math.max(0, Math.floor(elapsed / period));
+    const age = elapsed - cycle * period;
+    const index = (still ? Math.floor(time / period) : cycle) % texts.length;
+    if (selected !== index) {
+      selected = index;
+      texts.forEach((text, i) => set(text, 'visibility', i === index ? 'visible' : 'hidden'));
+    }
+    const score = scores[index];
+    const open = still || (age >= CUBE_OPEN_SPIN_DURATION && age < score.contact);
+    set(cube, 'visibility', open ? 'hidden' : 'visible');
+    set(pair, 'visibility', open ? 'visible' : 'hidden');
+    let extension = 0;
+    if (open) {
+      const pose = still ? score.sampler.frame('open', score.sampler.openDuration)
+        : age < score.close ? score.sampler.frame('open', age - CUBE_OPEN_SPIN_DURATION)
+        : score.sampler.frame('close', age - score.close);
+      set(path, 'd', pose.path);
+      const half = Math.max(0, pose.innerEdge * scale - 4);
+      set(clip, 'x', String(-half));
+      set(clip, 'width', String(half * 2));
+      extension = pose.extension;
+    } else {
+      const previous = scores[(index + scores.length - 1) % scores.length];
+      const angle = age < 0 ? 0 : age >= score.contact ? score.coast.angleAt((age - score.contact) / 1000)
+        : cycle === 0 ? score.spin.angleAt(age / CUBE_OPEN_SPIN_DURATION)
+        : previous.repeat.angleAt(age / CUBE_OPEN_SPIN_DURATION);
+      set(cube, 'd', columnCubeOutline(angle));
+      set(clip, 'width', '0');
+    }
+    return (REST_HEX_EXTENTS.halfWidth + extension) * scale;
+  };
+}
