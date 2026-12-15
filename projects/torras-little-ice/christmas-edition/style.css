@@ -3,7 +3,7 @@
   --edition-secondary: #393d35;
   --berry: #b1393e;
 }
-.festive .edition-intro h1 span, .wish-star { color: var(--berry); }
+.festive .edition-intro h1 span, .star-art { color: var(--berry); }
 .festive .column-row .berry { fill: var(--berry); }
 .festive .edition-kicker, .festive .edition-tools a, .festive .edition-study-link { color: var(--edition-accent); }
 .festive .edition-formats button:not([aria-pressed=true]) { color: #636a60; }
@@ -50,14 +50,15 @@
 .snowfall text { fill: currentColor; color: #5487a0; text-anchor: middle; dominant-baseline: central; font-family: 'Weekday Mono', monospace; }
 .festive[data-night=true] { --edition-paper: #101919; --edition-ink: #bcded6; --edition-accent: #69d69a; --edition-secondary: #ffda73; }
 .festive[data-night=true] .motion-plate::after { opacity: .095; mix-blend-mode: soft-light; }
-.festive[data-night=true] .column-side-copy { opacity: .23; }
-.festive[data-night=true] .column-copy-tone-1 { opacity: .72; }
-.festive[data-night=true] .snowfall text { color: #9eb5a5; font-size: 16px !important; }
-.festive[data-night=true] .fold { filter: drop-shadow(0 0 6px #68efac33); }
-.festive[data-night=true] .bulb { fill: currentColor; text-shadow: 0 0 8px currentColor; }
-.hue-0 { color:#ffda56; } .hue-1 { color:#ff5b88; } .hue-2 { color:#5be7fa; }
-.hue-3 { color:#a6ef6a; } .hue-4 { color:#ff9851; } .hue-5 { color:#bc90ff; } .hue-6 { color:#48eca0; }
+.festive[data-night=true] .strands .column-row { color: #4fa579; }
+.festive[data-night=true] .strands text { letter-spacing: -.043em; }
 .sparkler text { dominant-baseline: central; text-anchor: middle; font-family: 'Weekday Mono', monospace; }
 .sparkler .sparks text { stroke: currentColor; stroke-width: .7; color: #ffcf57; }
-.sparkler .star-core { fill: #fffac2; font-size: 128px; stroke: #ffdf65; stroke-width: 3px; text-shadow: 0 0 12px #ffe056, 0 0 32px #ffb812; }
+.sparkler .star-core { fill: #fffac2; font-size: 91px; stroke: #ffdf65; stroke-width: 3px; text-shadow: 0 0 9px #ffe056, 0 0 21px #ffb812; }
 body:has(.edition-capture[data-night=true]) { background: #101919; }
+
+.rail-scene .engine, .rail-scene .coach { color: #b43233; }
+.rail-scene .engine { color: #862836; }
+.rail-scene .steam, .rail-scene .tracks { color: #577689; }
+.rail-scene .cabin { color: #50726c; }
+@media (max-width: 385px) { .study-tabs { flex-wrap: wrap; } .study-tabs button { font-size: 9px; } }

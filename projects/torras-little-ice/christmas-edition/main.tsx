@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { projectCaseUrl, projectResourceUrl } from '../../../src/data/projectResources';
 import { Study, studies } from './Studies';
+import { strands } from './Night';
 import { WishTree, period, wishes } from './WishTree';
 import '../inline-notes/style.css';
 import '../motion-edition/style.css';
@@ -84,15 +85,15 @@ function App() {
     <div className="edition-stage">
       {!capture && <nav className="study-tabs" aria-label={zh ? '圣诞习作' : 'Christmas studies'}>
         {studies.map((item,i) => <button key={item.id} onClick={() => select(i)} aria-current={active === i ? 'page' : undefined}>
-          <span>0{i+1}</span>{item[lang]}</button>)}
+          <span>{item.number}</span>{item[lang]}</button>)}
       </nav>}
-      <article className="motion-frame motion-plate" aria-label={isWish ? wishes[wish].join(' ') : selected[lang]}>
+      <article className="motion-frame motion-plate" aria-label={isWish ? (night ? strands : wishes)[wish].join(' ') : selected[lang]}>
         {ready && !isWish && <Study id={selected.id} key={scene.revision} landscape={landscape} paused={paused} reduced={reduced} seek={scene.time} />}
         {ready && isWish && <WishTree night={night} key={scene.revision} landscape={landscape} paused={paused} reduced={reduced}
           seek={scene.time} onWish={setWish} next={next} label={nextLabel} />}
       </article>
       {!capture && <footer className="edition-transport">
-        {isWish ? <div><span>0{wish + 1} / 03</span><button onClick={next}>{nextLabel} →</button></div> : <div><span>0{active + 1} / 04</span><button onClick={() => select(active + 1)}>{zh ? '下一张' : 'Next study'} →</button></div>}
+        {isWish ? <div><span>0{wish + 1} / 03</span><button onClick={next}>{nextLabel} →</button></div> : <div><span>{selected.number} / 04</span><button onClick={() => select(active + 1)}>{zh ? '下一张' : 'Next study'} →</button></div>}
         {!reduced && <div><button onClick={() => setPaused(!paused)}>{paused ? (zh ? '播放' : 'Play') : (zh ? '暂停' : 'Pause')}</button>
           <button onClick={restart}>{zh ? '重播' : 'Replay'}</button></div>}
       </footer>}

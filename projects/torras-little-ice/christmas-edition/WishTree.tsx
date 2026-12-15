@@ -2,7 +2,9 @@ import { useLayoutEffect, useRef } from 'react';
 import { useArtClock } from '../inline-notes/useArtClock';
 import { Fold, prepareFold, set } from './fold';
 
-import { Snow, Sparkler, snowClock, sparkClock } from './Winter';
+import { Snow, Sparkler, snowClock } from './Winter';
+
+import { Strands, nightClock } from './Night';
 
 export const wishes = [
   ['we', 'wish', 'you a', '< merry >', 'christmas,', '✧(｡•ᴗ•｡)✧', 'warm hands,', 'a full table', '& time together.'],
@@ -36,7 +38,8 @@ export function WishTree({ night, landscape, paused, reduced, seek, onWish, next
 }) {
   const host = useRef<HTMLElement>(null);
   const star = useRef<SVGGElement>(null);
-  const pitch = landscape ? 81 : 85;
+  const pitch = night ? (landscape ? 50 : 58) : (landscape ? 81 : 85);
+  const extent = night ? 9 : 5;
   const draw = useRef<(time: number) => void>(() => {});
   const clock = useArtClock({ active: true, paused, reduced, seek, initialTime: seek,
     paint: time => draw.current(time), stats: host });
@@ -44,14 +47,13 @@ export function WishTree({ night, landscape, paused, reduced, seek, onWish, next
   useLayoutEffect(() => {
     const stage = host.current!;
     const snow = snowClock(stage, landscape ? 1440 : 1080, landscape ? 1080 : 1440, 136);
-    const sparkle = sparkClock(stage);
-    const rows = Array.from(stage.querySelectorAll<SVGGElement>('.column-row'), group => {
+    const illuminate = night ? nightClock(stage, period) : null;
+    const rows = night ? [] : Array.from(stage.querySelectorAll<SVGGElement>('.column-row'), group => {
       return {
         paint: prepareFold(group.querySelector<SVGGElement>('.fold')!, period, 800),
         left: group.querySelector('.left')!, right: group.querySelector('.right')!,
       };
     });
-    const bulbs = Array.from(stage.querySelectorAll<SVGTSpanElement>('.bulb'));
     let last = -1;
     draw.current = time => {
       const index = Math.floor(time / period) % wishes.length;
@@ -61,11 +63,7 @@ export function WishTree({ night, landscape, paused, reduced, seek, onWish, next
         onWish(index);
       }
       snow(time);
-      sparkle(time);
-      bulbs.forEach((light, i) => {
-        const wave = Math.sin(time / 350 - i * 1.26);
-        set(light, 'opacity', (.88 + .12 * wave).toFixed(2));
-      });
+      illuminate?.(time, reduced);
       const pulse = reduced ? 1 : .96 + .08 * Math.sin(time * Math.PI / 1200);
       set(star.current!, 'transform', 'scale(' + pulse + ')');
       rows.forEach(row => {
@@ -81,35 +79,36 @@ export function WishTree({ night, landscape, paused, reduced, seek, onWish, next
   const height = landscape ? 1080 : 1440;
   return <section ref={host} className="edition-column">
     <svg className="column-field" viewBox={[-width / 2, -height / 2, width, height].join(' ')}>
-      <g className="column-side-copy column-margin-copy" aria-hidden="true">
+      {!night && <g className="column-side-copy column-margin-copy" aria-hidden="true">
         {margins.map((text, i) => <text key={i} x={-850 - (i % 3) * 107} y={(i < 3 ? i - 8 : i + 3) * pitch}
           className={i % 2 ? 'column-copy-italic' : undefined} dominantBaseline="central"><tspan className="column-copy-tone-0">{text}</tspan></text>)}
-      </g>
+      </g>}
       {!night && [[-5, 'on this quiet night, make a', 'wish before the sky clears.'],
         [5, 'all the way back, right here', 'at home, where the light is.']].map(([n,left,right]) =>
           <g key={n} className="column-side-copy column-margin-copy" transform={'translate(0 ' + Number(n) * pitch + ')'} aria-hidden="true">
             <text x={-55} textAnchor="end" dominantBaseline="central"><tspan className="column-copy-tone-0">{left}</tspan></text>
             <text x={55} className="column-copy-italic" dominantBaseline="central"><tspan className="column-copy-tone-0">{right}</tspan></text>
           </g>)}
-      <Snow count={night ? 43 : 62} />
-      <g className="wish-star" transform={`translate(0 ${-5 * pitch})`} tabIndex={0} role="button" aria-label={label}
-        onClick={next} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } }}>
-        <circle r="67" fill="transparent" />
+      {!night && <Snow count={62} />}
+      <g aria-hidden="true" pointerEvents="none" className="star-art" transform={'translate(0 ' + -extent * pitch + ')'}>
         <g ref={star}>{night ? <Sparkler /> : <path d="M0-34Q3-6 25-23Q8-3 34 0Q8 3 25 23Q3 6 0 34Q-3 6-25 23Q-8 3-34 0Q-8-3-25-23Q-3-6 0-34" fill="currentColor" />}</g>
       </g>
-      {surroundings.map(([left, right], i) => <g key={i} className={'column-row' + (i === 5 ? ' column-face' : '')}
+      <g className="wish-star" transform={`translate(0 ${-extent * pitch})`} tabIndex={0} role="button" aria-label={label}
+        onClick={next} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } }}>
+        <circle r="67" fill="transparent" />
+      </g>
+      {night ? <Strands pitch={pitch} /> : surroundings.map(([left, right], i) => <g key={i} className={'column-row' + (i === 5 ? ' column-face' : '')}
         transform={`translate(0 ${(i - 4) * pitch})`}>
         <Fold delay={180 + i * 135}>
           {wishes.map((lines, j) => <text key={j} className={i === 4 ? 'branch berry' : 'branch'}
-            dominantBaseline="central" textAnchor="middle">{night && i !== 5 ? lines[i].split(/( +)/).map((word,k) =>
-              <tspan key={k} className={word.trim() ? 'bulb hue-' + (([0, 3, 2, 6, 1, 0, 4, 5, 2][i] + k / 2) % 7) : undefined}>{word}</tspan>) : lines[i]}</text>)}
+            dominantBaseline="central" textAnchor="middle">{lines[i]}</text>)}
         </Fold>
         <g className="column-side-copy" aria-hidden="true">
           <g className="left"><text dominantBaseline="central" textAnchor="end"><tspan className={i % 3 === 2 ? 'column-copy-tone-1' : 'column-copy-tone-0'}>{left}</tspan></text></g>
           <g className={i % 2 ? 'right' : 'right column-copy-italic'}><text dominantBaseline="central"><tspan className={i % 3 === 1 ? 'column-copy-tone-1' : 'column-copy-tone-0'}>{right}</tspan></text></g>
         </g>
       </g>)}
-      <path transform={`translate(0 ${pitch * 5})`} d="M-14-27v54 M0-27v54 M14-27v54" stroke="currentColor" strokeWidth="2.2" />
+      <path transform={`translate(0 ${pitch * extent})`} d="M-14-27v54 M0-27v54 M14-27v54" stroke="currentColor" strokeWidth="2.2" />
     </svg>
   </section>;
 }

@@ -34,24 +34,24 @@ export function Sparkler() {
       <stop offset=".14" stopColor="#ffd342" stopOpacity=".56" />
       <stop offset=".45" stopColor="#ffae14" stopOpacity=".16" />
       <stop offset="1" stopColor="#f79800" stopOpacity="0" /></radialGradient></defs>
-    <circle r="144" fill="url(#ember)" />
-    <g className="sparks">{range(96).map(i => <text key={i} fontSize={14 + noise(i) * 23}
+    <circle r="99" fill="url(#ember)" />
+    <g className="sparks">{range(15).map(i => <text key={i} fontSize={12 + noise(i) * 13}
       fill={['#fffac0','#ffc134','#fff2a4','#ffae39'][i % 4]}>{sparks[i % sparks.length]}</text>)}</g>
     <text className="star-core" x="0" y="-9">*</text>
   </g>;
 }
 export function sparkClock(host: Element) {
   const jets = Array.from(host.querySelectorAll('.sparks text'), (node, i) => {
-    const lifetime = 480 + noise(i + 41) * 1010;
+    const lifetime = 1150 + noise(i + 41) * 1120;
     return (ms: number) => {
       const phase = noise(i + 24) + ms / lifetime;
       const t = fraction(phase), seed = 123 * Math.floor(phase) + i;
       const angle = noise(seed) * 2 * Math.PI;
-      const distance = 18 + (1 - (1 - t) ** 2) * (48 + 163 * noise(seed + 36));
+      const distance = 12 + (1 - (1 - t) ** 2) * (24 + 68 * noise(seed + 36));
       const x = Math.cos(angle) * distance;
-      const streak = i % sparks.length === 8 ? 1 + 1.15 * (1 - t) : 1;
-      const y = Math.sin(angle) * distance + 69 * t * t;
-      const alpha = Math.min(1, t * 12) * (1 - t ** 2) * (.84 + .16 * Math.sin(ms / 54 + i));
+      const streak = i % sparks.length === 8 ? 1 + .26 * (1 - t) : 1;
+      const y = Math.sin(angle) * distance + 28 * t * t;
+      const alpha = Math.min(1, t * 12) * (1 - t ** 2) * (.84 + .16 * Math.sin(ms / 174 + i));
       set(node, 'opacity', (alpha * (y > 48 && Math.abs(x) < 83 ? .18 : 1)).toFixed(2));
       set(node, 'transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + (angle * 180 / Math.PI + 90).toFixed(1) + ') scale(1 ' + streak.toFixed(2) + ')');
     };
@@ -61,12 +61,12 @@ export function sparkClock(host: Element) {
 
 // Individual type blocks share the same grid. The sky, roofs and tree line
 // overlap like successive impressions on paper, without a raster illustration.
-function Print({ x, y, size, lines, tone }: { x: number; y: number; size: number; lines: string[]; tone: string }) {
+export function Print({ x, y, size, lines, tone }: { x: number; y: number; size: number; lines: string[]; tone: string }) {
   return <g className={tone}>{lines.map((line,i) => <text key={i} x={x} y={y + i * size * .93} style={{ fontSize: size }}>
     {line.split(/([#@*]+)/).map((run,j) => <tspan key={j} className={run.startsWith('#') ? 'window' : run.startsWith('@') ? 'paint' : undefined}>{run}</tspan>)}
   </text>)}</g>;
 }
-const cabin = [
+export const cabin = [
   '                  __      ',
   '                 |  |     ',
   '        /\\_______|  |__   ',
@@ -78,8 +78,8 @@ const cabin = [
   '     | |@@| | |#| |#|  | ',
   '_____|_|@@|_|__________|___',
 ];
-const pine = ['     *     ','    /\\     ','   /..\\    ','  /_  _\\   ','   / *\\    ','  / .  \\   ',' /__  __\\  ','  /  . \\   ',' / .  * \\  ','/________\\ ','    ||     '];
-const ridge = ['          .                 /\\               .           ',
+export const pine = ['     *     ','    /\\     ','   /..\\    ','  /_  _\\   ','   / *\\    ','  / .  \\   ',' /__  __\\  ','  /  . \\   ',' / .  * \\  ','/________\\ ','    ||     '];
+export const ridge = ['          .                 /\\               .           ',
  '             /\\            /  \\        /\\                 ',
  '       _    /  \\    /\\   / /\\ \\      /  \\      /\\         ',
  '    /\\/ \\__/ /\\ \\__/  \\_/     \\_\\____/ /\\ \\_  _/  \\___/\\  ',

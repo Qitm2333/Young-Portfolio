@@ -4,11 +4,14 @@ import { Fold, prepareFold, set } from './fold';
 
 import { Snow, snowClock, Village } from './Winter';
 
+import { Train, trainClock } from './Train';
+
 export const studies = [
-  { id: 'home', zh: '灯还亮着', en: 'Still up' },
-  { id: 'lights', zh: '一串灯', en: 'In a blink' },
-  { id: 'wish', zh: '小小心愿', en: 'A little wish' },
-  { id: 'code', zh: '星火', en: 'Sparkler' },
+  { id: 'home', number: '01', zh: '灯还亮着', en: 'Still up' },
+  { id: 'train', number: '01-2', zh: '末班车', en: 'Last train' },
+  { id: 'lights', number: '02', zh: '一串灯', en: 'In a blink' },
+  { id: 'wish', number: '03', zh: '小小心愿', en: 'A little wish' },
+  { id: 'code', number: '04', zh: '星火', en: 'Sparkler' },
 ] as const;
 export type StudyId = typeof studies[number]['id'];
 const move = (x: number, y: number) => 'translate(' + x + ' ' + y + ')';
@@ -18,12 +21,12 @@ function Word({ children, delay, tone }: { children: ReactNode; delay: number; t
 function Line({ y, x = 0, children, gap = 16 }: { y: number; x?: number; children: ReactNode; gap?: number }) {
   return <g transform={move(x, y)} data-gap={gap}>{children}</g>;
 }
-function Home({ landscape }: { landscape: boolean }) {
+function Home({ landscape, train }: { landscape: boolean; train: boolean }) {
   return <>
-    <Village landscape={landscape} />
+    {train ? <Train /> : <Village landscape={landscape} />}
     <Snow count={78} />
     <Line y={landscape ? -486 : -555}><text className="soft">the last train</text><Word delay={40}>11:58</Word><text className="slant">just in time.</text></Line>
-    <Line y={landscape ? 480 : 551}><text className="slant">you’re</text><Word delay={1630} tone="door">still up</Word><text className="soft">for me.</text></Line>
+    <Line y={landscape ? 480 : 551}><text className="slant">{train ? 'one more' : 'you’re'}</text><Word delay={1630} tone="door">{train ? 'stop' : 'still up'}</Word><text className="soft">{train ? 'to go.' : 'for me.'}</text></Line>
   </>;
 }
 const lights = [
@@ -56,6 +59,7 @@ export function Study({ id, landscape, paused, reduced, seek }: {
     paint: time => draw.current(time), stats: host });
   useLayoutEffect(() => {
     const stage = host.current!;
+    const train = id === 'train' ? trainClock(stage) : null;
     const snow = snowClock(stage, landscape ? 1600 : 1080, landscape ? 815 : 970, 0);
     const rows = Array.from(stage.querySelectorAll<SVGGElement>('[data-gap]'), row => {
       const gap = Number(row.dataset.gap);
@@ -79,12 +83,13 @@ export function Study({ id, landscape, paused, reduced, seek }: {
       stage.dataset.time = String(time);
       rows.forEach(paint => paint(time));
       snow(time);
+      train?.(time);
     };
     draw.current(clock.current);
   }, [id, reduced, clock, landscape]);
   return <section ref={host} className={'edition-column specimen ' + id}>
     <svg className="column-field" viewBox={landscape ? '-800 -600 1600 1200' : '-540 -720 1080 1440'}>
-      {id==='home' ? <Home landscape={landscape} /> : <Lights />}
+      {id === 'lights' ? <Lights /> : <Home landscape={landscape} train={id === 'train'} />}
     </svg>
   </section>;
 }
