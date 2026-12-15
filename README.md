@@ -35,7 +35,7 @@ npm run build
 
 ## 社交发布图版
 
-Explore → Generative 新增「松散的联结 / Loose Connections」：从悬挂图形概念图延伸的互动平面动效实验，包含 Tab 01「悬挂练习」和 Tab 02「自由构成」。支持 3:4 / 4:3 两种画幅、背景印刷质感，以及涌流、环游、越界、相切四种构图与动态字母拼贴。独立入口为 `projects/loose-connections/`，项目详情复用同一个模块；见 [项目说明](projects/loose-connections/README.md)。
+Explore → Generative 的「连接 / Connection」是独立实验（`#/explore/connection`），展示六组 3:4 动态图版。网页视频和静帧位于 `public/experiments/connection/`；每幅图直达对应的 Motion Edition 参数，页尾保留最初的 Playground。原项目地址自动跳转至实验页。
 
 `projects/young-25/vibe-design/` 是“VibeDesign 的第一天”的独立动态画册，包含 8 张 1080 × 1440（3:4）图版。开发时访问 `/projects/young-25/vibe-design/`；构建后使用同一相对路径，叠加部署的基础路径。`?page=1&capture=1` 打开隐藏工具栏的单张录制画面。
 
@@ -51,7 +51,7 @@ Explore → Generative 新增「松散的联结 / Loose Connections」：从悬�
 src/data/projects/<project>.ts   每个作品的一份完整源记录
 src/data/projects/index.ts       显式登记与归档顺序
 src/data/projectCuration.ts      默认 Work 的精选顺序
-src/data/explorations.ts         探索编排，仅引用已有项目和模块
+src/data/explorations.ts         探索编排，引用已有项目或独立实验
 src/data/projectTags.ts          标签 ID、方向/内容分组、中英文名称
 src/data/projectResources.ts     项目实验、独立入口与兼容旧地址
 projects/<project>/             归属于案例的独立研究和视觉延展源文件
@@ -242,7 +242,7 @@ Work 的默认视图由 `components/WorkCollection.tsx` 渲染：Selected / 精�
 
 Work 与 Explore 的筛选共用 `components/CollectionFilters.tsx` 和 `collection-filters.css`：同样的间距、点击区域和选中下划线，手机端固定单行并横向滚动，不换行。Work 的筛选通过路由链接组织，Explore 保留按钮筛选。
 
-Explore 的双语编排放在 `src/data/explorations.ts`，每条由稳定 `id`、方向 `kind`、中英文标题/一句说明和 `source: { type: 'project', projectId }` 组成。作品记录是封面的唯一来源，浏览列表不从图库抽图，也不插入案例内的规范演示。Work 与 Explore 共用 `components/ProjectCover.tsx`，统一读取 `project.image`、解析部署路径、懒加载与 4:3 裁切。项目标题用正文无衬线，手写字体保留在页面标题与导航；Work 图标位于类型信息一行，长标题独占整行。`components/ExplorationSection.tsx` 为两套视觉共享展示与筛选，国际主义版另加自己的页面外壳。“片段 / Fragments”是筛选栏中的独立媒体视图，继续读取 `practice.ts`，不添加为空的项目方向；全部和动效列表底部不再追加练习集。`components/PracticeMasonry.tsx` 延续旧版 Practice 的随机编排和原始素材比例，两套视觉共用：桌面三列、手机两列，不再使用单播放器或数字选择器。素材顺序在本次页面加载内保持稳定；视频进入视口才加载并静音循环播放，离屏、页面隐藏或离开 Tab 时暂停；系统开启减少动态效果时提供手动播放控件。样式独立放在 `components/practice-masonry.css`。
+Explore 的双语编排放在 `src/data/explorations.ts`，每条由稳定 `id`、方向 `kind`、中英文标题/一句说明和 `source` 组成。项目使用 `{ type: 'project', projectId }` 引用作品封面，独立实验使用 `{ type: 'experiment', path, image }` 指定路由和封面，浏览列表不从图库抽图，也不插入案例内的规范演示。Work 与 Explore 共用 `components/ProjectCover.tsx`，统一读取 `project.image`、解析部署路径、懒加载与 4:3 裁切。项目标题用正文无衬线，手写字体保留在页面标题与导航；Work 图标位于类型信息一行，长标题独占整行。`components/ExplorationSection.tsx` 为两套视觉共享展示与筛选，国际主义版另加自己的页面外壳。“片段 / Fragments”是筛选栏中的独立媒体视图，继续读取 `practice.ts`，不添加为空的项目方向；全部和动效列表底部不再追加练习集。`components/PracticeMasonry.tsx` 延续旧版 Practice 的随机编排和原始素材比例，两套视觉共用：桌面三列、手机两列，不再使用单播放器或数字选择器。素材顺序在本次页面加载内保持稳定；视频进入视口才加载并静音循环播放，离屏、页面隐藏或离开 Tab 时暂停；系统开启减少动态效果时提供手动播放控件。样式独立放在 `components/practice-masonry.css`。
 
 长作品详情共用 `ProjectContents`，从 `sections` 自动生成目录，少于三个章节不展示。`hideTitle` 的延续内容和空标题不进入目录；标题前的章节序号从目录短标题中移除。锚点由 `projectChapters.ts` 根据项目 ID 与块序号生成，两套视觉和中英文使用相同目标；通过按钮滚动，不修改 HashRouter 路由。目录滚动时固定，桌面和手机都以当前章节与可展开列表呈现；选择章节后关闭列表，考虑固定栏偏移并把键盘焦点移到内容。样张异步变高时重新计算当前章节，遵循减少动态效果设置。
 

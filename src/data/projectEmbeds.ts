@@ -26,11 +26,6 @@ const studyPreviews: Record<keyof typeof PROJECT_STUDY_PANELS, string> = {
   'embedded-workflow': 'project-assets/op-embedded-studio/workflow.webp',
 };
 export const PROJECT_EMBEDS: Record<string, ProjectEmbedDefinition> = {
-  'loose-connections-playground': {
-    title: { zh: '松散的联结 · 互动实验', en: 'Loose Connections · Playground' },
-    entry: PROJECT_RESOURCES['loose-connections-playground'].entry, panel: 'playground',
-    height: { desktop: 960, mobile: 1040 }, preview: 'project-assets/loose-connections/cover.webp', allowDownloads: true,
-  },
   ...Object.fromEntries(Object.values(HARDWARE_PRODUCTS).flatMap(product =>
     ['market', 'interaction', 'sources'].map(panel => [`${product.projectId}-${panel}`, {
       title: { zh: `${product.name} · ${panel === 'market' ? '市场与竞品' : panel === 'interaction' ? '交互分析' : '资料来源'}`, en: `${product.name} · ${panel}` },

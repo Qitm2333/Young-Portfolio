@@ -1,5 +1,4 @@
 import type { ProjectRecord } from '../../../types';
-import looseConnections from './looseConnections';
 import torrasBigEye from './torrasBigEye';
 import torrasLittleIce from './torrasLittleIce';
 import ranvooBubble from './ranvooBubble';
@@ -31,7 +30,6 @@ import dev2 from './speaking-practice';
 
 /** One record per project. This list owns editorial order, never classification. */
 export const PROJECT_DATA: ProjectRecord[] = [
-  looseConnections,
   torrasBigEye,
   torrasLittleIce,
   ranvooBubble,

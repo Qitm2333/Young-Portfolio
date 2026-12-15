@@ -1,4 +1,5 @@
 import path from 'path';
+import { connectionPlayground, connectionStudio } from './src/data/connection';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { PROJECT_EMBEDS } from './src/data/projectEmbeds';
@@ -17,6 +18,8 @@ export default defineConfig(({ mode }) => {
       build: {
         rollupOptions: {
           input: {
+            connectionPlayground: path.resolve(__dirname, connectionPlayground),
+            connectionStudio: path.resolve(__dirname, connectionStudio),
             main: path.resolve(__dirname, 'index.html'),
             ...Object.fromEntries([...new Set([...Object.values(PROJECT_EMBEDS), ...Object.values(PROJECT_RESOURCES)].map(module => module.entry))]
               .map((entry, index) => [`projectStudy${index}`, path.resolve(__dirname, entry)])),

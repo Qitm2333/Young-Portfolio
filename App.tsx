@@ -5,6 +5,7 @@ import { Sidebar } from './components/Sidebar';
 import { HeroSection } from './components/HeroSection';
 import { PortfolioSection } from './components/PortfolioSection';
 import { ArticleSection } from './components/ArticleSection';
+import { connectionPath } from './src/data/connection';
 import { ExplorationSection } from './components/ExplorationSection';
 import { AiChat } from './components/AiChat';
 import { Mail, Github } from 'lucide-react';
@@ -36,7 +37,7 @@ function AppContent() {
   const getTabFromPath = (pathname: string) => {
     if (pathname === '/home' || pathname === '/') return 'dashboard';
     if (pathname.startsWith('/portfolio')) return 'portfolio';
-    if (pathname.startsWith('/articles') || pathname === '/explore') return 'explore';
+    if (pathname.startsWith('/articles') || pathname === '/explore' || pathname === connectionPath) return 'explore';
     if (pathname === '/contact') return 'contact';
     return 'dashboard';
   };
@@ -642,6 +643,7 @@ export default function App() {
   return (
     <HashRouter>
       <Routes>
+        <Route path="/portfolio/project/loose-connections" element={<Navigate to={connectionPath} replace />} />
         <Route path="/about" element={<Navigate to="/home" replace />} />
         <Route path="/*" element={<AppContent />} />
       </Routes>

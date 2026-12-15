@@ -1,7 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowUpLeft } from 'lucide-react';
-import { PROJECT_RESOURCES, projectCaseUrl } from '../../../src/data/projectResources';
+import { connectionPath } from '../../../src/data/connection';
 import { Cover } from './Cover';
 import { Wave } from './Wave.tsx';
 import './style.css';
@@ -9,7 +9,7 @@ import './style.css';
 const params = new URLSearchParams(location.search);
 const lang = params.get('lang') === 'en' ? 'en' : 'zh';
 document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
-document.title = PROJECT_RESOURCES['loose-connections-motion-edition'].title[lang];
+document.title = lang === 'en' ? 'Connection · Motion edition' : '连接 · 动态图版';
 
 const Hang = React.lazy(() => import('./Hang'));
 const Grow = React.lazy(() => import('./Grow'));
@@ -40,8 +40,8 @@ const Page = current.component;
 
 createRoot(document.getElementById('root')!).render(<>
   <header>
-    <a href={projectCaseUrl('loose-connections')}><ArrowUpLeft size={16} strokeWidth={1.5} />
-      {lang === 'en' ? 'Loose Connections' : '松散的联结'}
+    <a href={import.meta.env.BASE_URL + '#' + connectionPath}><ArrowUpLeft size={16} strokeWidth={1.5} />
+      {lang === 'en' ? 'Connection' : '连接'}
     </a>
     <span>{lang === 'en' ? 'Motion edition' : '动态图版'}</span>
   </header>

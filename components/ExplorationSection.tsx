@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { ConnectionGallery } from './ConnectionGallery';
+import { connectionPath } from '../src/data/connection';
+import { Link, useLocation } from 'react-router-dom';
 import type { Language } from '../types';
 import { PROJECTS } from '../constants';
 import { EXPLORATIONS, EXPLORATION_KINDS, type ExplorationKind } from '../src/data/explorations';
@@ -16,6 +18,8 @@ type ExplorationFilter = ExplorationKind | 'all' | 'fragments';
 
 export function ExplorationCollection({ language }: { language: Language }) {
   const [kind, setKind] = useState<ExplorationFilter>('all');
+  const { pathname } = useLocation();
+  if (pathname === connectionPath) return <ConnectionGallery language={language} />;
   const zh = language === 'zh';
   const items = EXPLORATIONS.filter(item => kind === 'all' || item.kind === kind);
   return <div className="exploration-collection">
@@ -26,9 +30,10 @@ export function ExplorationCollection({ language }: { language: Language }) {
     </CollectionFilters>
     {kind === 'fragments' ? <PracticeMasonry language={language} /> : <div className="explore-grid">{items.map(item => {
       const copy = item.copy[language];
-      const project = PROJECTS[language].find(project => project.id === item.source.projectId);
+      const { source } = item;
+      const project = source.type === 'experiment' ? source : PROJECTS[language].find(p => p.id === source.projectId);
       if (!project) return null;
-      const target = projectPath({ id: item.source.projectId });
+      const target = source.type === 'experiment' ? source.path : projectPath({ id: source.projectId });
       return <article className="explore-item" key={item.id} data-exploration-id={item.id}>
         <Link className="explore-image" to={target} aria-label={copy.title}><ProjectCover project={project} /></Link>
         <div className="explore-caption"><h2><Link to={target}>{copy.title}<span aria-hidden="true"> ↗</span></Link></h2><p>{copy.caption}</p></div>

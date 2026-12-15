@@ -248,20 +248,36 @@ test('selected work preserves project identities and all projects remain reachab
   }
 });
 
-test('explorations reference project covers and offer no empty directions or inline studies', async () => {
+test('Explore resolves project covers and standalone experiments in both languages', async () => {
   const { EXPLORATIONS, EXPLORATION_KINDS } = await server.ssrLoadModule('/src/data/explorations.ts');
   assert.equal(new Set(EXPLORATIONS.map(item => item.id)).size, EXPLORATIONS.length);
   for (const kind of Object.keys(EXPLORATION_KINDS)) assert.ok(EXPLORATIONS.some(item => item.kind === kind), kind);
   for (const item of EXPLORATIONS) {
     assert.ok(EXPLORATION_KINDS[item.kind]);
-    assert.deepEqual(Object.keys(item.source).sort(), ['projectId', 'type']);
-    assert.equal(item.source.type, 'project');
     for (const language of ['zh', 'en']) {
       assert.ok(item.copy[language].title && item.copy[language].caption);
+      if (item.source.type === 'experiment') {
+        assert.equal(item.source.path, '/explore/' + item.id);
+        assert.ok(existsSync(path.join('public', item.source.image)));
+        continue;
+      }
+      assert.equal(item.source.type, 'project');
       const project = PROJECTS[language].find(project => project.id === item.source.projectId);
       assert.ok(project, item.id);
       assert.ok(project.image, item.id);
     }
+  }
+});
+
+test('Connection is an independent experiment with playable media and both studio entries', async () => {
+  const { connectionStudies, connectionPath, connectionStudio, connectionPlayground } = await server.ssrLoadModule('/src/data/connection.ts');
+  const { EXPLORATIONS } = await server.ssrLoadModule('/src/data/explorations.ts');
+  assert.equal(EXPLORATIONS.find(item => item.source.path === connectionPath)?.source.type, 'experiment');
+  assert.ok(!PROJECT_DATA.some(p => p.id === 'loose-connections'));
+  assert.ok(existsSync(connectionStudio) && existsSync(connectionPlayground));
+  assert.equal(new Set(connectionStudies.map(study => study.query)).size, 6);
+  for (const study of connectionStudies) {
+    for (const ext of ['mp4', 'webp']) assert.ok(existsSync('public/experiments/connection/' + study.id + '.' + ext), study.id);
   }
 });
 

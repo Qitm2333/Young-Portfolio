@@ -18,6 +18,7 @@ import { ProjectDoodle, WorkDoodle } from './HandProjectDoodle';
 import { HandDrawnMotion } from './HandDrawnMotion';
 import { ProjectEmbed } from '../project-content/ProjectEmbed';
 import { WorkCollection } from '../WorkCollection';
+import { connectionPath } from '../../src/data/connection';
 import { ExplorationCollection } from '../ExplorationSection';
 import { CollectionFilters } from '../CollectionFilters';
 import { MobilePageTitle } from '../layout/MobilePageTitle';
@@ -272,7 +273,7 @@ export function HandwrittenSite({ language, activeTab, onLogoClick, onToggleLang
       </aside>
       <main className={`hand-content hand-page-${activeTab}`} id="hand-main" key={activeTab}>
         <HandDrawnPanorama page={activeTab} language={language} />
-        {activeTab === 'portfolio' ? <Work language={language} /> : activeTab === 'explore' ? pathname.startsWith('/articles') ? <Articles language={language} /> : <><PageHeading title={language === 'zh' ? '探索' : 'Explore'} icon="flower" compactOnMobile /><ExplorationCollection language={language} /></> : activeTab === 'contact' ? <Contact language={language} /> : <Home language={language} />}
+        {activeTab === 'portfolio' ? <Work language={language} /> : activeTab === 'explore' ? pathname.startsWith('/articles') ? <Articles language={language} /> : <>{pathname !== connectionPath && <PageHeading title={language === 'zh' ? '探索' : 'Explore'} icon="flower" compactOnMobile />}<ExplorationCollection language={language} /></> : activeTab === 'contact' ? <Contact language={language} /> : <Home language={language} />}
       </main>
     </div>
     <BackToTop language={language} />
