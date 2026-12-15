@@ -19,15 +19,17 @@ export function Fold({ children, delay = 0, tone = '' }: { children: ReactNode; 
       <path className="fold-cube" />
       <g className="fold-pair"><use href={'#' + id} /><use href={'#' + id} transform="rotate(180)" /></g>
     </g>
-    <g clipPath={'url(#' + id + '-clip)'}>{children}</g>
+    <g className="fold-content" clipPath={'url(#' + id + '-clip)'}>{children}</g>
   </g>;
 }
 
-export function prepareFold(group: SVGGElement, period: number, holdExtra = 0) {
-  const texts = Array.from(group.querySelectorAll<SVGTextElement>('text'));
+export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
+  animate?: (index: number, openingAge: number, peak: number, still: boolean) => void) {
+  const editions = Array.from(group.querySelector('.fold-content')!.children);
   const cube = group.querySelector('.fold-cube')!, pair = group.querySelector('.fold-pair')!;
   const path = group.querySelector('defs path')!, clip = group.querySelector('rect')!;
-  const scores = texts.map(text => {
+  const scores = editions.map(edition => {
+    const text = edition instanceof SVGTextElement ? edition : edition.querySelector('text')!;
     const motion = createColumnRowScore(text.getComputedTextLength());
     const close = motion.closeAt + holdExtra;
     const contact = motion.contactAt + holdExtra;
@@ -42,10 +44,10 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0) {
     const elapsed = time - delay;
     const cycle = Math.max(0, Math.floor(elapsed / period));
     const age = elapsed - cycle * period;
-    const index = (still ? Math.floor(time / period) : cycle) % texts.length;
+    const index = (still ? Math.floor(time / period) : cycle) % editions.length;
     if (selected !== index) {
       selected = index;
-      texts.forEach((text, i) => set(text, 'visibility', i === index ? 'visible' : 'hidden'));
+      editions.forEach((edition, i) => set(edition, 'visibility', i === index ? 'visible' : 'hidden'));
     }
     const score = scores[index];
     const open = still || (age >= CUBE_OPEN_SPIN_DURATION && age < score.contact);
@@ -53,6 +55,7 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0) {
     set(pair, 'visibility', open ? 'visible' : 'hidden');
     let extension = 0;
     if (open) {
+      animate?.(index, age - CUBE_OPEN_SPIN_DURATION, score.sampler.openingPeak, still);
       const pose = still ? score.sampler.frame('open', score.sampler.openDuration)
         : age < score.close ? score.sampler.frame('open', age - CUBE_OPEN_SPIN_DURATION)
         : score.sampler.frame('close', age - score.close);

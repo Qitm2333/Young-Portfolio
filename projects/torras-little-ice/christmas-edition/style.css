@@ -48,11 +48,28 @@
 .village .window { fill: #e18518; }
 .snowfall, .sparkler { pointer-events: none; }
 .snowfall text { fill: currentColor; color: #5487a0; text-anchor: middle; dominant-baseline: central; font-family: 'Weekday Mono', monospace; }
-.festive[data-night=true] .strands text { letter-spacing: -.054em; fill: var(--edition-ink); }
+.strands .verse text { letter-spacing: -.054em; fill: var(--edition-ink); }
 .strands .lit-word { fill: var(--lit); }
-.strands .glint, .strands .expression { fill: var(--glint); }
-.strands .expression { font-family: 'Avenir Next','PingFang SC',sans-serif; letter-spacing: 0; }
-.festive[data-color=paper] .star-light :is(circle, [filter]) { opacity: .13; }
+.strands .glint, .strands .verse .expression { fill: var(--glint); }
+.strands .verse .expression { font-family: 'Avenir Next','PingFang SC',sans-serif; font-weight:400; letter-spacing:.02em; font-size:45px; }
+[data-study=code] .column-copy-tone-0 { fill: color-mix(in srgb, var(--edition-ink) 21%, var(--edition-paper)); }
+[data-study=code] .column-copy-tone-1 { fill: color-mix(in srgb, var(--edition-ink) 32%, var(--edition-paper)); }
+.strands .slot { opacity: 0; }
+.strands .face-characters[data-motion], .strands .face-glyph { transform-box: fill-box; transform-origin: center; }
+.greeting { fill: var(--glint); font: 300 39px 'Weekday Mono', monospace; letter-spacing: -.045em; }
+.greeting .sign-off { font-size: 46px; }
+.greeting path { stroke: var(--edition-accent); stroke-width: 1.5; opacity: .65; }
+.festive[data-study=print] .snowfall { opacity: .28; }
+[data-study=print] .print-rule { fill: none; stroke: var(--lit); stroke-width: 1.8; }
+[data-study=print] .print-rule[data-row="4"] { stroke: var(--edition-accent); }
+[data-study=print] .column-side-copy .gift-tag { fill: var(--lit); font: 300 32px 'Weekday Mono', monospace; letter-spacing: -.055em; }
+[data-study=print] .right .gift-tag { fill: var(--edition-accent); }
+[data-study=print] .glint, [data-study=print] .sign-off { fill: var(--lit); }
+@media(max-width:440px) {
+  .tree-colors { flex-wrap:wrap; gap:0 7px; }
+  .tree-colors button { font-size:10px; gap:3px; }
+  .tree-colors i { width:14px; height:14px; font-size:14px; }
+}
 .sky-options { display:flex; justify-content:center; gap:24px; margin-top:7px; }
 .sky-options button { display:flex; align-items:center; gap:8px; min-height:35px; font-size:11px; color:#626a60; border-bottom:1px solid transparent; }
 .sky-options span { font: 400 12px 'Weekday Mono', monospace; }
@@ -108,9 +125,24 @@ body:has(.edition-capture[data-study=midnight]) { background: #111c40; }
 .midnight .rail-scene .coach,.midnight .rail-scene .engine { color:#ff8276; }
 .midnight .rail-scene .window,.midnight .rail-scene .crescent { fill: #ffdc75; }
 .midnight .rail-scene .cabin, .midnight .rail-scene .steam,.midnight .rail-scene .winter-sky, .midnight .snowfall text { color: #d9e7ff; }
-.festive .study-tabs { display:grid; grid-template-columns: repeat(4,1fr); column-gap: 10px; row-gap: 0; }
+.festive .study-tabs { display:grid; grid-template-columns: repeat(3,1fr); column-gap: 10px; row-gap: 0; }
 .study-tabs button { text-align: left; }
 @media(max-width:540px) { .study-tabs span { display:inline; margin-right:4px; } }
 @media(min-width:761px) { .festive:not(.edition-capture).edition-portrait .edition-stage { --room: max(360px,75dvh - 220px); } }
 
 @media(min-width:761px) { .festive:is([data-night=true],[data-study=train]):not(.edition-capture).edition-portrait .edition-stage { --room: max(360px,75dvh - 251px); } }
+
+.study-archive { margin-top: 14px; font: 300 11px/1.5 'Weekday Mono', monospace; color: #636a60; }
+.study-archive summary { width: fit-content; cursor: pointer; padding: 8px 0; }
+.study-archive nav { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.study-archive button { min-height: 34px; font: inherit; color: inherit; border-bottom: 1px solid transparent; }
+.study-archive button[aria-current=page] { color: #242820; border-color: var(--edition-accent); }
+
+.festive[data-study=ribbon] { --edition-paper:#093e29; }
+.festive[data-study=sorbet] { --edition-paper:#fffcf9; }
+.festive :is(.ribbon,.sorbet) .fold { color: inherit; }
+.wrapped-tree text { font-weight:400; }
+.sorbet-tree .wash { opacity:.78; }
+.sorbet-tree .fold text { font: 500 53px/1 Georgia, 'Times New Roman', serif; letter-spacing:-.035em; }
+.sorbet-tree .fold .fruit { font: 44px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif; letter-spacing:0; }
+.sorbet-tree .stem { letter-spacing:-.12em; }

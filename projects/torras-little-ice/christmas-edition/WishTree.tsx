@@ -4,7 +4,7 @@ import { Fold, prepareFold, set } from './fold';
 
 import { Snow, Sparkler, snowClock } from './Winter';
 
-import { Strands, nightClock, nightPeriod } from './Night';
+import { Strands, nightClock, nightPeriod, treeCenter } from './Night';
 
 export const wishes = [
   ['we', 'wish', 'you a', '< merry >', 'christmas,', '✧(｡•ᴗ•｡)✧', 'warm hands,', 'a full table', '& time together.'],
@@ -32,16 +32,16 @@ const margins = [
   'and for a moment the whole house listens to the snow falling on the roof.',
 ];
 export const wishPeriod = (night: boolean) => night ? nightPeriod : 7200;
-export function WishTree({ night, landscape, paused, reduced, seek, onWish, next, label }: {
-  night: boolean; landscape: boolean; paused: boolean; reduced: boolean; seek: number;
+export function WishTree({ night, print, landscape, paused, reduced, seek, onWish, next, label }: {
+  night: boolean; print: boolean; landscape: boolean; paused: boolean; reduced: boolean; seek: number;
   onWish: (index: number) => void; next: () => void; label: string;
 }) {
   const period = wishPeriod(night);
   const host = useRef<HTMLElement>(null);
   const star = useRef<SVGGElement>(null);
-  const pitch = night ? (landscape ? 46 : 54) : (landscape ? 81 : 85);
-  const extent = night ? 9 : 5;
-  const starY = night ? -(8 * pitch + (landscape ? 83 : 101)) : -extent * pitch;
+  const pitch = night ? (landscape ? 74 : 88) : (landscape ? 81 : 85);
+  const extent = night ? treeCenter + 1 : 5;
+  const starY = night ? -(treeCenter * pitch + (landscape ? 87 : 124)) : -extent * pitch;
   const draw = useRef<(time: number) => void>(() => {});
   const clock = useArtClock({ active: true, paused, reduced, seek, initialTime: seek,
     paint: time => draw.current(time), stats: host });
@@ -49,7 +49,7 @@ export function WishTree({ night, landscape, paused, reduced, seek, onWish, next
   useLayoutEffect(() => {
     const stage = host.current!;
     const snow = snowClock(stage, landscape ? 1440 : 1080, landscape ? 1080 : 1440, 136);
-    const illuminate = night ? nightClock(stage, period) : null;
+    const illuminate = night ? nightClock(stage, period, pitch) : null;
     const rows = night ? [] : Array.from(stage.querySelectorAll<SVGGElement>('.column-row'), group => {
       return {
         paint: prepareFold(group.querySelector<SVGGElement>('.fold')!, period, 800),
@@ -77,7 +77,7 @@ export function WishTree({ night, landscape, paused, reduced, seek, onWish, next
       });
     };
     draw.current(clock.current);
-  }, [clock, onWish, reduced, night, landscape, period]);
+  }, [clock, onWish, reduced, night, print, landscape, period]);
 
   const width = landscape ? 1440 : 1080;
   const height = landscape ? 1080 : 1440;
@@ -94,14 +94,20 @@ export function WishTree({ night, landscape, paused, reduced, seek, onWish, next
             <text x={55} className="column-copy-italic" dominantBaseline="central"><tspan className="column-copy-tone-0">{right}</tspan></text>
           </g>)}
       <Snow count={night ? 52 : 62} />
+      {night && <g className="greeting" textAnchor="middle" dominantBaseline="central">
+        <text y={starY - (landscape ? 75 : 113)}>2026</text>
+        <path transform={`translate(0 ${starY})`} d="M-750 0H-87 M87 0H750" />
+        <text className="sign-off" y={pitch * extent + (landscape ? 76 : 119)}>Merry Christmas</text>
+      </g>}
       <g aria-hidden="true" pointerEvents="none" className="star-art" transform={'translate(0 ' + starY + ')'}>
-        <g ref={star}>{night ? <Sparkler /> : <path d="M0-34Q3-6 25-23Q8-3 34 0Q8 3 25 23Q3 6 0 34Q-3 6-25 23Q-8 3-34 0Q-8-3-25-23Q-3-6 0-34" fill="currentColor" />}</g>
+        <g ref={star}>{print ? <g className="star-light"><text y="32" textAnchor="middle" fill="var(--lit)">*</text></g>
+          : night ? <Sparkler /> : <path d="M0-34Q3-6 25-23Q8-3 34 0Q8 3 25 23Q3 6 0 34Q-3 6-25 23Q-8 3-34 0Q-8-3-25-23Q-3-6 0-34" fill="currentColor" />}</g>
       </g>
       <g className="wish-star" transform={`translate(0 ${starY})`} tabIndex={0} role="button" aria-label={label}
         onClick={next} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } }}>
         <circle r="67" fill="transparent" />
       </g>
-      {night ? <Strands pitch={pitch} /> : surroundings.map(([left, right], i) => <g key={i} className={'column-row' + (i === 5 ? ' column-face' : '')}
+      {night ? <Strands pitch={pitch} print={print} /> : surroundings.map(([left, right], i) => <g key={i} className={'column-row' + (i === 5 ? ' column-face' : '')}
         transform={`translate(0 ${(i - 4) * pitch})`}>
         <Fold delay={180 + i * 135}>
           {wishes.map((lines, j) => <text key={j} className={i === 4 ? 'branch berry' : 'branch'}

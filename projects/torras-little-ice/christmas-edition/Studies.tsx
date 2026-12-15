@@ -4,18 +4,24 @@ import { Fold, prepareFold, set } from './fold';
 
 import { Snow, snowClock, Village, villageWeather } from './Winter';
 
+import { PaperTree, paperClock } from './PaperTree';
 import { Train, trainClock } from './Train';
 
 export const studies = [
   { id: 'home', number: '01', zh: '灯还亮着', en: 'Still up' },
   { id: 'train', number: '01-2', zh: '末班车', en: 'Last train' },
-  { id: 'town', number: '01-3', zh: '沿街', en: 'Main St.' },
-  { id: 'midnight', number: '01-4', zh: '夜行', en: 'Night rail' },
   { id: 'lights', number: '02', zh: '一串灯', en: 'In a blink' },
   { id: 'wish', number: '03', zh: '小小心愿', en: 'A little wish' },
-  { id: 'code', number: '04', zh: '星火', en: 'Sparkler' },
+  { id: 'code', number: '04-1', zh: '星火', en: 'Sparkler' },
+  { id: 'print', number: '04-2', zh: '礼笺', en: 'Gift note' },
 ] as const;
-export type StudyId = typeof studies[number]['id'];
+export const obsoleted = [
+  { id: 'town', number: '01-3', zh: '沿街', en: 'Main St.' },
+  { id: 'midnight', number: '01-4', zh: '夜行', en: 'Night rail' },
+  { id: 'ribbon', number: '99-3', zh: '拆开', en: 'Unwrap' },
+  { id: 'sorbet', number: '99-4', zh: '雪芭', en: 'Sorbet' },
+] as const;
+export type StudyId = typeof studies[number]['id'] | typeof obsoleted[number]['id'];
 const move = (x: number, y: number) => 'translate(' + x + ' ' + y + ')';
 function Word({ children, delay, tone }: { children: ReactNode; delay: number; tone?: string }) {
   return <Fold delay={delay} tone={tone}><text textAnchor="middle">{children}</text></Fold>;
@@ -65,6 +71,7 @@ export function Study({ id, landscape, paused, reduced, seek }: {
     paint: time => draw.current(time), stats: host });
   useLayoutEffect(() => {
     const stage = host.current!;
+    const paper = id === 'ribbon' || id === 'sorbet' ? paperClock(stage) : null;
     const train = stage.querySelector('.locomotive') ? trainClock(stage) : null;
     const snow = id === 'train' ? villageWeather(stage, landscape)
       : snowClock(stage, landscape ? 1600 : 1080, landscape ? 815 : 970, 0);
@@ -75,10 +82,11 @@ export function Study({ id, landscape, paused, reduced, seek }: {
           const half = child.getComputedTextLength() / 2;
           return { child, measure: () => half };
         }
-        return { child, measure: prepareFold(child as SVGGElement, 7200, 1340) };
+        return { child, measure: prepareFold(child as SVGGElement, paper ? 9000 : 7200, paper ? 3060 : 1340) };
       });
       return (time: number) => {
         const halves = parts.map(part => part.measure(time, reduced));
+        if (row.hasAttribute('data-message')) set(row, 'data-half', halves[0].toFixed(2));
         let x = -halves.reduce((a,b) => a+b,0) - (parts.length-1)*gap/2;
         parts.forEach(({ child },i) => {
           set(child,'transform',move(x+halves[i],0));
@@ -89,6 +97,7 @@ export function Study({ id, landscape, paused, reduced, seek }: {
     draw.current = time => {
       stage.dataset.time = String(time);
       rows.forEach(paint => paint(time));
+      paper?.(reduced ? 0 : time);
       snow(time);
       train?.(time);
     };
@@ -96,7 +105,8 @@ export function Study({ id, landscape, paused, reduced, seek }: {
   }, [id, reduced, clock, landscape]);
   return <section ref={host} className={'edition-column specimen ' + id}>
     <svg className="column-field" viewBox={landscape ? '-800 -600 1600 1200' : '-540 -720 1080 1440'}>
-      {id === 'lights' ? <Lights /> : id === 'wish' || id === 'code' ? null : <Home landscape={landscape} id={id} />}
+      {id === 'ribbon' || id === 'sorbet' ? <PaperTree ribbon={id === 'ribbon'} landscape={landscape} />
+        : id === 'lights' ? <Lights /> : id === 'wish' || id === 'code' || id === 'print' ? null : <Home landscape={landscape} id={id} />}
     </svg>
   </section>;
 }

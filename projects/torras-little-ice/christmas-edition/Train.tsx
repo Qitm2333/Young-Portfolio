@@ -1,4 +1,4 @@
-import { cabin, pine, Print, ridge, Track, Village } from './Winter';
+import { bakery, cabin, pine, Print, ridge, steeple, Track, Village } from './Winter';
 import { set } from './fold';
 
 const carriage = [
@@ -25,20 +25,6 @@ function WinterSky() {
 }
 
 type RailStyle = 'train' | 'town' | 'midnight';
-const bakery = [
-  '    _____________',
-  '   /____________/|',
-  '   | #   #   # | |',
-  '   |___________| |',
-  '  / / / / / / /| |',
-  '  ¯¯¯¯¯¯¯¯¯¯¯¯¯| |',
-  '   | ### |@@|  | /',
-  '___|_____|__|__|/ ',
-];
-const steeple = [
-  '     +', '    /|\\', '   /_|_\\', '   | o |', '   |___|______',
-  '   |   |\\     \\', '   | # | \\_____\\', '   |   | | # # |', '___|_@_|_|_____|',
-];
 const birch = ['  \\ | /', ' \\ \\|/ /', '  \\ | /', '   \\|/', '    |', '    |', '   _|_'];
 const spruce = ['   /\\','  //\\\\',' ///\\\\\\','  //\\\\',' ///\\\\\\','////\\\\\\\\','   ||'];
 function Streets({ variant }: { variant: Exclude<RailStyle, 'train'> }) {

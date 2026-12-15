@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { projectCaseUrl, projectResourceUrl } from '../../../src/data/projectResources';
-import { Study, studies } from './Studies';
-import { palettes, strands } from './Night';
+import { Study, studies, obsoleted } from './Studies';
+import { nightPalettes, printPalettes, strands } from './Night';
 import { WishTree, wishPeriod, wishes } from './WishTree';
 import '../inline-notes/style.css';
 import '../motion-edition/style.css';
@@ -17,7 +17,12 @@ const skies = [
   { id: 'clouds', label: 'B', zh: '云与星', en: 'Clouds & stars' },
 ] as const;
 const capture = query.get('capture') === '1';
-const initial = Math.max(0, studies.findIndex(item => item.id === query.get('study')));
+const catalogue = [...studies, ...obsoleted];
+const requested = query.get('study');
+const initialPrint = printPalettes.find(p => p.id === query.get('palette'));
+// Keep earlier study=code&palette=print|paper links on their original palette.
+const initialStudy = requested === 'code' && initialPrint ? 'print' : requested;
+const initial = Math.max(0, catalogue.findIndex(item => item.id === initialStudy));
 const start = query.has('time') ? Math.min(30000, Math.max(0, Number(query.get('time')) || 0)) : capture ? 0 : 3080;
 const media = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -27,11 +32,19 @@ function App() {
   const [paused, setPaused] = useState(query.get('paused') === '1');
   const [reduced, setReduced] = useState(media.matches);
   const [active, setActive] = useState(initial);
-  const selected = studies[active];
+  const selected = catalogue[active];
+  const archived = active >= studies.length;
   const train = selected.id === 'train';
   const [sky, setSky] = useState(() => skies.find(s => s.id === query.get('sky')) ?? skies[0]);
-  const night = selected.id === 'code';
-  const [palette, setPalette] = useState(() => palettes.find(p => p.id === query.get('palette')) ?? palettes[0]);
+  const print = selected.id === 'print';
+  const night = selected.id === 'code' || print;
+  const palettes = print ? printPalettes : nightPalettes;
+  const [colors, setColors] = useState({
+    code: nightPalettes.find(p => p.id === query.get('palette'))?.id ?? 'pine',
+    print: initialPrint?.id ?? 'print',
+  });
+  const family = print ? 'print' : 'code';
+  const palette = palettes.find(p => p.id === colors[family])!;
   const period = wishPeriod(night);
   const isWish = selected.id === 'wish' || night;
   const [wish, setWish] = useState(Math.floor(start / period) % wishes.length);
@@ -39,9 +52,14 @@ function App() {
   const nextLabel = zh ? '下一份祝福' : 'Next wish';
   const jump = (time: number) => setScene(prev => ({ time, revision: prev.revision + 1 }));
   const select = (index: number) => {
-    setActive((index + studies.length) % studies.length);
+    setActive(index);
     setWish(0);
     jump(paused ? 3300 : 0);
+  };
+  const step = (delta: number) => {
+    const first = archived ? studies.length : 0;
+    const count = archived ? obsoleted.length : studies.length;
+    select(first + (active - first + delta + count) % count);
   };
   const next = () => jump(((wish + 1) % wishes.length) * period + (paused ? 3000 : 0));
   const restart = () => { setPaused(false); jump(isWish ? wish * period : 0); };
@@ -58,8 +76,8 @@ function App() {
       if (event.code === 'Space' && !reduced) { event.preventDefault(); setPaused(value => !value); }
       if (event.code === 'KeyR' && !reduced) restart();
       if (event.target instanceof HTMLInputElement) return;
-      if (event.code === 'ArrowRight') select(active + 1);
-      if (event.code === 'ArrowLeft') select(active - 1);
+      if (event.code === 'ArrowRight') step(1);
+      if (event.code === 'ArrowLeft') step(-1);
     };
     window.addEventListener('keydown', handle);
     return () => window.removeEventListener('keydown', handle);
@@ -107,7 +125,7 @@ function App() {
       </nav>}
       <article className="motion-frame motion-plate" aria-label={isWish ? (night ? strands : wishes)[wish].join(' ') : selected[lang]}>
         {ready && !isWish && <Study id={selected.id} key={scene.revision} landscape={landscape} paused={paused} reduced={reduced} seek={scene.time} />}
-        {ready && isWish && <WishTree night={night} key={scene.revision} landscape={landscape} paused={paused} reduced={reduced}
+        {ready && isWish && <WishTree night={night} print={print} key={scene.revision} landscape={landscape} paused={paused} reduced={reduced}
           seek={scene.time} onWish={setWish} next={next} label={nextLabel} />}
       </article>
       {train && !capture && <div className="sky-options" role="group" aria-label={zh ? '天空' : 'Sky'}>
@@ -116,15 +134,22 @@ function App() {
         </button>)}
       </div>}
       {night && !capture && <div className="tree-colors" role="group" aria-label={zh ? '配色' : 'Palette'}>
-        {palettes.map(p => <button key={p.id} aria-pressed={p === palette} onClick={() => setPalette(p)}>
+        {palettes.map(p => <button key={p.id} aria-pressed={p === palette} onClick={() => setColors({ ...colors, [family]: p.id })}>
           <i aria-hidden="true" style={{background:p.paper, color:p.accent, borderColor:p.edge}}>*</i>{p[lang]}
         </button>)}
       </div>}
       {!capture && <footer className="edition-transport">
-        {isWish ? <div><span>0{wish + 1} / 03</span><button onClick={next}>{nextLabel} →</button></div> : <div><span>{selected.number} / 04</span><button onClick={() => select(active + 1)}>{zh ? '下一张' : 'Next study'} →</button></div>}
+        {isWish ? <div><span>0{wish + 1} / 03</span><button onClick={next}>{nextLabel} →</button></div> : <div><span>{selected.number} / {archived ? '99' : '04'}</span><button onClick={() => step(1)}>{zh ? '下一张' : 'Next study'} →</button></div>}
         {!reduced && <div><button onClick={() => setPaused(!paused)}>{paused ? (zh ? '播放' : 'Play') : (zh ? '暂停' : 'Pause')}</button>
           <button onClick={restart}>{zh ? '重播' : 'Replay'}</button></div>}
       </footer>}
+      {!capture && <details className="study-archive" open={archived}>
+        <summary>99-obsoleted</summary>
+        <nav aria-label={zh ? '已归档的尝试' : 'Archived studies'}>
+          {obsoleted.map((item, i) => <button key={item.id} onClick={() => select(studies.length + i)}
+            aria-current={selected.id === item.id ? 'page' : undefined}>{item.number}　{item[lang]}</button>)}
+        </nav>
+      </details>}
     </div>
   </main>;
 }

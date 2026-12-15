@@ -56,8 +56,8 @@ export function Sparkler() {
 // Individual type blocks share the same grid. The sky, roofs and tree line
 // overlap like successive impressions on paper, without a raster illustration.
 export function Print({ x, y, size, lines, tone }: { x: number; y: number; size: number; lines: string[]; tone: string }) {
-  return <g className={tone}>{lines === pine && <text x={x+size*3} y={y} style={{fontSize:size,textAnchor:'middle'}}>*</text>}{lines.map((line,i) => <text key={i} x={x} y={y + i * size * .93} style={{ fontSize: size }}>
-    {(lines === pine && !i ? '' : line).split(/([#@*]+)/).map((run,j) => <tspan key={j} className={run.startsWith('#') ? 'window' : run.startsWith('@') ? 'paint' : undefined}>{run}</tspan>)}
+  return <g className={tone}>{pineShapes.has(lines) && <text x={x+size*3} y={y} style={{fontSize:size,textAnchor:'middle'}}>*</text>}{lines.map((line,i) => <text key={i} x={x} y={y + i * size * .93} style={{ fontSize: size }}>
+    {(pineShapes.has(lines) && !i ? '' : line).split(/([#@*]+)/).map((run,j) => <tspan key={j} className={run.startsWith('#') ? 'window' : run.startsWith('@') ? 'paint' : undefined}>{run}</tspan>)}
   </text>)}</g>;
 }
 export const cabin = [
@@ -73,6 +73,20 @@ export const cabin = [
   '_____|_|@@|_|__________|___',
 ];
 export const pine = ['    *     ','    /\\     ','   /..\\    ','  /_  _\\   ','   / *\\    ','  / .  \\   ',' /__  __\\  ','  /  . \\   ',' / .  * \\  ','/________\\ ','    ||     '];
+// Each group of three houses has six fixed snow patterns, one per tree.
+// Replace only the interior of a bough, leaving its outline and the centered star intact.
+function decoratePine(rows: Record<number, string>) {
+  return pine.map((line, i) => rows[i] ? line.replace(/\/.*\\/, '/' + rows[i] + '\\') : line);
+}
+const snowyPine = decoratePine({ 2: ' .', 4: '. ', 5: '  * ', 7: '.   ', 8: ' *   .' });
+const streetTrees = [
+  { x: -1140, back: decoratePine({ 2: '* ', 4: '  ', 5: ' . .', 7: '  * ', 8: '.   . ' }),
+    front: decoratePine({ 2: ' .', 4: '* ', 5: '   .', 7: ' .  ', 8: '    * ' }) },
+  { x: 0, back: pine, front: snowyPine },
+  { x: 1140, back: decoratePine({ 2: '  ', 4: ' .', 5: '*   ', 7: '   .', 8: '  * . ' }),
+    front: decoratePine({ 2: '. ', 4: ' *', 5: '.  .', 7: '*   ', 8: '   .  ' }) },
+];
+const pineShapes = new Set(streetTrees.flatMap(tree => [tree.back, tree.front]));
 export const ridge = ['          .                 /\\               .           ',
  '             /\\            /  \\        /\\                 ',
  '       _    /  \\    /\\   / /\\ \\      /  \\      /\\         ',
@@ -163,6 +177,46 @@ export function villageWeather(host: Element, landscape: boolean) {
   };
 }
 
+export const bakery = [
+  '    _____________',
+  '   /____________/|',
+  '   | #   #   # | |',
+  '   |___________| |',
+  '  / / / / / / /| |',
+  '  ¯¯¯¯¯¯¯¯¯¯¯¯¯| |',
+  '   | ### |@@|  | /',
+  '___|_____|__|__|/ ',
+];
+export const steeple = [
+  '     +', '    /|\\', '   /_|_\\', '   | o |', '   |___|______',
+  '   |   |\\     \\', '   | # | \\_____\\', '   |   | | # # |', '___|_@_|_|_____|',
+];
+
+function extendGround(rows: string[], length: number) {
+  return [...rows.slice(0, -1), rows[rows.length - 1].trimEnd() + '_'.repeat(length)];
+}
+const stationFront = extendGround(steeple, 6);
+const shopFront = extendGround(bakery, 5);
+
+function StreetHouses() {
+  return <Track span={3420} speed={75}>
+    <g transform="translate(-1140 0)">
+      <path fill="var(--edition-paper)" d="M-162 205V-17L-137 -51L-112 -17V59H107L133 94V205Z" />
+      <Print x={-228} y={-62} size={36} tone="cabin" lines={stationFront} />
+    </g>
+    <path fill="var(--edition-paper)" d="M-184 106L-102 -23H79V-83H149V-23H188L242 87V208H-161V106Z" />
+    <Print x={-273} y={-78} size={34} tone="cabin" lines={cabin} />
+    <g className="smoke chimney" transform="translate(115 -88)">
+        {['˚', ')', '~', '(', '˚', '~'].map((glyph, i) =>
+          <text key={i} style={{ fontSize: 25, textAnchor: 'middle' }}>{glyph}</text>)}
+      </g>
+    <g transform="translate(1140 0)">
+      <path fill="var(--edition-paper)" d="M-142 205V-12L-119 -40H166V168L122 205Z" />
+      <Print x={-213} y={-41} size={38} tone="cabin" lines={shopFront} />
+    </g>
+  </Track>;
+}
+
 export function Village({ landscape, children }: { landscape: boolean; children?: ReactNode }) {
   const moving = !!children;
   return <g className="village" transform={landscape ? 'scale(.89)' : undefined} aria-hidden="true">
@@ -173,28 +227,29 @@ export function Village({ landscape, children }: { landscape: boolean; children?
     {moving && <SnowField band="hills" landscape={landscape} />}
     <Track span={1150} speed={moving ? 32 : 0}>
       <Print x={-565} y={-110} size={16} tone="distant" lines={pine} />
-      <Print x={-298} y={-58} size={11} tone="distant" lines={pine} />
+      <Print x={-298} y={-58} size={11} tone="distant" lines={snowyPine} />
       <Print x={275} y={-128} size={14} tone="distant" lines={pine} />
-      <Print x={431} y={-127} size={16} tone="distant" lines={pine} />
+      <Print x={431} y={-127} size={16} tone="distant" lines={snowyPine} />
+    </Track>
+    {moving ? <StreetHouses /> : <>
+      <Print x={-273} y={-78} size={34} tone="cabin" lines={cabin} />
+      <Print x={53} y={-233} size={25} tone="smoke" lines={['  ~', '   )','  (', '   ~','    )','    ˚']} />
+    </>}
+    <Track span={3420} speed={moving ? 75 : 0}>
+      {(moving ? streetTrees : [streetTrees[1]]).map(tree =>
+        <Print key={tree.x} x={tree.x - 482} y={-79} size={34} tone={moving ? 'village-fir' : 'fir'} lines={tree.back} />)}
     </Track>
     <Track span={1140} speed={moving ? 75 : 0}>
-      {moving && <path fill="var(--edition-paper)" d="M-184 106L-102 -23H79V-83H149V-23H188L242 87V208H-161V106Z" />}
-      <Print x={-273} y={-78} size={34} tone="cabin" lines={cabin} />
-      {moving ? <g className="smoke chimney" transform="translate(115 -88)">
-        {['˚', ')', '~', '(', '˚', '~'].map((glyph, i) =>
-          <text key={i} style={{ fontSize: 25, textAnchor: 'middle' }}>{glyph}</text>)}
-      </g> : <Print x={53} y={-233} size={25} tone="smoke" lines={['  ~', '   )','  (', '   ~','    )','    ˚']} />}
-      <Print x={-482} y={-79} size={34} tone={moving ? 'village-fir' : 'fir'} lines={pine} />
       <Print x={-135} y={235} size={27} tone="trail" lines={['  ˙ ˙','     :  .','          ˙ ˙','             . :','           . ˙','       . ˙','   ˙ .',' .']} />
     </Track>
     {moving && <SnowField band="street" landscape={landscape} />}
     {children}
     {moving && <SnowField band="track" landscape={landscape} />}
-    <Track span={1140} speed={moving ? 75 : 0}>
-      <g transform={moving ? 'translate(0 38)' : undefined}>
+    <Track span={3420} speed={moving ? 75 : 0}>
+      {(moving ? streetTrees : [streetTrees[1]]).map(tree => <g key={tree.x} transform={moving ? 'translate(' + tree.x + ' 38)' : undefined}>
         {moving && <path fill="var(--edition-paper)" d="M377 -7L421 87H399L445 186H422L489 316H399V350H357V316H267L334 186H311L357 87H335Z" />}
-        <Print x={267} y={-12} size={37} tone="fir" lines={pine} />
-      </g>
+        <Print x={267} y={-12} size={37} tone="fir" lines={tree.front} />
+      </g>)}
     </Track>
     <Track span={1230} speed={moving ? 160 : 0}>
       <g transform={moving ? 'translate(0 119)' : undefined}>
@@ -203,6 +258,6 @@ export function Village({ landscape, children }: { landscape: boolean; children?
       <Print x={183} y={moving ? 407 : 375} size={29} tone="fence" lines={[' | | | | | | | | | | |', '-+-+-+-+-+-+-+-+-+-+-+-', ' | | | | | | | | | | |']} />
     </Track>
     {moving && <SnowField band="lens" landscape={landscape} />}
-    {landscape && !moving && <><Print x={-849} y={-125} size={38} tone="fir" lines={pine} /><Print x={606} y={-195} size={46} tone="fir" lines={pine} /></>}
+    {landscape && !moving && <><Print x={-849} y={-125} size={38} tone="fir" lines={pine} /><Print x={606} y={-195} size={46} tone="fir" lines={snowyPine} /></>}
   </g>;
 }
