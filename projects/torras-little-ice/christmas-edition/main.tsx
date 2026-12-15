@@ -12,6 +12,10 @@ const query = new URLSearchParams(location.search);
 const lang = query.get('lang') === 'zh' ? 'zh' : 'en';
 const zh = lang === 'zh';
 document.documentElement.lang = zh ? 'zh-CN' : 'en';
+const skies = [
+  { id: 'moon', label: 'A', zh: '金色月牙', en: 'Golden moon' },
+  { id: 'clouds', label: 'B', zh: '云与星', en: 'Clouds & stars' },
+] as const;
 const capture = query.get('capture') === '1';
 const initial = Math.max(0, studies.findIndex(item => item.id === query.get('study')));
 const start = query.has('time') ? Math.min(30000, Math.max(0, Number(query.get('time')) || 0)) : capture ? 0 : 3080;
@@ -24,6 +28,8 @@ function App() {
   const [reduced, setReduced] = useState(media.matches);
   const [active, setActive] = useState(initial);
   const selected = studies[active];
+  const train = selected.id === 'train';
+  const [sky, setSky] = useState(() => skies.find(s => s.id === query.get('sky')) ?? skies[0]);
   const night = selected.id === 'code';
   const [palette, setPalette] = useState(() => palettes.find(p => p.id === query.get('palette')) ?? palettes[0]);
   const period = wishPeriod(night);
@@ -63,18 +69,21 @@ function App() {
     const url = new URL(location.href);
     url.searchParams.set('study', selected.id);
     url.searchParams.set('format', landscape ? 'landscape' : 'portrait');
+    if (train) url.searchParams.set('sky', sky.id);
+    else url.searchParams.delete('sky');
     if (night) url.searchParams.set('palette', palette.id);
     else url.searchParams.delete('palette');
     history.replaceState(null, '', url);
-  }, [selected, landscape, night, palette]);
+  }, [selected, landscape, night, palette, train, sky]);
   const format = landscape ? 'landscape' : 'portrait';
   const record = new URLSearchParams({ lang, capture: '1', format, study: selected.id, time: String(isWish ? wish * period : 0) });
+  if (train) record.set('sky', sky.id);
   if (night) record.set('palette', palette.id);
   const tones = night ? {
     '--edition-paper': palette.paper, '--edition-accent': palette.edge, '--edition-ink': palette.ink,
     '--glint': palette.light, '--lit': palette.accent, '--snow': palette.snow,
   } as React.CSSProperties : undefined;
-  return <main style={tones} data-color={night ? palette.id : undefined} className={'motion-edition festive edition-' + format + (capture ? ' edition-capture' : '')} data-study={selected.id} data-night={night} data-ready={ready}>
+  return <main style={tones} data-color={night ? palette.id : undefined} className={'motion-edition festive edition-' + format + (capture ? ' edition-capture' : '')} data-study={selected.id} data-sky={train ? sky.id : undefined} data-night={night} data-ready={ready}>
     {!capture && <>
       <header className="edition-top">
         <a className="edition-back" href={projectCaseUrl('torras-little-ice')}>↖ Little Ice <span>/ Studies & extensions</span></a>
@@ -101,6 +110,11 @@ function App() {
         {ready && isWish && <WishTree night={night} key={scene.revision} landscape={landscape} paused={paused} reduced={reduced}
           seek={scene.time} onWish={setWish} next={next} label={nextLabel} />}
       </article>
+      {train && !capture && <div className="sky-options" role="group" aria-label={zh ? '天空' : 'Sky'}>
+        {skies.map(s => <button key={s.id} aria-pressed={s === sky} onClick={() => setSky(s)}>
+          <span>{s.label}</span>{s[lang]}
+        </button>)}
+      </div>}
       {night && !capture && <div className="tree-colors" role="group" aria-label={zh ? '配色' : 'Palette'}>
         {palettes.map(p => <button key={p.id} aria-pressed={p === palette} onClick={() => setPalette(p)}>
           <i aria-hidden="true" style={{background:p.paper, color:p.accent, borderColor:p.edge}}>*</i>{p[lang]}

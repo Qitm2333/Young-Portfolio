@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useArtClock } from '../inline-notes/useArtClock';
 import { Fold, prepareFold, set } from './fold';
 
-import { Snow, snowClock, Village } from './Winter';
+import { Snow, snowClock, Village, villageWeather } from './Winter';
 
 import { Train, trainClock } from './Train';
 
@@ -30,7 +30,7 @@ function Home({ landscape, id }: { landscape: boolean; id: 'home' | 'train' | 't
     : ['the last train', '11:58', 'just in time.', train ? 'one more' : 'you’re', train ? 'stop' : 'still up', train ? 'to go.' : 'for me.'];
   return <>
     {id === 'home' ? <Village landscape={landscape} /> : <Train variant={id} landscape={landscape} />}
-    <Snow count={id === 'town' || id === 'midnight' ? 36 : 78} />
+    {id !== 'train' && <Snow count={train ? 36 : 78} />}
     <Line y={landscape ? -486 : -555}><text className="soft">{copy[0]}</text><Word delay={40}>{copy[1]}</Word><text className="slant">{copy[2]}</text></Line>
     <Line y={landscape ? 480 : 551}><text className="slant">{copy[3]}</text><Word delay={1630} tone="door">{copy[4]}</Word><text className="soft">{copy[5]}</text></Line>
   </>;
@@ -66,7 +66,8 @@ export function Study({ id, landscape, paused, reduced, seek }: {
   useLayoutEffect(() => {
     const stage = host.current!;
     const train = stage.querySelector('.locomotive') ? trainClock(stage) : null;
-    const snow = snowClock(stage, landscape ? 1600 : 1080, landscape ? 815 : 970, 0);
+    const snow = id === 'train' ? villageWeather(stage, landscape)
+      : snowClock(stage, landscape ? 1600 : 1080, landscape ? 815 : 970, 0);
     const rows = Array.from(stage.querySelectorAll<SVGGElement>('[data-gap]'), row => {
       const gap = Number(row.dataset.gap);
       const parts = Array.from(row.children, child => {

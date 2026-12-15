@@ -22,7 +22,7 @@
 
 ## 字里行间 · 圣诞特别版
 
-- 入口：`christmas-edition/index.html`，资源 ID：`little-ice-christmas-edition`。七张图版用 `study=home|train|town|midnight|lights|wish|code` 打开。01-2 沿用 01 的雪村原画，镜头持续跟随末班车，远山、木屋、枕木与围栏分层移动。01-3、01-4 是沿街与夜行的列车变体。左右键切图，空格暂停，R 重播，星号切换下一份祝福。
+- 入口：`christmas-edition/index.html`，资源 ID：`little-ice-christmas-edition`。七张图版用 `study=home|train|town|midnight|lights|wish|code` 打开。01-2 沿用 01 的雪村原画，镜头持续跟随末班车，远山、木屋、枕木与围栏分层移动。画面下方可切换 A 金色月牙与 B 云与星（`sky=moon|clouds`），录制链接保留选择。炊烟与四层景深雪共用回放时钟。01-3、01-4 是沿街与夜行的列车变体。左右键切图，空格暂停，R 重播，星号切换下一份祝福。
 - 04 星火：`study=code&palette=pine|lake|berry|paper`，每组 10.5 秒。可在暂停时切换配色对照，同步保留到录制链接。17 层括号随每行文字的实际宽度开合，树冠随句子长短自然向下展开。
 - `?study=wish&capture=1&paused=1&time=3000` 查看祝福树第一组展开画面；第二、三组用 10200、17400 毫秒。加 `format=landscape` 切换为横版。
 

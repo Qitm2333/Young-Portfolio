@@ -53,6 +53,11 @@
 .strands .glint, .strands .expression { fill: var(--glint); }
 .strands .expression { font-family: 'Avenir Next','PingFang SC',sans-serif; letter-spacing: 0; }
 .festive[data-color=paper] .star-light :is(circle, [filter]) { opacity: .13; }
+.sky-options { display:flex; justify-content:center; gap:24px; margin-top:7px; }
+.sky-options button { display:flex; align-items:center; gap:8px; min-height:35px; font-size:11px; color:#626a60; border-bottom:1px solid transparent; }
+.sky-options span { font: 400 12px 'Weekday Mono', monospace; }
+.sky-options [aria-pressed=true] { color:#1e231c; border-color:var(--edition-accent); }
+.sky-options [aria-pressed=true] span { color:var(--edition-accent); }
 .tree-colors { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin: 7px 0 0; }
 .tree-colors button { display:flex; font-size:11px; color:#545d50; gap:6px; align-items:center; min-height:35px; border-bottom:1px solid transparent; }
 .tree-colors i { display:grid; place-items:center; width:19px; height:19px; font:300 18px/1 'Weekday Mono'; padding-top:2px; border:1px solid; border-radius:50%; }
@@ -66,6 +71,10 @@
 
 .rail-scene .paper { fill: var(--edition-paper); }
 /* 01-2: recede the village on the paper, keep the nearer ink crisp. */
+.train-sky { color: #d99a15; }
+.train-sky .gold-moon text, .train-sky > text, .train-sky .clouds > text { font-weight: 400; }
+.train-sky .cloud { color: #7293a6; }
+[data-sky=moon] .train-sky .clouds, [data-sky=clouds] .train-sky .gold-moon { display: none; }
 .train .village .ridge { color: #b5c6ce; }
 .train .village .distant { color: #9bb8ad; }
 .train .village .cabin { color: #667f8e; }
@@ -104,4 +113,4 @@ body:has(.edition-capture[data-study=midnight]) { background: #111c40; }
 @media(max-width:540px) { .study-tabs span { display:inline; margin-right:4px; } }
 @media(min-width:761px) { .festive:not(.edition-capture).edition-portrait .edition-stage { --room: max(360px,75dvh - 220px); } }
 
-@media(min-width:761px) { .festive[data-night=true]:not(.edition-capture).edition-portrait .edition-stage { --room: max(360px,75dvh - 251px); } }
+@media(min-width:761px) { .festive:is([data-night=true],[data-study=train]):not(.edition-capture).edition-portrait .edition-stage { --room: max(360px,75dvh - 251px); } }
