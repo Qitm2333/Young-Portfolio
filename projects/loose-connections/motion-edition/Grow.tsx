@@ -10,9 +10,9 @@ import { PALETTES } from '../score';
 import { Tools, printDefaults } from './Board';
 import { slider, StudioBoard, useStudio, type Language } from './Studio';
 
-const growDefaults = { ...DEFAULT_GROWTH, rate: 5, softness: 100, density: 150 };
+const growDefaults = { ...DEFAULT_GROWTH, rate: 5.5, softness: 100, density: 150 };
 const controls = [
-  { key: 'rate', zh: '分裂速度', en: 'Division rate', min: .2, max: 5, step: .1, unit: '×' },
+  { key: 'rate', zh: '分裂速度', en: 'Division rate', min: .2, max: 6, step: .1, unit: '×' },
   { key: 'attraction', zh: '向心吸引', en: 'Inward pull', min: 0, max: 100, step: 1, unit: '%' },
   { key: 'softness', zh: '柔软程度', en: 'Softness', min: 0, max: 100, step: 1, unit: '%' },
   { key: 'density', zh: '生长密度', en: 'Density', min: 0, max: 150, step: 1, unit: '%' },
@@ -30,19 +30,31 @@ export default function Grow({lang}: {lang: Language}) {
     const sim = new GrowthSimulation('portrait', seed, lettering, true);
     // Capacity depends on the random shapes and lettering. Measure one complete
     // cycle in solver ticks so even the last contraction fits the take.
-    let ticks = 0;
+    const hz = 120;
+    let ticks = 0, growthTicks = 0;
     while (!sim.cycle) {
-      sim.step(1/120, settings);
+      if (sim.phase === 'growing') growthTicks = ticks + 1;
+      sim.step(1/hz, settings);
       if (++ticks % 8 === 0) yield 0;
     }
     sim.reset();
+    // Cut the loop on the rebound of the original seed, before its first split.
+    // Keep the division cadence when it fits; give spare time to settling and closure.
+    const seedFrames = Math.round(.25 * clipFps);
+    const seedTicks = Math.round(seedFrames * hz / clipFps);
+    const closeFrame = clipFrames - seedFrames;
+    const growthFrames = Math.round((growthTicks - seedTicks) * Math.min(clipFps / hz, closeFrame / (ticks - seedTicks)));
     const frames: GrowthFrame[] = [];
     let tick = 0;
     for (let i = 0; i < clipFrames; i++) {
-      // Finish on the same small seed as the opening, not a half-compressed cluster.
-      const target = Math.round(i * ticks / (clipFrames - 1));
+      if (i === closeFrame) { sim.reset(); tick = 0; }
+      const target = i < growthFrames
+        ? seedTicks + Math.round(i * (growthTicks - seedTicks) / growthFrames)
+        : i < closeFrame
+          ? growthTicks + Math.round((i - growthFrames) * (ticks - growthTicks) / (closeFrame - growthFrames))
+          : Math.round((i - closeFrame + .5) * seedTicks / seedFrames);
       while (tick < target) {
-        sim.step(1/120, settings);
+        sim.step(1/hz, settings);
         if (++tick % 8 === 0) yield i;
       }
       frames.push({time:i / clipFps, cycle:sim.cycle, phase:sim.phase, containerScale:sim.containerScale,
@@ -52,7 +64,7 @@ export default function Grow({lang}: {lang: Language}) {
     }
     return frames;
   }, [settings,seed,lettering]);
-  const pose = useVectorClip('multiply', JSON.stringify(['multiply-v2',seed,lettering,settings,clipFrames]), clip.request, clip.frame, bake);
+  const pose = useVectorClip('multiply', JSON.stringify(['multiply-v3',seed,lettering,settings,clipFrames]), clip.request, clip.frame, bake);
   function reset() {
     if (clip.active) clip.select(false);
     setSettings(growDefaults); setSeed(0); setLettering(true); setPrint(printDefaults);

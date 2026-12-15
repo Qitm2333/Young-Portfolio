@@ -63,7 +63,7 @@ export function DistanceTimeline({clip, zh, timing}: {timing: ClipTiming; clip: 
       <label><input type="checkbox" checked={active} onChange={e=>clip.select(e.target.checked)} />{label('6s cached preview','6 秒缓存预览')}</label>
       <span role="status">{!active ? label('Realtime','实时') : phase === 'loading' ? label('Preparing…','准备中…') :
         phase === 'failed' ? label('Cache failed','缓存失败') : phase === 'baking' ? count+' / '+clipFrames :
-        phase === 'memory' ? label('Memory only','仅内存') : label('Cached · 30 fps','已缓存 · 30 fps')}</span>
+        phase === 'memory' ? label('Memory only','仅内存') : label(`Cached · ${clipFps} fps`,`已缓存 · ${clipFps} fps`)}</span>
       {active && <button type="button" title={rebuild} aria-label={rebuild} onClick={clip.rebuild}><RefreshCw/></button>}
     </div>
     {active && clip.ready && <div className="distance-timeline" role="group" aria-label={label('Timeline','时间轴')}>

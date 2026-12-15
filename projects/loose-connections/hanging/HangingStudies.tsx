@@ -327,10 +327,10 @@ export function HangingStudies(props: Props) {
       const controls = current.aperture;
       if (target === 0) {
         seek(0);
-        clipCursor = -24;
+        clipCursor = -Math.round(.8 * clipFps);
       }
       // Simulate every intervening step even when preview frames are skipped.
-      const subdivisions = Math.ceil(current.speed * 4);
+      const subdivisions = Math.ceil(current.speed * 120 / clipFps);
       const dt = current.speed / (clipFps * subdivisions);
       while (clipCursor < target) {
         const control = willowType ? controls : {...controls, open:isOpenFrame(clipCursor, timing)};

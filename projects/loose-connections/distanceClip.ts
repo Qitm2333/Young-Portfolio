@@ -1,12 +1,12 @@
-export const clipFps = 30;
+export const clipFps = 60;
 export const clipFrames = 6 * clipFps;
 export type ClipTiming = readonly { openFrame: number; gatherFrame: number }[];
-export const distanceTiming: ClipTiming = [{ openFrame: 18, gatherFrame: 132 }];
-export const lookingUpTiming: ClipTiming = [
-  { openFrame: 9, gatherFrame: 31 },
-  { openFrame: 60, gatherFrame: 135 },
-];
-const becomingTiming: ClipTiming = [{ openFrame: 9, gatherFrame: 135 }];
+function interval(open: number, gather: number) {
+  return {openFrame: Math.round(open * clipFps), gatherFrame: Math.round(gather * clipFps)};
+}
+export const distanceTiming: ClipTiming = [interval(.6, 4.4)];
+export const lookingUpTiming: ClipTiming = [interval(.3, 4.5)];
+const becomingTiming: ClipTiming = [interval(.3, 4.5)];
 export function clipTiming(variation: string): ClipTiming {
   switch (variation) {
     case 'depth': return distanceTiming;
