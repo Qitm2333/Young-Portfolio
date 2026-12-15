@@ -21,3 +21,24 @@
 body:has(.connection dialog[open]) { overflow: hidden; }
 @media (max-width: 980px) { .connection-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 12px; } }
 @media (max-width: 600px) { .connection-grid { grid-template-columns: 1fr; } }
+
+.connection-notes {
+  margin: clamp(56px, 8vw, 112px) 0;
+  padding-top: 32px;
+  border-top: 1px solid #30302e30;
+  display: grid;
+  gap: clamp(24px, 4vw, 42px);
+}
+.connection-notes h3, .connection-copy, .connection-playground { width: min(100%, 680px); margin: 0 auto; }
+.connection-notes h3 { font-size: clamp(24px, 2.4vw, 34px); letter-spacing: -.035em; font-weight: 500; line-height: 1.25; }
+.connection-copy { font-size: 16px; line-height: 1.85; text-wrap: pretty; }
+.connection-copy p { margin: 0; }
+.connection-copy p + p { margin-top: 1.15em; }
+.connection-notes img { display: block; width: 100%; height: auto; background: #fbfaf5; }
+.connection-playground a { display: block; }
+.connection-playground span, .connection-strip figcaption { font-size: 14px; color: #62625b; }
+.connection-playground span { display: flex; align-items: center; gap: 4px; margin-top: 10px; }
+.connection-playground svg { flex-shrink: 0; }
+.connection-strip { margin: 0; min-width: 0; }
+.connection-strip > div { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(4px, .8vw, 12px); }
+.connection-strip time { display: block; font: 12px ui-monospace,monospace; margin: 8px 0 12px; color: #62625b; }
