@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { set } from './fold';
 
 // Each glyph has a fixed phase so a paused frame is also a reproducible print.
@@ -27,36 +28,36 @@ export function snowClock(host: Element, width: number, height: number, clearing
   return (time: number) => snow.forEach(paint => paint(time));
 }
 
-// A fixed six-stroke asterisk. Only the tiny surrounding points change in brightness.
+// Reuse the footer's actual asterisk. Only the scattered type moves.
 export function Sparkler() {
-  return <g className="sparkler" aria-hidden="true">
+  return <g className="sparkler" textAnchor="middle" aria-hidden="true">
     <defs>
       <radialGradient id="starlight">
-        <stop stopColor="#ffe9a1" stopOpacity=".46" />
-        <stop offset=".18" stopColor="#ffbf31" stopOpacity=".22" />
-        <stop offset=".52" stopColor="#ffb300" stopOpacity=".055" />
-        <stop offset="1" stopColor="#ffb300" stopOpacity="0" />
+        <stop stopColor="var(--glint)" stopOpacity=".38" />
+        <stop offset=".16" stopColor="var(--glint)" stopOpacity=".21" />
+        <stop offset=".42" stopColor="var(--glint)" stopOpacity=".07" />
+        <stop offset="1" stopColor="var(--glint)" stopOpacity="0" />
       </radialGradient>
-      <linearGradient id="ray" x1="0" x2="0" y1="0" y2="1">
-        <stop stopColor="#ffcd56" stopOpacity="0" /><stop offset="1" stopColor="#ffd644" stopOpacity=".48" />
-      </linearGradient>
+      <filter id="glow-near" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="4" /></filter>
+      <filter id="glow-far" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="13" /></filter>
     </defs>
-    <circle r="109" fill="url(#starlight)" />
-    {range(12).map(i => <path key={i} transform={'rotate(' + (i*30 + 14) + ')'}
-      d={'M0 -' + (38 + noise(i)*46) + 'L1 0H-1Z'} fill="url(#ray)" />)}
-    <g className="sparks" fill="#ffd856">{range(16).map(i => {
-      const a = i * 2.4, r = 37 + 55 * noise(i+18);
-      return <circle key={i} cx={Math.cos(a)*r} cy={Math.sin(a)*r*.7} r={.7 + noise(i)*1.5} />;
-    })}</g>
-    <path className="star-core" d="M0-26V26 M-22.52-13L22.52 13 M-22.52 13L22.52-13" stroke="#ffdf62" strokeWidth="8" />
+    <g className="star-light">
+      <circle r="108" fill="url(#starlight)" />
+      <text y="32" fill="var(--lit)" filter="url(#glow-far)" opacity=".86">*</text>
+      <text y="32" fill="var(--glint)" filter="url(#glow-near)" opacity=".68">*</text>
+      <text className="star-core" y="32" fill="var(--glint)">*</text>
+    </g>
+    <g className="sparks">{range(23).map(i => <text key={i} fontSize={11 + noise(i+9) * 15}
+      fill={['var(--lit)','var(--glint)','var(--edition-ink)'][i%3]}>*</text>)}</g>
+
   </g>;
 }
 
 // Individual type blocks share the same grid. The sky, roofs and tree line
 // overlap like successive impressions on paper, without a raster illustration.
 export function Print({ x, y, size, lines, tone }: { x: number; y: number; size: number; lines: string[]; tone: string }) {
-  return <g className={tone}>{lines.map((line,i) => <text key={i} x={x} y={y + i * size * .93} style={{ fontSize: size }}>
-    {line.split(/([#@*]+)/).map((run,j) => <tspan key={j} className={run.startsWith('#') ? 'window' : run.startsWith('@') ? 'paint' : undefined}>{run}</tspan>)}
+  return <g className={tone}>{lines === pine && <text x={x+size*3} y={y} style={{fontSize:size,textAnchor:'middle'}}>*</text>}{lines.map((line,i) => <text key={i} x={x} y={y + i * size * .93} style={{ fontSize: size }}>
+    {(lines === pine && !i ? '' : line).split(/([#@*]+)/).map((run,j) => <tspan key={j} className={run.startsWith('#') ? 'window' : run.startsWith('@') ? 'paint' : undefined}>{run}</tspan>)}
   </text>)}</g>;
 }
 export const cabin = [
@@ -71,27 +72,52 @@ export const cabin = [
   '     | |@@| | |#| |#|  | ',
   '_____|_|@@|_|__________|___',
 ];
-export const pine = ['     *     ','    /\\     ','   /..\\    ','  /_  _\\   ','   / *\\    ','  / .  \\   ',' /__  __\\  ','  /  . \\   ',' / .  * \\  ','/________\\ ','    ||     '];
+export const pine = ['    *     ','    /\\     ','   /..\\    ','  /_  _\\   ','   / *\\    ','  / .  \\   ',' /__  __\\  ','  /  . \\   ',' / .  * \\  ','/________\\ ','    ||     '];
 export const ridge = ['          .                 /\\               .           ',
  '             /\\            /  \\        /\\                 ',
  '       _    /  \\    /\\   / /\\ \\      /  \\      /\\         ',
  '    /\\/ \\__/ /\\ \\__/  \\_/     \\_\\____/ /\\ \\_  _/  \\___/\\  ',
  '___/           \\   /             \\  /       \\/         \\__'];
-export function Village({ landscape }: { landscape: boolean }) {
+// Identical tiles on either side keep the scenery moving as the camera follows the train.
+export function Track({ span, speed, children }: { span: number; speed: number; children: ReactNode }) {
+  if (!speed) return <>{children}</>;
+  return <g data-span={span} data-speed={speed}>
+    {[-1,0,1].map(tile => <g key={tile} transform={'translate(' + tile * span + ' 0)'}>{children}</g>)}
+  </g>;
+}
+
+export function Village({ landscape, children }: { landscape: boolean; children?: ReactNode }) {
+  const moving = !!children;
   return <g className="village" transform={landscape ? 'scale(.89)' : undefined} aria-hidden="true">
     <Print x={-351} y={-370} size={31} tone="moon" lines={['  .--.'," /  .’", '|  (  ', ' \\  ’.', '  ‘--’']} />
-    <Print x={-555} y={-183} size={34} tone="ridge" lines={ridge} />
-    <Print x={-565} y={-110} size={16} tone="distant" lines={pine} />
-    <Print x={-298} y={-58} size={11} tone="distant" lines={pine} />
-    <Print x={275} y={-128} size={14} tone="distant" lines={pine} />
-    <Print x={431} y={-127} size={16} tone="distant" lines={pine} />
-    <Print x={-273} y={-78} size={34} tone="cabin" lines={cabin} />
-    <Print x={53} y={-233} size={25} tone="smoke" lines={['  ~', '   )','  (', '   ~','    )','    ˚']} />
-    <Print x={-482} y={-79} size={34} tone="fir" lines={pine} />
-    <Print x={267} y={-12} size={37} tone="fir" lines={pine} />
-    <Print x={-551} y={275} size={29} tone="fence" lines={[' | | | | | | | | | | |', '-+-+-+-+-+-+-+-+-+-+-+-', ' | | | | | | | | | | |']} />
-    <Print x={183} y={375} size={29} tone="fence" lines={[' | | | | | | | | | | |', '-+-+-+-+-+-+-+-+-+-+-+-', ' | | | | | | | | | | |']} />
-    <Print x={-135} y={235} size={27} tone="trail" lines={['  ˙ ˙','     :  .','          ˙ ˙','             . :','           . ˙','       . ˙','   ˙ .',' .']} />
-    {landscape && <><Print x={-849} y={-125} size={38} tone="fir" lines={pine} /><Print x={606} y={-195} size={46} tone="fir" lines={pine} /></>}
+    <Track span={1163} speed={moving ? 12 : 0}>
+      <Print x={-555} y={-183} size={34} tone="ridge" lines={ridge} />
+    </Track>
+    <Track span={1150} speed={moving ? 32 : 0}>
+      <Print x={-565} y={-110} size={16} tone="distant" lines={pine} />
+      <Print x={-298} y={-58} size={11} tone="distant" lines={pine} />
+      <Print x={275} y={-128} size={14} tone="distant" lines={pine} />
+      <Print x={431} y={-127} size={16} tone="distant" lines={pine} />
+    </Track>
+    <Track span={1140} speed={moving ? 75 : 0}>
+      <Print x={-273} y={-78} size={34} tone="cabin" lines={cabin} />
+      <Print x={53} y={-233} size={25} tone="smoke" lines={['  ~', '   )','  (', '   ~','    )','    ˚']} />
+      <Print x={-482} y={-79} size={34} tone={moving ? 'village-fir' : 'fir'} lines={pine} />
+      <Print x={-135} y={235} size={27} tone="trail" lines={['  ˙ ˙','     :  .','          ˙ ˙','             . :','           . ˙','       . ˙','   ˙ .',' .']} />
+    </Track>
+    {children}
+    <Track span={1140} speed={moving ? 75 : 0}>
+      <g transform={moving ? 'translate(0 38)' : undefined}>
+        {moving && <path fill="var(--edition-paper)" d="M377 -7L421 87H399L445 186H422L489 316H399V350H357V316H267L334 186H311L357 87H335Z" />}
+        <Print x={267} y={-12} size={37} tone="fir" lines={pine} />
+      </g>
+    </Track>
+    <Track span={1230} speed={moving ? 160 : 0}>
+      <g transform={moving ? 'translate(0 119)' : undefined}>
+        <Print x={-551} y={275} size={29} tone="fence" lines={[' | | | | | | | | | | |', '-+-+-+-+-+-+-+-+-+-+-+-', ' | | | | | | | | | | |']} />
+      </g>
+      <Print x={183} y={moving ? 407 : 375} size={29} tone="fence" lines={[' | | | | | | | | | | |', '-+-+-+-+-+-+-+-+-+-+-+-', ' | | | | | | | | | | |']} />
+    </Track>
+    {landscape && !moving && <><Print x={-849} y={-125} size={38} tone="fir" lines={pine} /><Print x={606} y={-195} size={46} tone="fir" lines={pine} /></>}
   </g>;
 }

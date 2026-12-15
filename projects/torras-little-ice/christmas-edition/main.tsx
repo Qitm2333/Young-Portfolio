@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { projectCaseUrl, projectResourceUrl } from '../../../src/data/projectResources';
 import { Study, studies } from './Studies';
-import { strands } from './Night';
-import { WishTree, period, wishes } from './WishTree';
+import { palettes, strands } from './Night';
+import { WishTree, wishPeriod, wishes } from './WishTree';
 import '../inline-notes/style.css';
 import '../motion-edition/style.css';
 import './style.css';
@@ -25,6 +25,8 @@ function App() {
   const [active, setActive] = useState(initial);
   const selected = studies[active];
   const night = selected.id === 'code';
+  const [palette, setPalette] = useState(() => palettes.find(p => p.id === query.get('palette')) ?? palettes[0]);
+  const period = wishPeriod(night);
   const isWish = selected.id === 'wish' || night;
   const [wish, setWish] = useState(Math.floor(start / period) % wishes.length);
   const [scene, setScene] = useState({ time: start, revision: 0 });
@@ -61,11 +63,18 @@ function App() {
     const url = new URL(location.href);
     url.searchParams.set('study', selected.id);
     url.searchParams.set('format', landscape ? 'landscape' : 'portrait');
+    if (night) url.searchParams.set('palette', palette.id);
+    else url.searchParams.delete('palette');
     history.replaceState(null, '', url);
-  }, [selected, landscape]);
+  }, [selected, landscape, night, palette]);
   const format = landscape ? 'landscape' : 'portrait';
   const record = new URLSearchParams({ lang, capture: '1', format, study: selected.id, time: String(isWish ? wish * period : 0) });
-  return <main className={'motion-edition festive edition-' + format + (capture ? ' edition-capture' : '')} data-night={night} data-ready={ready}>
+  if (night) record.set('palette', palette.id);
+  const tones = night ? {
+    '--edition-paper': palette.paper, '--edition-accent': palette.edge, '--edition-ink': palette.ink,
+    '--glint': palette.light, '--lit': palette.accent, '--snow': palette.snow,
+  } as React.CSSProperties : undefined;
+  return <main style={tones} data-color={night ? palette.id : undefined} className={'motion-edition festive edition-' + format + (capture ? ' edition-capture' : '')} data-study={selected.id} data-night={night} data-ready={ready}>
     {!capture && <>
       <header className="edition-top">
         <a className="edition-back" href={projectCaseUrl('torras-little-ice')}>↖ Little Ice <span>/ Studies & extensions</span></a>
@@ -92,6 +101,11 @@ function App() {
         {ready && isWish && <WishTree night={night} key={scene.revision} landscape={landscape} paused={paused} reduced={reduced}
           seek={scene.time} onWish={setWish} next={next} label={nextLabel} />}
       </article>
+      {night && !capture && <div className="tree-colors" role="group" aria-label={zh ? '配色' : 'Palette'}>
+        {palettes.map(p => <button key={p.id} aria-pressed={p === palette} onClick={() => setPalette(p)}>
+          <i aria-hidden="true" style={{background:p.paper, color:p.accent, borderColor:p.edge}}>*</i>{p[lang]}
+        </button>)}
+      </div>}
       {!capture && <footer className="edition-transport">
         {isWish ? <div><span>0{wish + 1} / 03</span><button onClick={next}>{nextLabel} →</button></div> : <div><span>{selected.number} / 04</span><button onClick={() => select(active + 1)}>{zh ? '下一张' : 'Next study'} →</button></div>}
         {!reduced && <div><button onClick={() => setPaused(!paused)}>{paused ? (zh ? '播放' : 'Play') : (zh ? '暂停' : 'Pause')}</button>

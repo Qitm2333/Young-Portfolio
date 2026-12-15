@@ -4,7 +4,7 @@ import { Fold, prepareFold, set } from './fold';
 
 import { Snow, Sparkler, snowClock } from './Winter';
 
-import { Strands, nightClock } from './Night';
+import { Strands, nightClock, nightPeriod } from './Night';
 
 export const wishes = [
   ['we', 'wish', 'you a', '< merry >', 'christmas,', '✧(｡•ᴗ•｡)✧', 'warm hands,', 'a full table', '& time together.'],
@@ -31,15 +31,17 @@ const margins = [
   'the long way home takes us past the bakery. the streetlights blink goodnight.',
   'and for a moment the whole house listens to the snow falling on the roof.',
 ];
-export const period = 7200;
+export const wishPeriod = (night: boolean) => night ? nightPeriod : 7200;
 export function WishTree({ night, landscape, paused, reduced, seek, onWish, next, label }: {
   night: boolean; landscape: boolean; paused: boolean; reduced: boolean; seek: number;
   onWish: (index: number) => void; next: () => void; label: string;
 }) {
+  const period = wishPeriod(night);
   const host = useRef<HTMLElement>(null);
   const star = useRef<SVGGElement>(null);
   const pitch = night ? (landscape ? 46 : 54) : (landscape ? 81 : 85);
   const extent = night ? 9 : 5;
+  const starY = night ? -(8 * pitch + (landscape ? 83 : 101)) : -extent * pitch;
   const draw = useRef<(time: number) => void>(() => {});
   const clock = useArtClock({ active: true, paused, reduced, seek, initialTime: seek,
     paint: time => draw.current(time), stats: host });
@@ -75,7 +77,7 @@ export function WishTree({ night, landscape, paused, reduced, seek, onWish, next
       });
     };
     draw.current(clock.current);
-  }, [clock, onWish, reduced, night, landscape]);
+  }, [clock, onWish, reduced, night, landscape, period]);
 
   const width = landscape ? 1440 : 1080;
   const height = landscape ? 1080 : 1440;
@@ -91,11 +93,11 @@ export function WishTree({ night, landscape, paused, reduced, seek, onWish, next
             <text x={-55} textAnchor="end" dominantBaseline="central"><tspan className="column-copy-tone-0">{left}</tspan></text>
             <text x={55} className="column-copy-italic" dominantBaseline="central"><tspan className="column-copy-tone-0">{right}</tspan></text>
           </g>)}
-      {!night && <Snow count={62} />}
-      <g aria-hidden="true" pointerEvents="none" className="star-art" transform={'translate(0 ' + -extent * pitch + ')'}>
+      <Snow count={night ? 52 : 62} />
+      <g aria-hidden="true" pointerEvents="none" className="star-art" transform={'translate(0 ' + starY + ')'}>
         <g ref={star}>{night ? <Sparkler /> : <path d="M0-34Q3-6 25-23Q8-3 34 0Q8 3 25 23Q3 6 0 34Q-3 6-25 23Q-8 3-34 0Q-8-3-25-23Q-3-6 0-34" fill="currentColor" />}</g>
       </g>
-      <g className="wish-star" transform={`translate(0 ${-extent * pitch})`} tabIndex={0} role="button" aria-label={label}
+      <g className="wish-star" transform={`translate(0 ${starY})`} tabIndex={0} role="button" aria-label={label}
         onClick={next} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } }}>
         <circle r="67" fill="transparent" />
       </g>
@@ -110,10 +112,7 @@ export function WishTree({ night, landscape, paused, reduced, seek, onWish, next
           <g className={i % 2 ? 'right' : 'right column-copy-italic'}><text dominantBaseline="central"><tspan className={i % 3 === 1 ? 'column-copy-tone-1' : 'column-copy-tone-0'}>{right}</tspan></text></g>
         </g>
       </g>)}
-      {night ? <g className="tree-ending" textAnchor="middle">
-        <text y={pitch * 9.5}>||||</text>
-        <text y={pitch * 11} style={{fontSize: pitch * .8}}><tspan fill="#abeb44">// </tspan><tspan fill="#ff4178">MERRY </tspan><tspan fill="#49dff8">CHRIST</tspan><tspan fill="#ffb93b">MAS</tspan><tspan fill="#abeb44"> *</tspan></text>
-      </g> : <path transform={`translate(0 ${pitch * extent})`} d="M-14-27v54 M0-27v54 M14-27v54" stroke="currentColor" strokeWidth="2.2" />}
+      <path transform={'translate(0 ' + pitch * extent + ')'} d="M-14-27v54 M0-27v54 M14-27v54" stroke="currentColor" strokeWidth="2.2" />
     </svg>
   </section>;
 }

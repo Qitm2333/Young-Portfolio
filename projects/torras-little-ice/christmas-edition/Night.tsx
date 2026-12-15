@@ -1,28 +1,51 @@
 import { Fold, prepareFold, set } from './fold';
 
-// Angled type forms the crown. Each following line has a code-like accent,
-// a literal and punctuation, held together by one moving pair of brackets.
-const crown = [' /\\ ', '//\\\\', '///\\\\\\', '////\\\\\\\\'];
+export const nightPeriod = 10500;
 export const strands = [
-  [...crown, 'let it snow', 'on every roof', 'on every train', 'if you are near', 'come in for a while', 'leave winter outside', 'put the kettle on again', 'save a chair by the fire', 'play that old song for me', 'and if the last train leaves', 'we can stay a little longer', 'until the windows fill with snow', 'until the whole town falls asleep.'],
-  [...crown, 'one last stop', 'a light ahead', 'the quiet turn', 'a key in the lock', 'a coat on the hook', 'a pair of slippers', 'a soft familiar sound', 'the smell of cinnamon', 'a cat asleep on the stairs', 'a voice calls from the kitchen', 'the words you came so far to hear', '“welcome home, we saved you a seat.”', 'and just like that, it’s christmas.'],
-  [...crown, 'one more wish', 'before we go', 'let it be slow', 'a book on my knee', 'a warm cup of tea', 'your hand in mine', 'the clock on the wall', 'forgetting how to tick', 'for just a little longer', 'and all the snow outside', 'still falling past the window', 'as if we had nowhere else to be', 'as if we had all the time we need.'],
+  [
+    "a", "star", "falls", "softly,",
+    "a whisper", "hi (｡•ᴗ•｡)✧", "on my sleeve,", "one stop to go.",
+    "a light upstairs,", "a face at the glass,", "a mitten waving back,", "the front door opens wide",
+    "before i can find my keys.", "there you are in the doorway,", "a red ribbon tied in your hair,", "two little snowdrifts on the step",
+    "where you left your slippers for me.",
+  ],
+  [
+    "we", "met", "under", "a clock",
+    "at 11:58.", "hi (づᴗ•)づ", "two minutes,", "to christmas.",
+    "you had a parcel,", "i had cold fingers.", "you put the box down", "and took both my hands.",
+    "a bell rang just behind us,", "and for the first time ever,", "neither of us looked up to see", "the hands of that old station clock",
+    "meet at midnight, just like our hands.",
+  ],
+  [
+    "oh", "look", "snow!", "so soft",
+    "so quiet.", "shhhh (˘ᴗ˘)✧", "no footsteps,", "no need to rush.",
+    "the town can wait", "for one more song,", "a last bite of cake,", "the end of this story,",
+    "the longer way back home,", "past all the sleeping houses,", "under a sky full of small stars", "that look like tiny gold asterisks",
+    "at the end of a handwritten letter.",
+  ],
 ];
-const colors = ['#ff337b', '#bbf035', '#f7f3e8', '#32ddf0', '#ffb02d', '#be73ff'];
-const syntax = [[0,2,1], [3,2,4], [0,1,1], [3,4,2], [5,2,0], [2,1,3], [0,1,2], [4,4,3]];
+export const palettes = [
+  { id: 'pine', zh: '松针', en: 'Pine', paper: '#102b26', ink: '#e9f4df', edge: '#77c6a4', accent: '#ff9277', light: '#ffe2a1', snow: '#bce4dc' },
+  { id: 'lake', zh: '冰湖', en: 'Lake', paper: '#192852', ink: '#dce9ff', edge: '#869fef', accent: '#78f1e6', light: '#ffcddd', snow: '#c7e9ff' },
+  { id: 'berry', zh: '莓果', en: 'Berry', paper: '#541c35', ink: '#fff0da', edge: '#f68a94', accent: '#ffba75', light: '#ffd7ce', snow: '#ffd9e2' },
+  { id: 'paper', zh: '暖纸', en: 'Paper', paper: '#faf5e9', ink: '#2e4b40', edge: '#58846c', accent: '#b32f39', light: '#a05b12', snow: '#557b8b' },
+] as const;
+
+// One lit phrase moves from side to side as the tree opens, like a garland.
 function Tokens({ line, row }: { line: string; row: number }) {
-  if (row < 4) return <tspan style={{color: '#b5ea36', fill: 'currentColor'}}>{line}</tspan>;
-  const words = line.split(' ');
-  const palette = syntax[(row-4) % syntax.length];
-  return <>{words.map((word, i) => <tspan key={i} style={{ color: colors[palette[Math.floor(3*i/words.length)]], fill: 'currentColor' }}>
-    {i > 0 ? ' ' : ''}{word}
-  </tspan>)}</>;
+  const parts = line.split(' ');
+  const focus = Math.round((parts.length - 1) * (.5 + .5 * Math.sin(row * 1.35)));
+  return <>{parts.map((word, i) => {
+    const face = word.includes('(');
+    const tone = face ? 'expression' : i === focus ? (row % 3 === 0 ? 'glint' : 'lit-word') : '';
+    return <tspan key={i} className={tone}>{i ? ' ' : ''}{word}</tspan>;
+  })}</>;
 }
 export function Strands({ pitch }: { pitch: number }) {
   return <g className="strands">
     {strands[0].map((_, i) => <g key={i} className="column-row"
       transform={'translate(0 ' + (i - 8) * pitch + ') scale(' + pitch/83 + ')'}>
-      <Fold delay={125 + 85 * i}>{strands.map((copy, j) =>
+      <Fold delay={180 + 113 * i}>{strands.map((copy, j) =>
         <text key={j} dominantBaseline="central" textAnchor="middle"><Tokens line={copy[i]} row={i} /></text>
       )}</Fold>
     </g>)}
@@ -30,14 +53,23 @@ export function Strands({ pitch }: { pitch: number }) {
 }
 
 export function nightClock(stage: HTMLElement, period: number) {
-  const rows = Array.from(stage.querySelectorAll<SVGGElement>('.strands .fold'), node => prepareFold(node, period, 1140));
-  const points = Array.from(stage.querySelectorAll('.sparks circle'));
-  let previous = -1;
+  const groups = Array.from(stage.querySelectorAll<SVGGElement>('.strands .fold'));
+  const rows = groups.map(node => prepareFold(node, period, 3970));
+  const sparks = Array.from(stage.querySelectorAll('.sparks text'), (node,i) => {
+    const angle = i * 2.39996 + .34 * Math.sin(i * 19);
+    const range = 47 + (i * 37 % 89);
+    const lag = (i % 3) / 3 + .19 * Math.sin(i * 8);
+    return (time: number) => {
+      const t = (time / 4100 + lag + 1) % 1;
+      const r = 25 + range * t;
+      const x = Math.cos(angle) * r, y = Math.sin(angle) * r;
+      const visibility = y > 26 && Math.abs(x) < 62 ? .12 : .93;
+      set(node, 'transform', 'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ')');
+      set(node, 'opacity', (visibility * Math.sin(t * Math.PI)).toFixed(2));
+    };
+  });
   return (time: number, still: boolean) => {
     rows.forEach(frame => frame(time, still));
-    const tick = Math.floor(time * .016);
-    if (tick === previous) return;
-    previous = tick;
-    points.forEach((dot, i) => set(dot, 'opacity', (.54 + .36 * Math.sin(i * 2.3 + time / 735)).toFixed(2)));
+    sparks.forEach(frame => frame(time));
   };
 }

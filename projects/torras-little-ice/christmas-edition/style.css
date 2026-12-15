@@ -48,15 +48,15 @@
 .village .window { fill: #e18518; }
 .snowfall, .sparkler { pointer-events: none; }
 .snowfall text { fill: currentColor; color: #5487a0; text-anchor: middle; dominant-baseline: central; font-family: 'Weekday Mono', monospace; }
-.festive[data-night=true] { --edition-paper: #171719; --edition-ink: #bcded6; --edition-accent: #69d69a; --edition-secondary: #ffda73; }
-.festive[data-night=true] .motion-plate::after { opacity: .095; mix-blend-mode: soft-light; }
-.festive[data-night=true] .strands .column-row { color: #e9e7d9; }
-.festive[data-night=true] .strands .column-row:nth-child(-n+4) { color: #b5ea36; }
-.festive[data-night=true] .strands text { letter-spacing: -.054em; }
-.festive[data-night=true] .strands tspan { stroke: currentColor; stroke-width: .52px; }
-.festive[data-night=true] .strands .fold { stroke-opacity: .96; }
-.festive[data-night=true] .tree-ending { fill: #ff316d; font-size: 39px; }
-body:has(.edition-capture[data-night=true]) { background: #171719; }
+.festive[data-night=true] .strands text { letter-spacing: -.054em; fill: var(--edition-ink); }
+.strands .lit-word { fill: var(--lit); }
+.strands .glint, .strands .expression { fill: var(--glint); }
+.strands .expression { font-family: 'Avenir Next','PingFang SC',sans-serif; letter-spacing: 0; }
+.festive[data-color=paper] .star-light :is(circle, [filter]) { opacity: .13; }
+.tree-colors { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin: 7px 0 0; }
+.tree-colors button { display:flex; font-size:11px; color:#545d50; gap:6px; align-items:center; min-height:35px; border-bottom:1px solid transparent; }
+.tree-colors i { display:grid; place-items:center; width:19px; height:19px; font:300 18px/1 'Weekday Mono'; padding-top:2px; border:1px solid; border-radius:50%; }
+.tree-colors [aria-pressed=true] { color:#1e231c; border-color:currentColor; }
 
 .rail-scene .engine, .rail-scene .coach { color: #b43233; }
 .rail-scene .engine { color: #862836; }
@@ -65,7 +65,43 @@ body:has(.edition-capture[data-night=true]) { background: #171719; }
 @media (max-width: 385px) { .study-tabs { flex-wrap: wrap; } .study-tabs button { font-size: 9px; } }
 
 .rail-scene .paper { fill: var(--edition-paper); }
-.rail-scene .station { color: #344d59; }
-.rail-scene .full-moon { color: #ad831c; }
+/* 01-2: recede the village on the paper, keep the nearer ink crisp. */
+.train .village .ridge { color: #b5c6ce; }
+.train .village .distant { color: #9bb8ad; }
+.train .village .cabin { color: #667f8e; }
+.train .village .cabin .paint { fill: #bb6862; }
+.train .village .cabin .window { fill: #d9a159; }
+.train .village .village-fir { color: #548d78; }
+.train .village .smoke { color: #8aa3af; }
+.local-train .coach { color: #8d3438; }
+.local-train .engine { color: #153348; }
+.local-train :is(.coach, .engine) text { font-weight: 400; }
+.train .village .fir { color: #006349; }
+.train .village .fence { color: #486e7c; }
+.village .rail { color: #94aeb5; }
+.rail-scene .crescent { fill: #d29a36; }
 .rail-scene .winter-sky { color: #63839a; }
-.rail-scene .clouds text { font-size: 16px; color: #89a2b6; }
+.rail-scene .ridge { color: #c0cbd0; }
+.rail-scene .fence { color: #94aeb5; }
+.festive[data-night=true] .snowfall text { color: var(--snow); }
+.festive[data-night=true] .snowfall { opacity: .76; }
+
+.star-light text { font: 300 104px 'Weekday Mono', monospace; }
+
+.town .station { color: #30618e; }
+.town .cabin { color: #884d39; }
+.festive[data-study="midnight"] { --edition-paper: #111c40; --edition-accent: #a1f0d1; --berry: #ff8e78; }
+body:has(.edition-capture[data-study=midnight]) { background: #111c40; }
+.midnight .soft,.midnight .slant { color: #d8dff8; }
+.midnight .rail-scene .ridge, .midnight .rail-scene .bridge { color: #586ca4; }
+.midnight .rail-scene .distant { color: #678aa7; }
+.midnight .rail-scene .fir { color: #7fd7b1; }
+.midnight .rail-scene .coach,.midnight .rail-scene .engine { color:#ff8276; }
+.midnight .rail-scene .window,.midnight .rail-scene .crescent { fill: #ffdc75; }
+.midnight .rail-scene .cabin, .midnight .rail-scene .steam,.midnight .rail-scene .winter-sky, .midnight .snowfall text { color: #d9e7ff; }
+.festive .study-tabs { display:grid; grid-template-columns: repeat(4,1fr); column-gap: 10px; row-gap: 0; }
+.study-tabs button { text-align: left; }
+@media(max-width:540px) { .study-tabs span { display:inline; margin-right:4px; } }
+@media(min-width:761px) { .festive:not(.edition-capture).edition-portrait .edition-stage { --room: max(360px,75dvh - 220px); } }
+
+@media(min-width:761px) { .festive[data-night=true]:not(.edition-capture).edition-portrait .edition-stage { --room: max(360px,75dvh - 251px); } }

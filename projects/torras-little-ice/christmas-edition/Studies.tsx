@@ -9,6 +9,8 @@ import { Train, trainClock } from './Train';
 export const studies = [
   { id: 'home', number: '01', zh: '灯还亮着', en: 'Still up' },
   { id: 'train', number: '01-2', zh: '末班车', en: 'Last train' },
+  { id: 'town', number: '01-3', zh: '沿街', en: 'Main St.' },
+  { id: 'midnight', number: '01-4', zh: '夜行', en: 'Night rail' },
   { id: 'lights', number: '02', zh: '一串灯', en: 'In a blink' },
   { id: 'wish', number: '03', zh: '小小心愿', en: 'A little wish' },
   { id: 'code', number: '04', zh: '星火', en: 'Sparkler' },
@@ -21,12 +23,16 @@ function Word({ children, delay, tone }: { children: ReactNode; delay: number; t
 function Line({ y, x = 0, children, gap = 16 }: { y: number; x?: number; children: ReactNode; gap?: number }) {
   return <g transform={move(x, y)} data-gap={gap}>{children}</g>;
 }
-function Home({ landscape, train }: { landscape: boolean; train: boolean }) {
+function Home({ landscape, id }: { landscape: boolean; id: 'home' | 'train' | 'town' | 'midnight' }) {
+  const train = id !== 'home';
+  const copy = id === 'town' ? ['the bakery', 'still open', 'at 11:58.', 'two warm', 'rolls', 'for the road.']
+    : id === 'midnight' ? ['the last train', 'tonight', 'is ours.', 'the moon', 'follows', 'us home.']
+    : ['the last train', '11:58', 'just in time.', train ? 'one more' : 'you’re', train ? 'stop' : 'still up', train ? 'to go.' : 'for me.'];
   return <>
-    {train ? <Train /> : <Village landscape={landscape} />}
-    <Snow count={78} />
-    <Line y={landscape ? -486 : -555}><text className="soft">the last train</text><Word delay={40}>11:58</Word><text className="slant">just in time.</text></Line>
-    <Line y={landscape ? 480 : 551}><text className="slant">{train ? 'one more' : 'you’re'}</text><Word delay={1630} tone="door">{train ? 'stop' : 'still up'}</Word><text className="soft">{train ? 'to go.' : 'for me.'}</text></Line>
+    {id === 'home' ? <Village landscape={landscape} /> : <Train variant={id} landscape={landscape} />}
+    <Snow count={id === 'town' || id === 'midnight' ? 36 : 78} />
+    <Line y={landscape ? -486 : -555}><text className="soft">{copy[0]}</text><Word delay={40}>{copy[1]}</Word><text className="slant">{copy[2]}</text></Line>
+    <Line y={landscape ? 480 : 551}><text className="slant">{copy[3]}</text><Word delay={1630} tone="door">{copy[4]}</Word><text className="soft">{copy[5]}</text></Line>
   </>;
 }
 const lights = [
@@ -59,7 +65,7 @@ export function Study({ id, landscape, paused, reduced, seek }: {
     paint: time => draw.current(time), stats: host });
   useLayoutEffect(() => {
     const stage = host.current!;
-    const train = id === 'train' ? trainClock(stage) : null;
+    const train = stage.querySelector('.locomotive') ? trainClock(stage) : null;
     const snow = snowClock(stage, landscape ? 1600 : 1080, landscape ? 815 : 970, 0);
     const rows = Array.from(stage.querySelectorAll<SVGGElement>('[data-gap]'), row => {
       const gap = Number(row.dataset.gap);
@@ -89,7 +95,7 @@ export function Study({ id, landscape, paused, reduced, seek }: {
   }, [id, reduced, clock, landscape]);
   return <section ref={host} className={'edition-column specimen ' + id}>
     <svg className="column-field" viewBox={landscape ? '-800 -600 1600 1200' : '-540 -720 1080 1440'}>
-      {id === 'lights' ? <Lights /> : <Home landscape={landscape} train={id === 'train'} />}
+      {id === 'lights' ? <Lights /> : id === 'wish' || id === 'code' ? null : <Home landscape={landscape} id={id} />}
     </svg>
   </section>;
 }
