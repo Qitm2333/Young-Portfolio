@@ -28,9 +28,13 @@ function hull(points: Point[]) {
   return [...lower.slice(0, -1), ...upper.slice(0, -1)];
 }
 
-function project(angle: number) {
+function rotate(angle: number) {
   spin.setFromAxisAngle(axis, angle);
   orientation.copy(view).multiply(spin);
+}
+
+function project(angle: number) {
+  rotate(angle);
   return hull(vertices.map(vertex => {
     projected.copy(vertex).applyQuaternion(orientation);
     return { x: projected.x, y: -projected.y };
@@ -59,4 +63,14 @@ export function columnCubeOutline(angle: number) {
     path += `L${point(offset(next, normals[i]))}`;
   });
   return `${path}Z`;
+}
+
+// Local axes in SVG coordinates, with camera depth retained for hiding back faces.
+export function columnCubeAxes(angle: number) {
+  rotate(angle);
+  const basis = (x: number, y: number, z: number) => {
+    projected.set(x, y, z).applyQuaternion(orientation);
+    return { x: projected.x * fitX, y: -projected.y * fitY, z: projected.z };
+  };
+  return { x: basis(1, 0, 0), y: basis(0, 1, 0), z: basis(0, 0, 1), half, radius };
 }

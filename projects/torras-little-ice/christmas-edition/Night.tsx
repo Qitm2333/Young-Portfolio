@@ -107,7 +107,7 @@ export function Strands({ pitch, print }: { pitch: number; print: boolean }) {
     {greetings.map((pair, i) => {
       const rule = rules.find(r => r.row === i);
       return <g key={i} className="column-row" transform={`translate(0 ${(i - treeRadius) * pitch})`}>
-        <Fold delay={180 + 165 * i}>{strands.map((copy, j) => <Verse key={j} line={copy[i]} row={i} index={j} />)}</Fold>
+        <Fold gift={!print} delay={180 + 165 * i}>{strands.map((copy, j) => <Verse key={j} line={copy[i]} row={i} index={j} />)}</Fold>
         <g className="column-side-copy" aria-hidden="true">
           {pair.map((text, j) => {
             const ribbon = rule && rule.side === (j ? 1 : -1);

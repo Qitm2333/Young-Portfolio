@@ -75,8 +75,11 @@
 .greeting .sign-off { font-size: 46px; }
 .festive[data-study=print] .snowfall { opacity: .28; }
 .strands .print-rule { fill: none; stroke: var(--lit); stroke-width: 1.8; }
-[data-study=code] .print-rule { stroke: #ff4845; stroke-width: 2.2; }
-[data-study=code][data-color=frost] .print-rule { stroke: #df302d; }
+[data-study=code] { --gift-red: #ff4845; }
+[data-study=code] .print-rule { stroke: var(--gift-red); stroke-width: 2.2; }
+.cube-wrap { stroke: var(--gift-red); stroke-width: 7; }
+.cube-wrap .wrap-bow { stroke-width: 5.4; }
+[data-study=code][data-color=frost] { --gift-red: #df302d; }
 [data-study=print] .print-rule[data-row="3"] { stroke: var(--edition-accent); }
 .strands .column-side-copy .gift-tag { fill: var(--lit); font: 300 28px 'Weekday Mono', monospace; letter-spacing: -.045em; }
 [data-study=print] .right .gift-tag { fill: var(--edition-accent); }
