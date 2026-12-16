@@ -1,4 +1,4 @@
-import { bakery, cabin, pine, Print, ridge, steeple, Track, Village } from './Winter';
+import { bakery, cabin, pine, Print, ridge, steeple, Track, Village, type TrainScene } from './Winter';
 import { set } from './fold';
 
 const carriage = [
@@ -54,8 +54,8 @@ function Locomotive() {
   </g>;
 }
 
-export function Train({ variant, landscape }: { variant: RailStyle; landscape: boolean }) {
-  if (variant === 'train') return <Village landscape={landscape}>
+export function Train({ variant, landscape, scene = 'village' }: { variant: RailStyle; landscape: boolean; scene?: TrainScene }) {
+  if (variant === 'train') return <Village landscape={landscape} scene={scene}>
     {/* Scale around the engine tip and wheel baseline so the framing and rail stay fixed. */}
     <g className="rail-scene local-train" transform="translate(355 356) scale(1.32) translate(-409 -229)">
       <Locomotive />

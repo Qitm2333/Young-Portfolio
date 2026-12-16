@@ -58,11 +58,13 @@
 .strands .face-characters[data-motion], .strands .face-glyph { transform-box: fill-box; transform-origin: center; }
 .greeting { fill: var(--glint); font: 300 39px 'Weekday Mono', monospace; letter-spacing: -.045em; }
 .greeting .sign-off { font-size: 46px; }
-.greeting path { stroke: var(--edition-accent); stroke-width: 1.5; opacity: .65; }
+.greeting .greeting-side { font-size: 24px; fill: var(--edition-accent); letter-spacing: -.035em; }
+.greeting .greeting-left { text-anchor: end; }
+.greeting .greeting-right { text-anchor: start; }
 .festive[data-study=print] .snowfall { opacity: .28; }
 [data-study=print] .print-rule { fill: none; stroke: var(--lit); stroke-width: 1.8; }
-[data-study=print] .print-rule[data-row="4"] { stroke: var(--edition-accent); }
-[data-study=print] .column-side-copy .gift-tag { fill: var(--lit); font: 300 32px 'Weekday Mono', monospace; letter-spacing: -.055em; }
+[data-study=print] .print-rule[data-row="3"] { stroke: var(--edition-accent); }
+[data-study=print] .column-side-copy .gift-tag { fill: var(--lit); font: 300 28px 'Weekday Mono', monospace; letter-spacing: -.045em; }
 [data-study=print] .right .gift-tag { fill: var(--edition-accent); }
 [data-study=print] .glint, [data-study=print] .sign-off { fill: var(--lit); }
 @media(max-width:440px) {
@@ -75,6 +77,9 @@
 .sky-options span { font: 400 12px 'Weekday Mono', monospace; }
 .sky-options [aria-pressed=true] { color:#1e231c; border-color:var(--edition-accent); }
 .sky-options [aria-pressed=true] span { color:var(--edition-accent); }
+.scene-options { display:flex; flex-wrap:wrap; justify-content:center; gap:3px 15px; margin:0 auto; max-width:570px; }
+.scene-options button { min-height:29px; padding:0 2px; color:#777d73; font-size:10px; border-bottom:1px solid transparent; }
+.scene-options [aria-pressed=true] { color:#20271f; border-color:var(--edition-accent); }
 .tree-colors { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin: 7px 0 0; }
 .tree-colors button { display:flex; font-size:11px; color:#545d50; gap:6px; align-items:center; min-height:35px; border-bottom:1px solid transparent; }
 .tree-colors i { display:grid; place-items:center; width:19px; height:19px; font:300 18px/1 'Weekday Mono'; padding-top:2px; border:1px solid; border-radius:50%; }
@@ -146,3 +151,20 @@ body:has(.edition-capture[data-study=midnight]) { background: #111c40; }
 .sorbet-tree .fold text { font: 500 53px/1 Georgia, 'Times New Roman', serif; letter-spacing:-.035em; }
 .sorbet-tree .fold .fruit { font: 44px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif; letter-spacing:0; }
 .sorbet-tree .stem { letter-spacing:-.12em; }
+
+/* Scenery recedes in cool inks; lights are warm across all three plates. */
+.train .station { color: #7b93a2; }
+.train .station-detail, .train .street-light { color: #496878; }
+.train .platform, .train .street-edge { color: #94acb5; }
+.train .ascii-firework text { fill: #cc745e; font-size: 27px; text-anchor: middle; dominant-baseline: central; }
+.train .ascii-firework:nth-child(even) text { fill: #d99935; }
+.train .coast, .train .city-skyline { color: #adbfca; }
+.train .harbor-bridge { color: #698698; }
+.train .ship { color: #4a707e; }
+.train .distant-ship, .train .harbor-wave { color: #88a6b2; }
+.train .city-building { color: #657b89; }
+.train .moving-backdrop .window { fill: #d69c54; }
+.frost-rays { display: none; }
+[data-color=frost] .frost-rays { display: inline; }
+[data-color=frost] .greeting { fill: var(--edition-ink); }
+[data-color=frost] .star-core { fill: #fffdf2; stroke: #ce8721; stroke-width: 1.3; }

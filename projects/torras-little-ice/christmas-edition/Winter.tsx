@@ -42,6 +42,9 @@ export function Sparkler() {
       <filter id="glow-far" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="13" /></filter>
     </defs>
     <g className="star-light">
+      <g className="frost-rays" fill="var(--glint)">
+        {range(10).map(i => <path key={i} transform={`rotate(${i * 36})`} d={i % 5 === 0 ? 'M-1 -33L0 -54L1 -33Z' : 'M-1 -34L0 -82L1 -34Z'} />)}
+      </g>
       <circle r="108" fill="url(#starlight)" />
       <text y="32" fill="var(--lit)" filter="url(#glow-far)" opacity=".86">*</text>
       <text y="32" fill="var(--glint)" filter="url(#glow-near)" opacity=".68">*</text>
@@ -177,6 +180,111 @@ export function villageWeather(host: Element, landscape: boolean) {
   };
 }
 
+export type TrainScene = 'village' | 'fireworks' | 'harbor' | 'city';
+// Repeated units stay within one camera width, even between two stations.
+const ferry = [
+  '          |>', '      ____|___', '     | # # # |__', '  ___|_______|__|___',
+  '  \\   o   o   o   /', '~~~\\_____________/~~~~',
+];
+const viaduct = [
+  '____________________',
+  '==+==============+==',
+  ' /|\\            /|\\ ',
+  '/ | \\__________/ | \\',
+  '  ||            ||  ',
+  ' _||_          _||_ ',
+];
+function Harbor() {
+  return <g className="moving-backdrop backdrop-harbor">
+    <Track span={1188} speed={11}>
+      <Print x={-594} y={-105} size={18} tone="coast" lines={[
+        '         __                       _/\\_                 __',
+        '   __..-´  \\___           ___..--´    \\___       __..-´  \\__',
+        '~~´             \\_________/               \\_____..´        \\______',
+      ]} />
+    </Track>
+    <Track span={1360} speed={29}>
+      <path fill="var(--edition-paper)" d="M-177 -88h189v36h55v24h-244Z" />
+      <Print x={-275} y={-135} size={34} tone="ship" lines={ferry} />
+      <Print x={373} y={-120} size={20} tone="ship distant-ship" lines={['    |>', ' ___|__', ' \\____/~~']} />
+      <Print x={-610} y={55} size={21} tone="harbor-wave" lines={[
+        '    ~~~    ~             ~~~~~~                       ~~~~~   ~~        ~~',
+        '                 ~~               ~~~       ~~~~                ~~~~~~                       ~~~',
+      ]} />
+    </Track>
+    <Track span={1200} speed={63}>
+      {[-600, -300, 0, 300].map(x => <Print key={x} x={x} y={102} size={25} tone="harbor-bridge" lines={viaduct} />)}
+    </Track>
+  </g>;
+}
+
+function Firework({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
+  return <g className="ascii-firework" transform={`translate(${x} ${y}) scale(${size})`}>
+    {range(12).map(i => {
+      const angle = i * Math.PI / 6;
+      const radius = i % 2 ? 74 : 93;
+      return <text key={i} x={Math.cos(angle) * radius} y={Math.sin(angle) * radius}>{i % 2 ? '+' : '*'}</text>;
+    })}
+    <text y="1">*</text>
+    {range(8).map(i => <text key={i} transform={`rotate(${i * 45})`} y="-39">|</text>)}
+  </g>;
+}
+function Station() {
+  return <g className="moving-backdrop backdrop-fireworks">
+    <Track span={1160} speed={15}>
+      <Firework x={-72} y={-173} size={1.05} />
+      <Firework x={382} y={-160} size={.63} />
+      <Firework x={-452} y={-176} size={.48} />
+    </Track>
+    <Track span={1450} speed={56}>
+      <Print x={-466} y={-87} size={30} tone="station" lines={steeple} />
+      <Print x={152} y={-11} size={24} tone="station" lines={bakery} />
+      <Print x={609} y={-30} size={27} tone="station" lines={['    ___', '   /___\\', '   | # |', '   |___|', '   | # |', '   |   |', '___|___|___']} />
+    </Track>
+    <Track span={1152} speed={84}>
+      <Print x={-576} y={142} size={24} tone="platform" lines={['_'.repeat(80), '---+------------'.repeat(5), '   |            '.repeat(5)]} />
+      <rect x={-74} y={64} width={159} height={71} fill="var(--edition-paper)" />
+      <Print x={-100} y={81} size={30} tone="station-detail" lines={[' .--------.', ' |________|', '_|_|____|_|_']} />
+    </Track>
+  </g>;
+}
+
+const tower = ['    |', '   _|_', ' .|___|.', ' | # # |', ' | - - |', ' | # # |', ' | - - |', ' | # # |', ' |_____|'];
+const flats = [' ___________', '|___|___|___|', '| #   #   # |', '|___|___|___|', '| #   #   # |', '|___________|'];
+function City() {
+  return <g className="moving-backdrop backdrop-city">
+    <Track span={1176} speed={19}>
+      {[-588, -294, 0, 294].map((x,i) => <Print key={x} x={x} y={-146 + (i % 2) * 64} size={23} tone="city-skyline"
+        lines={['        __', '  ____ |  |___', ' |    ||  |   |___', ' |  . ||  | . |   |', '_|____||__|___|___|__']} />)}
+    </Track>
+    <Track span={1430} speed={56}>
+      {[-565, -316, 50, 335, 589].map((x, i) => {
+        const lines = i % 2 ? flats : tower;
+        const size = [28, 34, 36, 26, 24][i];
+        const width = size * (i % 2 ? 7.8 : 3.6);
+        const y = 103 - (lines.length - 1) * size * .93;
+        return <g key={x}>
+          <rect x={x + (i % 2 ? 0 : size * .9)} y={y + (i % 2 ? 0 : size * 1.75)} width={width} height={103 - y - (i % 2 ? 0 : size * 1.75)} fill="var(--edition-paper)" />
+          <Print x={x} y={y} size={size} tone="city-building" lines={lines} />
+        </g>;
+      })}
+      <Print x={-715} y={103} size={1430 / 60} tone="street-edge" lines={['_'.repeat(100)]} />
+    </Track>
+    <Track span={1200} speed={91}>
+      {[-430, 162].map(x => <g key={x}>
+        <rect x={x + 16} y={39} width={56} height={65} fill="var(--edition-paper)" />
+        <Print x={x} y={49} size={29} tone="street-light" lines={['  _', ' /#\\', ' ¯|¯', '  |', '  |', '__|__']} />
+      </g>)}
+    </Track>
+  </g>;
+}
+
+function MovingBackdrop({ scene }: { scene: Exclude<TrainScene, 'village'> }) {
+  if (scene === 'fireworks') return <Station />;
+  if (scene === 'harbor') return <Harbor />;
+  return <City />;
+}
+
 export const bakery = [
   '    _____________',
   '   /____________/|',
@@ -217,31 +325,32 @@ function StreetHouses() {
   </Track>;
 }
 
-export function Village({ landscape, children }: { landscape: boolean; children?: ReactNode }) {
+export function Village({ landscape, children, scene = 'village' }: { landscape: boolean; children?: ReactNode; scene?: TrainScene }) {
   const moving = !!children;
   return <g className="village" transform={landscape ? 'scale(.89)' : undefined} aria-hidden="true">
     {moving ? <TrainSky /> : <Print x={-351} y={-370} size={31} tone="moon" lines={['  .--.'," /  .’", '|  (  ', ' \\  ’.', '  ‘--’']} />}
-    <Track span={1163} speed={moving ? 12 : 0}>
+    {(!moving || scene === 'village') && <Track span={1163} speed={moving ? 12 : 0}>
       <Print x={-555} y={-183} size={34} tone="ridge" lines={ridge} />
-    </Track>
+    </Track>}
+    {moving && scene !== 'village' && <MovingBackdrop scene={scene} />}
     {moving && <SnowField band="hills" landscape={landscape} />}
-    <Track span={1150} speed={moving ? 32 : 0}>
+    {(!moving || scene === 'village') && <Track span={1150} speed={moving ? 32 : 0}>
       <Print x={-565} y={-110} size={16} tone="distant" lines={pine} />
       <Print x={-298} y={-58} size={11} tone="distant" lines={snowyPine} />
       <Print x={275} y={-128} size={14} tone="distant" lines={pine} />
       <Print x={431} y={-127} size={16} tone="distant" lines={snowyPine} />
-    </Track>
-    {moving ? <StreetHouses /> : <>
+    </Track>}
+    {moving && scene === 'village' ? <StreetHouses /> : !moving ? <>
       <Print x={-273} y={-78} size={34} tone="cabin" lines={cabin} />
       <Print x={53} y={-233} size={25} tone="smoke" lines={['  ~', '   )','  (', '   ~','    )','    ˚']} />
-    </>}
-    <Track span={3420} speed={moving ? 75 : 0}>
+    </> : null}
+    {(!moving || scene === 'village') && <Track span={3420} speed={moving ? 75 : 0}>
       {(moving ? streetTrees : [streetTrees[1]]).map(tree =>
         <Print key={tree.x} x={tree.x - 482} y={-79} size={34} tone={moving ? 'village-fir' : 'fir'} lines={tree.back} />)}
-    </Track>
-    <Track span={1140} speed={moving ? 75 : 0}>
+    </Track>}
+    {scene === 'village' && <Track span={1140} speed={moving ? 75 : 0}>
       <Print x={-135} y={235} size={27} tone="trail" lines={['  ˙ ˙','     :  .','          ˙ ˙','             . :','           . ˙','       . ˙','   ˙ .',' .']} />
-    </Track>
+    </Track>}
     {moving && <SnowField band="street" landscape={landscape} />}
     {children}
     {moving && <SnowField band="track" landscape={landscape} />}

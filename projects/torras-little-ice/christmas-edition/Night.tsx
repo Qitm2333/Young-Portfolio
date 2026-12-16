@@ -4,48 +4,17 @@ import { Fold, prepareFold, set } from './fold';
 
 export const nightPeriod = 10500;
 export const strands = [
-  [
-    "hi",
-    "psst",
-    "(ᵔᵕᵔ)ﾉ hey",
-    "still up?",
-    "(ᴗˬᴗ)ᶻᶻ barely",
-    "last train?",
-    "just (˶ᵔᵕᵔ˶) made it",
-    "i see your light",
-    "wave ヾ(˶ᵔᵕᵔ˶) at me!",
-    "(っ˘ᵕ˘)っ welcome home ♡",
-  ],
-  [
-    "oh",
-    "snow",
-    "(✧ᵕ✧) look",
-    "on my hat?",
-    "no (˶˃ᵕ˂˶) here",
-    "on my nose?!",
-    "hold (˘ᵕ˘) still",
-    "don’t you dare…",
-    "(˶>﹏<˶) it’s melting!",
-    "one kiss (˘ᵕ˘)♡ too late",
-  ],
-  [
-    "shh",
-    "wait",
-    "(˙ᵕ˙)ˀ hm?",
-    "hear it?",
-    "(˶ᵔᵕᵔ˶) sleighs?",
-    "no, footsteps",
-    "at (˙ᵒ˙)ˀ our door",
-    "who could it be?",
-    "(=˶ᵔﻌᵔ˶=) meow, meow",
-    "oh (っ˶ᵔᵕᵔ˶)っ come in!",
-  ],
+  ["oh", "wait", "(っ˘ᵕ˘)っ hi", "you made it", "(˶>﹏<˶) hugs!", "welcome home ♡"],
+  ["oh", "look", "on my hat?", "(˶>﹏<˶) snow", "hold still...", "(っ˘ᵕ˘)っ come in!"],
+  ["shh", "listen", "(˶>﹏<˶) bells?", "a tiny jingle", "(=˶ᵔﻌᵔ˶=) meow", "right at our door"],
 ];
 export const treeCenter = (strands[0].length - 1) / 2;
 export const nightPalettes = [
   { id: 'pine', zh: '松针', en: 'Pine', paper: '#102b26', ink: '#e9f4df', edge: '#77c6a4', accent: '#ff9277', light: '#ffe2a1', snow: '#bce4dc' },
   { id: 'lake', zh: '冰湖', en: 'Lake', paper: '#192852', ink: '#dce9ff', edge: '#869fef', accent: '#78f1e6', light: '#ffcddd', snow: '#c7e9ff' },
   { id: 'berry', zh: '莓果', en: 'Berry', paper: '#541c35', ink: '#fff0da', edge: '#f68a94', accent: '#ffba75', light: '#ffd7ce', snow: '#ffd9e2' },
+  { id: 'frost', zh: '霜白', en: 'Frost', paper: '#f2f0e7', ink: '#183b3b', edge: '#327b69', accent: '#b43a36', light: '#cf9a32', snow: '#76949a' },
+  { id: 'blue-hour', zh: '蓝调', en: 'Blue hour', paper: '#172640', ink: '#f1eee4', edge: '#98b8d8', accent: '#e6a879', light: '#f3d58a', snow: '#9fc0d1' },
 ] as const;
 export const printPalettes = [
   { id: 'print', zh: '套印', en: 'Print', paper: '#fafaf7', ink: '#1d1b19', edge: '#125134', accent: '#e32820', light: '#15482b', snow: '#56846a' },
@@ -55,24 +24,19 @@ export const printPalettes = [
 const greetings = [
   ['wishing you a merry Christmas', 'and a little extra snow.'],
   ['from our house to yours,', 'may the fire stay bright.'],
-  ['a Christmas wish for you', 'wrapped in a red ribbon.'],
-  ['may your days be merry', 'and your nights be warm.'],
   ['a note on Christmas Eve,', 'with love from all of us.'],
   ['here’s to old friends', 'and one more place at dinner.'],
   ['may you hear the bells', 'before the snow falls.'],
   ['sealed with a kiss', 'under the mistletoe.'],
-  ['all the joy of Christmas', 'to you and yours.'],
-  ['wherever you are tonight,', 'Merry Christmas, dear.'],
 ];
 
 // Typeset the whole line once. A transparent span reserves the exact space
 // for the moving face, so the letters and the fold never jump with it.
 const motions: Record<number, FaceEntry['motion'][]> = {
   2: ['wave', 'bounce', 'sway'],
-  4: ['breathe', 'bounce', 'blink'],
-  6: ['dash', 'blink', 'bounce'],
-  8: ['wave', 'sway', 'blink'],
-  9: ['sway', 'breathe', 'wave'],
+  3: ['breathe', 'bounce', 'blink'],
+  4: ['dash', 'blink', 'bounce'],
+  5: ['wave', 'sway', 'blink'],
 };
 function Verse({ line, row, index }: { line: string; row: number; index: number }) {
   const parts = line.split(' ');
@@ -119,17 +83,18 @@ function prepareFace(verse: SVGGElement) {
 // A gift inscription replaces part of a horizontal rule. Its outside edge
 // reels the line in and out, while the printed cross stays on the page.
 const rules = [
-  { row: 2, side: -1, x: 359, up: 840, down: 65, size: 18, label: 'to you' },
-  { row: 4, side: 1, x: 483, up: 117, down: 1200, size: 24, label: 'with love' },
-  { row: 7, side: -1, x: 424, up: 98, down: 840, size: 13, label: 'xo' },
+  { row: 1, side: -1, label: '(っ˘ᵕ˘)っ' },
+  { row: 3, side: 1, label: '(˶>﹏<˶)' },
+  { row: 4, side: -1, label: '(*´꒳`*)' },
 ];
 export function Strands({ pitch, print }: { pitch: number; print: boolean }) {
   return <g className="strands">
-    {print && rules.map(({row, side, x, up, down, size}) => <g key={'rule'+row} className="print-rule" data-row={row}
+    {print && rules.map(({ row, side }) => <g key={'rule'+row} className="print-rule" data-row={row}
       transform={`translate(0 ${(row - treeCenter) * pitch}) scale(${side} 1)`} aria-hidden="true">
       <path className="rule-arm" />
-      <path d={`M${x} -${up}v${up + down}`} />
-      <path transform={`translate(${x} 0) scale(${size})`} vectorEffect="non-scaling-stroke" d="M-1 -1L1 1M1 -1L-1 1" />
+      {/* The ribbon crosses its own line, then threads through the leading between adjacent lines. */}
+      <path d={`M478 ${-pitch * .64}v${pitch * 1.28}`} />
+      <path d="M462 -16l32 32M494 -16l-32 32" />
     </g>)}
     {greetings.map((pair, i) => {
       const rule = print && rules.find(r => r.row === i);

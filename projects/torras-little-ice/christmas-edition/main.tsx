@@ -16,6 +16,12 @@ const skies = [
   { id: 'moon', label: 'A', zh: '金色月牙', en: 'Golden moon' },
   { id: 'clouds', label: 'B', zh: '云与星', en: 'Clouds & stars' },
 ] as const;
+const trainScenes = [
+  { id: 'village', zh: '雪夜村庄', en: 'Snow village' },
+  { id: 'fireworks', zh: '站台烟花', en: 'Platform fireworks' },
+  { id: 'harbor', zh: '高架与海', en: 'Bridge & harbor' },
+  { id: 'city', zh: '冬日城市', en: 'Winter city' },
+] as const;
 const capture = query.get('capture') === '1';
 const catalogue = [...studies, ...obsoleted];
 const requested = query.get('study');
@@ -35,7 +41,8 @@ function App() {
   const selected = catalogue[active];
   const archived = active >= studies.length;
   const train = selected.id === 'train';
-  const [sky, setSky] = useState(() => skies.find(s => s.id === query.get('sky')) ?? skies[0]);
+  const [sky, setSky] = useState(() => skies.find(s => s.id === query.get('sky')) ?? skies[1]);
+  const [trainScene, setTrainScene] = useState(() => trainScenes.find(s => s.id === query.get('scene')) ?? trainScenes[0]);
   const print = selected.id === 'print';
   const night = selected.id === 'code' || print;
   const palettes = print ? printPalettes : nightPalettes;
@@ -89,13 +96,16 @@ function App() {
     url.searchParams.set('format', landscape ? 'landscape' : 'portrait');
     if (train) url.searchParams.set('sky', sky.id);
     else url.searchParams.delete('sky');
+    if (train && trainScene.id !== 'village') url.searchParams.set('scene', trainScene.id);
+    else url.searchParams.delete('scene');
     if (night) url.searchParams.set('palette', palette.id);
     else url.searchParams.delete('palette');
     history.replaceState(null, '', url);
-  }, [selected, landscape, night, palette, train, sky]);
+  }, [selected, landscape, night, palette, train, sky, trainScene]);
   const format = landscape ? 'landscape' : 'portrait';
   const record = new URLSearchParams({ lang, capture: '1', format, study: selected.id, time: String(isWish ? wish * period : 0) });
   if (train) record.set('sky', sky.id);
+  if (train && trainScene.id !== 'village') record.set('scene', trainScene.id);
   if (night) record.set('palette', palette.id);
   const tones = night ? {
     '--edition-paper': palette.paper, '--edition-accent': palette.edge, '--edition-ink': palette.ink,
@@ -124,7 +134,7 @@ function App() {
           <span>{item.number}</span>{item[lang]}</button>)}
       </nav>}
       <article className="motion-frame motion-plate" aria-label={isWish ? (night ? strands : wishes)[wish].join(' ') : selected[lang]}>
-        {ready && !isWish && <Study id={selected.id} key={scene.revision} landscape={landscape} paused={paused} reduced={reduced} seek={scene.time} />}
+        {ready && !isWish && <Study id={selected.id} key={scene.revision} landscape={landscape} paused={paused} reduced={reduced} seek={scene.time} trainScene={trainScene.id} />}
         {ready && isWish && <WishTree night={night} print={print} key={scene.revision} landscape={landscape} paused={paused} reduced={reduced}
           seek={scene.time} onWish={setWish} next={next} label={nextLabel} />}
       </article>
@@ -132,6 +142,9 @@ function App() {
         {skies.map(s => <button key={s.id} aria-pressed={s === sky} onClick={() => setSky(s)}>
           <span>{s.label}</span>{s[lang]}
         </button>)}
+      </div>}
+      {train && !capture && <div className="scene-options" role="group" aria-label={zh ? '列车场景' : 'Train scene'}>
+        {trainScenes.map(s => <button key={s.id} aria-pressed={s === trainScene} onClick={() => setTrainScene(s)}>{s[lang]}</button>)}
       </div>}
       {night && !capture && <div className="tree-colors" role="group" aria-label={zh ? '配色' : 'Palette'}>
         {palettes.map(p => <button key={p.id} aria-pressed={p === palette} onClick={() => setColors({ ...colors, [family]: p.id })}>

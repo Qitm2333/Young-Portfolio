@@ -41,7 +41,7 @@ export function WishTree({ night, print, landscape, paused, reduced, seek, onWis
   const star = useRef<SVGGElement>(null);
   const pitch = night ? (landscape ? 74 : 88) : (landscape ? 81 : 85);
   const extent = night ? treeCenter + 1 : 5;
-  const starY = night ? -(treeCenter * pitch + (landscape ? 87 : 124)) : -extent * pitch;
+  const starY = night ? -(treeCenter + 1) * pitch : -extent * pitch;
   const draw = useRef<(time: number) => void>(() => {});
   const clock = useArtClock({ active: true, paused, reduced, seek, initialTime: seek,
     paint: time => draw.current(time), stats: host });
@@ -95,9 +95,14 @@ export function WishTree({ night, print, landscape, paused, reduced, seek, onWis
           </g>)}
       <Snow count={night ? 52 : 62} />
       {night && <g className="greeting" textAnchor="middle" dominantBaseline="central">
-        <text y={starY - (landscape ? 75 : 113)}>2026</text>
-        <path transform={`translate(0 ${starY})`} d="M-750 0H-87 M87 0H750" />
-        <text className="sign-off" y={pitch * extent + (landscape ? 76 : 119)}>Merry Christmas</text>
+        <text y={starY - pitch}>2026</text>
+        <text className="greeting-side greeting-left" x={-255} y={starY - pitch}>a little light</text>
+        <text className="greeting-side greeting-right" x={255} y={starY - pitch}>all through winter</text>
+        <text className="greeting-side greeting-left" x={-195} y={starY}>peace</text>
+        <text className="greeting-side greeting-right" x={195} y={starY}>joy</text>
+        <text className="sign-off" y={pitch * (treeCenter + 2)}>Merry Christmas</text>
+        <text className="greeting-side greeting-left" x={-278} y={pitch * (treeCenter + 2)}>warm wishes</text>
+        <text className="greeting-side greeting-right" x={278} y={pitch * (treeCenter + 2)}>to you</text>
       </g>}
       <g aria-hidden="true" pointerEvents="none" className="star-art" transform={'translate(0 ' + starY + ')'}>
         <g ref={star}>{print ? <g className="star-light"><text y="32" textAnchor="middle" fill="var(--lit)">*</text></g>

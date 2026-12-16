@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useArtClock } from '../inline-notes/useArtClock';
 import { Fold, prepareFold, set } from './fold';
 
-import { Snow, snowClock, Village, villageWeather } from './Winter';
+import { Snow, snowClock, Village, villageWeather, type TrainScene } from './Winter';
 
 import { PaperTree, paperClock } from './PaperTree';
 import { Train, trainClock } from './Train';
@@ -29,13 +29,13 @@ function Word({ children, delay, tone }: { children: ReactNode; delay: number; t
 function Line({ y, x = 0, children, gap = 16 }: { y: number; x?: number; children: ReactNode; gap?: number }) {
   return <g transform={move(x, y)} data-gap={gap}>{children}</g>;
 }
-function Home({ landscape, id }: { landscape: boolean; id: 'home' | 'train' | 'town' | 'midnight' }) {
+function Home({ landscape, id, trainScene }: { landscape: boolean; id: 'home' | 'train' | 'town' | 'midnight'; trainScene: TrainScene }) {
   const train = id !== 'home';
   const copy = id === 'town' ? ['the bakery', 'still open', 'at 11:58.', 'two warm', 'rolls', 'for the road.']
     : id === 'midnight' ? ['the last train', 'tonight', 'is ours.', 'the moon', 'follows', 'us home.']
     : ['the last train', '11:58', 'just in time.', train ? 'one more' : 'you’re', train ? 'stop' : 'still up', train ? 'to go.' : 'for me.'];
   return <>
-    {id === 'home' ? <Village landscape={landscape} /> : <Train variant={id} landscape={landscape} />}
+    {id === 'home' ? <Village landscape={landscape} /> : <Train variant={id} landscape={landscape} scene={trainScene} />}
     {id !== 'train' && <Snow count={train ? 36 : 78} />}
     <Line y={landscape ? -486 : -555}><text className="soft">{copy[0]}</text><Word delay={40}>{copy[1]}</Word><text className="slant">{copy[2]}</text></Line>
     <Line y={landscape ? 480 : 551}><text className="slant">{copy[3]}</text><Word delay={1630} tone="door">{copy[4]}</Word><text className="soft">{copy[5]}</text></Line>
@@ -62,8 +62,8 @@ function Lights() {
 }
 // Place each run at the true moving shoulder, including the spring overshoot.
 // A row may have several independent cubes separated by fixed-size type.
-export function Study({ id, landscape, paused, reduced, seek }: {
-  id: StudyId; landscape: boolean; paused: boolean; reduced: boolean; seek: number;
+export function Study({ id, landscape, paused, reduced, seek, trainScene = 'village' }: {
+  id: StudyId; landscape: boolean; paused: boolean; reduced: boolean; seek: number; trainScene?: TrainScene;
 }) {
   const host = useRef<HTMLElement>(null);
   const draw = useRef<(time: number) => void>(() => {});
@@ -102,11 +102,11 @@ export function Study({ id, landscape, paused, reduced, seek }: {
       train?.(time);
     };
     draw.current(clock.current);
-  }, [id, reduced, clock, landscape]);
+  }, [id, trainScene, reduced, clock, landscape]);
   return <section ref={host} className={'edition-column specimen ' + id}>
     <svg className="column-field" viewBox={landscape ? '-800 -600 1600 1200' : '-540 -720 1080 1440'}>
       {id === 'ribbon' || id === 'sorbet' ? <PaperTree ribbon={id === 'ribbon'} landscape={landscape} />
-        : id === 'lights' ? <Lights /> : id === 'wish' || id === 'code' || id === 'print' ? null : <Home landscape={landscape} id={id} />}
+        : id === 'lights' ? <Lights /> : id === 'wish' || id === 'code' || id === 'print' ? null : <Home landscape={landscape} id={id} trainScene={trainScene} />}
     </svg>
   </section>;
 }
