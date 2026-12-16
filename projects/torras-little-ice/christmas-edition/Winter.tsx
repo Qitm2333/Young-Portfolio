@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { set } from './fold';
+import { CityBuilding as Building, CityPlinth, cityBlocks, skylineBlocks, nearBlocks } from './City';
 
 // Each glyph has a fixed phase so a paused frame is also a reproducible print.
 const range = (count: number) => Array.from({ length: count }, (_, i) => i);
@@ -204,7 +205,6 @@ function Harbor() {
       ]} />
     </Track>
     <Track span={1360} speed={29}>
-      <path fill="var(--edition-paper)" d="M-177 -88h189v36h55v24h-244Z" />
       <Print x={-275} y={-135} size={34} tone="ship" lines={ferry} />
       <Print x={373} y={-120} size={20} tone="ship distant-ship" lines={['    |>', ' ___|__', ' \\____/~~']} />
       <Print x={-610} y={55} size={21} tone="harbor-wave" lines={[
@@ -218,23 +218,46 @@ function Harbor() {
   </g>;
 }
 
-function Firework({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
-  return <g className="ascii-firework" transform={`translate(${x} ${y}) scale(${size})`}>
-    {range(12).map(i => {
-      const angle = i * Math.PI / 6;
-      const radius = i % 2 ? 74 : 93;
-      return <text key={i} x={Math.cos(angle) * radius} y={Math.sin(angle) * radius}>{i % 2 ? '+' : '*'}</text>;
-    })}
-    <text y="1">*</text>
-    {range(8).map(i => <text key={i} transform={`rotate(${i * 45})`} y="-39">|</text>)}
+function Firework({ x, y, size = 1, phase }: { x: number; y: number; size?: number; phase: number }) {
+  return <g transform={`translate(${x} ${y}) scale(${size})`} className="ascii-firework" data-phase={phase}>
+    <text className="firework-rocket">*</text>
+    {range(30).map(i => <text key={i} className="firework-spark" data-ray={i}>
+      {['*', '+', '·', '*', '˚'][i % 5]}
+    </text>)}
   </g>;
 }
+
+export function fireworksClock(host: Element) {
+  const displays = Array.from(host.querySelectorAll<SVGGElement>('.ascii-firework'), display => {
+    const phase = Number(display.dataset.phase);
+    const rocket = display.querySelector('.firework-rocket')!;
+    const sparks = Array.from(display.querySelectorAll<SVGTextElement>('.firework-spark'), spark => {
+      const i = Number(spark.dataset.ray), angle = (i % 15) * Math.PI * 2 / 15 + (i > 14 ? .11 : 0);
+      return { spark, dx: Math.cos(angle), dy: Math.sin(angle), radius: i > 14 ? 50 : 92 + noise(i) * 21 };
+    });
+    return (time: number, still: boolean) => {
+      const t = still ? .47 : fraction(time / 5400 + phase);
+      set(rocket, 'transform', `translate(${8 * Math.sin(t * 9)} ${220 * (1 - Math.min(1, t / .23))})`);
+      set(rocket, 'opacity', t < .23 ? String(Math.sin(t / .23 * Math.PI)) : '0');
+      const age = Math.max(0, Math.min(1, (t - .23) / .65));
+      const expansion = 1 - Math.pow(1 - age, 2.4);
+      const alpha = t < .23 || t > .88 ? 0 : Math.min(1, age * 14) * Math.pow(1 - age, .8);
+      sparks.forEach(({spark, dx, dy, radius}) => {
+        const r = 5 + radius * expansion;
+        set(spark, 'transform', `translate(${(dx * r).toFixed(2)} ${(dy * r + age * age * 46).toFixed(2)})`);
+        set(spark, 'opacity', alpha.toFixed(3));
+      });
+    };
+  });
+  return (time: number, still: boolean) => displays.forEach(paint => paint(time, still));
+}
+
 function Station() {
   return <g className="moving-backdrop backdrop-fireworks">
     <Track span={1160} speed={15}>
-      <Firework x={-72} y={-173} size={1.05} />
-      <Firework x={382} y={-160} size={.63} />
-      <Firework x={-452} y={-176} size={.48} />
+      <Firework x={-62} y={-210} size={1.04} phase={0} />
+      <Firework x={382} y={-204} size={.64} phase={.32} />
+      <Firework x={-452} y={-190} size={.48} phase={.61} />
     </Track>
     <Track span={1450} speed={56}>
       <Print x={-466} y={-87} size={30} tone="station" lines={steeple} />
@@ -243,38 +266,50 @@ function Station() {
     </Track>
     <Track span={1152} speed={84}>
       <Print x={-576} y={142} size={24} tone="platform" lines={['_'.repeat(80), '---+------------'.repeat(5), '   |            '.repeat(5)]} />
-      <rect x={-74} y={64} width={159} height={71} fill="var(--edition-paper)" />
       <Print x={-100} y={81} size={30} tone="station-detail" lines={[' .--------.', ' |________|', '_|_|____|_|_']} />
     </Track>
   </g>;
 }
 
-const tower = ['    |', '   _|_', ' .|___|.', ' | # # |', ' | - - |', ' | # # |', ' | - - |', ' | # # |', ' |_____|'];
-const flats = [' ___________', '|___|___|___|', '| #   #   # |', '|___|___|___|', '| #   #   # |', '|___________|'];
 function City() {
+  const span = 3180, speed = 48;
   return <g className="moving-backdrop backdrop-city">
-    <Track span={1176} speed={19}>
-      {[-588, -294, 0, 294].map((x,i) => <Print key={x} x={x} y={-146 + (i % 2) * 64} size={23} tone="city-skyline"
-        lines={['        __', '  ____ |  |___', ' |    ||  |   |___', ' |  . ||  | . |   |', '_|____||__|___|___|__']} />)}
-    </Track>
-    <Track span={1430} speed={56}>
-      {[-565, -316, 50, 335, 589].map((x, i) => {
-        const lines = i % 2 ? flats : tower;
-        const size = [28, 34, 36, 26, 24][i];
-        const width = size * (i % 2 ? 7.8 : 3.6);
-        const y = 103 - (lines.length - 1) * size * .93;
-        return <g key={x}>
-          <rect x={x + (i % 2 ? 0 : size * .9)} y={y + (i % 2 ? 0 : size * 1.75)} width={width} height={103 - y - (i % 2 ? 0 : size * 1.75)} fill="var(--edition-paper)" />
-          <Print x={x} y={y} size={size} tone="city-building" lines={lines} />
-        </g>;
-      })}
-      <Print x={-715} y={103} size={1430 / 60} tone="street-edge" lines={['_'.repeat(100)]} />
-    </Track>
-    <Track span={1200} speed={91}>
-      {[-430, 162].map(x => <g key={x}>
-        <rect x={x + 16} y={39} width={56} height={65} fill="var(--edition-paper)" />
-        <Print x={x} y={49} size={29} tone="street-light" lines={['  _', ' /#\\', ' ¯|¯', '  |', '  |', '__|__']} />
+    <defs>
+      <mask id="city-middle-cut" maskUnits="userSpaceOnUse" x="-2600" y="-1000" width="5200" height="2200">
+        <rect x="-2600" y="-1000" width="5200" height="2200" fill="white" />
+        <Track span={span} speed={speed}>{cityBlocks.map(block => <g key={block.x}>
+          <Building block={block} solid /><CityPlinth block={block} solid />
+        </g>)}</Track>
+      </mask>
+      <mask id="city-sky-cut" maskUnits="userSpaceOnUse" x="-2600" y="-1000" width="5200" height="2200">
+        <rect x="-2600" y="-1000" width="5200" height="2200" fill="white" />
+        <Track span={span} speed={16}>{skylineBlocks.map(block => <Building key={block.x} block={block} solid />)}</Track>
+      </mask>
+    </defs>
+    <g mask="url(#city-middle-cut)" className="city-skyline">
+      <g mask="url(#city-sky-cut)">
+        <TrainSky />
+        <Track span={1163} speed={6}>
+          <Print x={-555} y={-230} size={34} tone="ridge" lines={ridge} />
+        </Track>
+      </g>
+      <Track span={span} speed={16}>
+        {skylineBlocks.map(block => <Building key={block.x} block={block} />)}
+      </Track>
+    </g>
+    <Track span={span} speed={speed}>
+      {cityBlocks.map(block => <g key={block.x}>
+        <Building block={block} /><CityPlinth block={block} />
       </g>)}
+      <Print x={-1625} y={222} size={17} tone="street-edge" lines={[
+        '_'.repeat(312),
+        '   .     .      .         .     .        .    .       .        .        .         .         .       '.repeat(3),
+      ]} />
+    </Track>
+    <Track span={1200} speed={85}>
+      {[-600, -200, 200].map(x => <Print key={x} x={x} y={246} size={24} tone="urban-viaduct" lines={[
+        '____________________________', '==+====================+====', '  |                    |', ' /|\\                  /|\\', '/ | \\                / | \\',
+      ]} />)}
     </Track>
   </g>;
 }
@@ -283,6 +318,65 @@ function MovingBackdrop({ scene }: { scene: Exclude<TrainScene, 'village'> }) {
   if (scene === 'fireworks') return <Station />;
   if (scene === 'harbor') return <Harbor />;
   return <City />;
+}
+
+const platformCanopy = ['       ___________________', '      /__________________/|', '      `------------------´|', '        |             |  |', '        |             |  |', '        |             |  |', '        |             |  |', '        |             |  |', '        |             |  |', '        |             |  |', '     ___|_____________|__|___'];
+function SceneForeground({ scene, solid = false }: { scene: Exclude<TrainScene, 'village'>; solid?: boolean }) {
+  if (scene === 'city') return <Track span={2440} speed={115}>
+    <g className="near-buildings">{nearBlocks.map(block => <Building key={block.x} block={block} solid={solid} />)}</g>
+  </Track>;
+  if (scene === 'harbor') return <Track span={1840} speed={122}>
+    {solid ? <g fill="black"><path d="M301 58h65v392h-65Z M170 397h160v96H170Z" /><path d="M-460 365h126v105h-126Z" /></g> : <>
+      <Print x={131} y={40} size={32} tone="harbor-crane" lines={[
+        '      +--------------+------', '     /|\\  /|\\  /|\\  /|  |', '    /_|_\\/_|_\\/_|_\\/_|  |',
+        '      | |            |  |', '      | |            |  J', '      | |            |', '      | |', '      | |', '      | |', '    __|_|__',
+      ]} />
+      <Print x={170} y={402} size={30} tone="port-crates" lines={[' .------._____', ' | / / /|# # |', '_|/_/_/_|____|___']} />
+      <Print x={-460} y={370} size={27} tone="port-crates" lines={[' .-------.', ' | / / / |', '_|_______|___']} />
+    </>}
+  </Track>;
+  return <Track span={1840} speed={116}>
+    {solid ? <g fill="black"><path d="M220 -34h346v43H220Z" /><path d="M278 215h109v46H278Z" /></g> : <>
+      <Print x={118} y={-40} size={32} tone="station-canopy" lines={platformCanopy} />
+      <Print x={276} y={232} size={26} tone="station-sign" lines={[' .------.', ' |  02  |', ' `------´']} />
+      <Print x={-410} y={168} size={29} tone="signal-post" lines={[' .-.', ' |#|', ' |_|', '  |', '  |', '  |', '  |', '  |', '__|__']} />
+    </>}
+  </Track>;
+}
+
+function SceneRailings({ scene }: { scene: Exclude<TrainScene, 'village'> }) {
+  return <Track span={1200} speed={164}>
+    {scene === 'city' ? range(3).map(i => <Print key={i} x={-600 + i * 400} y={382} size={28} tone="near-viaduct" lines={[
+      '========================', '      /|      |\\', '     / |      | \\', '    /  |      |  \\',
+    ]} />) : scene === 'harbor' ? <Print x={-600} y={458} size={25} tone="quay-edge" lines={[
+      '_'.repeat(80), '   ||       ||       ||       ||       ||       ||       ||', '~~~||~~~~~~~||~~~~~~~||~~~~~~~||~~~~~~~||~~~~~~~||~~~~~~~||~~~',
+    ]} /> : <Print x={-600} y={450} size={25} tone="platform-edge" lines={[
+      '----  ----  ----  ----  ----  ----  ----  ----  ----  ----  ----  ----  ----  ----', '_'.repeat(80),
+    ]} />}
+  </Track>;
+}
+
+function Journey({ scene, landscape, children }: { scene: Exclude<TrainScene, 'village'>; landscape: boolean; children: ReactNode }) {
+  return <g clipPath="url(#journey-scene-window)">
+    <defs>
+      <clipPath id="journey-scene-window"><rect x="-1040" y="-468" width="2080" height="978" /></clipPath>
+      <mask id="journey-front-cut" maskUnits="userSpaceOnUse" x="-2600" y="-1000" width="5200" height="2200">
+      <rect x="-2600" y="-1000" width="5200" height="2200" fill="white" />
+      <g fill="black"><SceneForeground scene={scene} solid /></g>
+    </mask></defs>
+    <g mask="url(#journey-front-cut)">
+      {scene !== 'city' && <TrainSky />}
+      <MovingBackdrop scene={scene} />
+      <SnowField band="hills" landscape={landscape} />
+      <SnowField band="street" landscape={landscape} />
+      {children}
+      {scene === 'city' && <SceneRailings scene={scene} />}
+      <SnowField band="track" landscape={landscape} />
+    </g>
+    <SceneForeground scene={scene} />
+    {scene !== 'city' && <SceneRailings scene={scene} />}
+    <SnowField band="lens" landscape={landscape} />
+  </g>;
 }
 
 export const bakery = [
@@ -309,17 +403,14 @@ const shopFront = extendGround(bakery, 5);
 function StreetHouses() {
   return <Track span={3420} speed={75}>
     <g transform="translate(-1140 0)">
-      <path fill="var(--edition-paper)" d="M-162 205V-17L-137 -51L-112 -17V59H107L133 94V205Z" />
       <Print x={-228} y={-62} size={36} tone="cabin" lines={stationFront} />
     </g>
-    <path fill="var(--edition-paper)" d="M-184 106L-102 -23H79V-83H149V-23H188L242 87V208H-161V106Z" />
     <Print x={-273} y={-78} size={34} tone="cabin" lines={cabin} />
     <g className="smoke chimney" transform="translate(115 -88)">
         {['˚', ')', '~', '(', '˚', '~'].map((glyph, i) =>
           <text key={i} style={{ fontSize: 25, textAnchor: 'middle' }}>{glyph}</text>)}
       </g>
     <g transform="translate(1140 0)">
-      <path fill="var(--edition-paper)" d="M-142 205V-12L-119 -40H166V168L122 205Z" />
       <Print x={-213} y={-41} size={38} tone="cabin" lines={shopFront} />
     </g>
   </Track>;
@@ -327,36 +418,55 @@ function StreetHouses() {
 
 export function Village({ landscape, children, scene = 'village' }: { landscape: boolean; children?: ReactNode; scene?: TrainScene }) {
   const moving = !!children;
+  if (moving && scene !== 'village') return <g className="village" transform={landscape ? 'scale(.89)' : undefined} aria-hidden="true">
+    <Journey scene={scene} landscape={landscape}>{children}</Journey>
+  </g>;
   return <g className="village" transform={landscape ? 'scale(.89)' : undefined} aria-hidden="true">
+    {moving && <defs><mask id="village-front-cut" maskUnits="userSpaceOnUse" x="-2600" y="-1000" width="5200" height="2200">
+      <rect x="-2600" y="-1000" width="5200" height="2200" fill="white" />
+      <Track span={3420} speed={75}>{streetTrees.map(tree => <g key={tree.x} transform={'translate(' + tree.x + ' 38)'}>
+        <path fill="black" d="M377 -7L421 87H399L445 186H422L489 316H399V350H357V316H267L334 186H311L357 87H335Z" />
+      </g>)}</Track>
+    </mask>
+    <mask id="village-house-cut" maskUnits="userSpaceOnUse" x="-1100" y="-820" width="2200" height="1640">
+      <rect x="-1100" y="-820" width="2200" height="1640" fill="white" />
+      <Track span={3420} speed={75}>
+        <path fill="black" transform="translate(-1140 0)" d="M-162 205V-17L-137 -51L-112 -17V59H107L133 94V205Z" />
+        <path fill="black" transform="translate(0 0)" d="M-184 106L-102 -23H79V-83H149V-23H188L242 87V208H-161V106Z" />
+        <path fill="black" transform="translate(1140 0)" d="M-142 205V-12L-119 -40H166V168L122 205Z" />
+      </Track>
+    </mask></defs>}
+    <g mask={moving ? 'url(#village-front-cut)' : undefined}>
+    <g mask={moving ? 'url(#village-house-cut)' : undefined}>
     {moving ? <TrainSky /> : <Print x={-351} y={-370} size={31} tone="moon" lines={['  .--.'," /  .’", '|  (  ', ' \\  ’.', '  ‘--’']} />}
-    {(!moving || scene === 'village') && <Track span={1163} speed={moving ? 12 : 0}>
+    <Track span={1163} speed={moving ? 12 : 0}>
       <Print x={-555} y={-183} size={34} tone="ridge" lines={ridge} />
-    </Track>}
-    {moving && scene !== 'village' && <MovingBackdrop scene={scene} />}
+    </Track>
     {moving && <SnowField band="hills" landscape={landscape} />}
-    {(!moving || scene === 'village') && <Track span={1150} speed={moving ? 32 : 0}>
+    <Track span={1150} speed={moving ? 32 : 0}>
       <Print x={-565} y={-110} size={16} tone="distant" lines={pine} />
       <Print x={-298} y={-58} size={11} tone="distant" lines={snowyPine} />
       <Print x={275} y={-128} size={14} tone="distant" lines={pine} />
       <Print x={431} y={-127} size={16} tone="distant" lines={snowyPine} />
-    </Track>}
-    {moving && scene === 'village' ? <StreetHouses /> : !moving ? <>
+    </Track>
+    </g>
+    {moving ? <StreetHouses /> : <>
       <Print x={-273} y={-78} size={34} tone="cabin" lines={cabin} />
       <Print x={53} y={-233} size={25} tone="smoke" lines={['  ~', '   )','  (', '   ~','    )','    ˚']} />
-    </> : null}
-    {(!moving || scene === 'village') && <Track span={3420} speed={moving ? 75 : 0}>
+    </>}
+    <Track span={3420} speed={moving ? 75 : 0}>
       {(moving ? streetTrees : [streetTrees[1]]).map(tree =>
         <Print key={tree.x} x={tree.x - 482} y={-79} size={34} tone={moving ? 'village-fir' : 'fir'} lines={tree.back} />)}
-    </Track>}
-    {scene === 'village' && <Track span={1140} speed={moving ? 75 : 0}>
+    </Track>
+    <Track span={1140} speed={moving ? 75 : 0}>
       <Print x={-135} y={235} size={27} tone="trail" lines={['  ˙ ˙','     :  .','          ˙ ˙','             . :','           . ˙','       . ˙','   ˙ .',' .']} />
-    </Track>}
+    </Track>
     {moving && <SnowField band="street" landscape={landscape} />}
     {children}
     {moving && <SnowField band="track" landscape={landscape} />}
+    </g>
     <Track span={3420} speed={moving ? 75 : 0}>
       {(moving ? streetTrees : [streetTrees[1]]).map(tree => <g key={tree.x} transform={moving ? 'translate(' + tree.x + ' 38)' : undefined}>
-        {moving && <path fill="var(--edition-paper)" d="M377 -7L421 87H399L445 186H422L489 316H399V350H357V316H267L334 186H311L357 87H335Z" />}
         <Print x={267} y={-12} size={37} tone="fir" lines={tree.front} />
       </g>)}
     </Track>

@@ -4,7 +4,7 @@ import { Fold, prepareFold, set } from './fold';
 
 import { Snow, Sparkler, snowClock } from './Winter';
 
-import { Strands, nightClock, nightPeriod, treeCenter } from './Night';
+import { Strands, nightClock, nightPeriod, treeRadius } from './Night';
 
 export const wishes = [
   ['we', 'wish', 'you a', '< merry >', 'christmas,', '✧(｡•ᴗ•｡)✧', 'warm hands,', 'a full table', '& time together.'],
@@ -39,9 +39,11 @@ export function WishTree({ night, print, landscape, paused, reduced, seek, onWis
   const period = wishPeriod(night);
   const host = useRef<HTMLElement>(null);
   const star = useRef<SVGGElement>(null);
-  const pitch = night ? (landscape ? 74 : 88) : (landscape ? 81 : 85);
-  const extent = night ? treeCenter + 1 : 5;
-  const starY = night ? -(treeCenter + 1) * pitch : -extent * pitch;
+  const pitch = landscape ? 81 : 85;
+  const extent = treeRadius + 1;
+  const starY = -extent * pitch;
+  // The wide frame ends at row six. Portrait leaves a line of quiet copy on either side of the tree.
+  const greetingRow = extent + (landscape ? 1 : 2);
   const draw = useRef<(time: number) => void>(() => {});
   const clock = useArtClock({ active: true, paused, reduced, seek, initialTime: seek,
     paint: time => draw.current(time), stats: host });
@@ -83,26 +85,22 @@ export function WishTree({ night, print, landscape, paused, reduced, seek, onWis
   const height = landscape ? 1080 : 1440;
   return <section ref={host} className="edition-column">
     <svg className="column-field" viewBox={[-width / 2, -height / 2, width, height].join(' ')}>
-      {!night && <g className="column-side-copy column-margin-copy" aria-hidden="true">
-        {margins.map((text, i) => <text key={i} x={-850 - (i % 3) * 107} y={(i < 3 ? i - 8 : i + 3) * pitch}
+      <g className="column-side-copy column-margin-copy" aria-hidden="true">
+        {margins.map((text, i) => night && Math.abs(i < 3 ? i - 8 : i + 3) === greetingRow ? null : <text key={i} x={-850 - (i % 3) * 107} y={(i < 3 ? i - 8 : i + 3) * pitch}
           className={i % 2 ? 'column-copy-italic' : undefined} dominantBaseline="central"><tspan className="column-copy-tone-0">{text}</tspan></text>)}
-      </g>}
-      {!night && [[-5, 'on this quiet night, make a', 'wish before the sky clears.'],
-        [5, 'all the way back, right here', 'at home, where the light is.']].map(([n,left,right]) =>
+      </g>
+      {[[-5, 'on this quiet night, make a', 'wish before the sky clears.'],
+        [5, 'all the way back, right here', 'at home, where the light is.'],
+        ...(night ? [[-greetingRow, 'a little light left on', 'for you, all through winter.'],
+          [greetingRow, 'from all of us to you,', 'and all our love, from here.']] : [])].map(([n,left,right]) =>
           <g key={n} className="column-side-copy column-margin-copy" transform={'translate(0 ' + Number(n) * pitch + ')'} aria-hidden="true">
-            <text x={-55} textAnchor="end" dominantBaseline="central"><tspan className="column-copy-tone-0">{left}</tspan></text>
-            <text x={55} className="column-copy-italic" dominantBaseline="central"><tspan className="column-copy-tone-0">{right}</tspan></text>
+            <text x={Number(n) === -greetingRow ? -88 : Number(n) === greetingRow ? -210 : -55} textAnchor="end" dominantBaseline="central"><tspan className="column-copy-tone-0">{left}</tspan></text>
+            <text x={Number(n) === -greetingRow ? 88 : Number(n) === greetingRow ? 210 : 55} className="column-copy-italic" dominantBaseline="central"><tspan className="column-copy-tone-0">{right}</tspan></text>
           </g>)}
       <Snow count={night ? 52 : 62} />
       {night && <g className="greeting" textAnchor="middle" dominantBaseline="central">
-        <text y={starY - pitch}>2026</text>
-        <text className="greeting-side greeting-left" x={-255} y={starY - pitch}>a little light</text>
-        <text className="greeting-side greeting-right" x={255} y={starY - pitch}>all through winter</text>
-        <text className="greeting-side greeting-left" x={-195} y={starY}>peace</text>
-        <text className="greeting-side greeting-right" x={195} y={starY}>joy</text>
-        <text className="sign-off" y={pitch * (treeCenter + 2)}>Merry Christmas</text>
-        <text className="greeting-side greeting-left" x={-278} y={pitch * (treeCenter + 2)}>warm wishes</text>
-        <text className="greeting-side greeting-right" x={278} y={pitch * (treeCenter + 2)}>to you</text>
+        <text y={-greetingRow * pitch}>2026</text>
+        <text className="sign-off" y={greetingRow * pitch}>Merry Christmas</text>
       </g>}
       <g aria-hidden="true" pointerEvents="none" className="star-art" transform={'translate(0 ' + starY + ')'}>
         <g ref={star}>{print ? <g className="star-light"><text y="32" textAnchor="middle" fill="var(--lit)">*</text></g>
@@ -113,7 +111,7 @@ export function WishTree({ night, print, landscape, paused, reduced, seek, onWis
         <circle r="67" fill="transparent" />
       </g>
       {night ? <Strands pitch={pitch} print={print} /> : surroundings.map(([left, right], i) => <g key={i} className={'column-row' + (i === 5 ? ' column-face' : '')}
-        transform={`translate(0 ${(i - 4) * pitch})`}>
+        transform={`translate(0 ${(i - treeRadius) * pitch})`}>
         <Fold delay={180 + i * 135}>
           {wishes.map((lines, j) => <text key={j} className={i === 4 ? 'branch berry' : 'branch'}
             dominantBaseline="central" textAnchor="middle">{lines[i]}</text>)}

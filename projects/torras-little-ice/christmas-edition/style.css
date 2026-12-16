@@ -54,13 +54,25 @@
 .strands .verse .expression { font-family: 'Avenir Next','PingFang SC',sans-serif; font-weight:400; letter-spacing:.02em; font-size:45px; }
 [data-study=code] .column-copy-tone-0 { fill: color-mix(in srgb, var(--edition-ink) 21%, var(--edition-paper)); }
 [data-study=code] .column-copy-tone-1 { fill: color-mix(in srgb, var(--edition-ink) 32%, var(--edition-paper)); }
+
+/* Small pools of light inside the open folds, below the brightness of the star. */
+.festive[data-study=code]:not([data-color=frost]) {
+  & .strands .lit-word { --halo: var(--lit); }
+  & .strands :is(.glint, .face-glyph) { --halo: var(--glint); }
+  & .strands :is(.lit-word, .glint, .face-glyph) {
+    text-shadow: 0 0 .055em var(--halo), 0 0 .21em color-mix(in srgb, var(--halo) 75%, transparent),
+      0 0 .48em color-mix(in srgb, var(--halo) 42%, transparent);
+  }
+  & .greeting text {
+    text-shadow: 0 0 .065em color-mix(in srgb, var(--glint) 80%, transparent),
+      0 0 .3em color-mix(in srgb, var(--glint) 55%, transparent);
+  }
+}
+
 .strands .slot { opacity: 0; }
 .strands .face-characters[data-motion], .strands .face-glyph { transform-box: fill-box; transform-origin: center; }
 .greeting { fill: var(--glint); font: 300 39px 'Weekday Mono', monospace; letter-spacing: -.045em; }
 .greeting .sign-off { font-size: 46px; }
-.greeting .greeting-side { font-size: 24px; fill: var(--edition-accent); letter-spacing: -.035em; }
-.greeting .greeting-left { text-anchor: end; }
-.greeting .greeting-right { text-anchor: start; }
 .festive[data-study=print] .snowfall { opacity: .28; }
 [data-study=print] .print-rule { fill: none; stroke: var(--lit); stroke-width: 1.8; }
 [data-study=print] .print-rule[data-row="3"] { stroke: var(--edition-accent); }
@@ -168,3 +180,73 @@ body:has(.edition-capture[data-study=midnight]) { background: #111c40; }
 [data-color=frost] .frost-rays { display: inline; }
 [data-color=frost] .greeting { fill: var(--edition-ink); }
 [data-color=frost] .star-core { fill: #fffdf2; stroke: #ce8721; stroke-width: 1.3; }
+
+/* The sky is a printed wash. Nearer type gets progressively stronger ink. */
+.festive[data-study=train] {
+  --edition-paper:#fafaf7; --sky-top:#fafaf7; --sky-mid:#fafaf7; --sky-low:#fafaf7;
+  --far-ink:#aec0cc; --mid-ink:#667f8e; --near-ink:#375a6c; --tree-ink:#006349;
+  --window-ink:#d69c54; --engine-ink:#153348; --coach-ink:#8d3438;
+  --snow-ink:#83a6b5; --star-ink:#d99a15; --scene-copy:#71817d;
+  --edition-accent:#286349; --berry:#b1393e; --horizon-ink:transparent;
+}
+.festive[data-train-color=apricot] {
+  --edition-paper:#f4e9df; --sky-top:#b8b6d9; --sky-mid:#e5bfca; --sky-low:#f1c9ae;
+  --far-ink:#ad9eb1; --mid-ink:#7d6a85; --near-ink:#51465e; --tree-ink:#496d67;
+  --window-ink:#bc7044; --engine-ink:#433a5a; --coach-ink:#995253;
+  --snow-ink:#fff9ee; --star-ink:#b26436; --scene-copy:#77616d;
+  --edition-accent:#66516b; --berry:#a4524f; --horizon-ink:#d4bcbb;
+}
+.festive[data-train-color=glacier] {
+  --edition-paper:#eaf0e7; --sky-top:#aac6d5; --sky-mid:#b9ddd6; --sky-low:#dce5b8;
+  --far-ink:#a0b8b9; --mid-ink:#5c8791; --near-ink:#355d72; --tree-ink:#367367;
+  --window-ink:#ba7954; --engine-ink:#3b466d; --coach-ink:#8a607f;
+  --snow-ink:#ffffee; --star-ink:#a16b38; --scene-copy:#557b80;
+  --edition-accent:#375e70; --berry:#95616e; --horizon-ink:#b5ccc3;
+}
+.festive[data-train-color=velvet] {
+  --edition-paper:#24283f; --sky-top:#292e57; --sky-mid:#745779; --sky-low:#b97f8b;
+  --far-ink:#717c9b; --mid-ink:#a2adc2; --near-ink:#e5d4cc; --tree-ink:#9ccec4;
+  --window-ink:#f1bd7c; --engine-ink:#f4d9b2; --coach-ink:#df9b99;
+  --snow-ink:#d1dbe6; --star-ink:#ffdc9e; --scene-copy:#d0c8d5;
+  --edition-accent:#b8d7cd; --berry:#f1b2a0; --horizon-ink:#65566e;
+}
+.festive[data-train-color=cobalt] {
+  --edition-paper:#263b61; --sky-top:#23436c; --sky-mid:#5978ac; --sky-low:#b5b3d4;
+  --far-ink:#6a8aad; --mid-ink:#a1bfd1; --near-ink:#e4e6d6; --tree-ink:#acd9d0;
+  --window-ink:#f7d997; --engine-ink:#ecdebb; --coach-ink:#b4cfc1;
+  --snow-ink:#dceaf0; --star-ink:#fff1bf; --scene-copy:#d6dfdd;
+  --edition-accent:#ccdcca; --berry:#f2bb95; --horizon-ink:#667c9d;
+}
+.train .winter-horizon { stroke:var(--horizon-ink); stroke-width:1.2; }
+.train .train-sky { color:var(--star-ink); }
+.train .train-sky .cloud { color:var(--mid-ink); }
+.train .village :is(.ridge,.coast,.city-skyline) { color:var(--far-ink); }
+.train .village .city-skyline .city-building { color:var(--far-ink); }
+.train .village :is(.distant,.distant-ship) { color:var(--far-ink); }
+.train .village :is(.cabin,.station,.harbor-bridge,.ship,.city-building,.village-fir) { color:var(--mid-ink); }
+.train .village :is(.smoke,.harbor-wave,.rail,.platform,.street-edge,.urban-viaduct) { color:var(--mid-ink); opacity:.72; }
+.train .village :is(.fence,.station-canopy,.station-detail,.station-sign,.signal-post,.harbor-crane,.port-crates,.near-viaduct,.quay-edge,.platform-edge) { color:var(--near-ink); }
+.train .village .near-buildings .city-building { color:var(--near-ink); }
+.train .village .near-buildings text { font-weight:400; }
+.train .village .fir { color:var(--tree-ink); }
+.train .local-train .engine { color:var(--engine-ink); }
+.train .local-train .coach { color:var(--coach-ink); }
+.train .village .window { fill:var(--window-ink); }
+.train .village .paint { fill:var(--coach-ink); }
+.train .village [data-band] { color:var(--snow-ink); }
+.train .village [data-band] text { fill:var(--snow-ink); }
+.train .soft,.train .slant { color:var(--scene-copy); }
+.train .ascii-firework text { fill:var(--window-ink); }
+.train .ascii-firework:nth-child(even) text { fill:var(--coach-ink); }
+.train .ascii-firework .firework-spark { font-size:24px; }
+.train-colors { display:flex; justify-content:center; flex-wrap:wrap; gap:4px 17px; margin:5px auto 0; }
+.train-colors button { display:flex; align-items:center; gap:6px; min-height:31px; color:#66716b; font:300 10px 'Weekday Mono',monospace; border-bottom:1px solid transparent; }
+.train-colors i { width:10px; height:10px; border-radius:50%; border:1px solid #53646b40; }
+.train-colors [aria-pressed=true] { border-color:currentColor; color:#253b30; }
+@media(min-width:761px) { .festive[data-study=train]:not(.edition-capture).edition-portrait .edition-stage { --room:max(360px,75dvh - 287px); } }
+[data-study=print] .column-copy-tone-0 { fill:color-mix(in srgb,var(--edition-ink) 15%,var(--edition-paper)); }
+[data-study=print] .column-copy-tone-1 { fill:color-mix(in srgb,var(--edition-ink) 24%,var(--edition-paper)); }
+
+/* Keep distant windows in the same depth plane as their buildings. */
+.train .village .city-skyline .window { opacity:.38; }
+.train .village .city-plinth { color:var(--mid-ink); opacity:.7; }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { projectCaseUrl, projectResourceUrl } from '../../../src/data/projectResources';
+import { trainColors } from './TrainColors';
 import { Study, studies, obsoleted } from './Studies';
 import { nightPalettes, printPalettes, strands } from './Night';
 import { WishTree, wishPeriod, wishes } from './WishTree';
@@ -42,6 +43,7 @@ function App() {
   const archived = active >= studies.length;
   const train = selected.id === 'train';
   const [sky, setSky] = useState(() => skies.find(s => s.id === query.get('sky')) ?? skies[1]);
+  const [trainColor, setTrainColor] = useState(() => trainColors.find(color => color.id === query.get('palette')) ?? trainColors[0]);
   const [trainScene, setTrainScene] = useState(() => trainScenes.find(s => s.id === query.get('scene')) ?? trainScenes[0]);
   const print = selected.id === 'print';
   const night = selected.id === 'code' || print;
@@ -98,20 +100,22 @@ function App() {
     else url.searchParams.delete('sky');
     if (train && trainScene.id !== 'village') url.searchParams.set('scene', trainScene.id);
     else url.searchParams.delete('scene');
-    if (night) url.searchParams.set('palette', palette.id);
+    if (train) url.searchParams.set('palette', trainColor.id);
+    else if (night) url.searchParams.set('palette', palette.id);
     else url.searchParams.delete('palette');
     history.replaceState(null, '', url);
-  }, [selected, landscape, night, palette, train, sky, trainScene]);
+  }, [selected, landscape, night, palette, train, sky, trainScene, trainColor]);
   const format = landscape ? 'landscape' : 'portrait';
   const record = new URLSearchParams({ lang, capture: '1', format, study: selected.id, time: String(isWish ? wish * period : 0) });
   if (train) record.set('sky', sky.id);
   if (train && trainScene.id !== 'village') record.set('scene', trainScene.id);
   if (night) record.set('palette', palette.id);
+  if (train) record.set('palette', trainColor.id);
   const tones = night ? {
     '--edition-paper': palette.paper, '--edition-accent': palette.edge, '--edition-ink': palette.ink,
     '--glint': palette.light, '--lit': palette.accent, '--snow': palette.snow,
   } as React.CSSProperties : undefined;
-  return <main style={tones} data-color={night ? palette.id : undefined} className={'motion-edition festive edition-' + format + (capture ? ' edition-capture' : '')} data-study={selected.id} data-sky={train ? sky.id : undefined} data-night={night} data-ready={ready}>
+  return <main data-train-color={train ? trainColor.id : undefined} style={tones} data-color={night ? palette.id : undefined} className={'motion-edition festive edition-' + format + (capture ? ' edition-capture' : '')} data-study={selected.id} data-sky={train ? sky.id : undefined} data-night={night} data-ready={ready}>
     {!capture && <>
       <header className="edition-top">
         <a className="edition-back" href={projectCaseUrl('torras-little-ice')}>↖ Little Ice <span>/ Studies & extensions</span></a>
@@ -145,6 +149,11 @@ function App() {
       </div>}
       {train && !capture && <div className="scene-options" role="group" aria-label={zh ? '列车场景' : 'Train scene'}>
         {trainScenes.map(s => <button key={s.id} aria-pressed={s === trainScene} onClick={() => setTrainScene(s)}>{s[lang]}</button>)}
+      </div>}
+      {train && !capture && <div className="train-colors" role="group" aria-label={zh ? '列车配色' : 'Train palette'}>
+        {trainColors.map(color => <button key={color.id} aria-pressed={color === trainColor} onClick={() => setTrainColor(color)}>
+          <i aria-hidden="true" style={{ background: color.swatch }} />{color[lang]}
+        </button>)}
       </div>}
       {night && !capture && <div className="tree-colors" role="group" aria-label={zh ? '配色' : 'Palette'}>
         {palettes.map(p => <button key={p.id} aria-pressed={p === palette} onClick={() => setColors({ ...colors, [family]: p.id })}>

@@ -4,11 +4,12 @@ import { Fold, prepareFold, set } from './fold';
 
 export const nightPeriod = 10500;
 export const strands = [
-  ["oh", "wait", "(っ˘ᵕ˘)っ hi", "you made it", "(˶>﹏<˶) hugs!", "welcome home ♡"],
-  ["oh", "look", "on my hat?", "(˶>﹏<˶) snow", "hold still...", "(っ˘ᵕ˘)っ come in!"],
-  ["shh", "listen", "(˶>﹏<˶) bells?", "a tiny jingle", "(=˶ᵔﻌᵔ˶=) meow", "right at our door"],
+  ['oh', 'look', 'for you', 'a red bow', '(っ˘ᵕ˘)っ a hug', 'a seat by the fire', 'you made it in time', '(˶>﹏<˶) come inside!', 'so glad you are here ♡'],
+  ['oh', 'wait', 'a light', 'at our door', '(づ◡‿◡)づ hello', 'the kettle is on', 'one more story...', '(っ˘ᵕ˘)っ stay awhile', 'there is room for you ♡'],
+  ['shh', 'hear', 'the bells', 'a soft ring', '(˶>﹏<˶) snow!', 'a single candle', 'a wish for us all', '(っ˘ᵕ˘)っ welcome home', '& a very merry Christmas'],
 ];
-export const treeCenter = (strands[0].length - 1) / 2;
+// All three tree studies use nine bracket rows, centered on the same grid.
+export const treeRadius = (strands[0].length - 1) / 2;
 export const nightPalettes = [
   { id: 'pine', zh: '松针', en: 'Pine', paper: '#102b26', ink: '#e9f4df', edge: '#77c6a4', accent: '#ff9277', light: '#ffe2a1', snow: '#bce4dc' },
   { id: 'lake', zh: '冰湖', en: 'Lake', paper: '#192852', ink: '#dce9ff', edge: '#869fef', accent: '#78f1e6', light: '#ffcddd', snow: '#c7e9ff' },
@@ -23,20 +24,21 @@ export const printPalettes = [
 
 const greetings = [
   ['wishing you a merry Christmas', 'and a little extra snow.'],
-  ['from our house to yours,', 'may the fire stay bright.'],
-  ['a note on Christmas Eve,', 'with love from all of us.'],
-  ['here’s to old friends', 'and one more place at dinner.'],
+  ['a mitten left on the seat', 'a light in the hall.'],
+  ['somewhere a kettle sings', 'there is a 🎁 here, just for you.'],
+  ['the last train slows down', 'the windows fill with light.'],
+  ['a little 🎄 by the window', 'and the smell of orange peel.'],
   ['may you hear the bells', 'before the snow falls.'],
-  ['sealed with a kiss', 'under the mistletoe.'],
+  ['cookies cooling in the kitchen', 'crumbs on the floor.'],
+  ['one last jingle for the road 🔔', 'a familiar voice at the door.'],
+  ['outside, the street goes still', 'inside, we lose track of time.'],
 ];
 
 // Typeset the whole line once. A transparent span reserves the exact space
 // for the moving face, so the letters and the fold never jump with it.
 const motions: Record<number, FaceEntry['motion'][]> = {
-  2: ['wave', 'bounce', 'sway'],
-  3: ['breathe', 'bounce', 'blink'],
-  4: ['dash', 'blink', 'bounce'],
-  5: ['wave', 'sway', 'blink'],
+  4: ['wave', 'wave', 'bounce'],
+  7: ['dash', 'wave', 'wave'],
 };
 function Verse({ line, row, index }: { line: string; row: number; index: number }) {
   const parts = line.split(' ');
@@ -83,14 +85,20 @@ function prepareFace(verse: SVGGElement) {
 // A gift inscription replaces part of a horizontal rule. Its outside edge
 // reels the line in and out, while the printed cross stays on the page.
 const rules = [
-  { row: 1, side: -1, label: '(っ˘ᵕ˘)っ' },
-  { row: 3, side: 1, label: '(˶>﹏<˶)' },
-  { row: 4, side: -1, label: '(*´꒳`*)' },
+  { row: 2, side: -1, label: '(っ˘ᵕ˘)っ' },
+  { row: 5, side: 1, label: '(˶>﹏<˶)' },
+  { row: 7, side: -1, label: '(*´꒳`*)' },
 ];
+// Match Make room's small color glyphs, which travel with the surrounding copy.
+function SeasonalCopy({ text }: { text: string }) {
+  return <>{text.split(/(\p{Extended_Pictographic}\uFE0F?)/u).map((part, i) =>
+    /\p{Extended_Pictographic}/u.test(part)
+      ? <tspan key={i} className="column-copy-emoji">{part}</tspan> : part)}</>;
+}
 export function Strands({ pitch, print }: { pitch: number; print: boolean }) {
   return <g className="strands">
     {print && rules.map(({ row, side }) => <g key={'rule'+row} className="print-rule" data-row={row}
-      transform={`translate(0 ${(row - treeCenter) * pitch}) scale(${side} 1)`} aria-hidden="true">
+      transform={`translate(0 ${(row - treeRadius) * pitch}) scale(${side} 1)`} aria-hidden="true">
       <path className="rule-arm" />
       {/* The ribbon crosses its own line, then threads through the leading between adjacent lines. */}
       <path d={`M478 ${-pitch * .64}v${pitch * 1.28}`} />
@@ -98,14 +106,14 @@ export function Strands({ pitch, print }: { pitch: number; print: boolean }) {
     </g>)}
     {greetings.map((pair, i) => {
       const rule = print && rules.find(r => r.row === i);
-      return <g key={i} className="column-row" transform={`translate(0 ${(i - treeCenter) * pitch}) scale(${pitch / 83})`}>
+      return <g key={i} className="column-row" transform={`translate(0 ${(i - treeRadius) * pitch})`}>
         <Fold delay={180 + 165 * i}>{strands.map((copy, j) => <Verse key={j} line={copy[i]} row={i} index={j} />)}</Fold>
         <g className="column-side-copy" aria-hidden="true">
           {pair.map((text, j) => {
             const tag = rule && rule.side === (j ? 1 : -1);
             return <g key={j} className={(j ? 'right' : 'left') + (j && i % 2 === 0 ? ' column-copy-italic' : '')}>
               <text textAnchor={j ? 'start' : 'end'} dominantBaseline="central" className={tag ? 'gift-tag' : undefined}>
-                <tspan className={tag ? undefined : `column-copy-tone-${i % 3 === 2 - j ? 1 : 0}`}>{tag ? rule.label : text}</tspan>
+                <tspan className={tag ? undefined : `column-copy-tone-${i % 3 === 2 - j ? 1 : 0}`}>{tag ? rule.label : <SeasonalCopy text={text} />}</tspan>
               </text>
             </g>;
           })}
@@ -128,7 +136,7 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number) {
       const edge = frame(time, still) + 24;
       set(left, 'transform', `translate(${-edge} 0)`);
       set(right, 'transform', `translate(${edge} 0)`);
-      if (arm) set(arm, 'd', `M${(edge + labelWidth + 16) * pitch / 83} 0H750`);
+      if (arm) set(arm, 'd', `M${edge + labelWidth + 16} 0H750`);
     };
   });
   const sparks = Array.from(stage.querySelectorAll('.sparks text'), (node,i) => {

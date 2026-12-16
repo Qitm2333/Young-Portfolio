@@ -2,9 +2,10 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useArtClock } from '../inline-notes/useArtClock';
 import { Fold, prepareFold, set } from './fold';
 
-import { Snow, snowClock, Village, villageWeather, type TrainScene } from './Winter';
+import { Snow, snowClock, Village, villageWeather, fireworksClock, type TrainScene } from './Winter';
 
 import { PaperTree, paperClock } from './PaperTree';
+import { TrainPaper } from './TrainColors';
 import { Train, trainClock } from './Train';
 
 export const studies = [
@@ -94,17 +95,20 @@ export function Study({ id, landscape, paused, reduced, seek, trainScene = 'vill
         });
       };
     });
+    const fireworks = fireworksClock(stage);
     draw.current = time => {
       stage.dataset.time = String(time);
       rows.forEach(paint => paint(time));
       paper?.(reduced ? 0 : time);
       snow(time);
       train?.(time);
+      fireworks(time, reduced);
     };
     draw.current(clock.current);
   }, [id, trainScene, reduced, clock, landscape]);
   return <section ref={host} className={'edition-column specimen ' + id}>
     <svg className="column-field" viewBox={landscape ? '-800 -600 1600 1200' : '-540 -720 1080 1440'}>
+      {id === 'train' && <TrainPaper />}
       {id === 'ribbon' || id === 'sorbet' ? <PaperTree ribbon={id === 'ribbon'} landscape={landscape} />
         : id === 'lights' ? <Lights /> : id === 'wish' || id === 'code' || id === 'print' ? null : <Home landscape={landscape} id={id} trainScene={trainScene} />}
     </svg>
