@@ -181,7 +181,8 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number) {
     const frame = prepareFold(fold, period, 3970,
       (index, age, peak, still) => faces[index]?.(age, peak, still));
     const left = row.querySelector('.left'), right = row.querySelector('.right');
-    const arm = stage.querySelector(`.print-rule[data-row="${i}"] .rule-arm`);
+    const rule = stage.querySelector(`.print-rule[data-row="${i}"]`);
+    const arm = rule?.querySelector('.rule-arm');
     const tag = row.querySelector<SVGTextElement>('.gift-tag');
     const inset = tag ? tag.getComputedTextLength() + 16 : 0;
     const draw = (time: number, still: boolean, wish: number) => {
@@ -203,10 +204,29 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number) {
       if (left) set(left, 'transform', `translate(${-edge} 0)`);
       if (right) set(right, 'transform', `translate(${edge} 0)`);
       if (arm) set(arm, 'd', 'M' + (edge + inset) + ' 0H750');
+
     };
     return { draw, timing: frame.timing };
   });
-  const wind = { period, closes: rows[0].timing.map(row => row.close) };
+  // Only the first outward and inward strokes move air, not the spring rebound.
+  const sampleMs = 20;
+  const wind = {
+    period, sampleMs, closes: rows[0].timing.map(row => row.close),
+    branches: footerLight ? rows.map(({ timing }, i) => ({
+      y: (i - treeRadius) * pitch,
+      ribbon: rules.find(rule => rule.row === i)?.side,
+      strokes: timing.map(({ open, peak, close, contact, edgeAt }) => {
+        const edge = Array.from({ length: Math.ceil(peak / sampleMs) + 1 },
+          (_, j) => edgeAt('open', Math.min(peak, j * sampleMs)));
+        const inward = [edgeAt('close', 0)];
+        for (let t = sampleMs; t < contact - close + sampleMs; t += sampleMs) {
+          const x = edgeAt('close', Math.min(t, contact - close));
+          inward.push(Math.min(inward[inward.length - 1], x));
+        }
+        return { open, edge, close, inward, rest: edgeAt('open', close - open) };
+      }),
+    })) : [],
+  };
   const sparks = Array.from(stage.querySelectorAll('.sparks text'), (node, i) => prepareSpark(node, i, pitch));
   return (time: number, still: boolean) => {
     const wish = Math.floor(time / period) % rows[0].timing.length;

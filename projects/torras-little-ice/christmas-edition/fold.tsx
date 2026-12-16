@@ -85,8 +85,11 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
     return (REST_HEX_EXTENTS.halfWidth + extension) * scale;
   };
   // Expose the measured cues so decorations can follow the fold without retiming it.
-  const timing = scores.map(({ close, contact }) => ({
+  const timing = scores.map(({ close, contact, sampler }) => ({
     open: delay + CUBE_OPEN_SPIN_DURATION, close: delay + close, contact: delay + contact,
+    peak: sampler.openingPeak,
+    edgeAt: (phase: 'open' | 'close', ms: number) =>
+      (REST_HEX_EXTENTS.halfWidth + Math.max(0, sampler.frame(phase, ms).extension)) * scale,
   }));
   return Object.assign(frame, { timing });
 }

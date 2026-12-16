@@ -13,33 +13,52 @@ export function Snow({ count = 56 }: { count?: number }) {
   </g>;
 }
 
-type StarWind = { period: number; closes: number[] };
+type StarWind = {
+  period: number; closes: number[]; sampleMs: number;
+  branches: { y: number; ribbon?: number; strokes: { rest: number; open: number; edge: number[]; close: number; inward: number[] }[] }[];
+};
 
-// Carry momentum forward in fixed steps. Replaying a flake from its own birth
-// keeps a seek, a paused preview and continuous playback on the same track.
-function windFlake(node: Element, i: number, width: number, height: number, starY: number) {
+// Keep simulation time separate from the flake's lifetime. A flake sitting on
+// a ribbon neither ages nor fades; seeking back replays the same landings.
+function windFlake(node: Element, i: number, width: number, height: number, starY: number, ink: CanvasRenderingContext2D | null) {
   const depth = noise(i + 4) ** 2;
+  // Snow uses a central SVG baseline. Measure the visible glyph, not its line box.
+  const font = getComputedStyle(node);
+  const size = parseFloat(font.fontSize);
+  const bounds = (node as SVGTextElement).getBBox();
+  let foot = size * .34;
+  if (ink) {
+    ink.font = font.fontSize + ' ' + font.fontFamily;
+    const metrics = ink.measureText(node.textContent!);
+    foot = bounds.y + metrics.fontBoundingBoxAscent + metrics.actualBoundingBoxDescent;
+  }
+  foot += 1.2;
+  let resting: StarWind['branches'][number] | undefined;
+  let liftedFrom: typeof resting;
   const life = 5200 + Math.round(3200 * noise(i + 222));
   const offset = Math.floor(noise(i + 184) * life);
   const fall = 24 + 92 * depth;
   const drag = 1.8 + 1.2 * (1 - depth);
   const step = 20;
   const decay = Math.exp(-drag * step / 1000);
-  let birth = Infinity, tick = 0, x = 0, y = 0, vx = 0, vy = 0;
+  let time = -offset, age = 0, generation = 0, x = 0, y = 0, vx = 0, vy = 0;
+  function spawn() {
+    age = vx = vy = 0;
+    resting = liftedFrom = undefined;
+    const seed = i + 137 * generation;
+    x = (noise(seed + 57) - .5) * width;
+    y = -height / 2 - 12 + noise(seed + 331) ** 1.5 * (height - fall * life / 1550);
+  }
+  spawn();
   return (ms: number, wind: StarWind) => {
-    const generation = Math.floor((ms + offset) / life);
-    const start = generation * life - offset;
-    const age = ms - start;
-    if (birth !== start || age < tick) {
-      birth = start;
-      tick = vx = vy = 0;
-      const seed = i + 137 * generation;
-      x = (noise(seed + 57) - .5) * width;
-      // Some flakes enter from above; others come into focus at different depths.
-      y = -height / 2 - 12 + noise(seed + 331) ** 1.5 * (height - fall * life / 1550);
+    if (ms < time) {
+      time = -offset;
+      generation = 0;
+      spawn();
     }
-    while (tick + step <= age) {
-      const time = birth + tick;
+    for (; time + step <= ms; time += step) {
+      const cycleIndex = Math.floor(Math.max(time, 0) / wind.period);
+      const local = Math.max(time, 0) % wind.period;
       const dy = y - starY;
       const radius = Math.hypot(x, dy);
       const wave = time - radius * .88;
@@ -54,14 +73,76 @@ function windFlake(node: Element, i: number, width: number, height: number, star
         const gust = 1 + .19 * Math.sin(phase / 290 + i * .18);
         air = (80 + 215 * depth) * (1 - (radius / 920) ** 2) ** 2 * rise * (1 - release) * burst * gust;
       }
-      // Only velocity decays. No force ever pulls a flake back to its launch lane.
+      if (resting) {
+        // Only a strong local gust or a moving section of this ribbon can lift it.
+        const stroke = resting.strokes[cycleIndex % resting.strokes.length];
+        const closing = local >= stroke.close;
+        const edge = closing ? stroke.inward : stroke.edge;
+        const j = Math.floor((local - (closing ? stroke.close : stroke.open)) / wind.sampleMs);
+        const travel = j >= 0 && j + 1 < edge.length ? edge[j + 1] - edge[j] : 0;
+        if (air < 180 && Math.abs(travel) < 1.5) continue;
+        liftedFrom = resting;
+        resting = undefined;
+        vx = Math.sign(x) * (travel * 2.5 + air * .16);
+        vy = -fall - Math.min(90, Math.abs(travel) * 3 + air * .13);
+      }
+      age += step;
+      if (age >= life) {
+        generation++;
+        spawn();
+        continue;
+      }
       vx = vx * decay + (1 - decay) * air * Math.tanh(x / 56);
       vy = vy * decay + (1 - decay) * air * .36 * dy / Math.hypot(120, radius);
+      // Apply a short impulse near the moving tips. Use the historical row
+      // pose at this integration step so seeking reproduces the same gusts.
+      if (time >= 0) {
+        const cycle = cycleIndex;
+        const phase = local;
+        for (const branch of wind.branches) {
+          const offsetY = y - branch.y;
+          if (Math.abs(offsetY) >= 126) continue;
+          const stroke = branch.strokes[cycle % branch.strokes.length];
+          const closing = phase >= stroke.close;
+          const edge = closing ? stroke.inward : stroke.edge;
+          const j = Math.floor((phase - (closing ? stroke.close : stroke.open)) / wind.sampleMs);
+          if (j < 0 || j + 1 >= edge.length) continue;
+          const travel = edge[j + 1] - edge[j];
+          if (closing ? travel >= 0 : travel <= 0) continue;
+          const gap = Math.abs(x) - (edge[j] + travel / 2);
+          const reach = 1 - (gap / (closing ? 270 : 216)) ** 2 - (offsetY / 126) ** 2;
+          if (reach <= 0) continue;
+          // A softer wake follows the retreating tips. Taper at the centre seam
+          // so a flake crossing it keeps its momentum after contact.
+          const kick = travel * (step / wind.sampleMs) * reach ** 2 * (1.75 + 2.75 * depth) * (closing ? .85 : 1);
+          vx += kick * (closing ? Math.tanh(x / 65) : Math.sign(x));
+          vy += kick * offsetY / 172;
+        }
+      }
       x += vx * step / 1000;
+      const before = y + foot;
       y += (fall + vy) * step / 1000;
-      tick += step;
+      // Catch only a downward crossing of a real, exposed section of red line.
+      if (liftedFrom && before > liftedFrom.y + 4) liftedFrom = undefined;
+      if (age > 500 && life - age > 1100 && air < 180) {
+        for (const branch of wind.branches) {
+          if (!branch.ribbon || branch === liftedFrom || before >= branch.y || y + foot < branch.y) continue;
+          const along = x * branch.ribbon;
+          const stroke = branch.strokes[cycleIndex % branch.strokes.length];
+          if ((local >= stroke.open && local < stroke.open + stroke.edge.length * wind.sampleMs) ||
+              (local >= stroke.close && local < stroke.close + stroke.inward.length * wind.sampleMs)) continue;
+          const opening = local >= stroke.open && local < stroke.close;
+          const inner = opening ? stroke.rest : stroke.edge[0];
+          if (along < inner + 36 || along > width / 2 - 8 || Math.abs(along - 478) < 20) continue;
+          if (Math.abs(vx) > 155 || noise(i + generation * 43 + branch.y) > (width > height ? .32 : .52)) continue;
+          y = branch.y - foot;
+          vx = vy = 0;
+          resting = branch;
+          break;
+        }
+      }
     }
-    const dt = (age - tick) / 1000;
+    const dt = resting ? 0 : (ms - time) / 1000;
     const px = x + vx * dt, py = y + (fall + vy) * dt;
     const fade = Math.max(0, Math.min(1, age / 720, (life - age) / 850, (height / 2 - Math.abs(py)) / 60));
     set(node, 'transform', 'translate(' + px.toFixed(1) + ' ' + py.toFixed(1) + ')');
@@ -70,8 +151,9 @@ function windFlake(node: Element, i: number, width: number, height: number, star
 }
 
 export function snowClock(host: Element, width: number, height: number, clearing: number, starY?: number) {
+  const ink = starY === undefined ? null : document.createElement('canvas').getContext('2d');
   const snow = Array.from(host.querySelectorAll('.snowfall text'), (node, i) => {
-    const flight = starY === undefined ? null : windFlake(node, i, width, height, starY);
+    const flight = starY === undefined ? null : windFlake(node, i, width, height, starY, ink);
     const x = (noise(i + 57) - .5) * width;
     const offset = noise(i + 184);
     const speed = 17 + noise(i + 382) * 27;
