@@ -97,7 +97,7 @@ function SeasonalCopy({ text }: { text: string }) {
 }
 export function Strands({ pitch, print }: { pitch: number; print: boolean }) {
   return <g className="strands">
-    {print && rules.map(({ row, side }) => <g key={'rule'+row} className="print-rule" data-row={row}
+    {rules.map(({ row, side }) => <g key={'rule'+row} className="print-rule" data-row={row}
       transform={`translate(0 ${(row - treeRadius) * pitch}) scale(${side} 1)`} aria-hidden="true">
       <path className="rule-arm" />
       {/* The ribbon crosses its own line, then threads through the leading between adjacent lines. */}
@@ -105,15 +105,16 @@ export function Strands({ pitch, print }: { pitch: number; print: boolean }) {
       <path d="M462 -16l32 32M494 -16l-32 32" />
     </g>)}
     {greetings.map((pair, i) => {
-      const rule = print && rules.find(r => r.row === i);
+      const rule = rules.find(r => r.row === i);
       return <g key={i} className="column-row" transform={`translate(0 ${(i - treeRadius) * pitch})`}>
         <Fold delay={180 + 165 * i}>{strands.map((copy, j) => <Verse key={j} line={copy[i]} row={i} index={j} />)}</Fold>
         <g className="column-side-copy" aria-hidden="true">
           {pair.map((text, j) => {
-            const tag = rule && rule.side === (j ? 1 : -1);
+            const ribbon = rule && rule.side === (j ? 1 : -1);
+            if (ribbon && !print) return null;
             return <g key={j} className={(j ? 'right' : 'left') + (j && i % 2 === 0 ? ' column-copy-italic' : '')}>
-              <text textAnchor={j ? 'start' : 'end'} dominantBaseline="central" className={tag ? 'gift-tag' : undefined}>
-                <tspan className={tag ? undefined : `column-copy-tone-${i % 3 === 2 - j ? 1 : 0}`}>{tag ? rule.label : <SeasonalCopy text={text} />}</tspan>
+              <text textAnchor={j ? 'start' : 'end'} dominantBaseline="central" className={ribbon ? 'gift-tag' : undefined}>
+                <tspan className={ribbon ? undefined : `column-copy-tone-${i % 3 === 2 - j ? 1 : 0}`}>{ribbon ? rule.label : <SeasonalCopy text={text} />}</tspan>
               </text>
             </g>;
           })}
@@ -129,14 +130,15 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number) {
     const faces = Array.from(row.querySelectorAll<SVGGElement>('.verse'), prepareFace);
     const frame = prepareFold(row.querySelector<SVGGElement>('.fold')!, period, 3970,
       (index, age, peak, still) => faces[index]?.(age, peak, still));
-    const left = row.querySelector('.left')!, right = row.querySelector('.right')!;
+    const left = row.querySelector('.left'), right = row.querySelector('.right');
     const arm = stage.querySelector(`.print-rule[data-row="${i}"] .rule-arm`);
-    const labelWidth = row.querySelector<SVGTextElement>('.gift-tag')?.getComputedTextLength() ?? 0;
+    const tag = row.querySelector<SVGTextElement>('.gift-tag');
+    const inset = tag ? tag.getComputedTextLength() + 16 : 0;
     return (time: number, still: boolean) => {
       const edge = frame(time, still) + 24;
-      set(left, 'transform', `translate(${-edge} 0)`);
-      set(right, 'transform', `translate(${edge} 0)`);
-      if (arm) set(arm, 'd', `M${edge + labelWidth + 16} 0H750`);
+      if (left) set(left, 'transform', `translate(${-edge} 0)`);
+      if (right) set(right, 'transform', `translate(${edge} 0)`);
+      if (arm) set(arm, 'd', `M${edge + inset} 0H750`);
     };
   });
   const sparks = Array.from(stage.querySelectorAll('.sparks text'), (node,i) => {
