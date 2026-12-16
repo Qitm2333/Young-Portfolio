@@ -178,6 +178,7 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number) {
     const faces = Array.from(row.querySelectorAll<SVGGElement>('.verse'), prepareFace);
     const fold = row.querySelector<SVGGElement>('.fold')!;
     const text = fold.querySelector('.fold-content')!;
+    const pair = fold.querySelector('.fold-pair')!;
     const frame = prepareFold(fold, period, 3970,
       (index, age, peak, still) => faces[index]?.(age, peak, still));
     const left = row.querySelector('.left'), right = row.querySelector('.right');
@@ -193,6 +194,12 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number) {
         const age = time % period;
         const visible = still ? 1 : 1 - ramp(age - close, (contact - close) / 3);
         const lit = still ? 1 : ramp(age - open - stagger, fadeMs) * visible;
+        // Tint the fine outline only as the rotating halves turn upright.
+        const rise = age - open - 290;
+        const tint = still ? 0 : ramp(rise, stagger) * (1 - ramp(rise - stagger, fadeMs));
+        set(pair, 'stroke', tint > 0
+          ? 'color-mix(in srgb, var(--fold-gold) ' + (tint * 100).toFixed(1) + '%, currentColor)'
+          : 'currentColor');
         const level = (lit * 100).toFixed(0) + '%';
         if (fold.style.getPropertyValue('--lit-level') !== level) {
           fold.style.setProperty('--lit-level', level);

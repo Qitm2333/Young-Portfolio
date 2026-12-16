@@ -65,6 +65,10 @@
   stroke-linejoin: round;
   paint-order: stroke fill;
 }
+
+[data-study=code] .fold-pair { --fold-gold: #ffe2a1; }
+[data-study=code][data-color=frost] .fold-pair { --fold-gold: var(--glint); }
+
 /* Small pools of light inside the open folds, below the brightness of the star. */
 .festive[data-study=code]:not([data-color=frost]) {
   & .strands :is(.lit-word, .glint, .face-glyph) {
