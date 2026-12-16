@@ -141,6 +141,7 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number) {
       if (arm) set(arm, 'd', `M${edge + inset} 0H750`);
     };
   });
+  const gradient = stage.querySelector<SVGLinearGradientElement>('.greeting-lights');
   const sparks = Array.from(stage.querySelectorAll('.sparks text'), (node,i) => {
     const angle = i * 2.39996 + .34 * Math.sin(i * 19);
     const range = 47 + (i * 37 % 89);
@@ -158,6 +159,10 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number) {
   });
   return (time: number, still: boolean) => {
     rows.forEach(frame => frame(time, still));
+    if (gradient) {
+      const phase = still ? 0 : (time % period) / period;
+      set(gradient, 'gradientTransform', 'translate(' + (phase * 440).toFixed(2) + ' 0)');
+    }
     sparks.forEach(frame => frame(time));
   };
 }

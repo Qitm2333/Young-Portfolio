@@ -1,10 +1,15 @@
-import { useLayoutEffect, useRef } from 'react';
+import { type CSSProperties, useId, useLayoutEffect, useRef } from 'react';
 import { useArtClock } from '../inline-notes/useArtClock';
 import { Fold, prepareFold, set } from './fold';
 
 import { Snow, Sparkler, snowClock } from './Winter';
 
 import { Strands, nightClock, nightPeriod, treeRadius } from './Night';
+
+const lights = [
+  ['#ff8b83', '#be3536'], ['#ffbd72', '#b94f18'], ['#ffed93', '#906409'], ['#91eaa7', '#277445'],
+  ['#7de6e0', '#126e77'], ['#9fbaff', '#455ca7'], ['#e6aafa', '#8a4286'], ['#ff8b83', '#be3536'],
+];
 
 export const wishes = [
   ['we', 'wish', 'you a', '< merry >', 'christmas,', '✧(｡•ᴗ•｡)✧', 'warm hands,', 'a full table', '& time together.'],
@@ -36,6 +41,7 @@ export function WishTree({ night, print, landscape, paused, reduced, seek, onWis
   night: boolean; print: boolean; landscape: boolean; paused: boolean; reduced: boolean; seek: number;
   onWish: (index: number) => void; next: () => void; label: string;
 }) {
+  const lightId = useId();
   const period = wishPeriod(night);
   const host = useRef<HTMLElement>(null);
   const star = useRef<SVGGElement>(null);
@@ -100,7 +106,14 @@ export function WishTree({ night, print, landscape, paused, reduced, seek, onWis
       <Snow count={night ? 52 : 62} />
       {night && <g className="greeting" textAnchor="middle" dominantBaseline="central">
         <text y={-greetingRow * pitch}>2026</text>
-        <text className="sign-off" y={greetingRow * pitch}>Merry Christmas</text>
+        {!print && <defs>
+          <linearGradient id={lightId} className="greeting-lights" gradientUnits="userSpaceOnUse"
+            x1="-220" x2="220" spreadMethod="repeat">
+            {lights.map(([color, daylight], i) => <stop key={i} offset={i / (lights.length - 1)}
+              stopColor={color} style={{ '--daylight': daylight } as CSSProperties} />)}
+          </linearGradient>
+        </defs>}
+        <text className="sign-off" y={greetingRow * pitch} fill={print ? undefined : 'url(#' + lightId + ')'}>Merry Christmas</text>
       </g>}
       <g aria-hidden="true" pointerEvents="none" className="star-art" transform={'translate(0 ' + starY + ')'}>
         <g ref={star}>{print ? <g className="star-light"><text y="32" textAnchor="middle" fill="var(--lit)">*</text></g>

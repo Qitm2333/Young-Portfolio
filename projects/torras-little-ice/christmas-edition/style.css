@@ -133,6 +133,9 @@
 .rail-scene .fence { color: #94aeb5; }
 .festive[data-night=true] .snowfall text { color: var(--snow); }
 .festive[data-night=true] .snowfall { opacity: .76; }
+.festive[data-study=code]:not([data-color=frost]) .snowfall { opacity: .96; }
+.festive[data-study=code]:not([data-color=frost]) .snowfall text { color: #f9fdff; }
+[data-color=frost] .greeting-lights stop { stop-color: var(--daylight); }
 
 .star-light text { font: 300 104px 'Weekday Mono', monospace; }
 
