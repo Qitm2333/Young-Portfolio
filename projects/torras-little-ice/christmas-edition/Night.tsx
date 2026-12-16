@@ -8,11 +8,11 @@ export const strands = [
   ['oh', 'wait', 'a light', 'at our door', '(づ◡‿◡)づ hello', 'the kettle is on', 'one more story...', '(っ˘ᵕ˘)っ stay awhile', 'there is room for you ♡'],
   ['shh', 'hear', 'the bells', 'a soft ring', '(˶>﹏<˶) snow!', 'a single candle', 'a wish for us all', '(っ˘ᵕ˘)っ welcome home', '& a very merry Christmas'],
 ];
-// Leave a wider step between the bottom branches without stretching the type.
+// A single inset word gives the short lines room, as in the paper wish tree.
 const nightStrands = [
-  ['oh', 'look', 'for you', 'a red bow', '(っ˘ᵕ˘)っ a hug', 'a place for you', 'a seat by the fire', '(˶>﹏<˶) come on inside', 'so glad you made it home ♡'],
-  ['oh', 'wait', 'a light', 'at our door', '(づ◡‿◡)づ hi', 'the kettle is on', 'one more story...', '(っ˘ᵕ˘)っ stay a little', 'there is room for you ♡'],
-  ['shh', 'hear', 'the bells', 'a soft ring', '(˶>﹏<˶) snow!', 'a single candle', 'a wish for us all', '(っ˘ᵕ˘)っ welcome home', '& a very merry Christmas'],
+  ['oh', 'look', 'a gift', '< open >', '(っ˘ᵕ˘)っ ♡', 'warm socks,', 'a cup of cocoa', '(˶>﹏<˶) for you!', 'and a hug from me'],
+  ['a', 'star', 'a wish', '< hush >', '(づ◡‿◡)づ ♡', 'eyes closed,', 'count to three', '(っ˘ᵕ˘)っ now look!', 'snow everywhere! ✧'],
+  ['oh', 'hear', 'a bell', 'then two', '(˶>﹏<˶) ♡', '< jingle >', 'down the lane', '(っ˘ᵕ˘)っ come in', 'we saved a seat ♡'],
 ];
 // All three tree studies use nine bracket rows, centered on the same grid.
 export const treeRadius = (strands[0].length - 1) / 2;
@@ -49,7 +49,7 @@ const motions: Record<number, FaceEntry['motion'][]> = {
 function Verse({ line, row, index }: { line: string; row: number; index: number }) {
   const parts = line.split(' ');
   const face = parts.find(word => word.includes('('));
-  const words = parts.map((word, i) => word === face ? -1 : i).filter(i => i >= 0);
+  const words = parts.map((word, i) => word === face || word === '<' || word === '>' ? -1 : i).filter(i => i >= 0);
   const focus = words[Math.round((words.length - 1) * (.5 + .5 * Math.sin(row * 1.35)))];
   const motion = motions[row]?.[index];
   return <g className="verse">
@@ -135,26 +135,42 @@ const ramp = (ms: number, duration: number) => {
   const u = Math.min(1, Math.max(0, ms / duration));
   return u * u * (3 - 2 * u);
 };
-const ignite = 180;
+const starRise = 800, starFall = 900;
 const fadeMs = 360;
 const lampLevel = (age: number, on: number, off: number) =>
   ramp(age - on, fadeMs) * (1 - ramp(age - off, fadeMs));
 
-function sparkTravel(age: number, period: number, coastAt: number) {
-  const t = Math.max(0, age - ignite);
-  const cruise = coastAt - ignite;
-  const tail = Math.min(fadeMs, Math.max(0, t - cruise));
-  const distance = t < fadeMs ? t * t / (2 * fadeMs)
-    : Math.min(t, cruise) - fadeMs / 2 + tail * (1 - tail / (2 * fadeMs));
-  return 2 * age / period + 4 * distance / cruise;
+// Reconstruct each flight from its launch time so seeking and looping give the same sky.
+function prepareSpark(node: Element, i: number, pitch: number) {
+  const interval = 695 + i * 61 % 211;
+  const first = 90 + (i * 197 % 625);
+  return (age: number, close: number) => {
+    const flight = Math.floor((age - first) / interval);
+    const birth = first + flight * interval;
+    if (flight < 0 || birth >= close) {
+      set(node, 'opacity', '0');
+      return;
+    }
+    const t = (age - birth) / interval;
+    const angle = i * 2.39996 + .31 * Math.sin(i * 19 + flight * 3) + flight * 1.17;
+    const reach = 125 + (i * 47 + flight * 31) % 104;
+    const r = reach * t * (1.36 - .36 * t);
+    const x = Math.cos(angle) * r, y = Math.sin(angle) * r;
+    // Fade flights aimed at the year or the first branch before they reach the type.
+    const margin = y < 0 && pitch > 82 ? 108 : 37;
+    const clear = 1 - ramp(Math.abs(y) - margin, 26) * (1 - ramp(Math.abs(x) - 55, 46));
+    const light = ramp(t, .13) * (1 - ramp(t - .46, .54)) * ramp(birth, 520);
+    set(node, 'transform', 'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ')');
+    set(node, 'opacity', (light * clear).toFixed(3));
+  };
 }
 
 export function nightClock(stage: HTMLElement, period: number, pitch: number) {
   const gradient = stage.querySelector<SVGLinearGradientElement>('.greeting-lights');
+  const yearLight = stage.querySelector('.year-light');
   const footer = stage.querySelector('.sign-off');
   const restingCopy = stage.querySelector('.sign-off-rest');
   const crown = stage.querySelector('.star-light');
-  const particles = stage.querySelector('.sparks');
   const radiance = crown?.querySelector('.star-radiance');
   const halo = crown?.querySelector('.opening-halo');
   const aura = crown?.querySelector('.lit-aura');
@@ -192,21 +208,7 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number) {
     };
     return { draw, timing: frame.timing };
   });
-  const sparks = Array.from(stage.querySelectorAll('.sparks text'), (node,i) => {
-    const angle = i * 2.39996 + .34 * Math.sin(i * 19);
-    const range = 47 + (i * 37 % 89);
-    const lag = (i % 3) / 3 + .19 * Math.sin(i * 8);
-    return (travel: number, energy: number) => {
-      const t = (travel + lag + 1) % 1;
-      // Keep the upward sparks clear of the year, including on the wide plate.
-      const reach = Math.sin(angle) < -.6 ? Math.min(range, pitch < 83 ? 23 : 56) : range;
-      const r = 25 + reach * t;
-      const x = Math.cos(angle) * r, y = Math.sin(angle) * r;
-      const visibility = 1 - .88 * ramp(y - 20, 25) * (1 - ramp(Math.abs(x) - 42, 28));
-      set(node, 'transform', 'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ')');
-      set(node, 'opacity', Math.min(1, visibility * (.78 + .92 * energy) * Math.sin(t * Math.PI)).toFixed(2));
-    };
-  });
+  const sparks = Array.from(stage.querySelectorAll('.sparks text'), (node, i) => prepareSpark(node, i, pitch));
   return (time: number, still: boolean) => {
     const wish = Math.floor(time / period) % rows[0].timing.length;
     rows.forEach(row => row.draw(time, still, wish));
@@ -214,23 +216,19 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number) {
     const age = time % period;
     const coastAt = rows[0].timing[wish].close;
     const last = rows[rows.length - 1].timing[wish];
-    const trunkAt = last.open + 2 * stagger, trunkOff = last.close + stagger;
-    const greetingAt = trunkAt + stagger, greetingOff = trunkOff + stagger;
-    const elapsed = age - ignite;
-    const energy = still ? 1 : ramp(elapsed, fadeMs) * (1 - ramp(age - coastAt, fadeMs));
-    const travel = still ? .32 : sparkTravel(age, period, coastAt);
-    sparks.forEach(frame => frame(travel, energy));
+    const greetingAt = last.open + stagger;
+    const energy = still ? 1 : ramp(age, starRise) * (1 - ramp(age - coastAt, starFall));
+    sparks.forEach(frame => frame(still ? 2800 : age, coastAt));
+    if (yearLight) set(yearLight, 'opacity', energy.toFixed(3));
     if (radiance) set(radiance, 'opacity', energy.toFixed(3));
-    if (particles) set(particles, 'opacity', energy.toFixed(3));
     if (aura) set(aura, 'opacity', (.08 + .78 * energy).toFixed(2));
     if (halo) {
-      const spread = still ? 0 : ramp(elapsed, 2150);
+      const spread = still ? 0 : ramp(age, 2150);
       set(halo, 'r', (66 + 151 * spread).toFixed(1));
-      set(halo, 'opacity', (energy * (1 - ramp(elapsed - 710, 1440))).toFixed(3));
+      set(halo, 'opacity', (energy * (1 - ramp(age - 710, 1440))).toFixed(3));
     }
-    const arrived = still ? 1 : lampLevel(age, trunkAt, trunkOff);
-    if (trunk) set(trunk, 'stroke', 'color-mix(in srgb, var(--glint) ' + (arrived * 92).toFixed(0) + '%, currentColor)');
-    const light = still ? 1 : lampLevel(age, greetingAt, greetingOff);
+    const light = still ? 1 : lampLevel(age, greetingAt, last.close);
+    if (trunk) set(trunk, 'stroke', 'color-mix(in srgb, var(--glint) ' + (light * 92).toFixed(0) + '%, currentColor)');
     if (restingCopy) set(restingCopy, 'opacity', (1 - light).toFixed(3));
     if (footer) set(footer, 'opacity', light.toFixed(3));
     // A steady sweep from the moment the trunk lights up. Reset only in the dark.

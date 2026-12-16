@@ -106,7 +106,8 @@ export function WishTree({ night, print, landscape, paused, reduced, seek, onWis
           </g>)}
       <Snow count={night ? 52 : 62} />
       {night && <g className="greeting" textAnchor="middle" dominantBaseline="central">
-        <text y={-greetingRow * pitch}>2026</text>
+        <text className="greeting-year" y={-greetingRow * pitch}>2026</text>
+        {!print && <text className="year-light" aria-hidden="true" opacity="0" y={-greetingRow * pitch}>2026</text>}
         {!print && <defs>
           <linearGradient id={lightId} className="greeting-lights" gradientUnits="userSpaceOnUse"
             x1="-220" x2="220" spreadMethod="repeat">
@@ -118,9 +119,7 @@ export function WishTree({ night, print, landscape, paused, reduced, seek, onWis
             <feMerge><feMergeNode /><feMergeNode in="SourceGraphic" /></feMerge>
           </filter>
         </defs>}
-        {!print && <g className="column-side-copy column-margin-copy sign-off-rest" aria-hidden="true">
-          <text y={greetingRow * pitch}><tspan className="column-copy-tone-0">Merry Christmas</tspan></text>
-        </g>}
+        {!print && <text className="sign-off-rest" y={greetingRow * pitch} aria-hidden="true">Merry Christmas</text>}
         <text className="sign-off" y={greetingRow * pitch} opacity={print ? 1 : 0}
           filter={print ? undefined : 'url(#' + lightId + '-glow)'}
           fill={print ? undefined : 'url(#' + lightId + ')'}>Merry Christmas</text>

@@ -73,16 +73,21 @@
     text-shadow: 0 0 .065em var(--halo), 0 0 .27em color-mix(in srgb, var(--halo) 75%, transparent),
       0 0 .62em color-mix(in srgb, var(--halo) 42%, transparent);
   }
-  & .greeting > text:not(.sign-off) {
+  & .greeting :is(.greeting-year, .sign-off-rest) {
     text-shadow: 0 0 .08em color-mix(in srgb, var(--glint) 80%, transparent),
       0 0 .4em color-mix(in srgb, var(--glint) 55%, transparent);
+  }
+  & .year-light {
+    text-shadow: 0 0 .65em color-mix(in srgb, var(--glint) 90%, transparent);
   }
 }
 
 .strands .slot { opacity: 0; }
 .strands .face-characters[data-motion], .strands .face-glyph { transform-box: fill-box; transform-origin: center; }
 .greeting { fill: var(--glint); font: 300 39px 'Weekday Mono', monospace; letter-spacing: -.045em; }
-.greeting .sign-off { font-size: 46px; }
+.greeting :is(.sign-off, .sign-off-rest) { font-size: 46px; }
+[data-study=code] .year-light { stroke-width: 1.25; stroke: var(--glint); stroke-linejoin: round; paint-order: stroke fill; }
+[data-color=frost] .year-light { stroke: var(--edition-ink); }
 .festive[data-study=print] .snowfall { opacity: .28; }
 .strands .print-rule { fill: none; stroke: var(--lit); stroke-width: 1.8; }
 [data-study=code] { --gift-red: #ff4845; }
