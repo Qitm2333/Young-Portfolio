@@ -3,6 +3,20 @@
 我的个人作品集网站。  
 My personal portfolio website.
 
+## 学习与复用 / Learning & reuse
+
+欢迎阅读、Fork、在本地拆解和改写。学会原理后独立创作，无需署名。若在自己的非商业原创项目中复用少量代码，请在作品的页脚、关于页或致谢页清楚署名并链接回本仓库；发布源码时也请在 README 中注明来源。
+
+**即使署名，也请先取得书面许可再发布整站、单件作品或其换皮版本，或将代码用于商业项目。** 原创视觉素材、客户作品和第三方内容不在代码复用许可内。
+
+You’re welcome to read, fork and experiment locally. No credit is required for an independent implementation of an idea. If you reuse small code excerpts in an original noncommercial project, credit Young and link back in the footer, About page or credits, and in the README if you share the source.
+
+**Credit alone does not permit publishing a copy or reskin of the site or any individual study, or using the code commercially.** Ask first for written permission. The code grant excludes artwork, client work and third-party materials.
+
+> 署名示例 / Example credit: Based on work by [Young (Qitm2333)](https://github.com/Qitm2333/Young-Portfolio).
+
+[完整授权条款 / License](LICENSE.md) · [第三方资料 / Third-party notices](THIRD_PARTY_NOTICES.md) · [授权联系 / Permissions](mailto:1445531071@qq.com)
+
 ## 技术栈 / Tech Stack
 
 - React + TypeScript
