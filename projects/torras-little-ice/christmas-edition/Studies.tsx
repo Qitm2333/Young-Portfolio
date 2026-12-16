@@ -1,3 +1,4 @@
+import { festivalClock } from './WinterRoutes';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useArtClock } from '../inline-notes/useArtClock';
 import { Fold, prepareFold, set } from './fold';
@@ -95,7 +96,7 @@ export function Study({ id, landscape, paused, reduced, seek, trainScene = 'vill
         });
       };
     });
-    const fireworks = fireworksClock(stage);
+    const fireworks = trainScene === 'midnight' ? festivalClock(stage) : fireworksClock(stage);
     draw.current = time => {
       stage.dataset.time = String(time);
       rows.forEach(paint => paint(time));

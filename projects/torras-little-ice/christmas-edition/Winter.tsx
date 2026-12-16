@@ -1,3 +1,5 @@
+import { NewBackdrop, NewFront, NewBase, Track, type NewRoute } from './WinterRoutes';
+export { Track } from './WinterRoutes';
 import type { ReactNode } from 'react';
 import { set } from './fold';
 import { CityBuilding as Building, CityPlinth, cityBlocks, skylineBlocks, nearBlocks } from './City';
@@ -245,13 +247,6 @@ export const ridge = ['          .                 /\\               .          
  '    /\\/ \\__/ /\\ \\__/  \\_/     \\_\\____/ /\\ \\_  _/  \\___/\\  ',
  '___/           \\   /             \\  /       \\/         \\__'];
 // Identical tiles on either side keep the scenery moving as the camera follows the train.
-export function Track({ span, speed, children }: { span: number; speed: number; children: ReactNode }) {
-  if (!speed) return <>{children}</>;
-  return <g data-span={span} data-speed={speed}>
-    {[-1,0,1].map(tile => <g key={tile} transform={'translate(' + tile * span + ' 0)'}>{children}</g>)}
-  </g>;
-}
-
 const crescent = ["    _.-'","  .'  /"," /   |","|     \\"," \\     `-..'","  `-.__.-'"];
 const cloud = ["      .--.","   .-(    )_","  (_________)"];
 
@@ -329,7 +324,7 @@ export function villageWeather(host: Element, landscape: boolean) {
   };
 }
 
-export type TrainScene = 'village' | 'fireworks' | 'harbor' | 'city';
+export type TrainScene = 'village' | 'fireworks' | 'harbor' | 'city' | NewRoute;
 // Repeated units stay within one camera width, even between two stations.
 const ferry = [
   '          |>', '      ____|___', '     | # # # |__', '  ___|_______|__|___',
@@ -465,7 +460,8 @@ function City() {
 function MovingBackdrop({ scene }: { scene: Exclude<TrainScene, 'village'> }) {
   if (scene === 'fireworks') return <Station />;
   if (scene === 'harbor') return <Harbor />;
-  return <City />;
+  if (scene === 'city') return <City />;
+  return <NewBackdrop scene={scene}><TrainSky /></NewBackdrop>;
 }
 
 const platformCanopy = ['       ___________________', '      /__________________/|', '      `------------------´|', '        |             |  |', '        |             |  |', '        |             |  |', '        |             |  |', '        |             |  |', '        |             |  |', '        |             |  |', '     ___|_____________|__|___'];
@@ -483,6 +479,7 @@ function SceneForeground({ scene, solid = false }: { scene: Exclude<TrainScene, 
       <Print x={-460} y={370} size={27} tone="port-crates" lines={[' .-------.', ' | / / / |', '_|_______|___']} />
     </>}
   </Track>;
+  if (scene !== 'fireworks') return <NewFront scene={scene} solid={solid} />;
   return <Track span={1840} speed={116}>
     {solid ? <g fill="black"><path d="M220 -34h346v43H220Z" /><path d="M278 215h109v46H278Z" /></g> : <>
       <Print x={118} y={-40} size={32} tone="station-canopy" lines={platformCanopy} />
@@ -493,6 +490,7 @@ function SceneForeground({ scene, solid = false }: { scene: Exclude<TrainScene, 
 }
 
 function SceneRailings({ scene }: { scene: Exclude<TrainScene, 'village'> }) {
+  if (scene !== 'city' && scene !== 'harbor' && scene !== 'fireworks') return <NewBase scene={scene} />;
   return <Track span={1200} speed={164}>
     {scene === 'city' ? range(3).map(i => <Print key={i} x={-600 + i * 400} y={382} size={28} tone="near-viaduct" lines={[
       '========================', '      /|      |\\', '     / |      | \\', '    /  |      |  \\',
@@ -513,16 +511,16 @@ function Journey({ scene, landscape, children }: { scene: Exclude<TrainScene, 'v
       <g fill="black"><SceneForeground scene={scene} solid /></g>
     </mask></defs>
     <g mask="url(#journey-front-cut)">
-      {scene !== 'city' && <TrainSky />}
+      {(scene === 'harbor' || scene === 'fireworks') && <TrainSky />}
       <MovingBackdrop scene={scene} />
       <SnowField band="hills" landscape={landscape} />
       <SnowField band="street" landscape={landscape} />
       {children}
-      {scene === 'city' && <SceneRailings scene={scene} />}
+      {(scene === 'city' || scene === 'windows' || scene === 'suspension') && <SceneRailings scene={scene} />}
       <SnowField band="track" landscape={landscape} />
     </g>
     <SceneForeground scene={scene} />
-    {scene !== 'city' && <SceneRailings scene={scene} />}
+    {!['city', 'windows', 'suspension'].includes(scene) && <SceneRailings scene={scene} />}
     <SnowField band="lens" landscape={landscape} />
   </g>;
 }
