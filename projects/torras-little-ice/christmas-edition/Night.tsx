@@ -152,6 +152,7 @@ function sparkTravel(age: number, period: number, coastAt: number) {
 export function nightClock(stage: HTMLElement, period: number, pitch: number) {
   const gradient = stage.querySelector<SVGLinearGradientElement>('.greeting-lights');
   const footer = stage.querySelector('.sign-off');
+  const restingCopy = stage.querySelector('.sign-off-rest');
   const crown = stage.querySelector('.star-light');
   const particles = stage.querySelector('.sparks');
   const radiance = crown?.querySelector('.star-radiance');
@@ -230,9 +231,10 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number) {
     const arrived = still ? 1 : lampLevel(age, trunkAt, trunkOff);
     if (trunk) set(trunk, 'stroke', 'color-mix(in srgb, var(--glint) ' + (arrived * 92).toFixed(0) + '%, currentColor)');
     const light = still ? 1 : lampLevel(age, greetingAt, greetingOff);
-    if (footer) set(footer, 'opacity', (.47 + .53 * light).toFixed(2));
-    // One full gradient repeat brings the lettering home without a cut at the loop.
-    const phase = still ? 0 : ramp(age - greetingAt, greetingOff + fadeMs - greetingAt);
+    if (restingCopy) set(restingCopy, 'opacity', (1 - light).toFixed(3));
+    if (footer) set(footer, 'opacity', light.toFixed(3));
+    // A steady sweep from the moment the trunk lights up. Reset only in the dark.
+    const phase = still || !light ? 0 : (age - greetingAt) / 4200;
     set(gradient, 'gradientTransform', 'translate(' + (phase * 440).toFixed(2) + ' 0)');
   };
 }

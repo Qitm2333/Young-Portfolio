@@ -7,8 +7,9 @@ import { Snow, Sparkler, snowClock } from './Winter';
 import { Strands, nightClock, nightPeriod, treeRadius } from './Night';
 
 const lights = [
-  ['#ff8b83', '#be3536'], ['#ffbd72', '#b94f18'], ['#ffed93', '#906409'], ['#91eaa7', '#277445'],
-  ['#7de6e0', '#126e77'], ['#9fbaff', '#455ca7'], ['#e6aafa', '#8a4286'], ['#ff8b83', '#be3536'],
+  ['#ff506a', '#c71f3c'], ['#ff963d', '#bb480d'], ['#ffea54', '#966200'],
+  ['#72fa88', '#087142'], ['#32eddf', '#007675'], ['#60baff', '#2059c4'],
+  ['#bd8aff', '#7640b7'], ['#ff63bd', '#be237b'], ['#ff506a', '#c71f3c'],
 ];
 
 export const wishes = [
@@ -112,8 +113,17 @@ export function WishTree({ night, print, landscape, paused, reduced, seek, onWis
             {lights.map(([color, daylight], i) => <stop key={i} offset={i / (lights.length - 1)}
               stopColor={color} style={{ '--daylight': daylight } as CSSProperties} />)}
           </linearGradient>
+          <filter id={lightId + '-glow'} x="-15%" y="-100%" width="130%" height="300%">
+            <feGaussianBlur stdDeviation="7" />
+            <feMerge><feMergeNode /><feMergeNode in="SourceGraphic" /></feMerge>
+          </filter>
         </defs>}
-        <text className="sign-off" y={greetingRow * pitch} fill={print ? undefined : 'url(#' + lightId + ')'}>Merry Christmas</text>
+        {!print && <g className="column-side-copy column-margin-copy sign-off-rest" aria-hidden="true">
+          <text y={greetingRow * pitch}><tspan className="column-copy-tone-0">Merry Christmas</tspan></text>
+        </g>}
+        <text className="sign-off" y={greetingRow * pitch} opacity={print ? 1 : 0}
+          filter={print ? undefined : 'url(#' + lightId + '-glow)'}
+          fill={print ? undefined : 'url(#' + lightId + ')'}>Merry Christmas</text>
       </g>}
       <g aria-hidden="true" pointerEvents="none" className="star-art" transform={'translate(0 ' + starY + ')'}>
         <g ref={star}>{print ? <g className="star-light"><text y="32" textAnchor="middle" fill="var(--lit)">*</text></g>

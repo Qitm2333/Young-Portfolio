@@ -70,12 +70,12 @@
   & .strands :is(.lit-word, .glint, .face-glyph) {
     --halo: color-mix(in srgb, var(--lamp) var(--lit-level, 100%), transparent);
     fill: color-mix(in srgb, var(--lamp) var(--lit-level, 100%), var(--edition-ink));
-    text-shadow: 0 0 .055em var(--halo), 0 0 .21em color-mix(in srgb, var(--halo) 75%, transparent),
-      0 0 .48em color-mix(in srgb, var(--halo) 42%, transparent);
+    text-shadow: 0 0 .065em var(--halo), 0 0 .27em color-mix(in srgb, var(--halo) 75%, transparent),
+      0 0 .62em color-mix(in srgb, var(--halo) 42%, transparent);
   }
-  & .greeting text {
-    text-shadow: 0 0 .065em color-mix(in srgb, var(--glint) 80%, transparent),
-      0 0 .3em color-mix(in srgb, var(--glint) 55%, transparent);
+  & .greeting > text:not(.sign-off) {
+    text-shadow: 0 0 .08em color-mix(in srgb, var(--glint) 80%, transparent),
+      0 0 .4em color-mix(in srgb, var(--glint) 55%, transparent);
   }
 }
 
@@ -145,6 +145,7 @@
 .festive[data-night=true] .snowfall { opacity: .76; }
 .festive[data-study=code]:not([data-color=frost]) .snowfall { opacity: .96; }
 .festive[data-study=code]:not([data-color=frost]) .snowfall text { color: #f9fdff; }
+[data-color=frost] .sign-off { filter: none; }
 [data-color=frost] .greeting-lights stop { stop-color: var(--daylight); }
 
 .star-light text { font: 300 104px 'Weekday Mono', monospace; }
