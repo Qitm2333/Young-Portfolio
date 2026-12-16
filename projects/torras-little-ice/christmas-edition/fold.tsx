@@ -14,8 +14,9 @@ export function set(node: Element, key: string, value: string) {
 // of its text; switching the active one happens while the cube is closed.
 export function Fold({ children, delay = 0, tone = '', gift = false }: { children: ReactNode; delay?: number; tone?: string; gift?: boolean }) {
   const id = useId();
+  const clipHeight = gift ? 192 : 76;
   return <g className={'fold ' + tone} data-delay={delay}>
-    <defs><path id={id} /><clipPath id={id + '-clip'}><rect y="-38" height="76" width="0" /></clipPath></defs>
+    <defs><path id={id} /><clipPath id={id + '-clip'}><rect y={-clipHeight / 2} height={clipHeight} width="0" /></clipPath></defs>
     <g transform={'scale(' + scale + ')'} stroke="currentColor" strokeWidth={2.2 / scale} strokeLinecap="round" strokeLinejoin="round" fill="none">
       <path className="fold-cube" />
       {gift && <GiftWrap />}
@@ -34,13 +35,14 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
   const tie = wrap && prepareWrap(wrap);
   const scores = editions.map(edition => {
     const text = edition instanceof SVGTextElement ? edition : edition.querySelector('text')!;
-    const motion = createColumnRowScore(text.getComputedTextLength());
+    const width = text.getComputedTextLength();
+    const motion = createColumnRowScore(width);
     const close = motion.closeAt + holdExtra;
     const contact = motion.contactAt + holdExtra;
     const coastTime = (period - contact) / 1000;
     const repeat = openingSpin(motion.coast.angleAt(coastTime), motion.coast.speedAt(coastTime),
       2 * Math.PI * 4000 / 720, Math.PI / 2);
-    return { ...motion, close, contact, repeat };
+    return { ...motion, close, contact, repeat, textHalf: width / 2 };
   });
   const delay = Number(group.dataset.delay);
   let selected = -1;
@@ -66,8 +68,12 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
         : score.sampler.frame('close', age - score.close);
       set(path, 'd', pose.path);
       const half = Math.max(0, pose.innerEdge * scale - 4);
-      set(clip, 'x', String(-half));
-      set(clip, 'width', String(half * 2));
+      // Keep the reveal tight until the last glyph clears the fold. The remaining
+      // gap then lets the halo spread past the brackets, also in reverse on close.
+      const halo = wrap ? Math.min(56, Math.max(0, half - score.textHalf) * 4) : 0;
+      const clipHalf = half + halo;
+      set(clip, 'x', String(-clipHalf));
+      set(clip, 'width', String(clipHalf * 2));
       extension = pose.extension;
     } else {
       const previous = scores[(index + scores.length - 1) % scores.length];
