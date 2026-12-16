@@ -166,10 +166,8 @@ function prepareSpark(node: Element, i: number, pitch: number) {
 }
 
 export function nightClock(stage: HTMLElement, period: number, pitch: number) {
-  const gradient = stage.querySelector<SVGLinearGradientElement>('.greeting-lights');
+  const footerLight = stage.querySelector('.greeting-light .sign-off');
   const yearLight = stage.querySelector('.year-light');
-  const footer = stage.querySelector('.sign-off');
-  const restingCopy = stage.querySelector('.sign-off-rest');
   const crown = stage.querySelector('.star-light');
   const radiance = crown?.querySelector('.star-radiance');
   const halo = crown?.querySelector('.opening-halo');
@@ -187,7 +185,7 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number) {
     const tag = row.querySelector<SVGTextElement>('.gift-tag');
     const inset = tag ? tag.getComputedTextLength() + 16 : 0;
     const draw = (time: number, still: boolean, wish: number) => {
-      if (gradient) {
+      if (footerLight) {
         // The clip briefly opens again as the brackets rotate. Fade the copy
         // through the first inward turn so it cannot flash back into view.
         const { open, close, contact } = frame.timing[wish];
@@ -208,11 +206,12 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number) {
     };
     return { draw, timing: frame.timing };
   });
+  const wind = { period, closes: rows[0].timing.map(row => row.close) };
   const sparks = Array.from(stage.querySelectorAll('.sparks text'), (node, i) => prepareSpark(node, i, pitch));
   return (time: number, still: boolean) => {
     const wish = Math.floor(time / period) % rows[0].timing.length;
     rows.forEach(row => row.draw(time, still, wish));
-    if (!gradient) return;
+    if (!footerLight) return;
     const age = time % period;
     const coastAt = rows[0].timing[wish].close;
     const last = rows[rows.length - 1].timing[wish];
@@ -229,10 +228,7 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number) {
     }
     const light = still ? 1 : lampLevel(age, greetingAt, last.close);
     if (trunk) set(trunk, 'stroke', 'color-mix(in srgb, var(--glint) ' + (light * 92).toFixed(0) + '%, currentColor)');
-    if (restingCopy) set(restingCopy, 'opacity', (1 - light).toFixed(3));
-    if (footer) set(footer, 'opacity', light.toFixed(3));
-    // A steady sweep from the moment the trunk lights up. Reset only in the dark.
-    const phase = still || !light ? 0 : (age - greetingAt) / 4200;
-    set(gradient, 'gradientTransform', 'translate(' + (phase * 440).toFixed(2) + ' 0)');
+    set(footerLight, 'opacity', light.toFixed(3));
+    return wind;
   };
 }

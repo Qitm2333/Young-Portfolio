@@ -1,16 +1,10 @@
-import { type CSSProperties, useId, useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useArtClock } from '../inline-notes/useArtClock';
 import { Fold, prepareFold, set } from './fold';
 
 import { Snow, Sparkler, snowClock } from './Winter';
 
 import { Strands, nightClock, nightPeriod, treeRadius } from './Night';
-
-const lights = [
-  ['#ff506a', '#c71f3c'], ['#ff963d', '#bb480d'], ['#ffea54', '#966200'],
-  ['#72fa88', '#087142'], ['#32eddf', '#007675'], ['#60baff', '#2059c4'],
-  ['#bd8aff', '#7640b7'], ['#ff63bd', '#be237b'], ['#ff506a', '#c71f3c'],
-];
 
 export const wishes = [
   ['we', 'wish', 'you a', '< merry >', 'christmas,', '✧(｡•ᴗ•｡)✧', 'warm hands,', 'a full table', '& time together.'],
@@ -42,7 +36,6 @@ export function WishTree({ night, print, landscape, paused, reduced, seek, onWis
   night: boolean; print: boolean; landscape: boolean; paused: boolean; reduced: boolean; seek: number;
   onWish: (index: number) => void; next: () => void; label: string;
 }) {
-  const lightId = useId();
   const period = wishPeriod(night);
   const host = useRef<HTMLElement>(null);
   const star = useRef<SVGGElement>(null);
@@ -57,7 +50,7 @@ export function WishTree({ night, print, landscape, paused, reduced, seek, onWis
 
   useLayoutEffect(() => {
     const stage = host.current!;
-    const snow = snowClock(stage, landscape ? 1440 : 1080, landscape ? 1080 : 1440, 136, night && !print);
+    const snow = snowClock(stage, landscape ? 1440 : 1080, landscape ? 1080 : 1440, 136, night && !print ? starY : undefined);
     const illuminate = night ? nightClock(stage, period, pitch) : null;
     const rows = night ? [] : Array.from(stage.querySelectorAll<SVGGElement>('.column-row'), group => {
       return {
@@ -73,8 +66,8 @@ export function WishTree({ night, print, landscape, paused, reduced, seek, onWis
         last = index;
         onWish(index);
       }
-      snow(time);
-      illuminate?.(time, reduced);
+      const wind = illuminate?.(time, reduced);
+      snow(time, reduced ? undefined : wind);
       if (!night) {
         const pulse = reduced ? 1 : .96 + .08 * Math.sin(time * Math.PI / 1200);
         set(star.current!, 'transform', 'scale(' + pulse + ')');
@@ -86,7 +79,7 @@ export function WishTree({ night, print, landscape, paused, reduced, seek, onWis
       });
     };
     draw.current(clock.current);
-  }, [clock, onWish, reduced, night, print, landscape, period]);
+  }, [clock, onWish, reduced, night, print, landscape, period, starY]);
 
   const width = landscape ? 1440 : 1080;
   const height = landscape ? 1080 : 1440;
@@ -104,25 +97,14 @@ export function WishTree({ night, print, landscape, paused, reduced, seek, onWis
             <text x={Number(n) === -greetingRow ? -88 : Number(n) === greetingRow ? -210 : -55} textAnchor="end" dominantBaseline="central"><tspan className="column-copy-tone-0">{left}</tspan></text>
             <text x={Number(n) === -greetingRow ? 88 : Number(n) === greetingRow ? 210 : 55} className="column-copy-italic" dominantBaseline="central"><tspan className="column-copy-tone-0">{right}</tspan></text>
           </g>)}
-      <Snow count={night ? 52 : 62} />
+      <Snow count={night ? (print ? 52 : 118) : 62} />
       {night && <g className="greeting" textAnchor="middle" dominantBaseline="central">
         <text className="greeting-year" y={-greetingRow * pitch}>2026</text>
-        {!print && <text className="year-light" aria-hidden="true" opacity="0" y={-greetingRow * pitch}>2026</text>}
-        {!print && <defs>
-          <linearGradient id={lightId} className="greeting-lights" gradientUnits="userSpaceOnUse"
-            x1="-220" x2="220" spreadMethod="repeat">
-            {lights.map(([color, daylight], i) => <stop key={i} offset={i / (lights.length - 1)}
-              stopColor={color} style={{ '--daylight': daylight } as CSSProperties} />)}
-          </linearGradient>
-          <filter id={lightId + '-glow'} x="-15%" y="-100%" width="130%" height="300%">
-            <feGaussianBlur stdDeviation="7" />
-            <feMerge><feMergeNode /><feMergeNode in="SourceGraphic" /></feMerge>
-          </filter>
-        </defs>}
-        {!print && <text className="sign-off-rest" y={greetingRow * pitch} aria-hidden="true">Merry Christmas</text>}
-        <text className="sign-off" y={greetingRow * pitch} opacity={print ? 1 : 0}
-          filter={print ? undefined : 'url(#' + lightId + '-glow)'}
-          fill={print ? undefined : 'url(#' + lightId + ')'}>Merry Christmas</text>
+        <text className="sign-off" y={greetingRow * pitch}>Merry Christmas</text>
+        {!print && <g className="greeting-light" aria-hidden="true">
+          <text className="year-light" opacity="0" y={-greetingRow * pitch}>2026</text>
+          <text className="sign-off" opacity="0" y={greetingRow * pitch}>Merry Christmas</text>
+        </g>}
       </g>}
       <g aria-hidden="true" pointerEvents="none" className="star-art" transform={'translate(0 ' + starY + ')'}>
         <g ref={star}>{print ? <g className="star-light"><text y="32" textAnchor="middle" fill="var(--lit)">*</text></g>

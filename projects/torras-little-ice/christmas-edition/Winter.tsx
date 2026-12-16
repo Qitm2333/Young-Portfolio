@@ -13,24 +13,80 @@ export function Snow({ count = 56 }: { count?: number }) {
   </g>;
 }
 
-export function snowClock(host: Element, width: number, height: number, clearing: number, layered = false) {
+type StarWind = { period: number; closes: number[] };
+
+// Carry momentum forward in fixed steps. Replaying a flake from its own birth
+// keeps a seek, a paused preview and continuous playback on the same track.
+function windFlake(node: Element, i: number, width: number, height: number, starY: number) {
+  const depth = noise(i + 4) ** 2;
+  const life = 5200 + Math.round(3200 * noise(i + 222));
+  const offset = Math.floor(noise(i + 184) * life);
+  const fall = 24 + 92 * depth;
+  const drag = 1.8 + 1.2 * (1 - depth);
+  const step = 20;
+  const decay = Math.exp(-drag * step / 1000);
+  let birth = Infinity, tick = 0, x = 0, y = 0, vx = 0, vy = 0;
+  return (ms: number, wind: StarWind) => {
+    const generation = Math.floor((ms + offset) / life);
+    const start = generation * life - offset;
+    const age = ms - start;
+    if (birth !== start || age < tick) {
+      birth = start;
+      tick = vx = vy = 0;
+      const seed = i + 137 * generation;
+      x = (noise(seed + 57) - .5) * width;
+      // Some flakes enter from above; others come into focus at different depths.
+      y = -height / 2 - 12 + noise(seed + 331) ** 1.5 * (height - fall * life / 1550);
+    }
+    while (tick + step <= age) {
+      const time = birth + tick;
+      const dy = y - starY;
+      const radius = Math.hypot(x, dy);
+      const wave = time - radius * .88;
+      let air = 0;
+      if (wave > 0 && radius < 920) {
+        const cycle = Math.floor(wave / wind.period);
+        const phase = wave - cycle * wind.period;
+        const close = wind.closes[cycle % wind.closes.length];
+        const release = Math.max(0, Math.min(1, (phase - close) / 780));
+        const rise = Math.min(1, phase / 225);
+        const burst = 1 + 3.8 * Math.exp(-((phase - 290) ** 2) / 59000);
+        const gust = 1 + .19 * Math.sin(phase / 290 + i * .18);
+        air = (80 + 215 * depth) * (1 - (radius / 920) ** 2) ** 2 * rise * (1 - release) * burst * gust;
+      }
+      // Only velocity decays. No force ever pulls a flake back to its launch lane.
+      vx = vx * decay + (1 - decay) * air * Math.tanh(x / 56);
+      vy = vy * decay + (1 - decay) * air * .36 * dy / Math.hypot(120, radius);
+      x += vx * step / 1000;
+      y += (fall + vy) * step / 1000;
+      tick += step;
+    }
+    const dt = (age - tick) / 1000;
+    const px = x + vx * dt, py = y + (fall + vy) * dt;
+    const fade = Math.max(0, Math.min(1, age / 720, (life - age) / 850, (height / 2 - Math.abs(py)) / 60));
+    set(node, 'transform', 'translate(' + px.toFixed(1) + ' ' + py.toFixed(1) + ')');
+    set(node, 'opacity', (fade * (.57 + depth * .41)).toFixed(2));
+  };
+}
+
+export function snowClock(host: Element, width: number, height: number, clearing: number, starY?: number) {
   const snow = Array.from(host.querySelectorAll('.snowfall text'), (node, i) => {
+    const flight = starY === undefined ? null : windFlake(node, i, width, height, starY);
     const x = (noise(i + 57) - .5) * width;
     const offset = noise(i + 184);
-    const depth = layered ? noise(i + 4) ** 2 : 0;
-    const speed = layered ? 12 + 57 * depth : 17 + noise(i + 382) * 27;
-    const wind = layered ? .5 + depth * 1.55 : 1;
-    const alpha = layered ? .46 + depth * .47 : .46 + .4 * noise(i + 13);
-    return (ms: number) => {
+    const speed = 17 + noise(i + 382) * 27;
+    const alpha = .46 + .4 * noise(i + 13);
+    return (ms: number, star?: StarWind) => {
+      if (flight && star) return flight(ms, star);
       const y = (fraction(offset + ms * speed / (height * 1000)) - .5) * height;
-      const drift = x + wind * (19 * Math.sin(i + ms / 1470) + 8 * Math.sin(i * .5 + ms / 845));
+      const drift = x + 19 * Math.sin(i + ms / 1470) + 8 * Math.sin(i * .5 + ms / 845);
       const fade = Math.min(1, (height / 2 - Math.abs(y)) / 62);
       const air = clearing ? Math.min(1, Math.max(.09, (Math.abs(drift) - clearing - y * .12) / 116)) : 1;
       set(node, 'transform', 'translate(' + drift.toFixed(1) + ' ' + y.toFixed(1) + ')');
       set(node, 'opacity', (fade * air * alpha).toFixed(2));
     };
   });
-  return (time: number) => snow.forEach(paint => paint(time));
+  return (time: number, star?: StarWind) => snow.forEach(paint => paint(time, star));
 }
 
 // Reuse the footer's actual asterisk. Only the scattered type moves.
