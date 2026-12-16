@@ -44,7 +44,7 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
   });
   const delay = Number(group.dataset.delay);
   let selected = -1;
-  return (time: number, still: boolean) => {
+  const frame = (time: number, still: boolean) => {
     const elapsed = time - delay;
     const cycle = Math.max(0, Math.floor(elapsed / period));
     const age = elapsed - cycle * period;
@@ -84,4 +84,9 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
     }
     return (REST_HEX_EXTENTS.halfWidth + extension) * scale;
   };
+  // Expose the measured cues so decorations can follow the fold without retiming it.
+  const timing = scores.map(({ close, contact }) => ({
+    open: delay + CUBE_OPEN_SPIN_DURATION, close: delay + close, contact: delay + contact,
+  }));
+  return Object.assign(frame, { timing });
 }

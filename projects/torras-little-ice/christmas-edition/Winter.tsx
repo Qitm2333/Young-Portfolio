@@ -13,17 +13,21 @@ export function Snow({ count = 56 }: { count?: number }) {
   </g>;
 }
 
-export function snowClock(host: Element, width: number, height: number, clearing: number) {
+export function snowClock(host: Element, width: number, height: number, clearing: number, layered = false) {
   const snow = Array.from(host.querySelectorAll('.snowfall text'), (node, i) => {
     const x = (noise(i + 57) - .5) * width;
-    const offset = noise(i + 184), speed = 17 + noise(i + 382) * 27;
+    const offset = noise(i + 184);
+    const depth = layered ? noise(i + 4) ** 2 : 0;
+    const speed = layered ? 12 + 57 * depth : 17 + noise(i + 382) * 27;
+    const wind = layered ? .5 + depth * 1.55 : 1;
+    const alpha = layered ? .46 + depth * .47 : .46 + .4 * noise(i + 13);
     return (ms: number) => {
       const y = (fraction(offset + ms * speed / (height * 1000)) - .5) * height;
-      const drift = x + 19 * Math.sin(i + ms / 1470) + 8 * Math.sin(i * .5 + ms / 845);
+      const drift = x + wind * (19 * Math.sin(i + ms / 1470) + 8 * Math.sin(i * .5 + ms / 845));
       const fade = Math.min(1, (height / 2 - Math.abs(y)) / 62);
       const air = clearing ? Math.min(1, Math.max(.09, (Math.abs(drift) - clearing - y * .12) / 116)) : 1;
       set(node, 'transform', 'translate(' + drift.toFixed(1) + ' ' + y.toFixed(1) + ')');
-      set(node, 'opacity', (fade * air * (.46 + .4 * noise(i + 13))).toFixed(2));
+      set(node, 'opacity', (fade * air * alpha).toFixed(2));
     };
   });
   return (time: number) => snow.forEach(paint => paint(time));
@@ -43,13 +47,19 @@ export function Sparkler() {
       <filter id="glow-far" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="13" /></filter>
     </defs>
     <g className="star-light">
-      <g className="frost-rays" fill="var(--glint)">
-        {range(10).map(i => <path key={i} transform={`rotate(${i * 36})`} d={i % 5 === 0 ? 'M-1 -33L0 -54L1 -33Z' : 'M-1 -34L0 -82L1 -34Z'} />)}
+      {/* The gold asterisk stays on the page when its light goes out. */}
+      <text className="star-base" y="32" fill="var(--glint)">*</text>
+      <g className="star-radiance">
+        <g className="frost-rays" fill="var(--glint)">
+          {range(10).map(i => <path key={i} transform={`rotate(${i * 36})`} d={i % 5 === 0 ? 'M-1 -33L0 -54L1 -33Z' : 'M-1 -34L0 -82L1 -34Z'} />)}
+        </g>
+        <circle r="108" fill="url(#starlight)" />
+        <circle className="lit-aura" r="137" fill="url(#starlight)" opacity="0" />
+        <circle className="opening-halo" r="66" opacity="0" fill="url(#starlight)" />
+        <text y="32" fill="var(--lit)" filter="url(#glow-far)" opacity=".86">*</text>
+        <text y="32" fill="var(--glint)" filter="url(#glow-near)" opacity=".68">*</text>
+        <text className="star-core" y="32" fill="var(--glint)">*</text>
       </g>
-      <circle r="108" fill="url(#starlight)" />
-      <text y="32" fill="var(--lit)" filter="url(#glow-far)" opacity=".86">*</text>
-      <text y="32" fill="var(--glint)" filter="url(#glow-near)" opacity=".68">*</text>
-      <text className="star-core" y="32" fill="var(--glint)">*</text>
     </g>
     <g className="sparks">{range(23).map(i => <text key={i} fontSize={11 + noise(i+9) * 15}
       fill={['var(--lit)','var(--glint)','var(--edition-ink)'][i%3]}>*</text>)}</g>

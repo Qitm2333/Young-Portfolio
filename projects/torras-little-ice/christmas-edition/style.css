@@ -55,11 +55,21 @@
 [data-study=code] .column-copy-tone-0 { fill: color-mix(in srgb, var(--edition-ink) 21%, var(--edition-paper)); }
 [data-study=code] .column-copy-tone-1 { fill: color-mix(in srgb, var(--edition-ink) 32%, var(--edition-paper)); }
 
+/* Weekday Mono has one light cut. A matching stroke adds weight continuously
+   without changing advances or shifting the measured edges of the brackets. */
+.festive[data-study=code] .strands .lit-word { --lamp: var(--lit); }
+.festive[data-study=code] .strands :is(.glint, .face-glyph) { --lamp: var(--glint); }
+.festive[data-study=code] .strands :is(.lit-word, .glint) {
+  stroke: var(--lamp);
+  stroke-width: var(--ink-width, 0);
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
 /* Small pools of light inside the open folds, below the brightness of the star. */
 .festive[data-study=code]:not([data-color=frost]) {
-  & .strands .lit-word { --halo: var(--lit); }
-  & .strands :is(.glint, .face-glyph) { --halo: var(--glint); }
   & .strands :is(.lit-word, .glint, .face-glyph) {
+    --halo: color-mix(in srgb, var(--lamp) var(--lit-level, 100%), transparent);
+    fill: color-mix(in srgb, var(--lamp) var(--lit-level, 100%), var(--edition-ink));
     text-shadow: 0 0 .055em var(--halo), 0 0 .21em color-mix(in srgb, var(--halo) 75%, transparent),
       0 0 .48em color-mix(in srgb, var(--halo) 42%, transparent);
   }
@@ -258,3 +268,9 @@ body:has(.edition-capture[data-study=midnight]) { background: #111c40; }
 /* Keep distant windows in the same depth plane as their buildings. */
 .train .village .city-skyline .window { opacity:.38; }
 .train .village .city-plinth { color:var(--mid-ink); opacity:.7; }
+
+/* A steady warm core stays sharp beneath the outward-moving sparks. */
+.festive[data-study=code]:not([data-color=frost]) .sparkler {
+  & .star-core { fill: #fffdf1; stroke: var(--glint); stroke-width: 1.4; text-shadow: 0 0 8px var(--glint), 0 0 25px var(--lit); }
+  & .sparks text { text-shadow: 0 0 6px var(--glint); }
+}

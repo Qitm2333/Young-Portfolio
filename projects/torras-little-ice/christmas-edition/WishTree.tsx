@@ -56,7 +56,7 @@ export function WishTree({ night, print, landscape, paused, reduced, seek, onWis
 
   useLayoutEffect(() => {
     const stage = host.current!;
-    const snow = snowClock(stage, landscape ? 1440 : 1080, landscape ? 1080 : 1440, 136);
+    const snow = snowClock(stage, landscape ? 1440 : 1080, landscape ? 1080 : 1440, 136, night && !print);
     const illuminate = night ? nightClock(stage, period, pitch) : null;
     const rows = night ? [] : Array.from(stage.querySelectorAll<SVGGElement>('.column-row'), group => {
       return {
@@ -134,7 +134,7 @@ export function WishTree({ night, print, landscape, paused, reduced, seek, onWis
           <g className={i % 2 ? 'right' : 'right column-copy-italic'}><text dominantBaseline="central"><tspan className={i % 3 === 1 ? 'column-copy-tone-1' : 'column-copy-tone-0'}>{right}</tspan></text></g>
         </g>
       </g>)}
-      <path transform={'translate(0 ' + pitch * extent + ')'} d="M-14-27v54 M0-27v54 M14-27v54" stroke="currentColor" strokeWidth="2.2" />
+      <path className="tree-trunk" transform={'translate(0 ' + pitch * extent + ')'} d="M-14-27v54 M0-27v54 M14-27v54" stroke="currentColor" strokeWidth="2.2" />
     </svg>
   </section>;
 }

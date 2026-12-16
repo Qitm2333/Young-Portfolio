@@ -8,6 +8,12 @@ export const strands = [
   ['oh', 'wait', 'a light', 'at our door', '(づ◡‿◡)づ hello', 'the kettle is on', 'one more story...', '(っ˘ᵕ˘)っ stay awhile', 'there is room for you ♡'],
   ['shh', 'hear', 'the bells', 'a soft ring', '(˶>﹏<˶) snow!', 'a single candle', 'a wish for us all', '(っ˘ᵕ˘)っ welcome home', '& a very merry Christmas'],
 ];
+// Leave a wider step between the bottom branches without stretching the type.
+const nightStrands = [
+  ['oh', 'look', 'for you', 'a red bow', '(っ˘ᵕ˘)っ a hug', 'a place for you', 'a seat by the fire', '(˶>﹏<˶) come on inside', 'so glad you made it home ♡'],
+  ['oh', 'wait', 'a light', 'at our door', '(づ◡‿◡)づ hi', 'the kettle is on', 'one more story...', '(っ˘ᵕ˘)っ stay a little', 'there is room for you ♡'],
+  ['shh', 'hear', 'the bells', 'a soft ring', '(˶>﹏<˶) snow!', 'a single candle', 'a wish for us all', '(っ˘ᵕ˘)っ welcome home', '& a very merry Christmas'],
+];
 // All three tree studies use nine bracket rows, centered on the same grid.
 export const treeRadius = (strands[0].length - 1) / 2;
 export const nightPalettes = [
@@ -95,6 +101,7 @@ function SeasonalCopy({ text }: { text: string }) {
     /\p{Extended_Pictographic}/u.test(part)
       ? <tspan key={i} className="column-copy-emoji">{part}</tspan> : part)}</>;
 }
+const stagger = 165;
 export function Strands({ pitch, print }: { pitch: number; print: boolean }) {
   return <g className="strands">
     {rules.map(({ row, side }) => <g key={'rule'+row} className="print-rule" data-row={row}
@@ -107,7 +114,7 @@ export function Strands({ pitch, print }: { pitch: number; print: boolean }) {
     {greetings.map((pair, i) => {
       const rule = rules.find(r => r.row === i);
       return <g key={i} className="column-row" transform={`translate(0 ${(i - treeRadius) * pitch})`}>
-        <Fold gift={!print} delay={180 + 165 * i}>{strands.map((copy, j) => <Verse key={j} line={copy[i]} row={i} index={j} />)}</Fold>
+        <Fold gift={!print} delay={180 + stagger * i}>{(print ? strands : nightStrands).map((copy, j) => <Verse key={j} line={copy[i]} row={i} index={j} />)}</Fold>
         <g className="column-side-copy" aria-hidden="true">
           {pair.map((text, j) => {
             const ribbon = rule && rule.side === (j ? 1 : -1);
@@ -124,45 +131,108 @@ export function Strands({ pitch, print }: { pitch: number; print: boolean }) {
   </g>;
 }
 
+const ramp = (ms: number, duration: number) => {
+  const u = Math.min(1, Math.max(0, ms / duration));
+  return u * u * (3 - 2 * u);
+};
+const ignite = 180;
+const fadeMs = 360;
+const lampLevel = (age: number, on: number, off: number) =>
+  ramp(age - on, fadeMs) * (1 - ramp(age - off, fadeMs));
+
+function sparkTravel(age: number, period: number, coastAt: number) {
+  const t = Math.max(0, age - ignite);
+  const cruise = coastAt - ignite;
+  const tail = Math.min(fadeMs, Math.max(0, t - cruise));
+  const distance = t < fadeMs ? t * t / (2 * fadeMs)
+    : Math.min(t, cruise) - fadeMs / 2 + tail * (1 - tail / (2 * fadeMs));
+  return 2 * age / period + 4 * distance / cruise;
+}
+
 export function nightClock(stage: HTMLElement, period: number, pitch: number) {
+  const gradient = stage.querySelector<SVGLinearGradientElement>('.greeting-lights');
+  const footer = stage.querySelector('.sign-off');
+  const crown = stage.querySelector('.star-light');
+  const particles = stage.querySelector('.sparks');
+  const radiance = crown?.querySelector('.star-radiance');
+  const halo = crown?.querySelector('.opening-halo');
+  const aura = crown?.querySelector('.lit-aura');
+  const trunk = stage.querySelector('.tree-trunk');
   const groups = Array.from(stage.querySelectorAll<SVGGElement>('.strands .column-row'));
   const rows = groups.map((row, i) => {
     const faces = Array.from(row.querySelectorAll<SVGGElement>('.verse'), prepareFace);
-    const frame = prepareFold(row.querySelector<SVGGElement>('.fold')!, period, 3970,
+    const fold = row.querySelector<SVGGElement>('.fold')!;
+    const text = fold.querySelector('.fold-content')!;
+    const frame = prepareFold(fold, period, 3970,
       (index, age, peak, still) => faces[index]?.(age, peak, still));
     const left = row.querySelector('.left'), right = row.querySelector('.right');
     const arm = stage.querySelector(`.print-rule[data-row="${i}"] .rule-arm`);
     const tag = row.querySelector<SVGTextElement>('.gift-tag');
     const inset = tag ? tag.getComputedTextLength() + 16 : 0;
-    return (time: number, still: boolean) => {
+    const draw = (time: number, still: boolean, wish: number) => {
+      if (gradient) {
+        // The clip briefly opens again as the brackets rotate. Fade the copy
+        // through the first inward turn so it cannot flash back into view.
+        const { open, close, contact } = frame.timing[wish];
+        const age = time % period;
+        const visible = still ? 1 : 1 - ramp(age - close, (contact - close) / 3);
+        const lit = still ? 1 : ramp(age - open - stagger, fadeMs) * visible;
+        const level = (lit * 100).toFixed(0) + '%';
+        if (fold.style.getPropertyValue('--lit-level') !== level) {
+          fold.style.setProperty('--lit-level', level);
+          fold.style.setProperty('--ink-width', (1.35 * lit).toFixed(3));
+        }
+        set(text, 'opacity', (visible * (.64 + .36 * lit)).toFixed(3));
+      }
       const edge = frame(time, still) + 24;
       if (left) set(left, 'transform', `translate(${-edge} 0)`);
       if (right) set(right, 'transform', `translate(${edge} 0)`);
-      if (arm) set(arm, 'd', `M${edge + inset} 0H750`);
+      if (arm) set(arm, 'd', 'M' + (edge + inset) + ' 0H750');
     };
+    return { draw, timing: frame.timing };
   });
-  const gradient = stage.querySelector<SVGLinearGradientElement>('.greeting-lights');
   const sparks = Array.from(stage.querySelectorAll('.sparks text'), (node,i) => {
     const angle = i * 2.39996 + .34 * Math.sin(i * 19);
     const range = 47 + (i * 37 % 89);
     const lag = (i % 3) / 3 + .19 * Math.sin(i * 8);
-    return (time: number) => {
-      const t = (time / 4100 + lag + 1) % 1;
+    return (travel: number, energy: number) => {
+      const t = (travel + lag + 1) % 1;
       // Keep the upward sparks clear of the year, including on the wide plate.
       const reach = Math.sin(angle) < -.6 ? Math.min(range, pitch < 83 ? 23 : 56) : range;
       const r = 25 + reach * t;
       const x = Math.cos(angle) * r, y = Math.sin(angle) * r;
-      const visibility = y > 26 && Math.abs(x) < 62 ? .12 : .93;
+      const visibility = 1 - .88 * ramp(y - 20, 25) * (1 - ramp(Math.abs(x) - 42, 28));
       set(node, 'transform', 'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ')');
-      set(node, 'opacity', (visibility * Math.sin(t * Math.PI)).toFixed(2));
+      set(node, 'opacity', Math.min(1, visibility * (.78 + .92 * energy) * Math.sin(t * Math.PI)).toFixed(2));
     };
   });
   return (time: number, still: boolean) => {
-    rows.forEach(frame => frame(time, still));
-    if (gradient) {
-      const phase = still ? 0 : (time % period) / period;
-      set(gradient, 'gradientTransform', 'translate(' + (phase * 440).toFixed(2) + ' 0)');
+    const wish = Math.floor(time / period) % rows[0].timing.length;
+    rows.forEach(row => row.draw(time, still, wish));
+    if (!gradient) return;
+    const age = time % period;
+    const coastAt = rows[0].timing[wish].close;
+    const last = rows[rows.length - 1].timing[wish];
+    const trunkAt = last.open + 2 * stagger, trunkOff = last.close + stagger;
+    const greetingAt = trunkAt + stagger, greetingOff = trunkOff + stagger;
+    const elapsed = age - ignite;
+    const energy = still ? 1 : ramp(elapsed, fadeMs) * (1 - ramp(age - coastAt, fadeMs));
+    const travel = still ? .32 : sparkTravel(age, period, coastAt);
+    sparks.forEach(frame => frame(travel, energy));
+    if (radiance) set(radiance, 'opacity', energy.toFixed(3));
+    if (particles) set(particles, 'opacity', energy.toFixed(3));
+    if (aura) set(aura, 'opacity', (.08 + .78 * energy).toFixed(2));
+    if (halo) {
+      const spread = still ? 0 : ramp(elapsed, 2150);
+      set(halo, 'r', (66 + 151 * spread).toFixed(1));
+      set(halo, 'opacity', (energy * (1 - ramp(elapsed - 710, 1440))).toFixed(3));
     }
-    sparks.forEach(frame => frame(time));
+    const arrived = still ? 1 : lampLevel(age, trunkAt, trunkOff);
+    if (trunk) set(trunk, 'stroke', 'color-mix(in srgb, var(--glint) ' + (arrived * 92).toFixed(0) + '%, currentColor)');
+    const light = still ? 1 : lampLevel(age, greetingAt, greetingOff);
+    if (footer) set(footer, 'opacity', (.47 + .53 * light).toFixed(2));
+    // One full gradient repeat brings the lettering home without a cut at the loop.
+    const phase = still ? 0 : ramp(age - greetingAt, greetingOff + fadeMs - greetingAt);
+    set(gradient, 'gradientTransform', 'translate(' + (phase * 440).toFixed(2) + ' 0)');
   };
 }
