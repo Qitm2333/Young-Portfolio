@@ -18,6 +18,8 @@ export function Snow({ count = 56 }: { count?: number }) {
 }
 
 type StarWind = {
+  starWind: boolean;
+  foldForce: number;
   period: number; launch: number; chargeMs: number; closes: number[]; sampleMs: number;
   branches: { y: number; ribbon?: number; strokes: { rest: number; open: number; edge: number[]; close: number; inward: number[] }[] }[];
 };
@@ -44,7 +46,9 @@ function windFlake(node: Element, i: number, width: number, height: number, star
   const fall = 24 + 92 * depth;
   const drag = 1.8 + 1.2 * (1 - depth);
   const step = 20;
+  // On paper only the folds move air. Let each impulse coast across several rows.
   const decay = Math.exp(-drag * step / 1000);
+  const paperDecay = Math.exp(-drag * .4 * step / 1000);
   let time = -offset, age = 0, generation = 0, x = 0, y = 0, vx = 0, vy = 0;
   function spawn() {
     age = vx = vy = 0;
@@ -55,6 +59,7 @@ function windFlake(node: Element, i: number, width: number, height: number, star
   }
   spawn();
   return (ms: number, wind: StarWind) => {
+    const damping = wind.starWind ? decay : paperDecay;
     if (ms < time) {
       time = -offset;
       generation = 0;
@@ -67,7 +72,7 @@ function windFlake(node: Element, i: number, width: number, height: number, star
       const radius = Math.hypot(x, dy);
       const wave = time - wind.launch - radius * .88;
       let air = 0;
-      if (wave > 0 && radius < 920) {
+      if (wind.starWind && wave > 0 && radius < 920) {
         const cycle = Math.floor(wave / wind.period);
         const phase = wave - cycle * wind.period;
         const close = wind.closes[cycle % wind.closes.length] - wind.launch;
@@ -80,7 +85,7 @@ function windFlake(node: Element, i: number, width: number, height: number, star
       // A short local intake precedes the travelling wave. Keep the resulting
       // velocity so snow coasts through the change of direction.
       const untilLaunch = wind.launch - local;
-      if (time >= 0 && radius < 245 && untilLaunch > 0 && untilLaunch < wind.chargeMs) {
+      if (wind.starWind && time >= 0 && radius < 245 && untilLaunch > 0 && untilLaunch < wind.chargeMs) {
         air -= (280 + 440 * depth) * (1 - radius / 245) * Math.sin(Math.PI * untilLaunch / wind.chargeMs);
       }
       if (resting) {
@@ -93,8 +98,8 @@ function windFlake(node: Element, i: number, width: number, height: number, star
         if (air < 180 && Math.abs(travel) < 1.5) continue;
         liftedFrom = resting;
         resting = undefined;
-        vx = Math.sign(x) * (travel * 2.5 + air * .16);
-        vy = -fall - Math.min(90, Math.abs(travel) * 3 + air * .13);
+        vx = Math.sign(x) * (wind.foldForce * travel * 2.5 + air * .16);
+        vy = -fall - Math.min(90, wind.foldForce * Math.abs(travel) * 3 + air * .13);
       }
       age += step;
       if (age >= life) {
@@ -102,8 +107,8 @@ function windFlake(node: Element, i: number, width: number, height: number, star
         spawn();
         continue;
       }
-      vx = vx * decay + (1 - decay) * air * Math.tanh(x / 56);
-      vy = vy * decay + (1 - decay) * air * .36 * dy / Math.hypot(120, radius);
+      vx = vx * damping + (1 - damping) * air * Math.tanh(x / 56);
+      vy = vy * damping + (1 - damping) * air * .36 * dy / Math.hypot(120, radius);
       // Apply a short impulse near the moving tips. Use the historical row
       // pose at this integration step so seeking reproduces the same gusts.
       if (time >= 0) {
@@ -124,7 +129,7 @@ function windFlake(node: Element, i: number, width: number, height: number, star
           if (reach <= 0) continue;
           // A softer wake follows the retreating tips. Taper at the centre seam
           // so a flake crossing it keeps its momentum after contact.
-          const kick = travel * (step / wind.sampleMs) * reach ** 2 * (1.75 + 2.75 * depth) * (closing ? .85 : 1);
+          const kick = wind.foldForce * travel * (step / wind.sampleMs) * reach ** 2 * (1.75 + 2.75 * depth) * (closing ? .85 : 1);
           vx += kick * (closing ? Math.tanh(x / 65) : Math.sign(x));
           vy += kick * offsetY / 172;
         }
@@ -209,10 +214,6 @@ export function Sparkler() {
         <text className="star-base" y="32" fill="var(--glint)">*</text>
         <text className="star-core" y="32" opacity="0" fill="var(--glint)">*</text>
       </g>
-    </g>
-    <g className="print-rays">
-      <path stroke="var(--lit)" />
-      <path stroke="var(--edition-accent)" />
     </g>
     <g className="sparks">{range(23).map(i => <text key={i} fontSize={11 + noise(i+9) * 15}
       fill={['var(--lit)','var(--glint)','var(--edition-ink)'][i%3]}>*</text>)}</g>

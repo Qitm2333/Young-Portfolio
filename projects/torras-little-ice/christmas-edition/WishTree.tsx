@@ -32,8 +32,8 @@ const margins = [
   'and for a moment the whole house listens to the snow falling on the roof.',
 ];
 export const wishPeriod = (night: boolean) => night ? nightPeriod : 7200;
-export function WishTree({ night, print, landscape, paused, reduced, seek, onWish, next, label }: {
-  night: boolean; print: boolean; landscape: boolean; paused: boolean; reduced: boolean; seek: number;
+export function WishTree({ night, print, overprint, landscape, paused, reduced, seek, onWish, next, label }: {
+  night: boolean; print: boolean; overprint: boolean; landscape: boolean; paused: boolean; reduced: boolean; seek: number;
   onWish: (index: number) => void; next: () => void; label: string;
 }) {
   const period = wishPeriod(night);
@@ -51,7 +51,7 @@ export function WishTree({ night, print, landscape, paused, reduced, seek, onWis
   useLayoutEffect(() => {
     const stage = host.current!;
     const snow = snowClock(stage, landscape ? 1440 : 1080, landscape ? 1080 : 1440, 136, night && !print ? starY : undefined);
-    const illuminate = night ? nightClock(stage, period, pitch) : null;
+    const illuminate = night ? nightClock(stage, period, pitch, overprint) : null;
     const rows = night ? [] : Array.from(stage.querySelectorAll<SVGGElement>('.column-row'), group => {
       return {
         paint: prepareFold(group.querySelector<SVGGElement>('.fold')!, period, 800),
@@ -79,7 +79,7 @@ export function WishTree({ night, print, landscape, paused, reduced, seek, onWis
       });
     };
     draw.current(clock.current);
-  }, [clock, onWish, reduced, night, print, landscape, period, starY]);
+  }, [clock, onWish, reduced, night, print, overprint, landscape, period, starY]);
 
   const width = landscape ? 1440 : 1080;
   const height = landscape ? 1080 : 1440;
@@ -108,7 +108,9 @@ export function WishTree({ night, print, landscape, paused, reduced, seek, onWis
       </g>}
       <g aria-hidden="true" pointerEvents="none" className="star-art" transform={'translate(0 ' + starY + ')'}>
         <g ref={star}>{print ? <g className="star-light"><text y="32" textAnchor="middle" fill="var(--lit)">*</text></g>
-          : night ? <Sparkler /> : <path d="M0-34Q3-6 25-23Q8-3 34 0Q8 3 25 23Q3 6 0 34Q-3 6-25 23Q-8 3-34 0Q-8-3-25-23Q-3-6 0-34" fill="currentColor" />}</g>
+          : overprint ? <g className="star-light"><g className="star-glyph">
+              <text className="star-base" y="32" textAnchor="middle">*</text>
+            </g></g> : night ? <Sparkler /> : <path d="M0-34Q3-6 25-23Q8-3 34 0Q8 3 25 23Q3 6 0 34Q-3 6-25 23Q-8 3-34 0Q-8-3-25-23Q-3-6 0-34" fill="currentColor" />}</g>
       </g>
       <g className="wish-star" transform={`translate(0 ${starY})`} tabIndex={0} role="button" aria-label={label}
         onClick={next} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } }}>

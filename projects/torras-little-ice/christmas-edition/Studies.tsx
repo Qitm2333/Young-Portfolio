@@ -16,6 +16,7 @@ export const studies = [
   { id: 'lights', number: '02', zh: '一串灯', en: 'In a blink' },
   { id: 'wish', number: '03', zh: '小小心愿', en: 'A little wish' },
   { id: 'code', number: '04-1', zh: '星火', en: 'Sparkler' },
+  { id: 'overprint', number: '04-1.5', zh: '套印', en: 'Overprint' },
   { id: 'print', number: '04-2', zh: '礼笺', en: 'Gift note' },
 ] as const;
 export const obsoleted = [
@@ -114,7 +115,7 @@ export function Study({ id, landscape, paused, reduced, seek, trainScene = 'vill
     <svg className="column-field" viewBox={landscape ? '-800 -600 1600 1200' : '-540 -720 1080 1440'}>
       {id === 'train' && <TrainPaper />}
       {id === 'ribbon' || id === 'sorbet' ? <PaperTree ribbon={id === 'ribbon'} landscape={landscape} />
-        : id === 'lights' ? <Lights /> : id === 'wish' || id === 'code' || id === 'print' ? null : <Home landscape={landscape} id={id} trainScene={trainScene} />}
+        : id === 'lights' ? <Lights /> : id === 'wish' || id === 'code' || id === 'overprint' || id === 'print' ? null : <Home landscape={landscape} id={id} trainScene={trainScene} />}
     </svg>
   </section>;
 }

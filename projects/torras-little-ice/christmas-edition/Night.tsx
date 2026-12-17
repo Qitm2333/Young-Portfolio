@@ -23,7 +23,6 @@ export const nightPalettes = [
   { id: 'berry', zh: '莓果', en: 'Berry', paper: '#541c35', ink: '#fff0da', edge: '#f68a94', accent: '#ffba75', light: '#ffd7ce', snow: '#ffd9e2' },
   { id: 'frost', zh: '霜白', en: 'Frost', paper: '#f2f0e7', ink: '#183b3b', edge: '#327b69', accent: '#b43a36', light: '#cf9a32', snow: '#76949a' },
   { id: 'blue-hour', zh: '蓝调', en: 'Blue hour', paper: '#172640', ink: '#f1eee4', edge: '#98b8d8', accent: '#e6a879', light: '#f3d58a', snow: '#9fc0d1' },
-  { ...printInks, id: 'spark-print' },
 ] as const;
 export const printPalettes = [
   printInks,
@@ -144,13 +143,16 @@ const chargeMs = 240;
 function starPose(elapsed: number, fade: number) {
   const t = Math.max(0, elapsed);
   const charge = ramp(elapsed + chargeMs, chargeMs);
-  const release = ramp(t, 105);
-  const shock = release * Math.exp(-Math.max(0, t - 105) / 175);
-  const ring = (t - 105) / 34;
-  const shimmer = (.018 * Math.sin(t / 42) + .012 * Math.sin(t / 23)) * ramp(t - 180, 380);
-  const scale = 1 + fade * (-.23 * charge + .38 * release + .30 * shock * Math.cos(ring) + shimmer);
-  const flex = fade * (.052 * shock * Math.sin(ring) + .4 * shimmer);
-  const turn = fade * (-2.2 * charge + 2.2 * release + 3 * shock * Math.cos(ring + .5) + 23 * shimmer);
+  const release = ramp(t, 138);
+  // Keep a fixed pivot. Only the opening kick decays; the tremor lasts until lights-out.
+  const wave = Math.max(0, t - 138);
+  const kick = Math.exp(-wave / 170) * Math.sin(wave / 38);
+  const drive = fade * ramp(t - 48, 108);
+  const phase = wave / 24 + .48 * Math.sin(wave / 107);
+  const tremor = Math.sin(phase) + .32 * Math.sin(wave / 15);
+  const scale = 1 + fade * (-.10 * charge + .18 * release + .018 * kick) + .013 * drive * tremor;
+  const flex = drive * (.016 * Math.cos(phase) + .005 * Math.sin(wave / 19));
+  const turn = fade * (-.8 * charge + .8 * release + .9 * kick) + 1.65 * drive * tremor;
   return `rotate(${turn.toFixed(2)}) scale(${(scale + flex).toFixed(4)} ${(scale - flex).toFixed(4)})`;
 }
 const fadeMs = 360;
@@ -183,44 +185,10 @@ function prepareSpark(node: Element, i: number, pitch: number) {
   };
 }
 
-// Each ink stroke travels as a dash, with its tail catching up in flight.
-// Fan around the year and the central folds, across the pale background type.
-function preparePrintRays(stage: HTMLElement, pitch: number) {
-  const inks = stage.querySelectorAll('.print-rays path');
-  if (!inks.length) return () => {};
-  const wide = pitch <= 82;
-  const halfWidth = wide ? 720 : 540;
-  const rays = [5, 22, 39, 145, 161, 178, 194, 209, 224, 238, 301, 318, 332, 347].map((angle, i) => {
-    const theta = angle * Math.PI / 180;
-    const dx = Math.cos(theta), dy = Math.sin(theta);
-    const point = (r: number) => (dx * r).toFixed(1) + ' ' + (dy * r).toFixed(1);
-    const reach = halfWidth * (.68 + (i * 17 % 32) / 100);
-    const duration = 310 + (i * 43 % 116);
-    return { point, reach, duration, delay: i * 37 % 107, period: duration + 64 + i * 53 % 126 };
-  });
-  return (elapsed: number, close: number) => {
-    const paths = ['', ''];
-    rays.forEach(({ point, reach, duration, delay, period }, i) => {
-      const age = elapsed - delay;
-      if (age <= 0) return;
-      const flight = Math.floor(age / period);
-      const birth = delay + flight * period;
-      const t = (elapsed - birth) / duration;
-      if (birth >= close || t >= 1) return;
-      const distance = flight === 0 ? reach : reach * (.88 + .12 * Math.cos(flight * 2 + i));
-      const origin = flight === 0 ? 41 : 35;
-      const head = origin + distance * t * (1.32 - .32 * t);
-      const length = (flight === 0 ? 145 : 112) * ramp(t, .28) * (1 - ramp(t - .43, .57));
-      const tail = Math.max(origin, head - length);
-      if (head - tail > 3) paths[i % 2] += 'M' + point(tail) + 'L' + point(head);
-    });
-    inks.forEach((ink, i) => set(ink, 'd', paths[i]));
-  };
-}
-
-export function nightClock(stage: HTMLElement, period: number, pitch: number) {
+export function nightClock(stage: HTMLElement, period: number, pitch: number, printInks: boolean) {
   const footerLight = stage.querySelector('.greeting-light .sign-off');
   const yearLight = stage.querySelector('.year-light');
+  const greeting = stage.querySelector<SVGGElement>('.greeting');
   const crown = stage.querySelector('.star-light');
   const glyph = crown?.querySelector('.star-glyph');
   const core = crown?.querySelector('.star-core');
@@ -273,7 +241,8 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number) {
   // Only the first outward and inward strokes move air, not the spring rebound.
   const sampleMs = 20;
   const wind = {
-    period, sampleMs, chargeMs, launch: rows[0].timing[0].open - 52,
+    period, sampleMs, chargeMs, starWind: !printInks, foldForce: printInks ? 2 : 1,
+    launch: rows[0].timing[0].open - 52,
     closes: rows[0].timing.map(row => row.close),
     branches: footerLight ? rows.map(({ timing }, i) => ({
       y: (i - treeRadius) * pitch,
@@ -290,7 +259,6 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number) {
       }),
     })) : [],
   };
-  const printRays = preparePrintRays(stage, pitch);
   const sparks = Array.from(stage.querySelectorAll('.sparks text'), (node, i) => prepareSpark(node, i, pitch));
   return (time: number, still: boolean) => {
     const wish = Math.floor(time / period) % rows[0].timing.length;
@@ -304,10 +272,14 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number) {
     const fade = 1 - ramp(age - coastAt, starFall);
     const energy = still ? 1 : ramp(elapsed + chargeMs, starRise) * fade;
     const flightTime = still ? 2800 : elapsed;
-    printRays(flightTime, coastAt - wind.launch);
     sparks.forEach(frame => frame(flightTime, coastAt - wind.launch));
     if (yearLight) set(yearLight, 'opacity', energy.toFixed(3));
-    if (glyph) set(glyph, 'transform', still ? 'scale(1)' : starPose(elapsed, fade));
+    if (glyph) {
+      // The printed asterisk stays centered and follows the first fold without tremor.
+      const scale = 1 + fade * (-.1 * ramp(elapsed + chargeMs, chargeMs) + .2 * ramp(elapsed, 175));
+      const pose = printInks ? 'scale(' + scale.toFixed(3) + ')' : starPose(elapsed, fade);
+      set(glyph, 'transform', still ? 'scale(1)' : pose);
+    }
     // Concentrate light in the type first. The halo trails the overshoot;
     // neither it nor particles already in flight inherit the glyph's recoil.
     const charge = ramp(elapsed + chargeMs, chargeMs);
@@ -326,6 +298,8 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number) {
     const light = still ? 1 : lampLevel(age, greetingAt, last.close);
     if (trunk) set(trunk, 'stroke', 'color-mix(in srgb, var(--glint) ' + (light * 92).toFixed(0) + '%, currentColor)');
     set(footerLight, 'opacity', light.toFixed(3));
+    greeting?.style.setProperty('--year-on', energy.toFixed(3));
+    greeting?.style.setProperty('--footer-on', light.toFixed(3));
     return wind;
   };
 }

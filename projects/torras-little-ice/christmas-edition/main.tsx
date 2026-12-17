@@ -35,9 +35,10 @@ const catalogue = [...studies, ...obsoleted];
 const requested = query.get('study');
 const initialPrint = printPalettes.find(p => p.id === query.get('palette'));
 // Keep earlier study=code&palette=print|paper links on their original palette.
-const initialStudy = requested === 'code' && initialPrint ? 'print' : requested;
+const initialStudy = requested === 'code' && query.get('palette') === 'spark-print' ? 'overprint'
+  : requested === 'code' && initialPrint ? 'print' : requested;
 const initial = Math.max(0, catalogue.findIndex(item => item.id === initialStudy));
-const start = query.has('time') ? Math.min(30000, Math.max(0, Number(query.get('time')) || 0)) : capture ? 0 : 3080;
+const start = query.has('time') ? Math.min(30000, Math.max(0, Number(query.get('time')) || 0)) : capture || initialStudy === 'overprint' ? 0 : 3080;
 const media = matchMedia('(prefers-reduced-motion: reduce)');
 
 function App() {
@@ -53,14 +54,15 @@ function App() {
   const [trainColor, setTrainColor] = useState(() => trainColors.find(color => color.id === query.get('palette')) ?? trainColors[0]);
   const [trainScene, setTrainScene] = useState(() => trainScenes.find(s => s.id === query.get('scene')) ?? trainScenes[0]);
   const print = selected.id === 'print';
-  const night = selected.id === 'code' || print;
+  const overprint = selected.id === 'overprint';
+  const night = selected.id === 'code' || print || overprint;
   const palettes = print ? printPalettes : nightPalettes;
   const [colors, setColors] = useState({
     code: nightPalettes.find(p => p.id === query.get('palette'))?.id ?? 'pine',
     print: initialPrint?.id ?? 'print',
   });
   const family = print ? 'print' : 'code';
-  const palette = palettes.find(p => p.id === colors[family])!;
+  const palette = overprint ? printPalettes[0] : palettes.find(p => p.id === colors[family])!;
   const period = wishPeriod(night);
   const isWish = selected.id === 'wish' || night;
   const [wish, setWish] = useState(Math.floor(start / period) % wishes.length);
@@ -108,15 +110,16 @@ function App() {
     if (train && trainScene.id !== 'village') url.searchParams.set('scene', trainScene.id);
     else url.searchParams.delete('scene');
     if (train) url.searchParams.set('palette', trainColor.id);
-    else if (night) url.searchParams.set('palette', palette.id);
+    else if (night && !overprint) url.searchParams.set('palette', palette.id);
     else url.searchParams.delete('palette');
+    url.searchParams.delete('burst');
     history.replaceState(null, '', url);
-  }, [selected, landscape, night, palette, train, sky, trainScene, trainColor]);
+  }, [selected, landscape, night, palette, train, sky, trainScene, trainColor, overprint]);
   const format = landscape ? 'landscape' : 'portrait';
   const record = new URLSearchParams({ lang, capture: '1', format, study: selected.id, time: String(isWish ? wish * period : 0) });
   if (train) record.set('sky', sky.id);
   if (train && trainScene.id !== 'village') record.set('scene', trainScene.id);
-  if (night) record.set('palette', palette.id);
+  if (night && !overprint) record.set('palette', palette.id);
   if (train) record.set('palette', trainColor.id);
   const tones = night ? {
     '--edition-paper': palette.paper, '--edition-accent': palette.edge, '--edition-ink': palette.ink,
@@ -146,7 +149,7 @@ function App() {
       </nav>}
       <article className="motion-frame motion-plate" aria-label={isWish ? (night ? strands : wishes)[wish].join(' ') : selected[lang]}>
         {ready && !isWish && <Study id={selected.id} key={scene.revision} landscape={landscape} paused={paused} reduced={reduced} seek={scene.time} trainScene={trainScene.id} />}
-        {ready && isWish && <WishTree night={night} print={print} key={scene.revision} landscape={landscape} paused={paused} reduced={reduced}
+        {ready && isWish && <WishTree night={night} print={print} overprint={overprint} key={scene.revision} landscape={landscape} paused={paused} reduced={reduced}
           seek={scene.time} onWish={setWish} next={next} label={nextLabel} />}
       </article>
       {train && !capture && <div className="sky-options" role="group" aria-label={zh ? '天空' : 'Sky'}>
@@ -162,7 +165,7 @@ function App() {
           <i aria-hidden="true" style={{ background: color.swatch }} />{color[lang]}
         </button>)}
       </div>}
-      {night && !capture && <div className="tree-colors" role="group" aria-label={zh ? '配色' : 'Palette'}>
+      {night && !overprint && !capture && <div className="tree-colors" role="group" aria-label={zh ? '配色' : 'Palette'}>
         {palettes.map(p => <button key={p.id} aria-pressed={p === palette} onClick={() => setColors({ ...colors, [family]: p.id })}>
           <i aria-hidden="true" style={{background:p.paper, color:p.accent, borderColor:p.edge}}>*</i>{p[lang]}
         </button>)}
