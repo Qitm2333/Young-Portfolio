@@ -1,3 +1,4 @@
+import { railDetails } from './Excursions';
 import { festivalClock } from './WinterRoutes';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useArtClock } from '../inline-notes/useArtClock';
@@ -96,6 +97,7 @@ export function Study({ id, landscape, paused, reduced, seek, trainScene = 'vill
         });
       };
     });
+    const details = id === 'train' ? railDetails(stage) : null;
     const fireworks = trainScene === 'midnight' ? festivalClock(stage) : fireworksClock(stage);
     draw.current = time => {
       stage.dataset.time = String(time);
@@ -103,6 +105,7 @@ export function Study({ id, landscape, paused, reduced, seek, trainScene = 'vill
       paper?.(reduced ? 0 : time);
       snow(time);
       train?.(time);
+      details?.(reduced ? 3200 : time);
       fireworks(time, reduced);
     };
     draw.current(clock.current);

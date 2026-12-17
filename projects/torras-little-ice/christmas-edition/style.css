@@ -113,7 +113,7 @@
 .sky-options span { font: 400 12px 'Weekday Mono', monospace; }
 .sky-options [aria-pressed=true] { color:#1e231c; border-color:var(--edition-accent); }
 .sky-options [aria-pressed=true] span { color:var(--edition-accent); }
-.scene-options { display:flex; flex-wrap:wrap; justify-content:center; gap:3px 15px; margin:0 auto; max-width:570px; }
+.scene-options { display:flex; flex-wrap:wrap; justify-content:center; gap:1px 13px; margin:0 auto; max-width:610px; }
 .scene-options button { min-height:29px; padding:0 2px; color:#777d73; font-size:10px; border-bottom:1px solid transparent; }
 .scene-options [aria-pressed=true] { color:#20271f; border-color:var(--edition-accent); }
 .tree-colors { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin: 7px 0 0; }
@@ -215,33 +215,40 @@ body:has(.edition-capture[data-study=midnight]) { background: #111c40; }
   --snow-ink:#83a6b5; --star-ink:#d99a15; --scene-copy:#71817d;
   --edition-accent:#286349; --berry:#b1393e; --horizon-ink:transparent;
 }
+.festive[data-train-color=pine] {
+  --edition-paper:#102b26; --sky-top:#0b211e; --sky-mid:#102b26; --sky-low:#16362c;
+  --far-ink:#48766b; --mid-ink:#81bc9d; --near-ink:#b3dfbe; --tree-ink:#69c49d;
+  --window-ink:#ffd598; --engine-ink:#f2f5da; --coach-ink:#ff9277;
+  --snow-ink:#e1fff6; --star-ink:#ffe2a1; --scene-copy:#bcd7bd;
+  --edition-accent:#77c6a4; --berry:#ff9277;
+}
 .festive[data-train-color=apricot] {
-  --edition-paper:#f4e9df; --sky-top:#b8b6d9; --sky-mid:#e5bfca; --sky-low:#f1c9ae;
-  --far-ink:#ad9eb1; --mid-ink:#7d6a85; --near-ink:#51465e; --tree-ink:#496d67;
-  --window-ink:#bc7044; --engine-ink:#433a5a; --coach-ink:#995253;
-  --snow-ink:#fff9ee; --star-ink:#b26436; --scene-copy:#77616d;
-  --edition-accent:#66516b; --berry:#a4524f; --horizon-ink:#d4bcbb;
+  --edition-paper:#fff4e4; --sky-top:#f2c2aa; --sky-mid:#f9d8be; --sky-low:#ffefda;
+  --far-ink:#c59581; --mid-ink:#9a665b; --near-ink:#723b40; --tree-ink:#37695a;
+  --window-ink:#ce652b; --engine-ink:#422841; --coach-ink:#b12536;
+  --snow-ink:#ac6d5c; --star-ink:#bf4e22; --scene-copy:#804e50;
+  --edition-accent:#38665b; --berry:#b12536;
 }
 .festive[data-train-color=glacier] {
-  --edition-paper:#eaf0e7; --sky-top:#aac6d5; --sky-mid:#b9ddd6; --sky-low:#dce5b8;
-  --far-ink:#a0b8b9; --mid-ink:#5c8791; --near-ink:#355d72; --tree-ink:#367367;
-  --window-ink:#ba7954; --engine-ink:#3b466d; --coach-ink:#8a607f;
-  --snow-ink:#ffffee; --star-ink:#a16b38; --scene-copy:#557b80;
-  --edition-accent:#375e70; --berry:#95616e; --horizon-ink:#b5ccc3;
+  --edition-paper:#edf9f6; --sky-top:#abd6dd; --sky-mid:#cceae6; --sky-low:#e1f3ed;
+  --far-ink:#8db5bd; --mid-ink:#497d94; --near-ink:#275c73; --tree-ink:#247669;
+  --window-ink:#c57132; --engine-ink:#173b62; --coach-ink:#c64237;
+  --snow-ink:#598aaa; --star-ink:#af6430; --scene-copy:#456b7a;
+  --edition-accent:#196f68; --berry:#b54033;
 }
 .festive[data-train-color=velvet] {
-  --edition-paper:#24283f; --sky-top:#292e57; --sky-mid:#745779; --sky-low:#b97f8b;
-  --far-ink:#717c9b; --mid-ink:#a2adc2; --near-ink:#e5d4cc; --tree-ink:#9ccec4;
-  --window-ink:#f1bd7c; --engine-ink:#f4d9b2; --coach-ink:#df9b99;
-  --snow-ink:#d1dbe6; --star-ink:#ffdc9e; --scene-copy:#d0c8d5;
-  --edition-accent:#b8d7cd; --berry:#f1b2a0; --horizon-ink:#65566e;
+  --edition-paper:#361829; --sky-top:#291728; --sky-mid:#452034; --sky-low:#502238;
+  --far-ink:#92556a; --mid-ink:#d38d95; --near-ink:#f5c9ae; --tree-ink:#afcfb4;
+  --window-ink:#ffd99b; --engine-ink:#fff1cf; --coach-ink:#ff937e;
+  --snow-ink:#f4dada; --star-ink:#ffdb8e; --scene-copy:#e2b8b4;
+  --edition-accent:#bfd7be; --berry:#ffad81;
 }
 .festive[data-train-color=cobalt] {
-  --edition-paper:#263b61; --sky-top:#23436c; --sky-mid:#5978ac; --sky-low:#b5b3d4;
-  --far-ink:#6a8aad; --mid-ink:#a1bfd1; --near-ink:#e4e6d6; --tree-ink:#acd9d0;
-  --window-ink:#f7d997; --engine-ink:#ecdebb; --coach-ink:#b4cfc1;
-  --snow-ink:#dceaf0; --star-ink:#fff1bf; --scene-copy:#d6dfdd;
-  --edition-accent:#ccdcca; --berry:#f2bb95; --horizon-ink:#667c9d;
+  --edition-paper:#102349; --sky-top:#101b39; --sky-mid:#142d56; --sky-low:#203c67;
+  --far-ink:#516f99; --mid-ink:#92b3d8; --near-ink:#c9dfff; --tree-ink:#85d6d4;
+  --window-ink:#ffcb78; --engine-ink:#f7f7e6; --coach-ink:#ff9e7d;
+  --snow-ink:#e2f1ff; --star-ink:#fff1bf; --scene-copy:#c6d9ef;
+  --edition-accent:#a9ece1; --berry:#ffad85;
 }
 .train .winter-horizon { stroke:var(--horizon-ink); stroke-width:1.2; }
 .train .train-sky { color:var(--star-ink); }
@@ -282,3 +289,9 @@ body:has(.edition-capture[data-study=midnight]) { background: #111c40; }
   & .star-core { fill: #fffdf1; stroke: var(--glint); stroke-width: 1.4; text-shadow: 0 0 8px var(--glint), 0 0 25px var(--lit); }
   & .sparks text { text-shadow: 0 0 6px var(--glint); }
 }
+
+/* Keep the fine night strokes legible in the small recorder preview. */
+.festive:is([data-train-color=pine],[data-train-color=velvet],[data-train-color=cobalt]) .train .village text {
+  font-weight:400;
+}
+.festive[data-study=train] .train .village .steam { color:var(--mid-ink); }

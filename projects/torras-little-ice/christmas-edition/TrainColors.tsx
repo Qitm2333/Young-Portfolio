@@ -1,9 +1,10 @@
 export const trainColors = [
   { id: 'snow', zh: '雪纸', en: 'Snow paper', swatch: '#fafaf7' },
-  { id: 'apricot', zh: '杏霞', en: 'Apricot', swatch: '#efb9a4' },
-  { id: 'glacier', zh: '冰川', en: 'Glacier', swatch: '#b7ded9' },
-  { id: 'velvet', zh: '紫夜', en: 'Velvet night', swatch: '#5d416c' },
-  { id: 'cobalt', zh: '蓝暮', en: 'Cobalt dusk', swatch: '#526ea1' },
+  { id: 'pine', zh: '松针', en: 'Pine', swatch: '#102b26' },
+  { id: 'apricot', zh: '杏霞', en: 'Apricot', swatch: '#f3d2b7' },
+  { id: 'glacier', zh: '冰川', en: 'Glacier', swatch: '#c2e4e1' },
+  { id: 'velvet', zh: '紫夜', en: 'Velvet night', swatch: '#472036' },
+  { id: 'cobalt', zh: '蓝暮', en: 'Cobalt dusk', swatch: '#152d58' },
 ] as const;
 
 export function TrainPaper() {

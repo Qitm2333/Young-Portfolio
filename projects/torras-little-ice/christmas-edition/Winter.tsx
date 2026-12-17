@@ -1,5 +1,7 @@
-import { NewBackdrop, NewFront, NewBase, Track, type NewRoute } from './WinterRoutes';
-export { Track } from './WinterRoutes';
+import { NewBackdrop, NewFront, NewBase, type NewRoute } from './WinterRoutes';
+import { Track } from './RailType';
+export { Track } from './RailType';
+import { ScenicView, ScenicFront, ScenicBase, isExcursion, type Excursion } from './Excursions';
 import type { ReactNode } from 'react';
 import { set } from './fold';
 import { CityBuilding as Building, CityPlinth, cityBlocks, skylineBlocks, nearBlocks } from './City';
@@ -324,7 +326,7 @@ export function villageWeather(host: Element, landscape: boolean) {
   };
 }
 
-export type TrainScene = 'village' | 'fireworks' | 'harbor' | 'city' | NewRoute;
+export type TrainScene = 'village' | 'fireworks' | 'harbor' | 'city' | NewRoute | Excursion;
 // Repeated units stay within one camera width, even between two stations.
 const ferry = [
   '          |>', '      ____|___', '     | # # # |__', '  ___|_______|__|___',
@@ -348,7 +350,7 @@ function Harbor() {
       ]} />
     </Track>
     <Track span={1360} speed={29}>
-      <Print x={-275} y={-135} size={34} tone="ship" lines={ferry} />
+      <g data-bob="1"><Print x={-275} y={-135} size={34} tone="ship" lines={ferry} /></g>
       <Print x={373} y={-120} size={20} tone="ship distant-ship" lines={['    |>', ' ___|__', ' \\____/~~']} />
       <Print x={-610} y={55} size={21} tone="harbor-wave" lines={[
         '    ~~~    ~             ~~~~~~                       ~~~~~   ~~        ~~',
@@ -461,6 +463,7 @@ function MovingBackdrop({ scene }: { scene: Exclude<TrainScene, 'village'> }) {
   if (scene === 'fireworks') return <Station />;
   if (scene === 'harbor') return <Harbor />;
   if (scene === 'city') return <City />;
+  if (isExcursion(scene)) return <ScenicView scene={scene}><TrainSky /></ScenicView>;
   return <NewBackdrop scene={scene}><TrainSky /></NewBackdrop>;
 }
 
@@ -470,7 +473,7 @@ function SceneForeground({ scene, solid = false }: { scene: Exclude<TrainScene, 
     <g className="near-buildings">{nearBlocks.map(block => <Building key={block.x} block={block} solid={solid} />)}</g>
   </Track>;
   if (scene === 'harbor') return <Track span={1840} speed={122}>
-    {solid ? <g fill="black"><path d="M301 58h65v392h-65Z M170 397h160v96H170Z" /><path d="M-460 365h126v105h-126Z" /></g> : <>
+    {solid ? <g fill="black"><path d="M249 51h42v363h-42Z M170 397h160v96H170Z" /><path d="M-460 365h126v105h-126Z" /></g> : <>
       <Print x={131} y={40} size={32} tone="harbor-crane" lines={[
         '      +--------------+------', '     /|\\  /|\\  /|\\  /|  |', '    /_|_\\/_|_\\/_|_\\/_|  |',
         '      | |            |  |', '      | |            |  J', '      | |            |', '      | |', '      | |', '      | |', '    __|_|__',
@@ -479,9 +482,10 @@ function SceneForeground({ scene, solid = false }: { scene: Exclude<TrainScene, 
       <Print x={-460} y={370} size={27} tone="port-crates" lines={[' .-------.', ' | / / / |', '_|_______|___']} />
     </>}
   </Track>;
+  if (isExcursion(scene)) return <ScenicFront scene={scene} solid={solid} />;
   if (scene !== 'fireworks') return <NewFront scene={scene} solid={solid} />;
   return <Track span={1840} speed={116}>
-    {solid ? <g fill="black"><path d="M220 -34h346v43H220Z" /><path d="M278 215h109v46H278Z" /></g> : <>
+    {solid ? <g fill="black"><path d="M251 -41h362v75H251Z M274 30h12v221h-12Z M543 30h12v221h-12Z" /><path d="M298 230h109v52H298Z M-376 170h20v210h-20Z" /></g> : <>
       <Print x={118} y={-40} size={32} tone="station-canopy" lines={platformCanopy} />
       <Print x={276} y={232} size={26} tone="station-sign" lines={[' .------.', ' |  02  |', ' `------´']} />
       <Print x={-410} y={168} size={29} tone="signal-post" lines={[' .-.', ' |#|', ' |_|', '  |', '  |', '  |', '  |', '  |', '__|__']} />
@@ -490,6 +494,7 @@ function SceneForeground({ scene, solid = false }: { scene: Exclude<TrainScene, 
 }
 
 function SceneRailings({ scene }: { scene: Exclude<TrainScene, 'village'> }) {
+  if (isExcursion(scene)) return <ScenicBase scene={scene} />;
   if (scene !== 'city' && scene !== 'harbor' && scene !== 'fireworks') return <NewBase scene={scene} />;
   return <Track span={1200} speed={164}>
     {scene === 'city' ? range(3).map(i => <Print key={i} x={-600 + i * 400} y={382} size={28} tone="near-viaduct" lines={[
@@ -503,6 +508,7 @@ function SceneRailings({ scene }: { scene: Exclude<TrainScene, 'village'> }) {
 }
 
 function Journey({ scene, landscape, children }: { scene: Exclude<TrainScene, 'village'>; landscape: boolean; children: ReactNode }) {
+  const behindFront = !['harbor', 'fireworks'].includes(scene);
   return <g clipPath="url(#journey-scene-window)">
     <defs>
       <clipPath id="journey-scene-window"><rect x="-1040" y="-468" width="2080" height="978" /></clipPath>
@@ -512,15 +518,15 @@ function Journey({ scene, landscape, children }: { scene: Exclude<TrainScene, 'v
     </mask></defs>
     <g mask="url(#journey-front-cut)">
       {(scene === 'harbor' || scene === 'fireworks') && <TrainSky />}
-      <MovingBackdrop scene={scene} />
       <SnowField band="hills" landscape={landscape} />
+      <MovingBackdrop scene={scene} />
       <SnowField band="street" landscape={landscape} />
       {children}
-      {(scene === 'city' || scene === 'windows' || scene === 'suspension') && <SceneRailings scene={scene} />}
+      {behindFront && <SceneRailings scene={scene} />}
       <SnowField band="track" landscape={landscape} />
     </g>
     <SceneForeground scene={scene} />
-    {!['city', 'windows', 'suspension'].includes(scene) && <SceneRailings scene={scene} />}
+    {!behindFront && <SceneRailings scene={scene} />}
     <SnowField band="lens" landscape={landscape} />
   </g>;
 }

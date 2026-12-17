@@ -1,37 +1,7 @@
 import type { ReactNode } from 'react';
+import { Block, Mark, Track, seq, far, mid, near, pine, red, gold } from './RailType';
 import { set } from './fold';
-
-export function Track({ span, speed, children }: { span: number; speed: number; children: ReactNode }) {
-  if (!speed) return <>{children}</>;
-  return <g data-span={span} data-speed={speed}>
-    {[-1,0,1].map(tile => <g key={tile} transform={'translate(' + tile * span + ' 0)'}>{children}</g>)}
-  </g>;
-}
-
 export type NewRoute = 'arches' | 'suspension' | 'midnight' | 'windows';
-const seq = (n: number) => Array.from({ length: n }, (_, i) => i);
-const far = 'var(--far-ink)', mid = 'var(--mid-ink)', near = 'var(--near-ink)';
-const pine = 'var(--tree-ink)', red = 'var(--coach-ink)', gold = 'var(--star-ink)';
-
-// Mark the centre of each block, rather than a left margin, so differently
-// sized pieces of type can share a roofline, a clock face or a pier.
-function Block({ x, y, size, rows, ink = mid }: {
-  x: number; y: number; size: number; rows: string[]; ink?: string;
-}) {
-  const width = Math.max(...rows.map(line => line.length));
-  return <g transform={'translate(' + x + ' ' + y + ')'} color={ink}>
-    {rows.map((line, i) => <text key={i} y={i * size * .93} x={-width * size * .3} style={{fontSize: size}}>
-      {line.split(/([#@*]+)/).map((run, j) => <tspan key={j} fill={run[0] === '#' ? 'var(--window-ink)' : run[0] === '@' ? red : run[0] === '*' ? gold : undefined}>{run}</tspan>)}
-    </text>)}
-  </g>;
-}
-
-function Mark({ x, y, size, children, ink = mid, angle = 0 }: {
-  x: number; y: number; size: number; children: string; ink?: string; angle?: number;
-}) {
-  return <text transform={'translate(' + x + ' ' + y + ') rotate(' + angle + ')'}
-    style={{fontSize: size, textAnchor:'middle', fill:ink}}>{children}</text>;
-}
 
 const skiff = ['    |>  ', '   /|   ', '  /_|__ ', ' \\____/ '];
 const liner = ['         |>       ', '     __  |  __    ', '    |@@|___|@@|   ', '  __| # # # # |__ ', ' \\  o   o   o  / ', '~~\\___________/~~'];
@@ -47,11 +17,14 @@ function Tide({ low = false }: { low?: boolean }) {
       <Mark x={-249} y={-180} size={28} ink={mid}>˅</Mark><Mark x={-203} y={-156} size={20} ink={mid}>˅</Mark>
     </Track>
     <Track span={1440} speed={23}>
+      <g transform={'translate('+(low ? 295 : -354)+' '+(low ? -116 : -184)+')'}>
+        <g data-beacon=""><Mark x={94} y={0} size={23} ink={gold}>· · — —</Mark><Mark x={-94} y={0} size={23} ink={gold}>— — · ·</Mark></g>
+      </g>
       <Block x={low ? 295 : -354} y={low ? -162 : -228} size={low ? 25 : 24} rows={lantern} />
-      <Block x={low ? -325 : 350} y={low ? 60 : -43} size={17} ink={far} rows={skiff} />
+      <g data-bob="2"><Block x={low ? -325 : 350} y={low ? 60 : -43} size={17} ink={far} rows={skiff} /></g>
     </Track>
     <Track span={1272} speed={34}>
-      <Block x={low ? -145 : 45} y={low ? 92 : -83} size={low ? 22 : 26} rows={liner} />
+      <g data-bob="1"><Block x={low ? -145 : 45} y={low ? 92 : -83} size={low ? 22 : 26} rows={liner} /></g>
       <Block x={0} y={low ? 212 : 98} size={20} ink={far} rows={[
         ' ~~     ~~~        ~~~~~        ~~~      ~~~                   ~~~    ~~     ~~~~      ~~~~~        ~~~',
         '             ~~          ~~~~                   ~~~~     ~~               ~~~           ~~',
@@ -155,7 +128,7 @@ export function festivalClock(host: Element) {
 }
 const clocktower=[
   '      *      ', '      |      ', '     / \\     ', '    / + \\    ', '   /_____\\   ',
-  '   | .-. |   ', '   |( L )|   ', '   | ´-´ |   ', '  _|_____|_  ', '   | : : |   ',
+  '   | .-. |   ', '   |( . )|   ', '   | ´-´ |   ', '  _|_____|_  ', '   | : : |   ',
   '   | # # |   ', '   |_____|   ', '   |  .  |   ', '   | / \\ |   ', '___|_|@|_|___',
 ];
 const stalls=[
@@ -181,7 +154,7 @@ function Bells(){
     </g>
     <Track speed={64} span={1800}>
       {[-750,-195,360].map((x,i)=><g key={x}>
-        {i===1?<Block x={x} y={-154} rows={clocktower} size={27} ink={near}/> : <Block x={x} y={54} rows={stalls} size={24} ink={pine}/>}
+        {i===1?<g><Block x={x} y={-154} rows={clocktower} size={27} ink={near}/><g transform={'translate('+x+' -3.34)'}><g data-hand=""><Mark size={23} ink={red} x={0} y={-10}>|</Mark></g></g></g> : <Block x={x} y={54} rows={stalls} size={24} ink={pine}/>}
         {seq(16).map(j=> <Mark key={j} x={x+100+j*(i===2?33:23.5)} y={47+63*Math.sin(j/15*Math.PI)} size={j%2?19:25} ink={j%2?mid:j%4?red:gold}>{j%2?'·':'*'}</Mark>)}
       </g>)}
     </Track>
@@ -231,13 +204,20 @@ function Skyline({children}:{children: ReactNode}){
     </mask></defs>
     <g mask="url(#block-cut)">
     {children}
-    <Track span={1750} speed={13}>
-      {[-660,-285,275,611].map((x,i)=><Block key={x} x={x} y={[-206,-358,-278,-180][i]} size={[21,24,22,19][i]} ink={far} rows={i%2 ? spire : [...skyline,...skyline.slice(4)]} />)}
+    <defs><mask id="inner-skyline" maskUnits="userSpaceOnUse" x="-1100" y="-510" width="2200" height="1100">
+      <rect x="-1100" y="-510" width="2200" height="1100" fill="white" />
+      <Track span={2440} speed={43}>
+        {[-965,-484,0,486,966].map((x,i)=><rect key={x} x={x-230} y={-42+i%2*33} width="460" height="315" fill="black"/>)}
+      </Track>
+    </mask></defs>
+    <g mask="url(#inner-skyline)"><Track span={1990} speed={13}>
+      {[-660,-285,275,611].map((x,i)=><Block key={x} x={x} y={[-206,-358,-278,-180][i]} size={[21,24,22,19][i]} ink={far} rows={i%2 ? [...spire,...Array(15).fill('|  :  .  :  |')] : [...skyline,...Array(9).fill(skyline.slice(4)).flat()]} />)}
     </Track>
-    <Track span={2320} speed={43}>
-      {[-958,-428,83,638,960].map((x,i)=><g key={x}>
+    </g>
+    <Track span={2440} speed={43}>
+      {[-965,-484,0,486,966].map((x,i)=><g key={x}>
         <Block x={x} y={-106+i%2*33} size={22} ink={far} rows={skyline} />
-        <Block x={x} y={19+i%2*33} size={22} ink={far} rows={skyline.slice(4)} />
+        <Block x={x} y={17+i%2*33} size={22} ink={far} rows={Array(5).fill(skyline.slice(4)).flat()} />
       </g>)}
     </Track>
     </g>
@@ -252,21 +232,21 @@ export function NewBackdrop({scene,children}:{scene: NewRoute; children:ReactNod
 }
 const sign=['.----.','|    |','| H  |','| O  |','| T  |','| E  |','| L  |','|    |','| ** |',"'----'"];
 function Lamp({x,solid}:{x:number;solid:boolean}){
-  return solid ? <rect x={x-8} y={105} width={16} height={329} fill="black"/> : <Block x={x} y={34} ink={near} size={30} rows={['   *   ','  /_\\  ',' | # | ','  \\_/  ','   |   ','   |   ','   |   ','   |   ','   |   ','   |   ','   |   ','   |   ','   |   ','  _|_  ','_|___|_']}/>;
+  return solid ? <path transform={'translate('+x+' 0)'} fill="black" d="M-32 70H32L21 116H-21Z M-5 116H5V426H-5Z"/> : <Block x={x} y={34} ink={near} size={30} rows={['   *   ','  /_\\  ',' | # | ','  \\_/  ','   |   ','   |   ','   |   ','   |   ','   |   ','   |   ','   |   ','   |   ','   |   ','  _|_  ','_|___|_']}/>;
 }
 export function NewFront({scene,solid=false}:{scene:NewRoute;solid?:boolean}){
   if(scene==='suspension')return <Track span={2200} speed={107}>
-    {[-352,748].map(x=>solid ? <rect key={x} x={x-31} width="62" y={-270} height="800" fill="black"/> : <Block key={x} x={x} y={-308} size={30} rows={tower} ink={red}/>)}
+    {[-352,748].map(x=>solid ? <rect key={x} x={x-36} width="72" y={-273} height="782" fill="black"/> : <Block key={x} x={x} y={-308} size={30} rows={tower} ink={red}/>)}
   </Track>;
   if(scene==='windows')return <Track span={2170} speed={144}>
-    {solid ? <path fill="black" d="M-596 -128h160v608h-160Z M-439 -70h100v255h-100Z M571 142h226v340H571Z"/> : <>
+    {solid ? <path fill="black" d="M-597 -127h162v556h-162Z M-428 -65h90v247h-90Z M566 184h236v268H566Z"/> : <>
       <Block x={-516} y={-132} size={30} ink={near} rows={['__________','|  []  []|','|  ==  ==|','|  ##  []|','|  ==  ==|','|  []  ##|','|  ==  ==|','|  []  []|','|  ==  ==|','|  ##  []|','|  ==  ==|','|  []  ##|','|  ==  ==|','|________|','|        |','|  LOBBY |','|________|','|  ____  |','| |    | |','| |    | |','|_|____|_|']}/>
       <Block x={-383} y={-71} size={30} ink={red} rows={sign}/>
       <Block x={684} y={135} size={26} ink={near} rows={flats}/>
     </>}
   </Track>;
   if(scene==='midnight')return <Track speed={128} span={1900}><Lamp x={-482} solid={solid}/><Lamp x={592} solid={solid}/></Track>;
-  return <Track speed={148} span={1690}>{solid ? <rect x="-488" y="211" width="68" height="221" fill="black"/> : <Block x={-454} y={186} size={27} ink={near} rows={['  ___  ',' | @ | ',' |___| ','   |   ','   |   ','   |   ','   |   ','   |   ','   |   ','___|___']}/>}</Track>;
+  return <Track speed={148} span={1690}>{solid ? <path fill="black" d="M-485 189h62v53h-62Z M-461 242h14v175h-14Z"/> : <Block x={-454} y={186} size={27} ink={near} rows={['  ___  ',' | @ | ',' |___| ','   |   ','   |   ','   |   ','   |   ','   |   ','   |   ','___|___']}/>}</Track>;
 }
 export function NewBase({scene}:{scene:NewRoute}){
   return <Track span={1440} speed={134}>

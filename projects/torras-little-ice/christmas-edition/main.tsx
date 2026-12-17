@@ -19,6 +19,9 @@ const skies = [
 ] as const;
 const trainScenes = [
   { id: 'village', zh: '雪夜村庄', en: 'Snow village' },
+  { id: 'alpine', zh: '雪峰缆车', en: 'Alpine cableway' },
+  { id: 'fair', zh: '冬日游园', en: 'Frost fair' },
+  { id: 'whale', zh: '鲸息冰湾', en: 'Whale bay' },
   { id: 'arches', zh: '潮汐拱廊', en: 'Tidal arches' },
   { id: 'suspension', zh: '星索大桥', en: 'Star suspension' },
   { id: 'midnight', zh: '零点花火', en: 'Midnight bloom' },
