@@ -6,7 +6,7 @@ import { CodeLine } from '../motion-edition/WeekdayField';
 import { useArtClock } from '../inline-notes/useArtClock';
 import { Fold, prepareFold, set } from './fold';
 import { nightPeriod, lampLevel, printCrown, prepareFace, Verse } from './Night';
-import { Snow, snowClock } from './Winter';
+import { paperWind, Snow, snowClock } from './Winter';
 
 export const paperLayouts = [
   { id: 'closer', key: 'E', en: 'If / Else', zh: 'If / Else' },
@@ -109,12 +109,22 @@ function CodeFrame({ wide, next, label }: { wide: boolean; next: () => void; lab
 function prepareCode(root: HTMLElement, handles: Handles) {
   const greeting = root.querySelector<SVGGElement>('.greeting');
   const star = root.querySelector('.star-glyph');
+  const { wind, add } = paperWind(nightPeriod / 2);
+  const page = root.querySelector<SVGSVGElement>('.paper-print')!;
+  const bounds = page.getBoundingClientRect();
+  const scale = page.viewBox.baseVal.width / (bounds.width || page.viewBox.baseVal.width);
   const outputs = Array.from(root.querySelectorAll<SVGSVGElement>('.code-fold'), svg => {
     const faces = Array.from(svg.querySelectorAll<SVGGElement>('.verse'), prepareFace);
     const paint = prepareFold(svg.querySelector<SVGGElement>('.fold')!, nightPeriod / 2, 250, {
       inertia: svg.dataset.output === 'snow' ? 'inline' : 'one-sided', selectionPeriod: nightPeriod, singleReveal: true,
       animate: (index, age, peak, still) => faces[index]?.(age, peak, still),
     });
+    // Measure the fixed endpoint once. The other end travels twice the
+    // half-width, to the right in mood and to the left in the reply.
+    const side = svg.dataset.output === 'mood' ? 1 : svg.dataset.output === 'gift' ? -1 : 0;
+    const box = svg.getBoundingClientRect();
+    add(paint, { x: side ? ((side > 0 ? box.left : box.right) - bounds.left - bounds.width / 2) * scale + side * 12 : 0,
+      y: (box.top + box.height / 2 - bounds.top - bounds.height / 2) * scale, dx: 1, dy: 0 }, side);
     const anchor = svg.querySelector('g')!;
     return (t: number, still: boolean) => {
       const age = t % (nightPeriod / 2);
@@ -140,6 +150,7 @@ function prepareCode(root: HTMLElement, handles: Handles) {
     const local = time % nightPeriod;
     for (const name of names) handles[name]?.paint({ from, to, progress: still ? 1 : weekdayProgress(local, name) });
     outputs.forEach(draw => draw(time, still));
+    return wind;
   };
 }
 
@@ -155,7 +166,7 @@ export function PaperPrint({ layout, landscape, paused, reduced, seek, onWish, n
     paint: time => draw.current(time), stats: host });
   useLayoutEffect(() => {
     const root = host.current!;
-    const snow = snowClock(root, width, height, 0);
+    const snow = snowClock(root, width, height, 0, 0);
     const paint = layout === 'closer' ? prepareCode(root, handles.current) : prepareArc(root, width, height);
     let previous = -1;
     draw.current = time => {
@@ -165,8 +176,8 @@ export function PaperPrint({ layout, landscape, paused, reduced, seek, onWish, n
         previous = index;
         onWish(index);
       }
-      paint(time, reduced);
-      snow(time);
+      const wind = paint(time, reduced);
+      snow(time, reduced ? undefined : wind);
     };
     draw.current(clock.current);
   }, [layout, width, height, reduced, clock, onWish]);

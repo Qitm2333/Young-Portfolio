@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { arcSweep, createCurveField, curveAt } from '../motion-edition/curvedField';
+import { paperWind } from './Winter';
+import { arcCenter, arcSweep, createCurveField, curveAt } from '../motion-edition/curvedField';
 import { Fold, prepareFold, set } from './fold';
 import { nightPeriod } from './Night';
 
@@ -156,6 +157,8 @@ const wrap = (s: number, period: number) => ((s % period) + period) % period;
 export function prepareArc(root: HTMLElement, width: number, height: number) {
   const lanes = tracks(width, height);
   const { laneText, clear } = prepareCopy(root, width, height);
+  const center = arcCenter(width, height);
+  const { wind, add } = paperWind(nightPeriod, { x: center.x - width / 2, y: center.y - height / 2 });
   const draws = Array.from(root.querySelectorAll<SVGGElement>('.christmas-arc > .curve-lane'), (group, i) => {
     const { curve, anchor } = lanes[i];
     const { first, last, pitch, draw } = laneText(lanes[i]);
@@ -168,13 +171,18 @@ export function prepareArc(root: HTMLElement, width: number, height: number) {
     const paint = fold && prepareFold(fold, nightPeriod, i % 4 === 0 ? 2540 : 980,
       { inertia: 'overprint', singleReveal: true });
     const slots = group.querySelectorAll('.arc-slot');
+    const slotStart = (time: number) => first - 260 + wrap(anchor + time * speed - first + 260, pitch);
+    if (paint) slots.forEach((_, k) => add(paint, time => {
+      const { x, y, tx, ty } = curveAt(curve, slotStart(time) + k * pitch);
+      return { x: x - width / 2, y: y - height / 2, dx: tx, dy: ty };
+    }));
     const thread = group.querySelector('.thread .ribbon');
     const crosses = group.querySelectorAll('.thread .cross');
     return (time: number, still: boolean) => {
       const position = anchor + (still ? 0 : time * speed);
       const edge = paint ? paint(time, still) + 24 : 0;
       // Recycle only beyond the edge of the artwork, never during a reveal.
-      const start = first - 260 + wrap(position - first + 260, pitch);
+      const start = slotStart(still ? 0 : time);
       slots.forEach((node, k) => place(node, start + k * pitch));
       if (thread) {
         set(thread, 'stroke-dasharray', (pitch - 2 * edge) + ' ' + 2 * edge);
@@ -189,5 +197,6 @@ export function prepareArc(root: HTMLElement, width: number, height: number) {
   return (time: number, still: boolean) => {
     clear();
     draws.forEach(draw => draw(time, still));
+    return wind;
   };
 }

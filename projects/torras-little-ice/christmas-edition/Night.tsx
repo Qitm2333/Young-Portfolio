@@ -1,6 +1,6 @@
 import { faceActionTiming, glyphs, type FaceEntry } from '../playground/Faces';
 import { growthFaceClock } from '../motion-edition/growthFaceMotion';
-import { Fold, prepareFold, set } from './fold';
+import { Fold, foldStrokes, prepareFold, sampleMs, set } from './fold';
 
 export const nightPeriod = 10500;
 export const strands = [
@@ -267,23 +267,13 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number, pr
   // Follow the first opening and closing strokes, not the DOM's decorative order.
   const ordered = [...rows].sort((a, b) => a.timing[0].open - b.timing[0].open);
   const firstRow = ordered[0], lastRow = ordered[ordered.length - 1];
-  const sampleMs = 20;
   const wind = {
     period, sampleMs, chargeMs, starWind: !printInks, foldForce: printInks ? 2 : 1,
     launch: firstRow.timing[0].open - 52,
     closes: firstRow.timing.map(row => row.close),
     branches: footerLight ? rows.map(({ timing, axis, ribbon }) => ({
       x: axis.e, y: axis.f, dx: axis.a, dy: axis.b, ribbon,
-      strokes: timing.map(({ open, peak, close, contact, edgeAt }) => {
-        const edge = Array.from({ length: Math.ceil(peak / sampleMs) + 1 },
-          (_, j) => edgeAt('open', Math.min(peak, j * sampleMs)));
-        const inward = [edgeAt('close', 0)];
-        for (let t = sampleMs; t < contact - close + sampleMs; t += sampleMs) {
-          const x = edgeAt('close', Math.min(t, contact - close));
-          inward.push(Math.min(inward[inward.length - 1], x));
-        }
-        return { open, edge, close, inward, rest: edgeAt('open', close - open) };
-      }),
+      strokes: foldStrokes(timing),
     })) : [],
   };
   const sparks = Array.from(stage.querySelectorAll('.sparks text'), (node, i) => prepareSpark(node, i, pitch));

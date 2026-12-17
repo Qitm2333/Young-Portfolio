@@ -38,8 +38,8 @@ export function posterLabel(layout: Layout, i: number) {
   return [...wreath, ...centre].map(words => words[i]).join(' ');
 }
 
-function Insert({ words, order, row, gift = false }: { words: Wishes; order: number; row: number; gift?: boolean }) {
-  return <Fold gift={gift} delay={180 + order * 165}>{words.map((line, index) => {
+function Insert({ words, order, row }: { words: Wishes; order: number; row: number }) {
+  return <Fold gift delay={180 + order * 165}>{words.map((line, index) => {
     const emphasis = line.split(' ').reverse().find(word => !word.includes('(') && !/^(a|the|of|by|up|always)$/.test(word));
     return <Verse key={index} line={line} row={row} index={index} emphasis={emphasis} />;
   })}</Fold>;

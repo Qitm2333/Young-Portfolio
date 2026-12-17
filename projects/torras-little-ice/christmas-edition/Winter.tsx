@@ -3,7 +3,7 @@ import { Track } from './RailType';
 export { Track } from './RailType';
 import { ScenicView, ScenicFront, ScenicBase, isExcursion, type Excursion } from './Excursions';
 import type { ReactNode } from 'react';
-import { set } from './fold';
+import { foldStrokes, sampleMs, set, type prepareFold } from './fold';
 import { CityBuilding as Building, CityPlinth, cityBlocks, skylineBlocks, nearBlocks } from './City';
 
 // Each glyph has a fixed phase so a paused frame is also a reproducible print.
@@ -17,12 +17,35 @@ export function Snow({ count = 56 }: { count?: number }) {
   </g>;
 }
 
+type Axis = { x: number; y: number; dx: number; dy: number };
+type Branch = Axis & {
+  ribbon?: number; doubleRibbon?: boolean;
+  strokes: ReturnType<typeof foldStrokes>;
+  delay?: number;
+  movingAxis?: (time: number) => Axis;
+  movingSide?: number;
+};
 type StarWind = {
   starWind: boolean;
   foldForce: number;
   period: number; launch: number; chargeMs: number; closes: number[]; sampleMs: number;
-  branches: { x: number; y: number; dx: number; dy: number; ribbon?: number; doubleRibbon?: boolean; strokes: { rest: number; open: number; edge: number[]; close: number; inward: number[] }[] }[];
+  branches: Branch[];
+  orbit?: { x: number; y: number };
 };
+
+// E repeats the fold twice per phrase. F can close after the next phrase has
+// begun, so index the stroke relative to its own launch, like prepareFold.
+export function paperWind(period: number, orbit?: StarWind['orbit']) {
+  const wind: StarWind = { period, orbit, sampleMs, branches: [], foldForce: 2,
+    starWind: false, launch: 0, chargeMs: 0, closes: [] };
+  const add = (paint: ReturnType<typeof prepareFold>, axis: Axis | ((time: number) => Axis), movingSide = 0) => {
+    const timing = paint.timing.map(t => ({ ...t, open: t.open - paint.delay, close: t.close - paint.delay, contact: t.contact - paint.delay }));
+    const strokes = foldStrokes(timing).flatMap(s => Array.from({ length: paint.selectionPeriod / period }, () => s));
+    wind.branches.push({ ...(typeof axis === 'function' ? axis(0) : axis), movingSide,
+      movingAxis: typeof axis === 'function' ? axis : undefined, delay: paint.delay, strokes });
+  };
+  return { wind, add };
+}
 
 // Keep simulation time separate from the flake's lifetime. A flake sitting on
 // a ribbon neither ages nor fades; seeking back replays the same landings.
@@ -45,25 +68,34 @@ function windFlake(node: Element, i: number, width: number, height: number, star
   const offset = Math.floor(noise(i + 184) * life);
   const fall = 24 + 92 * depth;
   const drag = 1.8 + 1.2 * (1 - depth);
-  const step = 20;
+  const step = sampleMs;
   // On paper only the folds move air. Let each impulse coast across several rows.
   const decay = Math.exp(-drag * step / 1000);
   const paperDecay = Math.exp(-drag * .4 * step / 1000);
   let time = -offset, age = 0, generation = 0, x = 0, y = 0, vx = 0, vy = 0;
-  function spawn() {
+  let flowX = 0, flowY = fall;
+  function spawn(orbit?: StarWind['orbit']) {
     age = vx = vy = 0;
     resting = liftedFrom = undefined;
     const seed = i + 137 * generation;
     x = (noise(seed + 57) - .5) * width;
     y = -height / 2 - 12 + noise(seed + 331) ** 1.5 * (height - fall * life / 1550);
+    flowX = 0;
+    flowY = fall;
+    if (orbit) {
+      // Start upstream so snow also enters through the left edge of the print.
+      x = (noise(seed + 57) - .5) * (width + fall * life / 1000) - fall * life / 2000;
+      y = (noise(seed + 331) - .5) * (height + 100) - 50;
+    }
   }
-  spawn();
+  let initialized = false;
   return (ms: number, wind: StarWind) => {
     const damping = wind.starWind ? decay : paperDecay;
-    if (ms < time) {
+    if (!initialized || ms < time) {
+      initialized = true;
       time = -offset;
       generation = 0;
-      spawn();
+      spawn(wind.orbit);
     }
     for (; time + step <= ms; time += step) {
       const cycleIndex = Math.floor(Math.max(time, 0) / wind.period);
@@ -104,7 +136,7 @@ function windFlake(node: Element, i: number, width: number, height: number, star
       age += step;
       if (age >= life) {
         generation++;
-        spawn();
+        spawn(wind.orbit);
         continue;
       }
       vx = vx * damping + (1 - damping) * air * Math.tanh(x / 56);
@@ -112,10 +144,11 @@ function windFlake(node: Element, i: number, width: number, height: number, star
       // Apply a short impulse near the moving tips. Use the historical row
       // pose at this integration step so seeking reproduces the same gusts.
       if (time >= 0) {
-        const cycle = cycleIndex;
-        const phase = local;
         for (const branch of wind.branches) {
-          const stroke = branch.strokes[cycle % branch.strokes.length];
+          const elapsed = time - (branch.delay ?? 0);
+          if (elapsed < 0) continue;
+          const phase = elapsed % wind.period;
+          const stroke = branch.strokes[Math.floor(elapsed / wind.period) % branch.strokes.length];
           const closing = phase >= stroke.close;
           const edge = closing ? stroke.inward : stroke.edge;
           const j = Math.floor((phase - (closing ? stroke.close : stroke.open)) / wind.sampleMs);
@@ -123,26 +156,34 @@ function windFlake(node: Element, i: number, width: number, height: number, star
           const travel = edge[j + 1] - edge[j];
           if (closing ? travel >= 0 : travel <= 0) continue;
           // Rotate the flake into the fold's frame; the two tips travel along its local x axis.
-          const { dx, dy: axisY } = branch;
+          const { dx, dy: axisY, x: originX, y: originY } = branch.movingAxis?.(time) ?? branch;
           const scale2 = dx * dx + axisY * axisY;
-          const offsetY = ((y - branch.y) * dx - (x - branch.x) * axisY) / scale2;
+          const offsetY = ((y - originY) * dx - (x - originX) * axisY) / scale2;
           if (Math.abs(offsetY) >= 126) continue;
-          const offsetX = ((x - branch.x) * dx + (y - branch.y) * axisY) / scale2;
-          const gap = Math.abs(offsetX) - (edge[j] + travel / 2);
+          const offsetX = ((x - originX) * dx + (y - originY) * axisY) / scale2;
+          const side = branch.movingSide ?? 0;
+          const tip = edge[j] + travel / 2;
+          const gap = side ? offsetX * side - 2 * tip : Math.abs(offsetX) - tip;
           const reach = 1 - (gap / (closing ? 270 : 216)) ** 2 - (offsetY / 126) ** 2;
           if (reach <= 0) continue;
           // A softer wake follows the retreating tips. Taper at the centre seam
           // so a flake crossing it keeps its momentum after contact.
           const kick = wind.foldForce * travel * (step / wind.sampleMs) * reach ** 2 * (1.75 + 2.75 * depth) * (closing ? .85 : 1);
-          const along = kick * (closing ? Math.tanh(offsetX / 65) : Math.sign(offsetX));
+          const along = side ? 2 * side * kick : kick * (closing ? Math.tanh(offsetX / 65) : Math.sign(offsetX));
           const across = kick * offsetY / 172;
           vx += along * dx - across * axisY;
           vy += along * axisY + across * dx;
         }
       }
-      x += vx * step / 1000;
+      if (wind.orbit) {
+        const rx = x - wind.orbit.x, ry = y - wind.orbit.y;
+        const speed = fall / Math.max(1, Math.hypot(rx, ry));
+        flowX = -ry * speed;
+        flowY = rx * speed;
+      }
+      x += (flowX + vx) * step / 1000;
       const before = y + foot;
-      y += (fall + vy) * step / 1000;
+      y += (flowY + vy) * step / 1000;
       // Catch only a downward crossing of a real, exposed section of red line.
       if (liftedFrom && before > liftedFrom.y + 4) liftedFrom = undefined;
       if (age > 500 && life - age > 1100 && air < 180) {
@@ -164,7 +205,7 @@ function windFlake(node: Element, i: number, width: number, height: number, star
       }
     }
     const dt = resting ? 0 : (ms - time) / 1000;
-    const px = x + vx * dt, py = y + (fall + vy) * dt;
+    const px = x + (flowX + vx) * dt, py = y + (flowY + vy) * dt;
     const fade = Math.max(0, Math.min(1, age / 720, (life - age) / 850, (height / 2 - Math.abs(py)) / 60));
     set(node, 'transform', 'translate(' + px.toFixed(1) + ' ' + py.toFixed(1) + ')');
     set(node, 'opacity', (fade * (.57 + depth * .41)).toFixed(2));

@@ -69,6 +69,7 @@ export function curvedWindow(curve: Curve, anchor: number, halfWidth: number, ha
 const arcStart = -Math.PI * .69, arcEnd = -.015;
 export const arcSweep = arcEnd - arcStart;
 const ANCHORS = [.28, .72, .43, .84, .20, .59, .38, .78, .51];
+export const arcCenter = (width: number, height: number) => ({ x: -width * .42, y: height + 790 });
 export function createCurveField(study: CurveStudy, width: number, height: number): CurveLane[] {
   const curves: Curve[] = [];
   if (study === 'wave') {
@@ -80,8 +81,7 @@ export function createCurveField(study: CurveStudy, width: number, height: numbe
       }, 500));
     }
   } else {
-    const cx = study === 'arc' ? -width * .42 : -260;
-    const cy = study === 'arc' ? height + 790 : height * .43;
+    const { x: cx, y: cy } = study === 'arc' ? arcCenter(width, height) : { x: -260, y: height * .43 };
     const start = study === 'arc' ? arcStart : -Math.PI * .56;
     const end = study === 'arc' ? arcEnd : Math.PI * .56;
     const maximum = Math.max(...[[0, 0], [width, 0], [0, height], [width, height]].map(([x, y]) => Math.hypot(x - cx, y - cy))) + 130;
