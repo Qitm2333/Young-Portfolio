@@ -16,8 +16,8 @@ export const studies = [
   { id: 'lights', number: '02', zh: '一串灯', en: 'In a blink' },
   { id: 'wish', number: '03', zh: '小小心愿', en: 'A little wish' },
   { id: 'code', number: '04-1', zh: '星火', en: 'Sparkler' },
-  { id: 'overprint', number: '04-1.5', zh: '套印', en: 'Overprint' },
   { id: 'print', number: '04-2', zh: '礼笺', en: 'Gift note' },
+  { id: 'overprint', number: '05', zh: '套印', en: 'Overprint' },
 ] as const;
 export const obsoleted = [
   { id: 'town', number: '01-3', zh: '沿街', en: 'Main St.' },

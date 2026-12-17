@@ -9,7 +9,7 @@ export const strands = [
   ['shh', 'hear', 'the bells', 'a soft ring', '(˶>﹏<˶) snow!', 'a single candle', 'a wish for us all', '(っ˘ᵕ˘)っ welcome home', '& a very merry Christmas'],
 ];
 // A single inset word gives the short lines room, as in the paper wish tree.
-const nightStrands = [
+export const nightStrands = [
   ['oh', 'look', 'a gift', '< open >', '(っ˘ᵕ˘)っ ♡', 'warm socks,', 'a cup of cocoa', '(˶>﹏<˶) for you!', 'and a hug from me'],
   ['a', 'star', 'a wish', '< hush >', '(づ◡‿◡)づ ♡', 'eyes closed,', 'count to three', '(っ˘ᵕ˘)っ now look!', 'snow everywhere! ✧'],
   ['oh', 'hear', 'a bell', 'then two', '(˶>﹏<˶) ♡', '< jingle >', 'down the lane', '(っ˘ᵕ˘)っ come in', 'we saved a seat ♡'],
@@ -47,12 +47,12 @@ const motions: Record<number, FaceEntry['motion'][]> = {
   4: ['wave', 'wave', 'bounce'],
   7: ['dash', 'wave', 'wave'],
 };
-function Verse({ line, row, index }: { line: string; row: number; index: number }) {
+export function Verse({ line, row, index, emphasis }: { line: string; row: number; index: number; emphasis?: string }) {
   const parts = line.split(' ');
   const face = parts.find(word => word.includes('('));
   const words = parts.map((word, i) => word === face || word === '<' || word === '>' ? -1 : i).filter(i => i >= 0);
-  const focus = words[Math.round((words.length - 1) * (.5 + .5 * Math.sin(row * 1.35)))];
-  const motion = motions[row]?.[index];
+  const focus = emphasis ? parts.indexOf(emphasis) : words[Math.round((words.length - 1) * (.5 + .5 * Math.sin(row * 1.35)))];
+  const motion = motions[row]?.[index] ?? 'wave';
   return <g className="verse">
     <text dominantBaseline="central" textAnchor="middle">{parts.map((word, i) => {
       const tone = word === face ? 'expression slot' : i === focus ? (row % 3 === 0 ? 'glint' : 'lit-word') : '';
@@ -198,6 +198,8 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number, pr
   const trunk = stage.querySelector('.tree-trunk');
   const groups = Array.from(stage.querySelectorAll<SVGGElement>('.strands .column-row'));
   const rows = groups.map((row, i) => {
+    // Read the print's local axis once, before any of the moving type is positioned.
+    const axis = row.transform.baseVal.consolidate()!.matrix;
     const faces = Array.from(row.querySelectorAll<SVGGElement>('.verse'), prepareFace);
     const fold = row.querySelector<SVGGElement>('.fold')!;
     const text = fold.querySelector('.fold-content')!;
@@ -209,6 +211,7 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number, pr
     const arm = rule?.querySelector('.rule-arm');
     const tag = row.querySelector<SVGTextElement>('.gift-tag');
     const inset = tag ? tag.getComputedTextLength() + 16 : 0;
+    const accents = row.querySelectorAll('.letter-voice');
     const draw = (time: number, still: boolean, wish: number) => {
       if (footerLight) {
         // The clip briefly opens again as the brackets rotate. Fade the copy
@@ -223,6 +226,7 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number, pr
         set(pair, 'stroke', tint > 0
           ? 'color-mix(in srgb, var(--fold-gold) ' + (tint * 100).toFixed(1) + '%, currentColor)'
           : 'currentColor');
+        accents.forEach(node => set(node, 'opacity', (.46 + .54 * lit).toFixed(2)));
         const level = (lit * 100).toFixed(0) + '%';
         if (fold.style.getPropertyValue('--lit-level') !== level) {
           fold.style.setProperty('--lit-level', level);
@@ -236,17 +240,20 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number, pr
       if (arm) set(arm, 'd', 'M' + (edge + inset) + ' 0H750');
 
     };
-    return { draw, timing: frame.timing };
+    const ribbon = rule ? rules.find(r => r.row === i)?.side : undefined;
+    return { draw, timing: frame.timing, axis, ribbon, doubleRibbon: row.classList.contains('parcel-knot') };
   });
   // Only the first outward and inward strokes move air, not the spring rebound.
+  // A parcel opens from its knot; a wreath travels clockwise. Follow actual cues, not DOM order.
+  const ordered = [...rows].sort((a, b) => a.timing[0].open - b.timing[0].open);
+  const firstRow = ordered[0], lastRow = ordered[ordered.length - 1];
   const sampleMs = 20;
   const wind = {
     period, sampleMs, chargeMs, starWind: !printInks, foldForce: printInks ? 2 : 1,
-    launch: rows[0].timing[0].open - 52,
-    closes: rows[0].timing.map(row => row.close),
-    branches: footerLight ? rows.map(({ timing }, i) => ({
-      y: (i - treeRadius) * pitch,
-      ribbon: rules.find(rule => rule.row === i)?.side,
+    launch: firstRow.timing[0].open - 52,
+    closes: firstRow.timing.map(row => row.close),
+    branches: footerLight ? rows.map(({ timing, axis, ribbon, doubleRibbon }) => ({
+      x: axis.e, y: axis.f, dx: axis.a, dy: axis.b, ribbon, doubleRibbon,
       strokes: timing.map(({ open, peak, close, contact, edgeAt }) => {
         const edge = Array.from({ length: Math.ceil(peak / sampleMs) + 1 },
           (_, j) => edgeAt('open', Math.min(peak, j * sampleMs)));
@@ -265,8 +272,8 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number, pr
     rows.forEach(row => row.draw(time, still, wish));
     if (!footerLight) return;
     const age = time % period;
-    const coastAt = rows[0].timing[wish].close;
-    const last = rows[rows.length - 1].timing[wish];
+    const coastAt = firstRow.timing[wish].close;
+    const last = lastRow.timing[wish];
     const greetingAt = last.open + stagger;
     const elapsed = age - wind.launch;
     const fade = 1 - ramp(age - coastAt, starFall);

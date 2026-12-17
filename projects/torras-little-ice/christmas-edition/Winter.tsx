@@ -21,7 +21,7 @@ type StarWind = {
   starWind: boolean;
   foldForce: number;
   period: number; launch: number; chargeMs: number; closes: number[]; sampleMs: number;
-  branches: { y: number; ribbon?: number; strokes: { rest: number; open: number; edge: number[]; close: number; inward: number[] }[] }[];
+  branches: { x: number; y: number; dx: number; dy: number; ribbon?: number; doubleRibbon: boolean; strokes: { rest: number; open: number; edge: number[]; close: number; inward: number[] }[] }[];
 };
 
 // Keep simulation time separate from the flake's lifetime. A flake sitting on
@@ -115,8 +115,6 @@ function windFlake(node: Element, i: number, width: number, height: number, star
         const cycle = cycleIndex;
         const phase = local;
         for (const branch of wind.branches) {
-          const offsetY = y - branch.y;
-          if (Math.abs(offsetY) >= 126) continue;
           const stroke = branch.strokes[cycle % branch.strokes.length];
           const closing = phase >= stroke.close;
           const edge = closing ? stroke.inward : stroke.edge;
@@ -124,14 +122,22 @@ function windFlake(node: Element, i: number, width: number, height: number, star
           if (j < 0 || j + 1 >= edge.length) continue;
           const travel = edge[j + 1] - edge[j];
           if (closing ? travel >= 0 : travel <= 0) continue;
-          const gap = Math.abs(x) - (edge[j] + travel / 2);
+          // Rotate the flake into the fold's frame; the two tips travel along its local x axis.
+          const { dx, dy: axisY } = branch;
+          const scale2 = dx * dx + axisY * axisY;
+          const offsetY = ((y - branch.y) * dx - (x - branch.x) * axisY) / scale2;
+          if (Math.abs(offsetY) >= 126) continue;
+          const offsetX = ((x - branch.x) * dx + (y - branch.y) * axisY) / scale2;
+          const gap = Math.abs(offsetX) - (edge[j] + travel / 2);
           const reach = 1 - (gap / (closing ? 270 : 216)) ** 2 - (offsetY / 126) ** 2;
           if (reach <= 0) continue;
           // A softer wake follows the retreating tips. Taper at the centre seam
           // so a flake crossing it keeps its momentum after contact.
           const kick = wind.foldForce * travel * (step / wind.sampleMs) * reach ** 2 * (1.75 + 2.75 * depth) * (closing ? .85 : 1);
-          vx += kick * (closing ? Math.tanh(x / 65) : Math.sign(x));
-          vy += kick * offsetY / 172;
+          const along = kick * (closing ? Math.tanh(offsetX / 65) : Math.sign(offsetX));
+          const across = kick * offsetY / 172;
+          vx += along * dx - across * axisY;
+          vy += along * axisY + across * dx;
         }
       }
       x += vx * step / 1000;
@@ -141,8 +147,8 @@ function windFlake(node: Element, i: number, width: number, height: number, star
       if (liftedFrom && before > liftedFrom.y + 4) liftedFrom = undefined;
       if (age > 500 && life - age > 1100 && air < 180) {
         for (const branch of wind.branches) {
-          if (!branch.ribbon || branch === liftedFrom || before >= branch.y || y + foot < branch.y) continue;
-          const along = x * branch.ribbon;
+          if ((!branch.ribbon && !branch.doubleRibbon) || branch === liftedFrom || before >= branch.y || y + foot < branch.y) continue;
+          const along = branch.doubleRibbon ? Math.abs(x) : x * branch.ribbon!;
           const stroke = branch.strokes[cycleIndex % branch.strokes.length];
           if ((local >= stroke.open && local < stroke.open + stroke.edge.length * wind.sampleMs) ||
               (local >= stroke.close && local < stroke.close + stroke.inward.length * wind.sampleMs)) continue;

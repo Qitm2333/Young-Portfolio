@@ -326,3 +326,10 @@ body:has(.edition-capture[data-study=midnight]) { background: #111c40; }
   & .greeting, & .strands .verse { text-shadow: none; }
   & .strands :is(.lit-word, .glint) { stroke: currentColor; stroke-width: calc(.7 * var(--ink-width, 0)); }
 }
+
+.poster-options span { font: 300 12px 'Weekday Mono', monospace; color: var(--edition-accent); }
+.poster-options [aria-pressed=true] span { color: var(--lit); }
+.poster-letter .letter-voice { fill: var(--edition-ink); stroke: var(--edition-ink); stroke-width: .45; }
+.festive[data-study=overprint] .poster-parcel .column-row:nth-child(odd):not(.parcel-knot) .verse :is(.glint, .lit-word) { --lamp: var(--edition-accent); }
+.wreath-copy { fill: var(--edition-accent); font: 300 29px 'Weekday Mono', monospace; }
+.festive[data-study=overprint] .ring-word:nth-child(even) .verse :is(.glint, .lit-word) { --lamp: var(--edition-accent); }
