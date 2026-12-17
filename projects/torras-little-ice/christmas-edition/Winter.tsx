@@ -18,7 +18,7 @@ export function Snow({ count = 56 }: { count?: number }) {
 }
 
 type StarWind = {
-  period: number; closes: number[]; sampleMs: number;
+  period: number; launch: number; chargeMs: number; closes: number[]; sampleMs: number;
   branches: { y: number; ribbon?: number; strokes: { rest: number; open: number; edge: number[]; close: number; inward: number[] }[] }[];
 };
 
@@ -65,17 +65,23 @@ function windFlake(node: Element, i: number, width: number, height: number, star
       const local = Math.max(time, 0) % wind.period;
       const dy = y - starY;
       const radius = Math.hypot(x, dy);
-      const wave = time - radius * .88;
+      const wave = time - wind.launch - radius * .88;
       let air = 0;
       if (wave > 0 && radius < 920) {
         const cycle = Math.floor(wave / wind.period);
         const phase = wave - cycle * wind.period;
-        const close = wind.closes[cycle % wind.closes.length];
+        const close = wind.closes[cycle % wind.closes.length] - wind.launch;
         const release = Math.max(0, Math.min(1, (phase - close) / 780));
-        const rise = Math.min(1, phase / 225);
-        const burst = 1 + 3.8 * Math.exp(-((phase - 290) ** 2) / 59000);
+        const rise = Math.min(1, phase / 95);
+        const burst = 1 + 3.8 * Math.exp(-((phase - 160) ** 2) / 59000);
         const gust = 1 + .19 * Math.sin(phase / 290 + i * .18);
         air = (80 + 215 * depth) * (1 - (radius / 920) ** 2) ** 2 * rise * (1 - release) * burst * gust;
+      }
+      // A short local intake precedes the travelling wave. Keep the resulting
+      // velocity so snow coasts through the change of direction.
+      const untilLaunch = wind.launch - local;
+      if (time >= 0 && radius < 245 && untilLaunch > 0 && untilLaunch < wind.chargeMs) {
+        air -= (280 + 440 * depth) * (1 - radius / 245) * Math.sin(Math.PI * untilLaunch / wind.chargeMs);
       }
       if (resting) {
         // Only a strong local gust or a moving section of this ribbon can lift it.
@@ -189,8 +195,6 @@ export function Sparkler() {
       <filter id="glow-far" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="13" /></filter>
     </defs>
     <g className="star-light">
-      {/* The gold asterisk stays on the page when its light goes out. */}
-      <text className="star-base" y="32" fill="var(--glint)">*</text>
       <g className="star-radiance">
         <g className="frost-rays" fill="var(--glint)">
           {range(10).map(i => <path key={i} transform={`rotate(${i * 36})`} d={i % 5 === 0 ? 'M-1 -33L0 -54L1 -33Z' : 'M-1 -34L0 -82L1 -34Z'} />)}
@@ -200,7 +204,10 @@ export function Sparkler() {
         <circle className="opening-halo" r="66" opacity="0" fill="url(#starlight)" />
         <text y="32" fill="var(--lit)" filter="url(#glow-far)" opacity=".86">*</text>
         <text y="32" fill="var(--glint)" filter="url(#glow-near)" opacity=".68">*</text>
-        <text className="star-core" y="32" fill="var(--glint)">*</text>
+      </g>
+      <g className="star-glyph">
+        <text className="star-base" y="32" fill="var(--glint)">*</text>
+        <text className="star-core" y="32" opacity="0" fill="var(--glint)">*</text>
       </g>
     </g>
     <g className="sparks">{range(23).map(i => <text key={i} fontSize={11 + noise(i+9) * 15}

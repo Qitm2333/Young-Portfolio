@@ -136,6 +136,21 @@ const ramp = (ms: number, duration: number) => {
   return u * u * (3 - 2 * u);
 };
 const starRise = 800, starFall = 900;
+const chargeMs = 240;
+
+// Lead the first fold by just enough for the expanding star to cross its resting size.
+function starPose(elapsed: number, fade: number) {
+  const t = Math.max(0, elapsed);
+  const charge = ramp(elapsed + chargeMs, chargeMs);
+  const release = ramp(t, 105);
+  const shock = release * Math.exp(-Math.max(0, t - 105) / 175);
+  const ring = (t - 105) / 34;
+  const shimmer = (.018 * Math.sin(t / 42) + .012 * Math.sin(t / 23)) * ramp(t - 180, 380);
+  const scale = 1 + fade * (-.23 * charge + .38 * release + .30 * shock * Math.cos(ring) + shimmer);
+  const flex = fade * (.052 * shock * Math.sin(ring) + .4 * shimmer);
+  const turn = fade * (-2.2 * charge + 2.2 * release + 3 * shock * Math.cos(ring + .5) + 23 * shimmer);
+  return `rotate(${turn.toFixed(2)}) scale(${(scale + flex).toFixed(4)} ${(scale - flex).toFixed(4)})`;
+}
 const fadeMs = 360;
 const lampLevel = (age: number, on: number, off: number) =>
   ramp(age - on, fadeMs) * (1 - ramp(age - off, fadeMs));
@@ -143,7 +158,7 @@ const lampLevel = (age: number, on: number, off: number) =>
 // Reconstruct each flight from its launch time so seeking and looping give the same sky.
 function prepareSpark(node: Element, i: number, pitch: number) {
   const interval = 695 + i * 61 % 211;
-  const first = 90 + (i * 197 % 625);
+  const first = i < 8 ? i * 9 : 95 + (i * 197 % 590);
   return (age: number, close: number) => {
     const flight = Math.floor((age - first) / interval);
     const birth = first + flight * interval;
@@ -153,13 +168,14 @@ function prepareSpark(node: Element, i: number, pitch: number) {
     }
     const t = (age - birth) / interval;
     const angle = i * 2.39996 + .31 * Math.sin(i * 19 + flight * 3) + flight * 1.17;
-    const reach = 125 + (i * 47 + flight * 31) % 104;
+    const opening = flight === 0 && i < 8;
+    const reach = (125 + (i * 47 + flight * 31) % 104) * (opening ? 1.3 : 1);
     const r = reach * t * (1.36 - .36 * t);
     const x = Math.cos(angle) * r, y = Math.sin(angle) * r;
     // Fade flights aimed at the year or the first branch before they reach the type.
     const margin = y < 0 && pitch > 82 ? 108 : 37;
     const clear = 1 - ramp(Math.abs(y) - margin, 26) * (1 - ramp(Math.abs(x) - 55, 46));
-    const light = ramp(t, .13) * (1 - ramp(t - .46, .54)) * ramp(birth, 520);
+    const light = ramp(t, .13) * (1 - ramp(t - .46, .54));
     set(node, 'transform', 'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ')');
     set(node, 'opacity', (light * clear).toFixed(3));
   };
@@ -169,6 +185,8 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number) {
   const footerLight = stage.querySelector('.greeting-light .sign-off');
   const yearLight = stage.querySelector('.year-light');
   const crown = stage.querySelector('.star-light');
+  const glyph = crown?.querySelector('.star-glyph');
+  const core = crown?.querySelector('.star-core');
   const radiance = crown?.querySelector('.star-radiance');
   const halo = crown?.querySelector('.opening-halo');
   const aura = crown?.querySelector('.lit-aura');
@@ -218,7 +236,8 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number) {
   // Only the first outward and inward strokes move air, not the spring rebound.
   const sampleMs = 20;
   const wind = {
-    period, sampleMs, closes: rows[0].timing.map(row => row.close),
+    period, sampleMs, chargeMs, launch: rows[0].timing[0].open - 52,
+    closes: rows[0].timing.map(row => row.close),
     branches: footerLight ? rows.map(({ timing }, i) => ({
       y: (i - treeRadius) * pitch,
       ribbon: rules.find(rule => rule.row === i)?.side,
@@ -243,15 +262,26 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number) {
     const coastAt = rows[0].timing[wish].close;
     const last = rows[rows.length - 1].timing[wish];
     const greetingAt = last.open + stagger;
-    const energy = still ? 1 : ramp(age, starRise) * (1 - ramp(age - coastAt, starFall));
-    sparks.forEach(frame => frame(still ? 2800 : age, coastAt));
+    const elapsed = age - wind.launch;
+    const fade = 1 - ramp(age - coastAt, starFall);
+    const energy = still ? 1 : ramp(elapsed + chargeMs, starRise) * fade;
+    sparks.forEach(frame => frame(still ? 2800 : elapsed, coastAt - wind.launch));
     if (yearLight) set(yearLight, 'opacity', energy.toFixed(3));
-    if (radiance) set(radiance, 'opacity', energy.toFixed(3));
+    if (glyph) set(glyph, 'transform', still ? 'scale(1)' : starPose(elapsed, fade));
+    // Concentrate light in the type first. The halo trails the overshoot;
+    // neither it nor particles already in flight inherit the glyph's recoil.
+    const charge = ramp(elapsed + chargeMs, chargeMs);
+    const flash = charge * (1 - ramp(elapsed - 90, 450));
+    if (core) set(core, 'opacity', Math.max(energy, flash).toFixed(3));
+    if (radiance) {
+      const spread = 1 - .38 * charge * (1 - ramp(elapsed, 200));
+      set(radiance, 'transform', `scale(${still ? 1 : spread.toFixed(3)})`);
+      set(radiance, 'opacity', Math.max(energy, .65 * flash).toFixed(3));
+    }
     if (aura) set(aura, 'opacity', (.08 + .78 * energy).toFixed(2));
     if (halo) {
-      const spread = still ? 0 : ramp(age, 2150);
-      set(halo, 'r', (66 + 151 * spread).toFixed(1));
-      set(halo, 'opacity', (energy * (1 - ramp(age - 710, 1440))).toFixed(3));
+      set(halo, 'r', (36 + 181 * ramp(elapsed - 30, 720)).toFixed(1));
+      set(halo, 'opacity', still ? '0' : (ramp(elapsed, 135) * (1 - ramp(elapsed - 200, 1450))).toFixed(3));
     }
     const light = still ? 1 : lampLevel(age, greetingAt, last.close);
     if (trunk) set(trunk, 'stroke', 'color-mix(in srgb, var(--glint) ' + (light * 92).toFixed(0) + '%, currentColor)');
