@@ -97,11 +97,20 @@ const rules = [
   { row: 7, side: -1, label: '(*´꒳`*)' },
 ];
 // Match Make room's small color glyphs, which travel with the surrounding copy.
-function SeasonalCopy({ text }: { text: string }) {
+export function SeasonalCopy({ text, focus }: { text: string; focus?: string }) {
+  const at = focus ? text.indexOf(focus) : -1;
+  if (focus && at >= 0) return <>
+    <SeasonalCopy text={text.slice(0, at)} />
+    <tspan className="print-aside">{focus}</tspan>
+    <SeasonalCopy text={text.slice(at + focus.length)} />
+  </>;
   return <>{text.split(/(\p{Extended_Pictographic}\uFE0F?)/u).map((part, i) =>
     /\p{Extended_Pictographic}/u.test(part)
       ? <tspan key={i} className="column-copy-emoji">{part}</tspan> : part)}</>;
 }
+const treeAsides: Record<number, [string?, string?]> = {
+  1: [, 'a light'], 3: ['slows down'], 6: [, 'crumbs'], 8: ['still'],
+};
 const stagger = 165;
 export function Strands({ pitch, print }: { pitch: number; print: boolean }) {
   return <g className="strands">
@@ -122,7 +131,7 @@ export function Strands({ pitch, print }: { pitch: number; print: boolean }) {
             if (ribbon && !print) return null;
             return <g key={j} className={(j ? 'right' : 'left') + (j && i % 2 === 0 ? ' column-copy-italic' : '')}>
               <text textAnchor={j ? 'start' : 'end'} dominantBaseline="central" className={ribbon ? 'gift-tag' : undefined}>
-                <tspan className={ribbon ? undefined : `column-copy-tone-${i % 3 === 2 - j ? 1 : 0}`}>{ribbon ? rule.label : <SeasonalCopy text={text} />}</tspan>
+                <tspan className={ribbon ? undefined : `column-copy-tone-${i % 3 === 2 - j ? 1 : 0}`}>{ribbon ? rule.label : <SeasonalCopy text={text} focus={treeAsides[i]?.[j]} />}</tspan>
               </text>
             </g>;
           })}

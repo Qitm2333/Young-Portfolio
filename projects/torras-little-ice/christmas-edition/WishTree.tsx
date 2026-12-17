@@ -5,7 +5,7 @@ import { Fold, prepareFold, set } from './fold';
 import { Snow, Sparkler, snowClock } from './Winter';
 
 import { Overprint, type Layout } from './Overprint';
-import { Strands, nightClock, nightPeriod, treeRadius } from './Night';
+import { SeasonalCopy, Strands, nightClock, nightPeriod, treeRadius } from './Night';
 
 export const wishes = [
   ['we', 'wish', 'you a', '< merry >', 'christmas,', '✧(｡•ᴗ•｡)✧', 'warm hands,', 'a full table', '& time together.'],
@@ -24,6 +24,7 @@ const surroundings = [
   ['cookies cooling by the window', 'crumbs on the kitchen floor.'],
   ['outside, the street goes still', 'inside, we lose track of time.'],
 ];
+const marginAsides = ['softer', 'first snow', 'in the sky', 'one more', 'the bakery', 'listens'];
 const margins = [
   'the city sounds a little softer tonight. one by one the windows fill with light.',
   'somewhere between the last page and the first snow, december begins again.',
@@ -43,7 +44,7 @@ export function WishTree({ layout, night, print, overprint, landscape, paused, r
   const pitch = landscape ? 81 : 85;
   const extent = treeRadius + 1;
   const tree = layout === 'tree';
-  const starY = layout === 'wreath' || layout === 'advent' ? -pitch * 2 : -extent * pitch;
+  const starY = layout === 'wreath' ? -pitch * 2 : -extent * pitch;
   // The wide frame ends at row six. Portrait leaves a line of quiet copy on either side of the tree.
   const greetingRow = extent + (landscape ? 1 : 2);
   const draw = useRef<(time: number) => void>(() => {});
@@ -89,13 +90,13 @@ export function WishTree({ layout, night, print, overprint, landscape, paused, r
     <svg className="column-field" viewBox={[-width / 2, -height / 2, width, height].join(' ')}>
       <g className="column-side-copy column-margin-copy" aria-hidden="true">
         {margins.map((text, i) => night && Math.abs(i < 3 ? i - 8 : i + 3) === greetingRow ? null : <text key={i} x={-850 - (i % 3) * 107} y={(i < 3 ? i - 8 : i + 3) * pitch}
-          className={i % 2 ? 'column-copy-italic' : undefined} dominantBaseline="central"><tspan className="column-copy-tone-0">{text}</tspan></text>)}
+          className={i % 2 ? 'column-copy-italic' : undefined} dominantBaseline="central"><tspan className="column-copy-tone-0"><SeasonalCopy text={text} focus={overprint ? marginAsides[i] : undefined} /></tspan></text>)}
       </g>
       {[[-5, 'on this quiet night, make a', 'wish before the sky clears.'],
         [5, 'all the way back, right here', 'at home, where the light is.'],
         ...(night ? [[-greetingRow, 'a little light left on', 'for you, all through winter.'],
           [greetingRow, 'from all of us to you,', 'and all our love, from here.']] : [])].map(([n,left,right]) =>
-          (!tree && layout !== 'advent' && Math.abs(Number(n)) === 5) ? null : <g key={n} className="column-side-copy column-margin-copy" transform={'translate(0 ' + Number(n) * pitch + ')'} aria-hidden="true">
+          (!tree && Math.abs(Number(n)) === 5) ? null : <g key={n} className="column-side-copy column-margin-copy" transform={'translate(0 ' + Number(n) * pitch + ')'} aria-hidden="true">
             <text x={Number(n) === -greetingRow ? -88 : Number(n) === greetingRow ? -210 : -55} textAnchor="end" dominantBaseline="central"><tspan className="column-copy-tone-0">{left}</tspan></text>
             <text x={Number(n) === -greetingRow ? 88 : Number(n) === greetingRow ? 210 : 55} className="column-copy-italic" dominantBaseline="central"><tspan className="column-copy-tone-0">{right}</tspan></text>
           </g>)}
@@ -118,7 +119,7 @@ export function WishTree({ layout, night, print, overprint, landscape, paused, r
         onClick={next} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } }}>
         <circle r="67" fill="transparent" />
       </g>
-      {!tree ? <Overprint layout={layout} pitch={pitch} landscape={landscape} /> : night ? <Strands pitch={pitch} print={print} /> : surroundings.map(([left, right], i) => <g key={i} className={'column-row' + (i === 5 ? ' column-face' : '')}
+      {!tree ? <Overprint layout={layout} pitch={pitch} /> : night ? <Strands pitch={pitch} print={print} /> : surroundings.map(([left, right], i) => <g key={i} className={'column-row' + (i === 5 ? ' column-face' : '')}
         transform={`translate(0 ${(i - treeRadius) * pitch})`}>
         <Fold delay={180 + i * 135}>
           {wishes.map((lines, j) => <text key={j} className={i === 4 ? 'branch berry' : 'branch'}

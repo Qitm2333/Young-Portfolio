@@ -331,5 +331,36 @@ body:has(.edition-capture[data-study=midnight]) { background: #111c40; }
 .poster-options [aria-pressed=true] span { color: var(--lit); }
 .poster-letter .letter-voice { fill: var(--edition-ink); stroke: var(--edition-ink); stroke-width: .45; }
 .festive[data-study=overprint] .poster-parcel .column-row:nth-child(odd):not(.parcel-knot) .verse :is(.glint, .lit-word) { --lamp: var(--edition-accent); }
-.wreath-copy { fill: var(--edition-accent); font: 300 29px 'Weekday Mono', monospace; }
 .festive[data-study=overprint] .ring-word:nth-child(even) .verse :is(.glint, .lit-word) { --lamp: var(--edition-accent); }
+
+.arc-copy + .paper-print { position:relative; }
+.paper-print .drift {
+  & text { font: 100 48px 'Edition Thin', monospace; fill: color-mix(in srgb, var(--edition-ink) 18%, var(--edition-paper)); letter-spacing: -.065em; white-space: pre; }
+  & .fold text { font: 300 48px 'Weekday Mono', monospace; fill: var(--edition-accent); letter-spacing: -.06em; }
+  & .red-type text { fill: var(--lit); }
+  & .thread { stroke: var(--gift-red); stroke-width: 2.3; fill: none; }
+}
+
+.arc-copy { will-change:transform; position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.holiday-code { position:relative; width:100%; height:100%; color:var(--edition-ink); }
+.holiday-code .weekday-paper { line-height:85px; white-space:pre; }
+.holiday-code .code-interlude { position:absolute; top:602px; left:-60px; }
+.holiday-code .code-end { position:absolute; bottom:0; left:84px; }
+.holiday-code.format-landscape .code-interlude { top:495px; left:0; }
+.holiday-code .tiny-tree { display:flex; align-items:center; padding-left:235px; height:85px; }
+.holiday-code .code-fold { overflow:visible; flex:none; color:var(--edition-accent); }
+.holiday-code .tiny-tree .code-fold { opacity:.52; }
+.holiday-code .code-keyword, .holiday-code .code-value { font:300 48px 'Weekday Mono', monospace; color:var(--edition-accent); }
+.holiday-code .code-value { color:var(--lit); }
+.holiday-code .weekday-mood-line .code-fold text { fill:var(--edition-ink); }
+@media(max-width:540px) { .poster-options button { flex-direction:column; gap:0; } }
+
+/* Keep the emphasis on the text run itself so it travels with the fold. */
+.festive[data-study=overprint] .print-aside {
+  font-family: inherit;
+  font-weight: inherit;
+  color: color-mix(in srgb, var(--edition-ink) var(--aside-level, 33%), var(--edition-paper));
+  fill: currentColor;
+}
+.festive[data-study=overprint] .column-margin-copy { --aside-level: 21%; }
+.poster-letter, .poster-parcel, .holiday-code { --aside-level: 29%; }
