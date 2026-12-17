@@ -156,7 +156,7 @@ function App() {
       <article className="motion-frame motion-plate" aria-label={overprint ? posterLabel(layout.id, wish) : isWish ? (night ? strands : wishes)[wish].join(' ') : selected[lang]}>
         {ready && !isWish && <Study id={selected.id} key={scene.revision} landscape={landscape} paused={paused} reduced={reduced} seek={scene.time} trainScene={trainScene.id} />}
         {ready && isWish && (overprint && isPaper(layout.id) ? <PaperPrint key={scene.revision} layout={layout.id} landscape={landscape}
-          paused={paused} reduced={reduced} seek={scene.time} onWish={setWish} /> : <WishTree layout={overprint ? layout.id : 'tree'} night={night} print={print} overprint={overprint} key={scene.revision} landscape={landscape} paused={paused} reduced={reduced}
+          paused={paused} reduced={reduced} seek={scene.time} onWish={setWish} next={next} label={nextLabel} /> : <WishTree layout={overprint ? layout.id : 'tree'} night={night} print={print} overprint={overprint} key={scene.revision} landscape={landscape} paused={paused} reduced={reduced}
           seek={scene.time} onWish={setWish} next={next} label={nextLabel} />)}
       </article>
       {train && !capture && <div className="sky-options" role="group" aria-label={zh ? '天空' : 'Sky'}>

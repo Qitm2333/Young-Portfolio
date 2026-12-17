@@ -5,7 +5,6 @@ import { nightStrands, SeasonalCopy, Verse } from './Night';
 export const layouts = [
   { id: 'tree', key: 'A', en: 'Tree', zh: '圣诞树' },
   { id: 'letter', key: 'B', en: 'Letter', zh: '一封信' },
-  { id: 'parcel', key: 'C', en: 'Parcel', zh: '礼盒' },
   { id: 'wreath', key: 'D', en: 'Wreath', zh: '花环' },
   ...paperLayouts,
 ] as const;
@@ -24,17 +23,6 @@ const letter: [number, string, Wishes, string][] = [
   [0, 'Stay', ['a little longer', 'until morning', 'for one song'], 'this time.'],
   [130, 'With', ['love', 'all my love', 'love, always'], '— me.'],
 ];
-const parcel: Wishes[] = [
-  ['two warm', 'a little', 'one last'], ['mittens', 'starlight', 'snowfall'],
-  ['a folded', 'a pocket', 'a pair of'], ['letter', 'of bells', 'skates'],
-  ['one red', 'a paper', 'a small'], ['ribbon', 'snowflake', 'compass'],
-  ['a secret', 'a tiny', 'a quiet'], ['(˶>﹏<˶)', '(っ˘ᵕ˘)っ', '(づ◡‿◡)づ'],
-  ['the last', 'a little', 'the first'], ['cookie', 'sunshine', 'footprint'],
-  ['a jar of', 'a string', 'a pinch'], ['stardust', 'of lights', 'of frost'],
-  ['a bit of', 'a cup of', 'a little'], ['midnight', 'cocoa', 'magic'],
-  ['and one', 'and one', 'and one'], ['more hug', 'more wish', 'more kiss'],
-];
-const knot: Wishes = ['for you', 'from me', 'with love'];
 const wreath: Wishes[] = [
   ['one', 'ring', 'soft'], ['star', 'out', 'snow'], ['two', 'the', 'warm'], ['bells', 'old', 'hands'],
   ['three', 'ring', 'cold'], ['winks', 'in', 'nose'], ['four', 'the', 'red'], ['hugs', 'new', 'cheeks'],
@@ -47,7 +35,6 @@ export function posterLabel(layout: Layout, i: number) {
   if (isPaper(layout)) return paperLabel(layout, i);
   if (layout === 'tree') return nightStrands[i].join(' ');
   if (layout === 'letter') return letter.map(([, l, words, r]) => [l, words[i], r].join(' ')).join(' ');
-  if (layout === 'parcel') return [knot, ...parcel].map(words => words[i]).join(' ');
   return [...wreath, ...centre].map(words => words[i]).join(' ');
 }
 
@@ -65,7 +52,6 @@ function Cross({ x, y }: { x: number; y: number }) {
 // Read the asides from the edge nearest the fold, on alternate sides.
 const letterLeft: Record<number, string> = { 2: 'window', 7: 'radio' };
 const letterRight: Record<number, string> = { 0: 'late', 5: 'first snow' };
-const parcelAsides: Record<number, string> = { 2: 'window', 5: 'waiting', 10: 'handwriting', 13: 'late' };
 const marginalia = [
   'the first snow of december', 'a name in familiar handwriting', 'a soft knock at the window',
   'somewhere the kettle sings', 'late on christmas eve', 'waiting at the station',
@@ -91,32 +77,6 @@ function Letter({ pitch }: { pitch: number }) {
   </>;
 }
 
-function Parcel({ pitch }: { pitch: number }) {
-  return <>
-    <g className="column-row parcel-knot" transform="translate(0 0)">
-      <Insert words={knot} row={0} order={0} gift />
-      <g className="column-side-copy">
-        <g className="left"><text textAnchor="end" dominantBaseline="central"><tspan className="column-copy-tone-0">under the tree, </tspan><tspan className="letter-voice">a little gift</tspan></text></g>
-        <g className="right column-copy-italic"><text dominantBaseline="central"><tspan className="letter-voice">tonight.</tspan><tspan className="column-copy-tone-0"> sent with love</tspan></text></g>
-      </g>
-    </g>
-    {parcel.map((words, i) => {
-      const side = i % 2 ? 1 : -1;
-      const line = Math.floor(i/2);
-      const y = line < 4 ? line - 4 : line - 3;
-      const order = Math.abs(y) * 1.55 + (side * y > 0 ? 0 : .7);
-      return <g key={i} className="column-row" transform={`translate(${side * 197} ${y * pitch})`}>
-        <Insert words={words} row={i} order={order} gift />
-        <g className="column-side-copy"><g className={side < 0 ? 'left' : 'right column-copy-italic'}>
-          <text dominantBaseline="central" textAnchor={side < 0 ? 'end' : 'start'}>
-            <tspan className="column-copy-tone-0"><SeasonalCopy text={marginalia[i%9]} focus={parcelAsides[i]} /></tspan>
-          </text>
-        </g></g>
-      </g>;
-    })}
-  </>;
-}
-
 function Wreath({ pitch }: { pitch: number }) {
   const radius = pitch * 4.18;
   const outer = radius + 34;
@@ -139,6 +99,6 @@ function Wreath({ pitch }: { pitch: number }) {
 
 export function Overprint({ layout, pitch }: { layout: Exclude<Layout, 'tree'>; pitch: number }) {
   return <g className={'strands poster-' + layout}>
-    {layout === 'letter' ? <Letter pitch={pitch} /> : layout === 'parcel' ? <Parcel pitch={pitch} /> : <Wreath pitch={pitch} />}
+    {layout === 'letter' ? <Letter pitch={pitch} /> : <Wreath pitch={pitch} />}
   </g>;
 }

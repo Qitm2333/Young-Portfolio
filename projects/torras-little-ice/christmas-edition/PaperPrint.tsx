@@ -1,9 +1,8 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { CodeLine } from '../motion-edition/WeekdayField';
-import { useLayoutEffect, useRef } from 'react';
 import { useArtClock } from '../inline-notes/useArtClock';
 import { Fold, prepareFold, set } from './fold';
-import { nightPeriod } from './Night';
+import { nightPeriod, lampLevel, printCrown } from './Night';
 import { Snow, snowClock } from './Winter';
 
 export const paperLayouts = [
@@ -49,38 +48,31 @@ const scenes = [
 type Scene = typeof scenes[number];
 function HolidayCode({ wide, index }: { wide: boolean; index: number }) {
   const scene = scenes[index];
-  const output = (field: 'mood' | 'gift' | 'snow', delay: number) => <svg className="code-fold" width="66" height="80">
+  const output = (field: 'mood' | 'gift' | 'snow', delay: number) => <svg className="code-fold" data-output={field} width="66" height="80">
     <g transform="translate(33 40)"><Token words={scenes.map(day => field === 'snow' ? '❄' : day[field])} delay={delay} red={false} /></g>
   </svg>;
   const assign = (key: string, value: keyof Scene, italic = false) => <>
     <span className="weekday-field-name">{key}</span><span className="weekday-assignment"> = </span>
-    <span className={italic ? 'weekday-plans' : 'code-value'}>"{scene[value]}"</span><span className="weekday-syntax">;</span>
+    <span className={'scene-variable ' + (italic ? 'weekday-plans' : 'code-value')}>"{scene[value]}"</span><span className="weekday-syntax">;</span>
   </>;
   const w = wide ? 1440 : 1080, h = wide ? 1080 : 1440;
   return <foreignObject x={-w/2} y={-h/2} width={w} height={h}>
     <div className={'holiday-code is-weekdays' + (wide ? ' format-landscape' : '')}>
       <div className="weekday-paper weekday-program">
-        {!wide && <div>{' // a little light left on for you; winter.begin();'}</div>}
-        <div>{' days = [ "DEC 24", "DEC 25", "DEC 26" ]; // home'}</div>
-        <div className="code-interlude">
-          {!wide && <div>{'if (snow.falls) { listen(); } // a quiet night'}</div>}
-          <div className="tiny-tree">{'snow += '}{output('snow', 760)}{' ;  // one flake at a time'}</div>
-          {!wide && <div>{'// all is calm; all is bright; lights.dim();'}</div>}
-        </div>
-        {!wide && <div className="code-end">{'// merry Christmas   return home;  // with love'}<br />{'wait.until(morning);  // the rest can wait'}</div>}
+        <div className="tiny-tree"><span>{'// snow += '}</span>{output('snow', 560)}<span>{';  // one flake at a time'}</span></div>
       </div>
       <div className="weekday-primary weekday-program">
-        <CodeLine before="return;" after="// 23:58"><span className="code-keyword">if</span>{' ('}<span className="weekday-today">today</span>{' === '}<span className="code-value">"{scene.day}"</span>{') {'}</CodeLine>
+        <CodeLine before="return;" after="// 23:58"><span className="code-keyword">if</span>{' ('}<span className="weekday-today">today</span>{' === '}<span className="scene-variable code-value">"{scene.day}"</span>{') {'}</CodeLine>
         <CodeLine className="weekday-indent" before="glow();" after={<>// by the <em className="print-aside">window</em></>}>{assign('lights', 'light')}</CodeLine>
         <CodeLine className="weekday-indent weekday-plan-line" before="// later" after="// no rush">{assign('plans', 'plan', true)}</CodeLine>
-        <CodeLine className="weekday-indent weekday-mood-line" before="status = idle;" after="// trying to stay awake"><span className="weekday-field-name">mood</span>{' = '}{output('mood', 80)};</CodeLine>
+        <CodeLine className="weekday-indent weekday-mood-line" before="status = idle;" after="// trying to stay awake"><span className="weekday-field-name">mood</span>{' = '}{output('mood', 0)};</CodeLine>
         <CodeLine before="next();" after="// all through the house, not a sound">{'}'}</CodeLine>
       </div>
       <div className="weekday-reply weekday-program">
         <CodeLine before={<>// a little <em className="print-aside">closer</em>, a little warmer</>} after="next();"><span className="code-keyword">else</span>{' {'}</CodeLine>
         <CodeLine before="the lights are still on; the snow settles;" after="// shh">{assign('time', 'time')}</CodeLine>
-        <CodeLine before="// in familiar handwriting" after="// dear"><span className="weekday-field-name">say</span>(<span className="weekday-take">"{scene.note}"</span>);</CodeLine>
-        <CodeLine before={<>a little something <span className="print-aside">under</span> the tree;</>} after="// xo"><span className="weekday-action">{scene.verb}</span>{output('gift', 370)};</CodeLine>
+        <CodeLine before="// in familiar handwriting" after="// dear"><span className="weekday-field-name">say</span>(<span className="scene-variable weekday-take">"{scene.note}"</span>);</CodeLine>
+        <CodeLine before={<>a little something <span className="print-aside">under</span> the tree;</>} after="// xo"><span className="scene-variable weekday-action">{scene.verb}</span>{output('gift', 1080)};</CodeLine>
         <CodeLine before="// and all the way home, it snowed" after="return;">{'}'}</CodeLine>
       </div>
     </div>
@@ -143,11 +135,16 @@ function curveInk(canvas: HTMLElement, root: HTMLElement, width: number, height:
   const faint = 'color-mix(in srgb, ' + dark + ' 18%, ' + style.getPropertyValue('--edition-paper').trim() + ')';
   const runs: (() => void)[] = [];
   const layers: { gap: number }[] = [];
+  const orbitLayers: HTMLDivElement[] = [];
   const scale = Math.min(2, Math.max(1, canvas.clientWidth * window.devicePixelRatio / width));
   const cells = root.querySelectorAll<SVGGElement>('.paper-line');
   notes.forEach(([, before, , after], i) => {
     const layer = { gap: 13 };
     layers.push(layer);
+    const orbitLayer = document.createElement('div');
+    Object.assign(orbitLayer.style, { position: 'absolute', inset: '0', transformOrigin: '50% 50%', willChange: 'transform' });
+    orbitLayers.push(orbitLayer);
+    canvas.appendChild(orbitLayer);
     if (cells[i].querySelector('.thread')) return;
     const m = cells[i].transform.baseVal.consolidate()!.matrix;
     const slant = i % 3 === 2;
@@ -188,7 +185,7 @@ function curveInk(canvas: HTMLElement, root: HTMLElement, width: number, height:
         transformOrigin: 100*origin/w + '% ' + 100*(radius+40)/h + '%',
         willChange: 'transform',
       });
-      canvas.appendChild(strip);
+      orbitLayer.appendChild(strip);
       const angle = Math.atan2(m.b, m.a);
       let last = NaN;
       runs.push(() => {
@@ -198,21 +195,66 @@ function curveInk(canvas: HTMLElement, root: HTMLElement, width: number, height:
       });
     }
   });
-  return { layers, draw(wave: number) {
-    canvas.style.transform = 'translate(' + 9400*wave/width + '%, ' + -4100*wave/height + '%)';
+  return { layers, draw(wave: number, angles: number[] = []) {
+    canvas.style.transform = 'translate(' + (1.5*wave).toFixed(2) + 'px, ' + (-1.0*wave).toFixed(2) + 'px)';
+    orbitLayers.forEach((layer, i) => { layer.style.transform = 'rotate(' + (angles[i] || 0) + 'rad)'; });
     runs.forEach(draw => draw());
   } };
 }
 
+function CodeFrame({ wide, next, label }: { wide: boolean; next: () => void; label: string }) {
+  const rule = wide ? 405 : 425;
+  const greeting = wide ? 486 : 595;
+  return <>
+    <g className="column-side-copy column-margin-copy" aria-hidden="true">
+      {!wide && <>
+        <text x="-640" y="-680" dominantBaseline="central">the city sounds a little softer tonight. one by one the windows light up.</text>
+        <text x="-680" y="-510" dominantBaseline="central">a little frost on the window, a little light left in the sky.</text>
+        <text x="-690" y="510" dominantBaseline="central" className="column-copy-italic">one more chair, one more plate, one more story by the fire.</text>
+        <text x="-720" y="680" dominantBaseline="central">and for a moment the whole house listens to the falling snow.</text>
+      </>}
+      <text x="-88" y={-greeting} textAnchor="end" dominantBaseline="central">a little light left on</text>
+      <text x="88" y={-greeting} className="column-copy-italic" dominantBaseline="central">for you, all through winter.</text>
+      <text x="-225" y={greeting} textAnchor="end" dominantBaseline="central">from all of us to you,</text>
+      <text x="225" y={greeting} className="column-copy-italic" dominantBaseline="central">and all our love, from here.</text>
+    </g>
+    <g className="greeting" textAnchor="middle" dominantBaseline="central">
+      <text className="greeting-year" y={-greeting}>2026</text>
+      <text className="sign-off" y={greeting}>Merry Christmas</text>
+    </g>
+    <g className="strands"><g className="print-rule">
+      <path d={`M-740 ${-rule}H-62 M62 ${-rule}H740 M-740 ${rule}H740`} />
+      {[-1,1].map(side => <path key={side} transform={`translate(${side * 478} ${side * rule})`} d="M-15 -15L15 15M-15 15L15 -15M0 -37V37" />)}
+    </g></g>
+    <g className="wish-star star-light" transform={'translate(0 ' + -rule + ')'} tabIndex={0} role="button" aria-label={label}
+      onClick={next} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } }}>
+      <g className="star-glyph"><text className="star-base" y="32" textAnchor="middle">*</text></g>
+      <circle r="52" fill="transparent" />
+    </g>
+  </>;
+}
+
 function paperClock(root: HTMLElement, layout: Paper, width: number, height: number) {
-  const drift = root.querySelector('.drift')!;
   const snow = snowClock(root, width, height, 0);
   const canvas = root.querySelector<HTMLElement>('.arc-copy');
   const ink = canvas && curveInk(canvas, root, width, height);
-  const outputs = Array.from(root.querySelectorAll('.code-fold'), svg => {
-    const paint = prepareFold(svg.querySelector<SVGGElement>('.fold')!, nightPeriod, 5050);
+  const greeting = root.querySelector<SVGGElement>('.greeting');
+  const star = root.querySelector('.star-glyph');
+  const outputs = Array.from(root.querySelectorAll<SVGSVGElement>('.code-fold'), svg => {
+    const paint = prepareFold(svg.querySelector<SVGGElement>('.fold')!, 5250, 250, { inertia: svg.dataset.output === 'snow' ? 'inline' : 'one-sided', selectionPeriod: nightPeriod });
     const anchor = svg.querySelector('g')!;
     return (t: number, still: boolean) => {
+      const age = t % nightPeriod;
+      const cue = paint.timing[Math.floor(t / nightPeriod) % scenes.length];
+      if (svg.dataset.output === 'mood' && star && greeting) {
+        const crown = printCrown(age - cue.open + 52, age - cue.close, still);
+        set(star, 'transform', crown.pose);
+        greeting.style.setProperty('--year-on', crown.energy.toFixed(3));
+      }
+      if (svg.dataset.output === 'gift' && greeting) {
+        const light = still ? 1 : lampLevel(age, cue.open + 165, cue.close);
+        greeting.style.setProperty('--footer-on', light.toFixed(3));
+      }
       const half = paint(t, still) + 12;
       set(svg, 'width', String(half * 2));
       set(anchor, 'transform', 'translate(' + half + ' 40)');
@@ -222,8 +264,11 @@ function paperClock(root: HTMLElement, layout: Paper, width: number, height: num
     const thread = group.querySelector('.thread path');
     const mid = thread ? (thread as SVGPathElement).getTotalLength() / 2 : 0;
     const fold = group.querySelector<SVGGElement>('.fold');
-    const paint = fold && prepareFold(fold, nightPeriod, 3150);
+    const paint = fold && prepareFold(fold, nightPeriod, 3150, { inertia: 'overprint' });
     return (t: number, still: boolean) => {
+      // Keep the printed composition and red orbit rails anchored. Only the
+      // cached type strips travel around the field, all in the same direction.
+      if (layout === 'current' && ink) ink.layers[i].gap = 13;
       const gap = paint ? paint(t, still) + 21 : 13;
       if (thread) set(thread, 'stroke-dasharray', [mid - gap, gap * 2, mid - gap, 0].join(' '));
       else if (ink) ink.layers[i].gap = gap;
@@ -233,18 +278,40 @@ function paperClock(root: HTMLElement, layout: Paper, width: number, height: num
     lines.forEach(draw => draw(time, still));
     if (layout === 'current') {
       const wave = still ? 0 : Math.sin(time * Math.PI * 2 / (nightPeriod * 3));
-      ink?.draw(wave);
-      set(drift, 'transform', 'translate(' + 94 * wave + ' ' + -41 * wave + ')');
+      const angles = lines.map((_, i) => still ? 0 : time * (.00027 + ((i * 7) % 5) * .00001));
+      ink?.draw(wave, angles);
+    }
+    if (layout === 'closer') {
+      const local = time % nightPeriod;
+      const progress = Math.max(0, Math.min(1, local / 620));
+      const mix = progress * progress * (3 - 2 * progress);
+      const outgoing = root.querySelector<HTMLElement>('.scene-layer-outgoing .holiday-code');
+      const incoming = root.querySelector<HTMLElement>('.scene-layer-incoming .holiday-code');
+      // Keep the page, margins and unchanged copy perfectly still. Only
+      // scene-dependent words receive the soft Gaussian hand-off.
+      if (outgoing) {
+        outgoing.querySelectorAll<HTMLElement>('.scene-variable, .code-fold:not([data-output=snow])').forEach(node => {
+          node.style.opacity = String(1 - mix);
+          node.style.filter = 'blur(' + (5 * mix).toFixed(2) + 'px)';
+        });
+      }
+      if (incoming) {
+        incoming.querySelectorAll<HTMLElement>('.scene-variable, .code-fold:not([data-output=snow])').forEach(node => {
+          node.style.opacity = String(mix);
+          node.style.filter = 'blur(' + (5 * (1 - mix)).toFixed(2) + 'px)';
+        });
+      }
     }
     outputs.forEach(draw => draw(time, still));
     snow(time);
   };
 }
 
-export function PaperPrint({ layout, landscape, paused, reduced, seek, onWish }: {
-  layout: Paper; landscape: boolean; paused: boolean; reduced: boolean; seek: number; onWish: (i: number) => void;
+export function PaperPrint({ layout, landscape, paused, reduced, seek, onWish, next, label }: {
+  layout: Paper; landscape: boolean; paused: boolean; reduced: boolean; seek: number; onWish: (i: number) => void; next: () => void; label: string;
 }) {
-  const [scene, setScene] = useState(Math.floor(seek / nightPeriod) % scenes.length);
+  const initialScene = Math.floor(seek / nightPeriod) % scenes.length;
+  const [scene, setScene] = useState({ from: initialScene, to: initialScene });
   const host = useRef<HTMLElement>(null);
   const width = landscape ? 1440 : 1080, height = landscape ? 1080 : 1440;
   const draw = useRef<(t: number) => void>(() => {});
@@ -253,13 +320,14 @@ export function PaperPrint({ layout, landscape, paused, reduced, seek, onWish }:
   useLayoutEffect(() => {
     const root = host.current!;
     const paint = paperClock(root, layout, width, height);
-    let previous = -1;
+    let previous = Math.floor(seek / nightPeriod) % scenes.length;
     draw.current = time => {
       root.dataset.time = String(time);
       const index = Math.floor(time / nightPeriod) % scenes.length;
       if (index !== previous) {
+        const from = previous;
         previous = index;
-        setScene(index);
+        setScene({ from, to: index });
         onWish(index);
       }
       paint(time, reduced);
@@ -269,11 +337,14 @@ export function PaperPrint({ layout, landscape, paused, reduced, seek, onWish }:
   return <section ref={host} className="edition-column">
     {layout === 'current' && <div aria-hidden="true" className="arc-copy" />}
     <svg className="column-field paper-print" viewBox={[-width/2, -height/2, width, height].join(' ')}>
-      <Snow count={38} />
-      <g className="drift">
-        {layout === 'closer' ? <HolidayCode index={scene} wide={landscape} /> :
-          notes.map((line, i) => <LineArt key={i} i={i} line={line} xScale={landscape ? 1.3 : 1}
-            y={(i - 10) * 98} />)}
+      <Snow count={layout === 'closer' ? 98 : 38} />
+      {layout === 'closer' && <CodeFrame wide={landscape} next={next} label={label} />}
+      <g className="drift" pointerEvents="none">
+        {layout === 'closer' ? <>
+          <g className="scene-layer-outgoing"><HolidayCode index={scene.from} wide={landscape} /></g>
+          <g className="scene-layer-incoming"><HolidayCode index={scene.to} wide={landscape} /></g>
+        </> : notes.map((line, i) => <LineArt key={i} i={i} line={line} xScale={landscape ? 1.3 : 1}
+          y={(i - 10) * 98} />)}
       </g>
     </svg>
   </section>;

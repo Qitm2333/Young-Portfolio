@@ -165,7 +165,7 @@ function starPose(elapsed: number, fade: number) {
   return `rotate(${turn.toFixed(2)}) scale(${(scale + flex).toFixed(4)} ${(scale - flex).toFixed(4)})`;
 }
 const fadeMs = 360;
-const lampLevel = (age: number, on: number, off: number) =>
+export const lampLevel = (age: number, on: number, off: number) =>
   ramp(age - on, fadeMs) * (1 - ramp(age - off, fadeMs));
 
 // Reconstruct each flight from its launch time so seeking and looping give the same sky.
@@ -194,6 +194,15 @@ function prepareSpark(node: Element, i: number, pitch: number) {
   };
 }
 
+export function printCrown(elapsed: number, closingAge: number, still: boolean) {
+  const fade = 1 - ramp(closingAge, starFall);
+  const scale = 1 + fade * (-.1 * ramp(elapsed + chargeMs, chargeMs) + .2 * ramp(elapsed, 175));
+  return {
+    pose: still ? 'scale(1)' : 'scale(' + scale.toFixed(3) + ')',
+    energy: still ? 1 : ramp(elapsed + chargeMs, starRise) * fade,
+  };
+}
+
 export function nightClock(stage: HTMLElement, period: number, pitch: number, printInks: boolean) {
   const footerLight = stage.querySelector('.greeting-light .sign-off');
   const yearLight = stage.querySelector('.year-light');
@@ -213,8 +222,10 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number, pr
     const fold = row.querySelector<SVGGElement>('.fold')!;
     const text = fold.querySelector('.fold-content')!;
     const pair = fold.querySelector('.fold-pair')!;
-    const frame = prepareFold(fold, period, 3970,
-      (index, age, peak, still) => faces[index]?.(age, peak, still));
+    const frame = prepareFold(fold, period, 3970, {
+      inertia: printInks ? 'overprint' : undefined,
+      animate: (index, age, peak, still) => faces[index]?.(age, peak, still),
+    });
     const left = row.querySelector('.left'), right = row.querySelector('.right');
     const rule = stage.querySelector(`.print-rule[data-row="${i}"]`);
     const arm = rule?.querySelector('.rule-arm');
@@ -250,10 +261,10 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number, pr
 
     };
     const ribbon = rule ? rules.find(r => r.row === i)?.side : undefined;
-    return { draw, timing: frame.timing, axis, ribbon, doubleRibbon: row.classList.contains('parcel-knot') };
+    return { draw, timing: frame.timing, axis, ribbon };
   });
   // Only the first outward and inward strokes move air, not the spring rebound.
-  // A parcel opens from its knot; a wreath travels clockwise. Follow actual cues, not DOM order.
+  // Follow the first opening and closing strokes, not the DOM's decorative order.
   const ordered = [...rows].sort((a, b) => a.timing[0].open - b.timing[0].open);
   const firstRow = ordered[0], lastRow = ordered[ordered.length - 1];
   const sampleMs = 20;
@@ -261,8 +272,8 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number, pr
     period, sampleMs, chargeMs, starWind: !printInks, foldForce: printInks ? 2 : 1,
     launch: firstRow.timing[0].open - 52,
     closes: firstRow.timing.map(row => row.close),
-    branches: footerLight ? rows.map(({ timing, axis, ribbon, doubleRibbon }) => ({
-      x: axis.e, y: axis.f, dx: axis.a, dy: axis.b, ribbon, doubleRibbon,
+    branches: footerLight ? rows.map(({ timing, axis, ribbon }) => ({
+      x: axis.e, y: axis.f, dx: axis.a, dy: axis.b, ribbon,
       strokes: timing.map(({ open, peak, close, contact, edgeAt }) => {
         const edge = Array.from({ length: Math.ceil(peak / sampleMs) + 1 },
           (_, j) => edgeAt('open', Math.min(peak, j * sampleMs)));
@@ -292,8 +303,7 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number, pr
     if (yearLight) set(yearLight, 'opacity', energy.toFixed(3));
     if (glyph) {
       // The printed asterisk stays centered and follows the first fold without tremor.
-      const scale = 1 + fade * (-.1 * ramp(elapsed + chargeMs, chargeMs) + .2 * ramp(elapsed, 175));
-      const pose = printInks ? 'scale(' + scale.toFixed(3) + ')' : starPose(elapsed, fade);
+      const pose = printInks ? printCrown(elapsed, age - coastAt, still).pose : starPose(elapsed, fade);
       set(glyph, 'transform', still ? 'scale(1)' : pose);
     }
     // Concentrate light in the type first. The halo trails the overshoot;

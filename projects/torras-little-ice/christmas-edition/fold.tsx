@@ -3,7 +3,7 @@ import { useId, type ReactNode } from 'react';
 import { REST_HEX_EXTENTS } from '../hex-flow/motion';
 import { columnCubeOutline } from '../motion-edition/columnCube';
 import { createColumnRowScore } from '../motion-edition/ColumnEdition';
-import { CUBE_OPEN_SPIN_DURATION, openingSpin } from '../playground/cubeSpin';
+import { CUBE_OPEN_SPIN_DURATION, createCubeCoast, openingSpin } from '../playground/cubeSpin';
 
 const scale = .43;
 export function set(node: Element, key: string, value: string) {
@@ -26,10 +26,16 @@ export function Fold({ children, delay = 0, tone = '', gift = false }: { childre
   </g>;
 }
 
+type FoldOptions = {
+  inertia?: 'overprint' | 'inline' | 'one-sided';
+  selectionPeriod?: number;
+  animate?: (index: number, openingAge: number, peak: number, still: boolean) => void;
+};
+
 export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
-  animate?: (index: number, openingAge: number, peak: number, still: boolean) => void) {
+  { inertia, animate, selectionPeriod = period }: FoldOptions = {}) {
   const editions = Array.from(group.querySelector('.fold-content')!.children);
-  const cube = group.querySelector('.fold-cube')!, pair = group.querySelector('.fold-pair')!;
+  const cube = group.querySelector<SVGPathElement>('.fold-cube')!, pair = group.querySelector('.fold-pair')!;
   const path = group.querySelector('defs path')!, clip = group.querySelector('rect')!;
   const wrap = group.querySelector<SVGGElement>('.cube-wrap');
   const tie = wrap && prepareWrap(wrap);
@@ -40,9 +46,19 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
     const close = motion.closeAt + holdExtra;
     const contact = motion.contactAt + holdExtra;
     const coastTime = (period - contact) / 1000;
-    const repeat = openingSpin(motion.coast.angleAt(coastTime), motion.coast.speedAt(coastTime),
+    // Only 05 carries the longer strokes further. Its short, inline symbols
+    // also need a visible first turn even when the two halves barely travel.
+    const { sampler } = motion;
+    // With one edge pinned, the other covers both halves of the gap.
+    const factor = inertia === 'one-sided' ? 2 : 1;
+    const travel = sampler.frame('open', sampler.openDuration).extension * scale * factor;
+    const weight = Math.min(1, Math.max(0, travel / 220));
+    const impulse = inertia === 'inline' || inertia === 'one-sided' ? 2.65 : 0;
+    const coast = inertia ? createCubeCoast(Math.hypot(motion.coast.speedAt(0), impulse) * factor,
+      .82 - .49 * weight) : motion.coast;
+    const repeat = openingSpin(coast.angleAt(coastTime), coast.speedAt(coastTime),
       2 * Math.PI * 4000 / 720, Math.PI / 2);
-    return { ...motion, close, contact, repeat, textHalf: width / 2 };
+    return { ...motion, coast, close, contact, repeat, textHalf: width / 2 };
   });
   const delay = Number(group.dataset.delay);
   let selected = -1;
@@ -50,19 +66,31 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
     const elapsed = time - delay;
     const cycle = Math.max(0, Math.floor(elapsed / period));
     const age = elapsed - cycle * period;
-    const index = (still ? Math.floor(time / period) : cycle) % editions.length;
+    const index = selectionPeriod === period
+      ? (still ? Math.floor(time / period) : cycle) % editions.length
+      : Math.floor(time / selectionPeriod) % editions.length;
     if (selected !== index) {
       selected = index;
       editions.forEach((edition, i) => set(edition, 'visibility', i === index ? 'visible' : 'hidden'));
     }
     const score = scores[index];
     const open = still || (age >= CUBE_OPEN_SPIN_DURATION && age < score.contact);
-    set(cube, 'visibility', open ? 'hidden' : 'visible');
+    const returning = !still && (inertia === 'inline' || inertia === 'one-sided') && open && age >= score.close;
+    set(cube, 'visibility', open && !returning ? 'hidden' : 'visible');
+    cube.style.opacity = returning
+      ? String(Math.min(1, Math.max(0, (age - (score.contact - 190)) / 190))) : '1';
     if (wrap) set(wrap, 'visibility', open ? 'hidden' : 'visible');
     set(pair, 'visibility', open ? 'visible' : 'hidden');
     let extension = 0;
     if (open) {
       animate?.(index, age - CUBE_OPEN_SPIN_DURATION, score.sampler.openingPeak, still);
+      if (returning) {
+        // Reveal the cube underneath the returning brackets, already moving
+        // at the exact angular velocity it carries past contact. This removes
+        // the old 'brackets finish, then cube suddenly starts' handoff.
+        const toContact = (score.contact - age) / 1000;
+        set(cube, 'd', columnCubeOutline(-score.coast.angleAt(toContact)));
+      }
       const pose = still ? score.sampler.frame('open', score.sampler.openDuration)
         : age < score.close ? score.sampler.frame('open', age - CUBE_OPEN_SPIN_DURATION)
         : score.sampler.frame('close', age - score.close);
@@ -76,7 +104,9 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
       set(clip, 'width', String(clipHalf * 2));
       extension = pose.extension;
     } else {
-      const previous = scores[(index + scores.length - 1) % scores.length];
+      const previousIndex = cycle === 0 ? (index + scores.length - 1) % scores.length
+        : ((Math.floor((time - period) / selectionPeriod) % scores.length) + scores.length) % scores.length;
+      const previous = scores[previousIndex];
       const angle = age < 0 ? 0 : age >= score.contact ? score.coast.angleAt((age - score.contact) / 1000)
         : cycle === 0 ? score.spin.angleAt(age / CUBE_OPEN_SPIN_DURATION)
         : previous.repeat.angleAt(age / CUBE_OPEN_SPIN_DURATION);
@@ -85,6 +115,12 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
         const closing = age >= score.contact;
         const remaining = (closing ? period : 0) + CUBE_OPEN_SPIN_DURATION - age;
         tie(angle, remaining, closing ? age - score.contact : Infinity);
+      }
+      // The inline slot is anchored at one end. Carry its inward velocity
+      // through contact, so the cube and semicolon settle together.
+      const sinceContact = age - score.contact;
+      if ((inertia === 'inline' || inertia === 'one-sided') && sinceContact >= 0 && sinceContact < 240) {
+        extension = -score.sampler.closingSpeed * sinceContact / 1000 * (1 - sinceContact / 240) ** 3;
       }
       set(clip, 'width', '0');
     }

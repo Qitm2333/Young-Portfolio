@@ -21,7 +21,7 @@ type StarWind = {
   starWind: boolean;
   foldForce: number;
   period: number; launch: number; chargeMs: number; closes: number[]; sampleMs: number;
-  branches: { x: number; y: number; dx: number; dy: number; ribbon?: number; doubleRibbon: boolean; strokes: { rest: number; open: number; edge: number[]; close: number; inward: number[] }[] }[];
+  branches: { x: number; y: number; dx: number; dy: number; ribbon?: number; doubleRibbon?: boolean; strokes: { rest: number; open: number; edge: number[]; close: number; inward: number[] }[] }[];
 };
 
 // Keep simulation time separate from the flake's lifetime. A flake sitting on
