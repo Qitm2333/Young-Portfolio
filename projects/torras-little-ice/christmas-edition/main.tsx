@@ -82,10 +82,13 @@ function App() {
     const count = archived ? obsoleted.length : studies.length;
     select(first + (active - first + delta + count) % count);
   };
-  const next = () => jump(((wish + 1) % wishes.length) * period + (paused ? 3000 : 0));
+  const next = () => {
+    const step = overprint && isPaper(layout.id) ? wish + 1 : (wish + 1) % wishes.length;
+    jump(step * period + (paused ? 3000 : 0));
+  };
   const restart = () => { setPaused(false); jump(isWish ? wish * period : 0); };
   useEffect(() => {
-    const fonts = ['300 48px "Weekday Mono"', '100 48px "Edition Thin"', 'italic 100 48px "Edition Thin"'];
+    const fonts = ['300 48px "Weekday Mono"', '100 48px "Edition Thin"'].flatMap(font => [font, 'italic ' + font]);
     void Promise.allSettled(fonts.map(font => document.fonts.load(font))).then(() => setReady(true));
     const update = () => setReduced(media.matches);
     media.addEventListener('change', update);

@@ -332,15 +332,16 @@ body:has(.edition-capture[data-study=midnight]) { background: #111c40; }
 .poster-letter .letter-voice { fill: var(--edition-ink); stroke: var(--edition-ink); stroke-width: .45; }
 .festive[data-study=overprint] .ring-word:nth-child(even) .verse :is(.glint, .lit-word) { --lamp: var(--edition-accent); }
 
-.arc-copy + .paper-print { position:relative; }
-.paper-print .drift {
-  & text { font: 100 48px 'Edition Thin', monospace; fill: color-mix(in srgb, var(--edition-ink) 18%, var(--edition-paper)); letter-spacing: -.065em; white-space: pre; }
-  & .fold text { font: 300 48px 'Weekday Mono', monospace; fill: var(--edition-accent); letter-spacing: -.06em; }
-  & .red-type text { fill: var(--lit); }
-  & .thread { stroke: var(--gift-red); stroke-width: 2.3; fill: none; }
-}
-
-.arc-copy { will-change:transform; position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.arc-copy { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.arc-copy + .paper-print { position: relative; }
+.christmas-arc .thread { stroke: var(--gift-red); stroke-width: 2.2; fill: none; }
+/* Keep the full type treatment inside the fragment cloned by <use>. */
+.arc-insert .arc-word { font: 300 48px 'Weekday Mono', monospace; letter-spacing: -.065em; white-space: pre; fill: var(--edition-accent); }
+.arc-insert.arc-slant .arc-word { font-style: italic; }
+.arc-insert .red-type .arc-word { fill: var(--lit); }
+.arc-insert .arc-emoji { font: 400 44px 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; letter-spacing: 0; opacity: .75; }
+.holiday-code .code-fold text { font: 300 48px 'Weekday Mono', monospace; fill: var(--edition-accent); letter-spacing: -.06em; }
+.holiday-code .weekday-reply .code-fold text { font: 40px 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; }
 .paper-print .column-margin-copy text { fill:color-mix(in srgb, var(--edition-ink) 15%, var(--edition-paper)); }
 .paper-print .holiday-code {
   --code-step: 72px;
@@ -357,7 +358,7 @@ body:has(.edition-capture[data-study=midnight]) { background: #111c40; }
 .holiday-code .tiny-tree .code-fold { opacity:.52; }
 .holiday-code .code-keyword, .holiday-code .code-value { font:300 48px 'Weekday Mono', monospace; color:var(--edition-accent); }
 .holiday-code .code-value { color:var(--lit); }
-.paper-print .drift .holiday-code .tiny-tree text { fill: var(--lit); }
+.paper-print .holiday-code .tiny-tree text { fill: var(--lit); }
 .holiday-code .weekday-mood-line .code-fold text { fill:var(--edition-ink); }
 @media(max-width:540px) { .poster-options button { flex-direction:column; gap:0; } }
 
@@ -370,14 +371,3 @@ body:has(.edition-capture[data-study=midnight]) { background: #111c40; }
 }
 .festive[data-study=overprint] .column-margin-copy { --aside-level: 21%; }
 .poster-letter, .holiday-code { --aside-level: 29%; }
-
-.paper-print .scene-layer-outgoing, .paper-print .scene-layer-incoming { pointer-events:none; }
-.paper-print .scene-layer-outgoing .holiday-code,
-.paper-print .scene-layer-incoming .holiday-code { pointer-events:none; }
-/* One clean static typeset; only the changing scene values are duplicated. */
-.paper-print .scene-layer-outgoing .holiday-code > * { visibility:hidden; }
-.paper-print .scene-layer-outgoing .holiday-code :is(.scene-variable, .code-fold:not([data-output=snow])) {
-  visibility:visible; will-change:opacity,filter;
-}
-.paper-print .scene-layer-incoming .scene-variable,
-.paper-print .scene-layer-incoming .code-fold:not([data-output=snow]) { will-change:opacity,filter; }

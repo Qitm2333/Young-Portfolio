@@ -1,3 +1,4 @@
+import { weekdayProgress } from '../inline-notes/weekdayTiming';
 import { useMemo, useRef, useState, type ComponentProps } from 'react';
 import { Weekdays, type WeekdayFrame } from '../inline-notes/weekdays';
 import { makeInlineMotion } from '../inline-notes/motion';
@@ -19,9 +20,7 @@ const LABELS = {
   action: DAYS.map(day => day.action),
 };
 type Field = keyof typeof LABELS;
-const DELAYS: Record<Field, number> = { energy: 80, plans: 160, pace: 240, take: 320, action: 360 };
 const OUTPUT_DELAY = 180;
-const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
 /** The active branches sit inside a continuous, quieter code field. */
 export function WeekdayEdition(props: ComponentProps<typeof Weekdays>) {
@@ -35,7 +34,7 @@ export function WeekdayEdition(props: ComponentProps<typeof Weekdays>) {
   const paint = (clock: WeekdayFrame) => {
     paper.current?.paint(clock, props.reduced);
     for (const field of Object.keys(LABELS) as Field[]) {
-      fields.current[field]?.paint({ ...clock, progress: props.reduced ? 1 : clamp((clock.time - DELAYS[field]) / 520) });
+      fields.current[field]?.paint({ ...clock, progress: props.reduced ? 1 : weekdayProgress(clock.time, field) });
     }
     const openingAt = clock.openingAt + OUTPUT_DELAY;
     const hold = Math.max(0, clock.closingAt - openingAt - motion.sampler.openDuration);

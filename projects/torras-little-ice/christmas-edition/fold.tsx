@@ -29,11 +29,12 @@ export function Fold({ children, delay = 0, tone = '', gift = false }: { childre
 type FoldOptions = {
   inertia?: 'overprint' | 'inline' | 'one-sided';
   selectionPeriod?: number;
+  singleReveal?: boolean;
   animate?: (index: number, openingAge: number, peak: number, still: boolean) => void;
 };
 
 export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
-  { inertia, animate, selectionPeriod = period }: FoldOptions = {}) {
+  { inertia, animate, selectionPeriod = period, singleReveal = false }: FoldOptions = {}) {
   const editions = Array.from(group.querySelector('.fold-content')!.children);
   const cube = group.querySelector<SVGPathElement>('.fold-cube')!, pair = group.querySelector('.fold-pair')!;
   const path = group.querySelector('defs path')!, clip = group.querySelector('rect')!;
@@ -99,7 +100,9 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
       // Keep the reveal tight until the last glyph clears the fold. The remaining
       // gap then lets the halo spread past the brackets, also in reverse on close.
       const halo = wrap ? Math.min(56, Math.max(0, half - score.textHalf) * 4) : 0;
-      const clipHalf = half + halo;
+      // The rotating tips form a temporary second gap on the opposite side.
+      // Only reveal the paper insert on the pass facing the open position.
+      const clipHalf = singleReveal && Math.abs(pose.phaseNow - 1) > .25 ? 0 : half + halo;
       set(clip, 'x', String(-clipHalf));
       set(clip, 'width', String(clipHalf * 2));
       extension = pose.extension;

@@ -65,7 +65,7 @@ export function Verse({ line, row, index, emphasis }: { line: string; row: numbe
   </g>;
 }
 
-function prepareFace(verse: SVGGElement) {
+export function prepareFace(verse: SVGGElement) {
   const slot = verse.querySelector<SVGTSpanElement>('.slot');
   if (!slot) return;
   const face = verse.querySelector<SVGGElement>('.face-characters')!;

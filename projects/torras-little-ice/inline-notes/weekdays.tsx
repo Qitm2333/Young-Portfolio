@@ -1,3 +1,4 @@
+import { weekdayProgress } from './weekdayTiming';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createMotionSampler, DEFAULT_SETTINGS, REST_HEX_EXTENTS } from '../hex-flow/motion';
 import { faceReleaseAt, type FaceRebound } from '../playground/layoutMotion';
@@ -206,7 +207,7 @@ export function Weekdays({ active, paused, reduced, seek, initialTime, capture, 
         scene = sceneRef.current!; time = clock.current;
       }
       const state = sampleScene(scene, time);
-      const caption = { from: previousDay.current, to: scene.day, progress: reduced ? 1 : clamp(time / 520) };
+      const caption = { from: previousDay.current, to: scene.day, progress: reduced ? 1 : weekdayProgress(time, 'day') };
       dayText.current?.paint(caption);
       const final = scene.segments.at(-1)!;
       captionCallback.current?.({ ...caption, time, duration: scene.duration,
