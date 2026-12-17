@@ -16,15 +16,17 @@ const nightStrands = [
 ];
 // All three tree studies use nine bracket rows, centered on the same grid.
 export const treeRadius = (strands[0].length - 1) / 2;
+const printInks = { id: 'print', zh: '套印', en: 'Print', paper: '#fafaf7', ink: '#1d1b19', edge: '#125134', accent: '#e32820', light: '#15482b', snow: '#56846a' } as const;
 export const nightPalettes = [
   { id: 'pine', zh: '松针', en: 'Pine', paper: '#102b26', ink: '#e9f4df', edge: '#77c6a4', accent: '#ff9277', light: '#ffe2a1', snow: '#bce4dc' },
   { id: 'lake', zh: '冰湖', en: 'Lake', paper: '#192852', ink: '#dce9ff', edge: '#869fef', accent: '#78f1e6', light: '#ffcddd', snow: '#c7e9ff' },
   { id: 'berry', zh: '莓果', en: 'Berry', paper: '#541c35', ink: '#fff0da', edge: '#f68a94', accent: '#ffba75', light: '#ffd7ce', snow: '#ffd9e2' },
   { id: 'frost', zh: '霜白', en: 'Frost', paper: '#f2f0e7', ink: '#183b3b', edge: '#327b69', accent: '#b43a36', light: '#cf9a32', snow: '#76949a' },
   { id: 'blue-hour', zh: '蓝调', en: 'Blue hour', paper: '#172640', ink: '#f1eee4', edge: '#98b8d8', accent: '#e6a879', light: '#f3d58a', snow: '#9fc0d1' },
+  { ...printInks, id: 'spark-print' },
 ] as const;
 export const printPalettes = [
-  { id: 'print', zh: '套印', en: 'Print', paper: '#fafaf7', ink: '#1d1b19', edge: '#125134', accent: '#e32820', light: '#15482b', snow: '#56846a' },
+  printInks,
   { id: 'paper', zh: '纸色', en: 'Paper', paper: '#fafaf7', ink: '#2e4b40', edge: '#58846c', accent: '#b32f39', light: '#a05b12', snow: '#557b8b' },
 ] as const;
 
@@ -181,6 +183,41 @@ function prepareSpark(node: Element, i: number, pitch: number) {
   };
 }
 
+// Each ink stroke travels as a dash, with its tail catching up in flight.
+// Fan around the year and the central folds, across the pale background type.
+function preparePrintRays(stage: HTMLElement, pitch: number) {
+  const inks = stage.querySelectorAll('.print-rays path');
+  if (!inks.length) return () => {};
+  const wide = pitch <= 82;
+  const halfWidth = wide ? 720 : 540;
+  const rays = [5, 22, 39, 145, 161, 178, 194, 209, 224, 238, 301, 318, 332, 347].map((angle, i) => {
+    const theta = angle * Math.PI / 180;
+    const dx = Math.cos(theta), dy = Math.sin(theta);
+    const point = (r: number) => (dx * r).toFixed(1) + ' ' + (dy * r).toFixed(1);
+    const reach = halfWidth * (.68 + (i * 17 % 32) / 100);
+    const duration = 310 + (i * 43 % 116);
+    return { point, reach, duration, delay: i * 37 % 107, period: duration + 64 + i * 53 % 126 };
+  });
+  return (elapsed: number, close: number) => {
+    const paths = ['', ''];
+    rays.forEach(({ point, reach, duration, delay, period }, i) => {
+      const age = elapsed - delay;
+      if (age <= 0) return;
+      const flight = Math.floor(age / period);
+      const birth = delay + flight * period;
+      const t = (elapsed - birth) / duration;
+      if (birth >= close || t >= 1) return;
+      const distance = flight === 0 ? reach : reach * (.88 + .12 * Math.cos(flight * 2 + i));
+      const origin = flight === 0 ? 41 : 35;
+      const head = origin + distance * t * (1.32 - .32 * t);
+      const length = (flight === 0 ? 145 : 112) * ramp(t, .28) * (1 - ramp(t - .43, .57));
+      const tail = Math.max(origin, head - length);
+      if (head - tail > 3) paths[i % 2] += 'M' + point(tail) + 'L' + point(head);
+    });
+    inks.forEach((ink, i) => set(ink, 'd', paths[i]));
+  };
+}
+
 export function nightClock(stage: HTMLElement, period: number, pitch: number) {
   const footerLight = stage.querySelector('.greeting-light .sign-off');
   const yearLight = stage.querySelector('.year-light');
@@ -253,6 +290,7 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number) {
       }),
     })) : [],
   };
+  const printRays = preparePrintRays(stage, pitch);
   const sparks = Array.from(stage.querySelectorAll('.sparks text'), (node, i) => prepareSpark(node, i, pitch));
   return (time: number, still: boolean) => {
     const wish = Math.floor(time / period) % rows[0].timing.length;
@@ -265,7 +303,9 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number) {
     const elapsed = age - wind.launch;
     const fade = 1 - ramp(age - coastAt, starFall);
     const energy = still ? 1 : ramp(elapsed + chargeMs, starRise) * fade;
-    sparks.forEach(frame => frame(still ? 2800 : elapsed, coastAt - wind.launch));
+    const flightTime = still ? 2800 : elapsed;
+    printRays(flightTime, coastAt - wind.launch);
+    sparks.forEach(frame => frame(flightTime, coastAt - wind.launch));
     if (yearLight) set(yearLight, 'opacity', energy.toFixed(3));
     if (glyph) set(glyph, 'transform', still ? 'scale(1)' : starPose(elapsed, fade));
     // Concentrate light in the type first. The halo trails the overshoot;

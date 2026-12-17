@@ -210,6 +210,10 @@ export function Sparkler() {
         <text className="star-core" y="32" opacity="0" fill="var(--glint)">*</text>
       </g>
     </g>
+    <g className="print-rays">
+      <path stroke="var(--lit)" />
+      <path stroke="var(--edition-accent)" />
+    </g>
     <g className="sparks">{range(23).map(i => <text key={i} fontSize={11 + noise(i+9) * 15}
       fill={['var(--lit)','var(--glint)','var(--edition-ink)'][i%3]}>*</text>)}</g>
 
