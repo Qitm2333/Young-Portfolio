@@ -44,7 +44,7 @@ export function WishTree({ layout, night, print, overprint, landscape, paused, r
   const pitch = landscape ? 81 : 85;
   const extent = treeRadius + 1;
   const tree = layout === 'tree';
-  const starY = layout === 'wreath' ? -pitch * 2 : -extent * pitch;
+  const starY = layout === 'crystal' ? 0 : layout === 'wreath' ? -pitch * 2 : -extent * pitch;
   // The wide frame ends at row six. Portrait leaves a line of quiet copy on either side of the tree.
   const greetingRow = extent + (landscape ? 1 : 2);
   const draw = useRef<(time: number) => void>(() => {});

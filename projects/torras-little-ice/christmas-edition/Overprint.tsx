@@ -1,3 +1,4 @@
+import { editions, editionLabel, isEdition, NewPrint } from './NewPrint';
 import { isPaper, paperLabel, paperLayouts } from './PaperPrint';
 import { Fold } from './fold';
 import { nightStrands, SeasonalCopy, Verse } from './Night';
@@ -7,6 +8,7 @@ export const layouts = [
   { id: 'letter', key: 'B', en: 'Letter', zh: '一封信' },
   { id: 'wreath', key: 'D', en: 'Wreath', zh: '花环' },
   ...paperLayouts,
+  ...editions,
 ] as const;
 export type Layout = typeof layouts[number]['id'];
 type Wishes = [string, string, string];
@@ -32,6 +34,7 @@ const centre: Wishes[] = [
   ['make', 'midnight', 'come'], ['a wish', 'again', 'closer'], ['(っ˘ᵕ˘)っ', '(˶>﹏<˶)', '(づ◡‿◡)づ'],
 ];
 export function posterLabel(layout: Layout, i: number) {
+  if (isEdition(layout)) return editionLabel(layout, i);
   if (isPaper(layout)) return paperLabel(layout, i);
   if (layout === 'tree') return nightStrands[i].join(' ');
   if (layout === 'letter') return letter.map(([, l, words, r]) => [l, words[i], r].join(' ')).join(' ');
@@ -99,6 +102,6 @@ function Wreath({ pitch }: { pitch: number }) {
 
 export function Overprint({ layout, pitch }: { layout: Exclude<Layout, 'tree'>; pitch: number }) {
   return <g className={'strands poster-' + layout}>
-    {layout === 'letter' ? <Letter pitch={pitch} /> : <Wreath pitch={pitch} />}
+    {isEdition(layout) ? <NewPrint id={layout} pitch={pitch} /> : layout === 'letter' ? <Letter pitch={pitch} /> : <Wreath pitch={pitch} />}
   </g>;
 }

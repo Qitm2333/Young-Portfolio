@@ -184,7 +184,7 @@ export function PaperPrint({ layout, landscape, paused, reduced, seek, onWish, n
   return <section ref={host} className="edition-column">
     {layout === 'current' && <canvas className="arc-copy" width={width} height={height} aria-hidden="true" />}
     <svg className="column-field paper-print" viewBox={[-width/2, -height/2, width, height].join(' ')}>
-      <Snow count={layout === 'closer' ? 98 : 38} />
+      <Snow count={layout === 'closer' ? 98 : 92} />
       {layout === 'closer' ? <>
         <CodeFrame wide={landscape} next={next} label={label} />
         <HolidayCode initial={initialScene} wide={landscape} handles={handles.current} />

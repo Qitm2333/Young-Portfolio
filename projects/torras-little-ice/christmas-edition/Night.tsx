@@ -229,6 +229,10 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number, pr
     const left = row.querySelector('.left'), right = row.querySelector('.right');
     const rule = stage.querySelector(`.print-rule[data-row="${i}"]`);
     const arm = rule?.querySelector('.rule-arm');
+    const spool = row.querySelector<SVGGElement>('[data-spool]');
+    const rest = row.querySelector('.staff-rest');
+    const strand = spool?.querySelector('.strand');
+    const span = Number(spool?.dataset.spool), offset = Number(spool?.dataset.x);
     const tag = row.querySelector<SVGTextElement>('.gift-tag');
     const inset = tag ? tag.getComputedTextLength() + 16 : 0;
     const accents = row.querySelectorAll('.letter-voice');
@@ -257,6 +261,11 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number, pr
       const edge = frame(time, still) + 24;
       if (left) set(left, 'transform', `translate(${-edge} 0)`);
       if (right) set(right, 'transform', `translate(${edge} 0)`);
+      if (rest) {
+        set(rest, 'x', String(-edge));
+        set(rest, 'width', String(2 * edge));
+      }
+      if (strand) set(strand, 'd', 'M' + (-span-offset) + ' 0H' + -edge + ' M' + edge + ' 0H' + (span-offset));
       if (arm) set(arm, 'd', 'M' + (edge + inset) + ' 0H750');
 
     };

@@ -49,7 +49,7 @@ export function paperWind(period: number, orbit?: StarWind['orbit']) {
 
 // Keep simulation time separate from the flake's lifetime. A flake sitting on
 // a ribbon neither ages nor fades; seeking back replays the same landings.
-function windFlake(node: Element, i: number, width: number, height: number, starY: number, ink: CanvasRenderingContext2D | null) {
+function windFlake(node: Element, i: number, width: number, height: number, starY: number, ink: CanvasRenderingContext2D | null, paper?: CanvasRenderingContext2D | null) {
   const depth = noise(i + 4) ** 2;
   // Snow uses a central SVG baseline. Measure the visible glyph, not its line box.
   const font = getComputedStyle(node);
@@ -62,6 +62,20 @@ function windFlake(node: Element, i: number, width: number, height: number, star
     foot = bounds.y + metrics.fontBoundingBoxAscent + metrics.actualBoundingBoxDescent;
   }
   foot += 1.2;
+  // Current already repaints its type canvas. Stamp the snow onto that same
+  // surface instead of relaying another SVG text transform per flake per frame.
+  const stamp = paper && document.createElement('canvas');
+  if (stamp) {
+    stamp.width = stamp.height = 56;
+    const sprite = stamp.getContext('2d')!;
+    sprite.font = font.fontSize + ' ' + font.fontFamily;
+    sprite.fillStyle = sprite.strokeStyle = font.color;
+    sprite.textAlign = 'center';
+    sprite.textBaseline = 'middle';
+    sprite.lineWidth = .38;
+    sprite.strokeText(node.textContent!, 28, 28);
+    sprite.fillText(node.textContent!, 28, 28);
+  }
   let resting: StarWind['branches'][number] | undefined;
   let liftedFrom: typeof resting;
   const life = 5200 + Math.round(3200 * noise(i + 222));
@@ -84,7 +98,8 @@ function windFlake(node: Element, i: number, width: number, height: number, star
     flowY = fall;
     if (orbit) {
       // Start upstream so snow also enters through the left edge of the print.
-      x = (noise(seed + 57) - .5) * (width + fall * life / 1000) - fall * life / 2000;
+      const drift = 1.42 * fall * life / 1000;
+      x = (noise(seed + 57) - .5) * (width + drift) - drift / 2;
       y = (noise(seed + 331) - .5) * (height + 100) - 50;
     }
   }
@@ -177,7 +192,7 @@ function windFlake(node: Element, i: number, width: number, height: number, star
       }
       if (wind.orbit) {
         const rx = x - wind.orbit.x, ry = y - wind.orbit.y;
-        const speed = fall / Math.max(1, Math.hypot(rx, ry));
+        const speed = fall * 1.42 / Math.max(1, Math.hypot(rx, ry));
         flowX = -ry * speed;
         flowY = rx * speed;
       }
@@ -207,6 +222,11 @@ function windFlake(node: Element, i: number, width: number, height: number, star
     const dt = resting ? 0 : (ms - time) / 1000;
     const px = x + (flowX + vx) * dt, py = y + (flowY + vy) * dt;
     const fade = Math.max(0, Math.min(1, age / 720, (life - age) / 850, (height / 2 - Math.abs(py)) / 60));
+    if (paper && stamp) {
+      paper.globalAlpha = fade * (.57 + depth * .41) * .78;
+      paper.drawImage(stamp, px - 28, py - 28);
+      return;
+    }
     set(node, 'transform', 'translate(' + px.toFixed(1) + ' ' + py.toFixed(1) + ')');
     set(node, 'opacity', (fade * (.57 + depth * .41)).toFixed(2));
   };
@@ -214,8 +234,9 @@ function windFlake(node: Element, i: number, width: number, height: number, star
 
 export function snowClock(host: Element, width: number, height: number, clearing: number, starY?: number) {
   const ink = starY === undefined ? null : document.createElement('canvas').getContext('2d');
+  const paper = host.querySelector<HTMLCanvasElement>('.arc-copy')?.getContext('2d');
   const snow = Array.from(host.querySelectorAll('.snowfall text'), (node, i) => {
-    const flight = starY === undefined ? null : windFlake(node, i, width, height, starY, ink);
+    const flight = starY === undefined ? null : windFlake(node, i, width, height, starY, ink, paper);
     const x = (noise(i + 57) - .5) * width;
     const offset = noise(i + 184);
     const speed = 17 + noise(i + 382) * 27;
@@ -230,7 +251,16 @@ export function snowClock(host: Element, width: number, height: number, clearing
       set(node, 'opacity', (fade * air * alpha).toFixed(2));
     };
   });
-  return (time: number, star?: StarWind) => snow.forEach(paint => paint(time, star));
+  const layer = host.querySelector<SVGGElement>('.snowfall');
+  return (time: number, star?: StarWind) => {
+    if (paper && layer) set(layer, 'visibility', star ? 'hidden' : 'visible');
+    if (paper && star) {
+      paper.save();
+      paper.setTransform(1, 0, 0, 1, width / 2, height / 2);
+    }
+    snow.forEach(paint => paint(time, star));
+    if (paper && star) paper.restore();
+  };
 }
 
 // Reuse the footer's actual asterisk. Only the scattered type moves.
