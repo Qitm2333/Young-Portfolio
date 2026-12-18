@@ -5,7 +5,7 @@ import { projectCaseUrl, projectResourceUrl } from '../../../src/data/projectRes
 import { trainColors } from './TrainColors';
 import { Study, studies, obsoleted } from './Studies';
 import { nightPalettes, printPalettes, strands } from './Night';
-import { layouts, posterLabel } from './Overprint';
+import { archivedLayouts, isArchivedLayout, layouts, posterLabel } from './Overprint';
 import { WishTree, wishPeriod, wishes } from './WishTree';
 import '../inline-notes/style.css';
 import '../motion-edition/style.css';
@@ -57,7 +57,8 @@ function App() {
   const [trainScene, setTrainScene] = useState(() => trainScenes.find(s => s.id === query.get('scene')) ?? trainScenes[0]);
   const print = selected.id === 'print';
   const overprint = selected.id === 'overprint';
-  const [layout, setLayout] = useState(() => layouts.find(l => l.id === query.get('layout')) ?? layouts[0]);
+  const [layout, setLayout] = useState(() => [...layouts, ...archivedLayouts].find(l => l.id === query.get('layout')) ?? layouts[0]);
+  const archivedLayout = isArchivedLayout(layout.id);
   const night = selected.id === 'code' || print || overprint;
   const palettes = print ? printPalettes : nightPalettes;
   const [colors, setColors] = useState({
@@ -192,12 +193,18 @@ function App() {
         {!reduced && <div><button onClick={() => setPaused(!paused)}>{paused ? (zh ? '播放' : 'Play') : (zh ? '暂停' : 'Pause')}</button>
           <button onClick={restart}>{zh ? '重播' : 'Replay'}</button></div>}
       </footer>}
-      {!capture && <details className="study-archive" open={archived}>
+      {!capture && <details className="study-archive" open={archived || (overprint && archivedLayout)}>
         <summary>99-obsoleted</summary>
         <nav aria-label={zh ? '已归档的尝试' : 'Archived studies'}>
           {obsoleted.map((item, i) => <button key={item.id} onClick={() => select(studies.length + i)}
             aria-current={selected.id === item.id ? 'page' : undefined}>{item.number}　{item[lang]}</button>)}
         </nav>
+        {overprint && <nav aria-label={zh ? '已归档的套印构图' : 'Archived compositions'}>
+          {archivedLayouts.map(item => <button key={item.id} onClick={() => {
+            setLayout(item);
+            jump(wish * period + (paused ? 3300 : 0));
+          }} aria-current={layout.id === item.id ? 'page' : undefined}>{item.number}　{item[lang]}</button>)}
+        </nav>}
       </details>}
     </div>
   </main>;

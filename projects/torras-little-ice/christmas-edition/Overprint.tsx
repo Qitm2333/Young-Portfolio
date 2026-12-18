@@ -1,4 +1,4 @@
-import { editions, editionLabel, isEdition, NewPrint } from './NewPrint';
+import { activeEditions, archivedEditions, editionLabel, isEdition, NewPrint } from './NewPrint';
 import { isPaper, paperLabel, paperLayouts } from './PaperPrint';
 import { Fold } from './fold';
 import { nightStrands, SeasonalCopy, Verse } from './Night';
@@ -6,11 +6,13 @@ import { nightStrands, SeasonalCopy, Verse } from './Night';
 export const layouts = [
   { id: 'tree', key: 'A', en: 'Tree', zh: '圣诞树' },
   { id: 'letter', key: 'B', en: 'Letter', zh: '一封信' },
-  { id: 'wreath', key: 'D', en: 'Wreath', zh: '花环' },
+  { id: 'wreath', key: 'C', en: 'Wreath', zh: '花环' },
   ...paperLayouts,
-  ...editions,
+  ...activeEditions,
 ] as const;
-export type Layout = typeof layouts[number]['id'];
+export const archivedLayouts = archivedEditions;
+export const isArchivedLayout = (id: string) => archivedLayouts.some(item => item.id === id);
+export type Layout = typeof layouts[number]['id'] | typeof archivedLayouts[number]['id'];
 type Wishes = [string, string, string];
 
 // Each insert must complete the same sentence in all three readings.

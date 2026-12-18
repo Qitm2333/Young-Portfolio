@@ -385,3 +385,9 @@ body:has(.edition-capture[data-study=midnight]) { background: #111c40; }
 .poster-carol .staff-rest { fill:var(--edition-paper); }
 .poster-last-train .train-time { font:300 44px 'Weekday Mono',monospace; fill:var(--edition-ink); letter-spacing:-.065em; }
 .poster-last-train .print-caption { font-style:normal; }
+
+/* Give the new code-led studies a little more legibility while keeping their marginal copy quiet. */
+.poster-switch, .poster-class, .poster-async { --aside-level: 36%; }
+.poster-switch, .poster-class, .poster-async { --aside-level: 36%; }
+.strands .print-code { font: 300 38px 'Weekday Mono', monospace; fill: var(--edition-accent); letter-spacing: -.055em; }
+.strands .print-comment { font: italic 300 25px 'Weekday Mono', monospace; fill: color-mix(in srgb, var(--edition-ink) 33%, var(--edition-paper)); letter-spacing: -.04em; }

@@ -9,8 +9,8 @@ import { nightPeriod, lampLevel, printCrown, prepareFace, Verse } from './Night'
 import { paperWind, Snow, snowClock } from './Winter';
 
 export const paperLayouts = [
-  { id: 'closer', key: 'E', en: 'If / Else', zh: 'If / Else' },
-  { id: 'current', key: 'F', en: 'Current', zh: '流动丝带' },
+  { id: 'closer', key: 'D', en: 'If / Else', zh: 'If / Else' },
+  { id: 'current', key: 'E', en: 'Current', zh: '流动丝带' },
 ] as const;
 type Paper = typeof paperLayouts[number]['id'];
 export function isPaper(layout: string): layout is Paper {
