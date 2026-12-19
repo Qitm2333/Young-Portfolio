@@ -30,6 +30,17 @@ export const printPalettes = [
   { id: 'paper', zh: '纸色', en: 'Paper', paper: '#fafaf7', ink: '#2e4b40', edge: '#58846c', accent: '#b32f39', light: '#a05b12', snow: '#557b8b' },
 ] as const;
 
+export function Greeting({ offset, light }: { offset: number; light: boolean }) {
+  return <g className="greeting" textAnchor="middle" dominantBaseline="central">
+    <text className="greeting-year" y={-offset}>2026</text>
+    <text className="sign-off" y={offset}>Merry Christmas</text>
+    {light && <g className="greeting-light" aria-hidden="true">
+      <text className="year-light" opacity="0" y={-offset}>2026</text>
+      <text className="sign-off" opacity="0" y={offset}>Merry Christmas</text>
+    </g>}
+  </g>;
+}
+
 const greetings = [
   ['wishing you a merry Christmas', 'and a little extra snow.'],
   ['a mitten left on the seat', 'a light in the hall.'],
@@ -195,17 +206,59 @@ function prepareSpark(node: Element, i: number, pitch: number) {
   };
 }
 
-export function printCrown(elapsed: number, closingAge: number, still: boolean) {
-  const fade = 1 - ramp(closingAge, starFall);
+function printPose(elapsed: number, fade: number) {
   const scale = 1 + fade * (-.1 * ramp(elapsed + chargeMs, chargeMs) + .2 * ramp(elapsed, 175));
-  return {
-    pose: still ? 'scale(1)' : 'scale(' + scale.toFixed(3) + ')',
-    energy: still ? 1 : ramp(elapsed + chargeMs, starRise) * fade,
+  return 'scale(' + scale.toFixed(3) + ')';
+}
+
+// Both the tree and the inline/curved posters borrow light from their own
+// fold. Only the tree owns its reveal mask here; the other folds use singleReveal.
+function prepareFoldLight(fold: SVGGElement) {
+  const pair = fold.querySelector('.fold-pair')!;
+  return (age: number, open: number, lit: number, still: boolean) => {
+    // Tint the fine outline only as the rotating halves turn upright.
+    const rise = age - open - 290;
+    const tint = still ? 0 : ramp(rise, stagger) * (1 - ramp(rise - stagger, fadeMs));
+    set(pair, 'stroke', tint > 0
+      ? 'color-mix(in srgb, var(--fold-gold) ' + (tint * 100).toFixed(1) + '%, currentColor)'
+      : 'currentColor');
+    const level = (lit * 100).toFixed(0) + '%';
+    if (fold.style.getPropertyValue('--lit-level') !== level) {
+      fold.style.setProperty('--lit-level', level);
+      fold.style.setProperty('--ink-width', (1.35 * lit).toFixed(3));
+    }
   };
 }
 
-export function nightClock(stage: HTMLElement, period: number, pitch: number, printInks: boolean) {
-  const footerLight = stage.querySelector('.greeting-light .sign-off');
+// A late arc insert can still be closing after the next reading has started.
+// Use the same delay-relative cycle as prepareFold, not the page's wish index.
+export function prepareInsertLight(fold: SVGGElement, paint: ReturnType<typeof prepareFold>, period: number) {
+  const illuminate = prepareFoldLight(fold);
+  return (time: number, still: boolean) => {
+    const cycle = Math.max(0, Math.floor((time - paint.delay) / period)) * period;
+    const cue = paint.timing[Math.floor(cycle / paint.selectionPeriod) % paint.timing.length];
+    const age = time - cycle;
+    const lit = still ? 1 : lampLevel(age, cue.open + stagger, cue.close);
+    illuminate(age, cue.open, lit, still);
+    return lit;
+  };
+}
+
+export function paintSkylight(sky: HTMLElement, daylight: number) {
+  const opacity = (.52 + .48 * daylight).toFixed(3);
+  if (sky.style.opacity !== opacity) sky.style.opacity = opacity;
+}
+
+// Use the same launch and release for the visible sparks and the moving air.
+// Code posters repeat a fold several times before the text changes.
+export function crownCue(timing: { open: number; close: number }[], repeats = 1) {
+  return {
+    launch: timing[0].open - 52, chargeMs,
+    closes: timing.flatMap(cue => Array<number>(repeats).fill(cue.close)),
+  };
+}
+
+export function prepareCrown(stage: HTMLElement, pitch: number, period: number) {
   const yearLight = stage.querySelector('.year-light');
   const skylight = stage.querySelector<HTMLElement>('.pine-skylight');
   const greeting = stage.querySelector<SVGGElement>('.greeting');
@@ -215,6 +268,51 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number, pr
   const radiance = crown?.querySelector('.star-radiance');
   const halo = crown?.querySelector('.opening-halo');
   const aura = crown?.querySelector('.lit-aura');
+  const sparks = Array.from(stage.querySelectorAll('.sparks text'), (node, i) => prepareSpark(node, i, pitch));
+  return (age: number, launch: number, coastAt: number, still: boolean) => {
+    const elapsed = age - launch;
+    const fade = 1 - ramp(age - coastAt, starFall);
+    const energy = still ? 1 : ramp(elapsed + chargeMs, starRise) * fade;
+    const flightTime = still ? 2800 : elapsed;
+    sparks.forEach(frame => frame(flightTime, coastAt - launch));
+    if (yearLight) set(yearLight, 'opacity', energy.toFixed(3));
+    if (skylight) {
+      // Code readings close three times per phrase. Finish fading before
+      // the next beat even when the line holds longer than its neighbours.
+      const rise = Math.min(1850, coastAt - launch + chargeMs);
+      const fall = Math.min(2150, period - coastAt);
+      paintSkylight(skylight, still ? 1 : ramp(elapsed + chargeMs, rise) * (1 - ramp(age - coastAt, fall)));
+    }
+    if (glyph) {
+      // The printed asterisk stays centered and follows the first fold without tremor.
+      const pose = skylight ? starPose(elapsed, fade) : printPose(elapsed, fade);
+      set(glyph, 'transform', still ? 'scale(1)' : pose);
+    }
+    // Concentrate light in the type first. The halo trails the overshoot;
+    // neither it nor particles already in flight inherit the glyph's recoil.
+    const charge = ramp(elapsed + chargeMs, chargeMs);
+    const flash = charge * (1 - ramp(elapsed - 90, 450));
+    if (core) set(core, 'opacity', Math.max(energy, flash).toFixed(3));
+    if (radiance) {
+      const spread = 1 - .38 * charge * (1 - ramp(elapsed, 200));
+      set(radiance, 'transform', `scale(${still ? 1 : spread.toFixed(3)})`);
+      set(radiance, 'opacity', Math.max(energy, .65 * flash).toFixed(3));
+    }
+    if (aura) set(aura, 'opacity', (.08 + .78 * energy).toFixed(2));
+    if (halo) {
+      set(halo, 'r', (36 + 181 * ramp(elapsed - 30, 720)).toFixed(1));
+      set(halo, 'opacity', still ? '0' : (ramp(elapsed, 135) * (1 - ramp(elapsed - 200, 1450))).toFixed(3));
+    }
+    greeting?.style.setProperty('--year-on', energy.toFixed(3));
+    return energy;
+  };
+}
+
+export function nightClock(stage: HTMLElement, period: number, pitch: number, overprint: boolean) {
+  const footerLight = stage.querySelector('.greeting-light .sign-off');
+  const reflection = stage.querySelector<HTMLElement>('.letter-reflection');
+  const crown = prepareCrown(stage, pitch, period);
+  const greeting = stage.querySelector<SVGGElement>('.greeting');
   const trunk = stage.querySelector('.tree-trunk');
   const groups = Array.from(stage.querySelectorAll<SVGGElement>('.strands .column-row'));
   const rows = groups.map((row, i) => {
@@ -223,9 +321,9 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number, pr
     const faces = Array.from(row.querySelectorAll<SVGGElement>('.verse'), prepareFace);
     const fold = row.querySelector<SVGGElement>('.fold')!;
     const text = fold.querySelector('.fold-content')!;
-    const pair = fold.querySelector('.fold-pair')!;
+    const illuminate = prepareFoldLight(fold);
     const frame = prepareFold(fold, period, 3970, {
-      inertia: printInks ? 'overprint' : undefined,
+      inertia: overprint ? 'overprint' : undefined,
       animate: (index, age, peak, still) => faces[index]?.(age, peak, still),
     });
     const left = row.querySelector('.left'), right = row.querySelector('.right');
@@ -246,18 +344,8 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number, pr
         const age = time % period;
         const visible = still ? 1 : 1 - ramp(age - close, (contact - close) / 3);
         const lit = still ? 1 : ramp(age - open - stagger, fadeMs) * visible;
-        // Tint the fine outline only as the rotating halves turn upright.
-        const rise = age - open - 290;
-        const tint = still ? 0 : ramp(rise, stagger) * (1 - ramp(rise - stagger, fadeMs));
-        set(pair, 'stroke', tint > 0
-          ? 'color-mix(in srgb, var(--fold-gold) ' + (tint * 100).toFixed(1) + '%, currentColor)'
-          : 'currentColor');
+        illuminate(age, open, lit, still);
         accents.forEach(node => set(node, 'opacity', (.46 + .54 * lit).toFixed(2)));
-        const level = (lit * 100).toFixed(0) + '%';
-        if (fold.style.getPropertyValue('--lit-level') !== level) {
-          fold.style.setProperty('--lit-level', level);
-          fold.style.setProperty('--ink-width', (1.35 * lit).toFixed(3));
-        }
         set(text, 'opacity', (visible * (.64 + .36 * lit)).toFixed(3));
       }
       const edge = frame(time, still) + 24;
@@ -278,16 +366,15 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number, pr
   // Follow the first opening and closing strokes, not the DOM's decorative order.
   const ordered = [...rows].sort((a, b) => a.timing[0].open - b.timing[0].open);
   const firstRow = ordered[0], lastRow = ordered[ordered.length - 1];
+  const cue = crownCue(firstRow.timing);
   const wind = {
-    period, sampleMs, chargeMs, starWind: !printInks, foldForce: printInks ? 2 : 1,
-    launch: firstRow.timing[0].open - 52,
-    closes: firstRow.timing.map(row => row.close),
+    period, sampleMs, overprint, foldForce: overprint ? 2 : 1,
+    crown: stage.querySelector('.sparkler') ? cue : undefined,
     branches: footerLight ? rows.map(({ timing, axis, ribbon }) => ({
       x: axis.e, y: axis.f, dx: axis.a, dy: axis.b, ribbon,
       strokes: foldStrokes(timing),
     })) : [],
   };
-  const sparks = Array.from(stage.querySelectorAll('.sparks text'), (node, i) => prepareSpark(node, i, pitch));
   return (time: number, still: boolean) => {
     const wish = Math.floor(time / period) % rows[0].timing.length;
     rows.forEach(row => row.draw(time, still, wish));
@@ -296,41 +383,14 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number, pr
     const coastAt = firstRow.timing[wish].close;
     const last = lastRow.timing[wish];
     const greetingAt = last.open + stagger;
-    const elapsed = age - wind.launch;
-    const fade = 1 - ramp(age - coastAt, starFall);
-    const energy = still ? 1 : ramp(elapsed + chargeMs, starRise) * fade;
-    const flightTime = still ? 2800 : elapsed;
-    sparks.forEach(frame => frame(flightTime, coastAt - wind.launch));
-    if (yearLight) set(yearLight, 'opacity', energy.toFixed(3));
-    if (skylight) {
-      const daylight = still ? 1 : ramp(elapsed + chargeMs, 1850) * (1 - ramp(age - coastAt, 2150));
-      const opacity = (.52 + .48 * daylight).toFixed(3);
-      if (skylight.style.opacity !== opacity) skylight.style.opacity = opacity;
-    }
-    if (glyph) {
-      // The printed asterisk stays centered and follows the first fold without tremor.
-      const pose = printInks ? printCrown(elapsed, age - coastAt, still).pose : starPose(elapsed, fade);
-      set(glyph, 'transform', still ? 'scale(1)' : pose);
-    }
-    // Concentrate light in the type first. The halo trails the overshoot;
-    // neither it nor particles already in flight inherit the glyph's recoil.
-    const charge = ramp(elapsed + chargeMs, chargeMs);
-    const flash = charge * (1 - ramp(elapsed - 90, 450));
-    if (core) set(core, 'opacity', Math.max(energy, flash).toFixed(3));
-    if (radiance) {
-      const spread = 1 - .38 * charge * (1 - ramp(elapsed, 200));
-      set(radiance, 'transform', `scale(${still ? 1 : spread.toFixed(3)})`);
-      set(radiance, 'opacity', Math.max(energy, .65 * flash).toFixed(3));
-    }
-    if (aura) set(aura, 'opacity', (.08 + .78 * energy).toFixed(2));
-    if (halo) {
-      set(halo, 'r', (36 + 181 * ramp(elapsed - 30, 720)).toFixed(1));
-      set(halo, 'opacity', still ? '0' : (ramp(elapsed, 135) * (1 - ramp(elapsed - 200, 1450))).toFixed(3));
+    crown(age, cue.launch, coastAt, still);
+    if (reflection) {
+      // The lower edge answers the last line rather than flashing with the star.
+      paintSkylight(reflection, still ? 1 : ramp(age - last.open, 1650) * (1 - ramp(age - last.close, 1900)));
     }
     const light = still ? 1 : lampLevel(age, greetingAt, last.close);
     if (trunk) set(trunk, 'stroke', 'color-mix(in srgb, var(--glint) ' + (light * 92).toFixed(0) + '%, currentColor)');
     set(footerLight, 'opacity', light.toFixed(3));
-    greeting?.style.setProperty('--year-on', energy.toFixed(3));
     greeting?.style.setProperty('--footer-on', light.toFixed(3));
     return wind;
   };

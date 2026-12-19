@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { paperWind } from './Winter';
 import { arcCenter, arcSweep, createCurveField, curveAt } from '../motion-edition/curvedField';
 import { Fold, prepareFold, set } from './fold';
-import { nightPeriod } from './Night';
+import { nightPeriod, paintSkylight, prepareInsertLight } from './Night';
 
 // Asterisks inside a line mark the small phrases that come forward out of the paper.
 type Line = [before: string, inserts: string[], after: string];
@@ -158,6 +158,10 @@ export function prepareArc(root: HTMLElement, width: number, height: number) {
   const lanes = tracks(width, height);
   const { laneText, clear } = prepareCopy(root, width, height);
   const center = arcCenter(width, height);
+  const sky = root.querySelector<HTMLElement>('.pine-skylight');
+  // Match the off-page centre of the type paths, including in landscape.
+  sky?.style.setProperty('--arc-origin', `${100 * center.x / width}% ${100 * center.y / height}%`);
+  const lamps: ReturnType<typeof prepareInsertLight>[] = [];
   const { wind, add } = paperWind(nightPeriod, { x: center.x - width / 2, y: center.y - height / 2 });
   const draws = Array.from(root.querySelectorAll<SVGGElement>('.christmas-arc > .curve-lane'), (group, i) => {
     const { curve, anchor } = lanes[i];
@@ -170,6 +174,7 @@ export function prepareArc(root: HTMLElement, width: number, height: number) {
     const fold = group.querySelector<SVGGElement>('.fold');
     const paint = fold && prepareFold(fold, nightPeriod, i % 4 === 0 ? 2540 : 980,
       { inertia: 'overprint', singleReveal: true });
+    if (sky && fold && paint) lamps.push(prepareInsertLight(fold, paint, nightPeriod));
     const slots = group.querySelectorAll('.arc-slot');
     const slotStart = (time: number) => first - 260 + wrap(anchor + time * speed - first + 260, pitch);
     if (paint) slots.forEach((_, k) => add(paint, time => {
@@ -196,6 +201,11 @@ export function prepareArc(root: HTMLElement, width: number, height: number) {
   });
   return (time: number, still: boolean) => {
     clear();
+    // Current has no crown. The open lanes light the sky together instead.
+    if (sky && lamps.length) {
+      const light = lamps.reduce((sum, lamp) => sum + lamp(time, still), 0) / lamps.length;
+      paintSkylight(sky, Math.sin(light * Math.PI / 2));
+    }
     draws.forEach(draw => draw(time, still));
     return wind;
   };

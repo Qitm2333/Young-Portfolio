@@ -26,18 +26,18 @@ type Branch = Axis & {
   movingSide?: number;
 };
 type StarWind = {
-  starWind: boolean;
+  crown?: { launch: number; chargeMs: number; closes: number[] };
+  overprint: boolean;
   foldForce: number;
-  period: number; launch: number; chargeMs: number; closes: number[]; sampleMs: number;
+  period: number; sampleMs: number;
   branches: Branch[];
   orbit?: { x: number; y: number };
 };
 
-// E repeats the fold twice per phrase. F can close after the next phrase has
-// begun, so index the stroke relative to its own launch, like prepareFold.
+// Delayed inserts can close after the next phrase has begun, so index the
+// stroke relative to its own launch, like prepareFold.
 export function paperWind(period: number, orbit?: StarWind['orbit']) {
-  const wind: StarWind = { period, orbit, sampleMs, branches: [], foldForce: 2,
-    starWind: false, launch: 0, chargeMs: 0, closes: [] };
+  const wind: StarWind = { period, orbit, sampleMs, branches: [], foldForce: 2, overprint: true };
   const add = (paint: ReturnType<typeof prepareFold>, axis: Axis | ((time: number) => Axis), movingSide = 0) => {
     const timing = paint.timing.map(t => ({ ...t, open: t.open - paint.delay, close: t.close - paint.delay, contact: t.contact - paint.delay }));
     const strokes = foldStrokes(timing).flatMap(s => Array.from({ length: paint.selectionPeriod / period }, () => s));
@@ -83,13 +83,13 @@ function windFlake(node: Element, i: number, width: number, height: number, star
   const fall = 24 + 92 * depth;
   const drag = 1.8 + 1.2 * (1 - depth);
   const step = sampleMs;
-  // On paper only the folds move air. Let each impulse coast across several rows.
+  // Keep the sustained star jet separate from the longer coasting fold impulses.
   const decay = Math.exp(-drag * step / 1000);
   const paperDecay = Math.exp(-drag * .4 * step / 1000);
   let time = -offset, age = 0, generation = 0, x = 0, y = 0, vx = 0, vy = 0;
-  let flowX = 0, flowY = fall;
+  let flowX = 0, flowY = fall, jetX = 0, jetY = 0;
   function spawn(orbit?: StarWind['orbit']) {
-    age = vx = vy = 0;
+    age = vx = vy = jetX = jetY = 0;
     resting = liftedFrom = undefined;
     const seed = i + 137 * generation;
     x = (noise(seed + 57) - .5) * width;
@@ -105,7 +105,8 @@ function windFlake(node: Element, i: number, width: number, height: number, star
   }
   let initialized = false;
   return (ms: number, wind: StarWind) => {
-    const damping = wind.starWind ? decay : paperDecay;
+    const damping = wind.overprint ? paperDecay : decay;
+    const { crown } = wind;
     if (!initialized || ms < time) {
       initialized = true;
       time = -offset;
@@ -117,12 +118,12 @@ function windFlake(node: Element, i: number, width: number, height: number, star
       const local = Math.max(time, 0) % wind.period;
       const dy = y - starY;
       const radius = Math.hypot(x, dy);
-      const wave = time - wind.launch - radius * .88;
+      const wave = crown ? time - crown.launch - radius * .88 : 0;
       let air = 0;
-      if (wind.starWind && wave > 0 && radius < 920) {
+      if (crown && wave > 0 && radius < 920) {
         const cycle = Math.floor(wave / wind.period);
         const phase = wave - cycle * wind.period;
-        const close = wind.closes[cycle % wind.closes.length] - wind.launch;
+        const close = crown.closes[cycle % crown.closes.length] - crown.launch;
         const release = Math.max(0, Math.min(1, (phase - close) / 780));
         const rise = Math.min(1, phase / 95);
         const burst = 1 + 3.8 * Math.exp(-((phase - 160) ** 2) / 59000);
@@ -131,9 +132,9 @@ function windFlake(node: Element, i: number, width: number, height: number, star
       }
       // A short local intake precedes the travelling wave. Keep the resulting
       // velocity so snow coasts through the change of direction.
-      const untilLaunch = wind.launch - local;
-      if (wind.starWind && time >= 0 && radius < 245 && untilLaunch > 0 && untilLaunch < wind.chargeMs) {
-        air -= (280 + 440 * depth) * (1 - radius / 245) * Math.sin(Math.PI * untilLaunch / wind.chargeMs);
+      const untilLaunch = crown ? crown.launch - local : 0;
+      if (crown && time >= 0 && radius < 245 && untilLaunch > 0 && untilLaunch < crown.chargeMs) {
+        air -= (280 + 440 * depth) * (1 - radius / 245) * Math.sin(Math.PI * untilLaunch / crown.chargeMs);
       }
       if (resting) {
         // Only a strong local gust or a moving section of this ribbon can lift it.
@@ -154,8 +155,12 @@ function windFlake(node: Element, i: number, width: number, height: number, star
         spawn(wind.orbit);
         continue;
       }
-      vx = vx * damping + (1 - damping) * air * Math.tanh(x / 56);
-      vy = vy * damping + (1 - damping) * air * .36 * dy / Math.hypot(120, radius);
+      vx *= damping;
+      vy *= damping;
+      if (crown) {
+        jetX = jetX * decay + (1 - decay) * air * Math.tanh(x / 56);
+        jetY = jetY * decay + (1 - decay) * air * .36 * dy / Math.hypot(120, radius);
+      }
       // Apply a short impulse near the moving tips. Use the historical row
       // pose at this integration step so seeking reproduces the same gusts.
       if (time >= 0) {
@@ -196,9 +201,9 @@ function windFlake(node: Element, i: number, width: number, height: number, star
         flowX = -ry * speed;
         flowY = rx * speed;
       }
-      x += (flowX + vx) * step / 1000;
+      x += (flowX + vx + jetX) * step / 1000;
       const before = y + foot;
-      y += (flowY + vy) * step / 1000;
+      y += (flowY + vy + jetY) * step / 1000;
       // Catch only a downward crossing of a real, exposed section of red line.
       if (liftedFrom && before > liftedFrom.y + 4) liftedFrom = undefined;
       if (age > 500 && life - age > 1100 && air < 180) {
@@ -211,16 +216,16 @@ function windFlake(node: Element, i: number, width: number, height: number, star
           const opening = local >= stroke.open && local < stroke.close;
           const inner = opening ? stroke.rest : stroke.edge[0];
           if (along < inner + 36 || along > width / 2 - 8 || Math.abs(along - 478) < 20) continue;
-          if (Math.abs(vx) > 155 || noise(i + generation * 43 + branch.y) > (width > height ? .32 : .52)) continue;
+          if (Math.abs(vx + jetX) > 155 || noise(i + generation * 43 + branch.y) > (width > height ? .32 : .52)) continue;
           y = branch.y - foot;
-          vx = vy = 0;
+          vx = vy = jetX = jetY = 0;
           resting = branch;
           break;
         }
       }
     }
     const dt = resting ? 0 : (ms - time) / 1000;
-    const px = x + (flowX + vx) * dt, py = y + (flowY + vy) * dt;
+    const px = x + (flowX + vx + jetX) * dt, py = y + (flowY + vy + jetY) * dt;
     const fade = Math.max(0, Math.min(1, age / 720, (life - age) / 850, (height / 2 - Math.abs(py)) / 60));
     if (paper && stamp) {
       paper.globalAlpha = fade * (.57 + depth * .41) * .78;

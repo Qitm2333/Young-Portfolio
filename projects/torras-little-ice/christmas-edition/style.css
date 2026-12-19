@@ -52,8 +52,8 @@
 .strands .lit-word { fill: var(--lit); }
 .strands .glint, .strands .verse .expression { fill: var(--glint); }
 .strands .verse .expression { font-family: 'Avenir Next','PingFang SC',sans-serif; font-weight:400; letter-spacing:.02em; font-size:45px; }
-[data-study=code] .column-copy-tone-0 { fill: color-mix(in srgb, var(--edition-ink) 21%, var(--edition-paper)); }
-[data-study=code] .column-copy-tone-1 { fill: color-mix(in srgb, var(--edition-ink) 32%, var(--edition-paper)); }
+[data-skylight] .column-copy-tone-0 { fill: color-mix(in srgb, var(--edition-ink) 21%, var(--edition-paper)); }
+[data-skylight] .column-copy-tone-1 { fill: color-mix(in srgb, var(--edition-ink) 32%, var(--edition-paper)); }
 
 /* Weekday Mono has one light cut. A matching stroke adds weight continuously
    without changing advances or shifting the measured edges of the brackets. */
@@ -66,12 +66,13 @@
   paint-order: stroke fill;
 }
 
-[data-study=code] .fold-pair { --fold-gold: #ffe2a1; }
-[data-study=code][data-color=frost] .fold-pair { --fold-gold: var(--glint); }
+[data-skylight] .fold-pair { --fold-gold: #ffe2a1; }
+[data-skylight][data-color=frost] .fold-pair { --fold-gold: var(--glint); }
 
 /* Small pools of light inside the open folds, below the brightness of the star. */
-.festive[data-study=code]:not([data-color=frost]) {
-  & .strands :is(.lit-word, .glint, .face-glyph) {
+.festive[data-skylight]:not([data-color=frost]) {
+  & .strands :is(.lit-word, .glint, .face-glyph),
+  & .paper-print :is(.arc-word, .insert-text text) {
     --halo: color-mix(in srgb, var(--lamp) var(--lit-level, 100%), transparent);
     fill: color-mix(in srgb, var(--lamp) var(--lit-level, 100%), var(--edition-ink));
     text-shadow: 0 0 .065em var(--halo), 0 0 .27em color-mix(in srgb, var(--halo) 75%, transparent),
@@ -90,15 +91,15 @@
 .strands .face-characters[data-motion], .strands .face-glyph { transform-box: fill-box; transform-origin: center; }
 .greeting { fill: var(--glint); font: 300 39px 'Weekday Mono', monospace; letter-spacing: -.045em; }
 .greeting .sign-off { font-size: 46px; }
-[data-study=code] .greeting-light { stroke-width: 1.25; stroke: var(--glint); stroke-linejoin: round; paint-order: stroke fill; }
+[data-skylight] .greeting-light { stroke-width: 1.25; stroke: var(--glint); stroke-linejoin: round; paint-order: stroke fill; }
 [data-color=frost] .greeting-light { stroke: var(--edition-ink); }
 .festive[data-study=print] .snowfall { opacity: .28; }
 .strands .print-rule { fill: none; stroke: var(--lit); stroke-width: 1.8; }
-[data-study=code] { --gift-red: #ff4845; }
+[data-skylight] { --gift-red: #ff4845; }
 :is([data-study=code], [data-study=overprint]) .print-rule { stroke: var(--gift-red); stroke-width: 2.2; }
 .cube-wrap { stroke: var(--gift-red); stroke-width: 7; }
 .cube-wrap .wrap-bow { stroke-width: 5.4; }
-[data-study=code][data-color=frost] { --gift-red: #df302d; }
+[data-skylight][data-color=frost] { --gift-red: #df302d; }
 [data-study=print] .print-rule[data-row="3"] { stroke: var(--edition-accent); }
 .strands .column-side-copy .gift-tag { fill: var(--lit); font: 300 28px 'Weekday Mono', monospace; letter-spacing: -.045em; }
 [data-study=print] .right .gift-tag { fill: var(--edition-accent); }
@@ -136,14 +137,25 @@
   --sky-stops:#ffceb9 0%, #cc8c9e 5%, #896592 12%, #645586 21%,
     #3c426b 31%, #263355 42%, #1b2a46 55%, var(--edition-paper) 68%;
 }
-[data-study=code] .edition-column { isolation:isolate; }
+[data-skylight] .edition-column { isolation:isolate; }
 [data-color=pine] .pine-skylight { display:none; }
-.pine-skylight {
+.pine-skylight, .letter-reflection {
   position:absolute;
   inset:0;
   z-index:-1;
   pointer-events:none;
   background:linear-gradient(to bottom, var(--sky-stops));
+}
+.letter-reflection {
+  top:20%;
+  background:linear-gradient(to top, var(--sky-stops));
+  mask-image:linear-gradient(to top, rgb(0 0 0 / .78), transparent 65%);
+}
+.arc-skylight {
+  /* The lower-left corner lies about a third of the way out from the centre. */
+  background:radial-gradient(circle farthest-corner at var(--arc-origin),
+    #a9ad82 34%, #819c78 39%, #54876e 44%, #326955 51%,
+    #1c493e 60%, #11352e 69%, #0d2b26 78%, var(--edition-paper) 88%);
 }
 [data-color=halo] .column-margin-copy .column-copy-tone-0 { fill:rgb(233 244 223 / 18%); }
 :is([data-color=lake], [data-color=berry], [data-color=frost], [data-color=blue-hour]) .column-margin-copy .column-copy-tone-0 {
@@ -185,8 +197,8 @@
 .rail-scene .fence { color: #94aeb5; }
 .festive[data-night=true] .snowfall text { color: var(--snow); }
 .festive[data-night=true] .snowfall { opacity: .76; }
-.festive[data-study=code]:not([data-color=frost]) .snowfall { opacity: .96; }
-.festive[data-study=code]:not([data-color=frost]) .snowfall text { color: #f9fdff; }
+.festive[data-skylight]:not([data-color=frost]) .snowfall { opacity: .96; }
+.festive[data-skylight]:not([data-color=frost]) .snowfall text { color: #f9fdff; }
 
 .star-light text { font: 300 104px 'Weekday Mono', monospace; }
 
@@ -319,7 +331,7 @@ body:has(.edition-capture[data-study=midnight]) { background: #111c40; }
 .train .village .city-plinth { color:var(--mid-ink); opacity:.7; }
 
 /* A steady warm core stays sharp beneath the outward-moving sparks. */
-.festive[data-study=code]:not([data-color=frost]) .sparkler {
+.festive[data-skylight]:not([data-color=frost]) .sparkler {
   & .star-core { fill: #fffdf1; stroke: var(--glint); stroke-width: 1.4; text-shadow: 0 0 8px var(--glint), 0 0 25px var(--lit); }
   & .sparks text { text-shadow: 0 0 6px var(--glint); }
 }
@@ -336,7 +348,7 @@ body:has(.edition-capture[data-study=midnight]) { background: #111c40; }
 }
 
 /* Sparkler in the same inks as Print. Let the pigment deepen as each fold lights. */
-.festive[data-study=overprint] {
+.festive[data-study=overprint]:where([data-color=print]) {
   --gift-red: var(--lit);
   & .fold-pair { --fold-gold: var(--lit); }
   & .print-rule[data-row="3"] { stroke: var(--edition-accent); }
@@ -422,3 +434,38 @@ body:has(.edition-capture[data-study=midnight]) { background: #111c40; }
 .poster-carol .staff-rest { fill:var(--edition-paper); }
 .poster-last-train .train-time { font:300 44px 'Weekday Mono',monospace; fill:var(--edition-ink); letter-spacing:-.065em; }
 .poster-last-train .print-caption { font-style:normal; }
+
+/* The second row has three open cells beside G–I. Keep palette independent
+   from composition, without taking vertical space away from the artwork. */
+.poster-palettes {
+  grid-column: span 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  border-left: 1px solid #d2d6cf;
+}
+.poster-palettes button { flex-direction: row; gap: 5px; }
+.poster-palettes i { font: 300 11px/1 'Weekday Mono', monospace; padding: 0; }
+.poster-palettes button:last-child i { background-image:linear-gradient(#819c78, transparent 70%); }
+[data-study=overprint][data-color=halo] :is(.edition-top, .edition-intro, .study-tabs, .poster-options) {
+  --edition-accent: #125134;
+  --lit: #e32820;
+}
+.festive[data-study=overprint][data-color=halo] .print-aside {
+  color: color-mix(in srgb, var(--edition-ink) var(--aside-level, 33%), transparent);
+}
+
+/* On the code and arc prints the upper lines sit directly in the skylight.
+   Translucent type lets the glow pass through the quieter copy. */
+[data-color=halo] .paper-print {
+  & .column-margin-copy text, & .curve-lane > text { fill: rgb(233 244 223 / 20%); }
+  & .curve-lane .curve-copy-focus { fill: rgb(255 247 215 / 83%); }
+  & :is(.weekday-paper, .weekday-line-neighbour) { color: rgb(233 244 223 / 20%); }
+  & .arc-word, & .insert-text { --lamp: var(--glint); }
+  & .red-type .arc-word, & .tiny-tree .insert-text { --lamp: var(--lit); }
+  & .code-value, & .weekday-today {
+    --halo: color-mix(in srgb, var(--lit) var(--reflection, 0%), transparent);
+    color: color-mix(in srgb, var(--lit) var(--reflection, 0%), var(--edition-ink));
+    text-shadow: 0 0 .08em var(--halo), 0 0 .42em color-mix(in srgb, var(--halo) 55%, transparent);
+  }
+}

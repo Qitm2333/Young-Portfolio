@@ -6,8 +6,8 @@ import { ChristmasArc, arcLabel, prepareArc } from './ChristmasArc';
 import { CodeLine } from '../motion-edition/WeekdayField';
 import { useArtClock } from '../inline-notes/useArtClock';
 import { Fold, prepareFold, set } from './fold';
-import { nightPeriod, lampLevel, printCrown, prepareFace, Verse } from './Night';
-import { paperWind, Snow, snowClock } from './Winter';
+import { Greeting, nightPeriod, lampLevel, crownCue, prepareCrown, prepareInsertLight, prepareFace, Verse } from './Night';
+import { paperWind, Snow, snowClock, Sparkler } from './Winter';
 
 export const paperLayouts = [
   { id: 'closer', key: 'D', en: 'If / Else', zh: 'If / Else' },
@@ -83,8 +83,9 @@ export function paperLabel(layout: Paper, index: number) {
   return layout === 'closer' ? Object.values(scenes[index]).join(' ') : codeLabel(layout, index);
 }
 
-function CodeFrame({ wide, next, label }: { wide: boolean; next: () => void; label: string }) {
-  const rule = wide ? 405 : 425;
+const codeRule = (wide: boolean) => wide ? 405 : 425;
+function CodeFrame({ wide, skylight, next, label }: { wide: boolean; skylight: boolean; next: () => void; label: string }) {
+  const rule = codeRule(wide);
   const greeting = wide ? 486 : 595;
   return <>
     <g className="column-side-copy column-margin-copy" aria-hidden="true">
@@ -99,17 +100,14 @@ function CodeFrame({ wide, next, label }: { wide: boolean; next: () => void; lab
       <text x="-225" y={greeting} textAnchor="end" dominantBaseline="central">from all of us to you,</text>
       <text x="225" y={greeting} className="column-copy-italic" dominantBaseline="central">and all our love, from here.</text>
     </g>
-    <g className="greeting" textAnchor="middle" dominantBaseline="central">
-      <text className="greeting-year" y={-greeting}>2026</text>
-      <text className="sign-off" y={greeting}>Merry Christmas</text>
-    </g>
+    <Greeting offset={greeting} light={skylight} />
     <g className="strands"><g className="print-rule">
       <path d={`M-740 ${-rule}H-62 M62 ${-rule}H740 M-740 ${rule}H740`} />
       {[-1,1].map(side => <path key={side} transform={`translate(${side * 478} ${side * rule})`} d="M-15 -15L15 15M-15 15L15 -15M0 -37V37" />)}
     </g></g>
-    <g className="wish-star star-light" transform={'translate(0 ' + -rule + ')'} tabIndex={0} role="button" aria-label={label}
+    <g className="wish-star" transform={'translate(0 ' + -rule + ')'} tabIndex={0} role="button" aria-label={label}
       onClick={next} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } }}>
-      <g className="star-glyph"><text className="star-base" y="32" textAnchor="middle">*</text></g>
+      {skylight ? <Sparkler /> : <g className="star-light"><g className="star-glyph"><text className="star-base" y="32" textAnchor="middle">*</text></g></g>}
       <circle r="52" fill="transparent" />
     </g>
   </>;
@@ -128,19 +126,26 @@ export function paperPreview(layout: string, fallback: number) {
   return isCodePoster(layout) ? foldPeriod / 2 : fallback;
 }
 
-function prepareCode(root: HTMLElement, handles: Handles) {
+function prepareCode(root: HTMLElement, handles: Handles, wide: boolean) {
   const greeting = root.querySelector<SVGGElement>('.greeting');
-  const star = root.querySelector('.star-glyph');
+  const footerLight = greeting?.querySelector('.greeting-light .sign-off');
+  const crown = prepareCrown(root, wide ? 81 : 85, foldPeriod);
   const { wind, add } = paperWind(foldPeriod);
   const page = root.querySelector<SVGSVGElement>('.paper-print')!;
   const bounds = page.getBoundingClientRect();
   const scale = page.viewBox.baseVal.width / (bounds.width || page.viewBox.baseVal.width);
   const outputs = Array.from(root.querySelectorAll<SVGSVGElement>('.code-fold'), svg => {
     const faces = Array.from(svg.querySelectorAll<SVGGElement>('.verse'), prepareFace);
-    const paint = prepareFold(svg.querySelector<SVGGElement>('.fold')!, foldPeriod, 250, {
+    const fold = svg.querySelector<SVGGElement>('.fold')!;
+    const paint = prepareFold(fold, foldPeriod, 250, {
       inertia: svg.dataset.output === 'snow' ? 'inline' : 'one-sided', selectionPeriod: codePeriod, singleReveal: true,
       animate: (index, age, peak, still) => faces[index]?.(age, peak, still),
     });
+    const illuminate = footerLight && prepareInsertLight(fold, paint, foldPeriod);
+    const star = svg.dataset.output === 'mood' ? crownCue(paint.timing, codePeriod / foldPeriod) : undefined;
+    if (star && footerLight) wind.crown = star;
+    const program = footerLight && svg.closest<HTMLElement>('.weekday-program');
+    const reflect = (level: number) => program?.style.setProperty('--reflection', Math.round(level * 100) + '%');
     // Measure the fixed endpoint once. The other end travels twice the
     // half-width, to the right in mood and to the left in the reply.
     const side = svg.closest('.weekday-primary') ? 1 : svg.closest('.weekday-reply') ? -1 : 0;
@@ -151,13 +156,12 @@ function prepareCode(root: HTMLElement, handles: Handles) {
     return (t: number, still: boolean) => {
       const age = t % foldPeriod;
       const cue = paint.timing[Math.floor(t / codePeriod) % scenes.length];
-      if (svg.dataset.output === 'mood' && star && greeting) {
-        const crown = printCrown(age - cue.open + 52, age - cue.close, still);
-        set(star, 'transform', crown.pose);
-        greeting.style.setProperty('--year-on', crown.energy.toFixed(3));
-      }
+      illuminate?.(t, still);
+      if (star) reflect(crown(age, star.launch, cue.close, still));
       if (svg.dataset.output === 'gift' && greeting) {
         const light = still ? 1 : lampLevel(age, cue.open + 165, cue.close);
+        reflect(light);
+        if (footerLight) set(footerLight, 'opacity', light.toFixed(3));
         greeting.style.setProperty('--footer-on', light.toFixed(3));
       }
       const half = paint(t, still) + 12;
@@ -176,8 +180,8 @@ function prepareCode(root: HTMLElement, handles: Handles) {
   };
 }
 
-export function PaperPrint({ layout, landscape, paused, reduced, seek, onWish, next, label }: {
-  layout: Paper; landscape: boolean; paused: boolean; reduced: boolean; seek: number; onWish: (i: number) => void; next: () => void; label: string;
+export function PaperPrint({ layout, landscape, skylight, paused, reduced, seek, onWish, next, label }: {
+  layout: Paper; landscape: boolean; skylight: boolean; paused: boolean; reduced: boolean; seek: number; onWish: (i: number) => void; next: () => void; label: string;
 }) {
   const period = paperPeriod(layout);
   const initialScene = Math.floor(seek / period) % scenes.length;
@@ -189,8 +193,8 @@ export function PaperPrint({ layout, landscape, paused, reduced, seek, onWish, n
     paint: time => draw.current(time), stats: host });
   useLayoutEffect(() => {
     const root = host.current!;
-    const snow = snowClock(root, width, height, 0, 0);
-    const paint = layout !== 'current' ? prepareCode(root, handles.current) : prepareArc(root, width, height);
+    const snow = snowClock(root, width, height, 0, layout === 'current' ? 0 : -codeRule(landscape));
+    const paint = layout !== 'current' ? prepareCode(root, handles.current, landscape) : prepareArc(root, width, height);
     let previous = -1;
     draw.current = time => {
       root.dataset.time = String(time);
@@ -203,13 +207,14 @@ export function PaperPrint({ layout, landscape, paused, reduced, seek, onWish, n
       snow(time, reduced ? undefined : wind);
     };
     draw.current(clock.current);
-  }, [layout, period, width, height, reduced, clock, onWish]);
+  }, [layout, period, width, height, landscape, reduced, clock, onWish, skylight]);
   return <section ref={host} className="edition-column">
+    {skylight && <div aria-hidden="true" className={layout === 'current' ? 'pine-skylight arc-skylight' : 'pine-skylight'} />}
     {layout === 'current' && <canvas className="arc-copy" width={width} height={height} aria-hidden="true" />}
-    <svg className="column-field paper-print" viewBox={[-width/2, -height/2, width, height].join(' ')}>
+    <svg key={skylight ? 'halo' : 'print'} className="column-field paper-print" viewBox={[-width/2, -height/2, width, height].join(' ')}>
       <Snow count={layout !== 'current' ? 98 : 92} />
       {layout !== 'current' ? <>
-        <CodeFrame wide={landscape} next={next} label={label} />
+        <CodeFrame wide={landscape} skylight={skylight} next={next} label={label} />
         <HolidayCode layout={layout} initial={initialScene} wide={landscape} handles={handles.current} />
       </> : <g transform={'translate(' + -width/2 + ' ' + -height/2 + ')'}>
         <ChristmasArc width={width} height={height} />
