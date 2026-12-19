@@ -153,8 +153,10 @@
   mask-image:linear-gradient(to top, rgb(0 0 0 / .78), transparent 65%);
 }
 .arc-skylight {
-  /* The lower-left corner lies about a third of the way out from the centre. */
+  /* Warm inner stops anchor the fixed light field below the moving rings. */
+  transform-origin: var(--arc-origin);
   background:radial-gradient(circle farthest-corner at var(--arc-origin),
+    #f2d691 23%, #d3c58b 28%,
     #a9ad82 34%, #819c78 39%, #54876e 44%, #326955 51%,
     #1c493e 60%, #11352e 69%, #0d2b26 78%, var(--edition-paper) 88%);
 }

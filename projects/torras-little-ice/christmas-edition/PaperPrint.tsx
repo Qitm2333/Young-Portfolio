@@ -217,7 +217,7 @@ export function PaperPrint({ layout, landscape, skylight, paused, reduced, seek,
         <CodeFrame wide={landscape} skylight={skylight} next={next} label={label} />
         <HolidayCode layout={layout} initial={initialScene} wide={landscape} handles={handles.current} />
       </> : <g transform={'translate(' + -width/2 + ' ' + -height/2 + ')'}>
-        <ChristmasArc width={width} height={height} />
+        <ChristmasArc width={width} height={height} halo={skylight} />
       </g>}
     </svg>
   </section>;

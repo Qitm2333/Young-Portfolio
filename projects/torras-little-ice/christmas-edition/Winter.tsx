@@ -31,7 +31,7 @@ type StarWind = {
   foldForce: number;
   period: number; sampleMs: number;
   branches: Branch[];
-  orbit?: { x: number; y: number };
+  orbit?: { x: number; y: number; speed?: (time: number) => number; radial?: (time: number) => number };
 };
 
 // Delayed inserts can close after the next phrase has begun, so index the
@@ -87,9 +87,9 @@ function windFlake(node: Element, i: number, width: number, height: number, star
   const decay = Math.exp(-drag * step / 1000);
   const paperDecay = Math.exp(-drag * .4 * step / 1000);
   let time = -offset, age = 0, generation = 0, x = 0, y = 0, vx = 0, vy = 0;
-  let flowX = 0, flowY = fall, jetX = 0, jetY = 0;
+  let flowX = 0, flowY = fall, jetX = 0, jetY = 0, orbitPush = 0;
   function spawn(orbit?: StarWind['orbit']) {
-    age = vx = vy = jetX = jetY = 0;
+    age = vx = vy = jetX = jetY = orbitPush = 0;
     resting = liftedFrom = undefined;
     const seed = i + 137 * generation;
     x = (noise(seed + 57) - .5) * width;
@@ -197,9 +197,16 @@ function windFlake(node: Element, i: number, width: number, height: number, star
       }
       if (wind.orbit) {
         const rx = x - wind.orbit.x, ry = y - wind.orbit.y;
-        const speed = fall * 1.42 / Math.max(1, Math.hypot(rx, ry));
-        flowX = -ry * speed;
-        flowY = rx * speed;
+        const radius = Math.max(1, Math.hypot(rx, ry));
+        const speed = fall * 1.42 * (wind.orbit.speed?.(time) ?? 1) / radius;
+        // Give the radial wind its own inertia. It follows the expanding
+        // rings and coasts after they settle, without pulling flakes back.
+        const target = (wind.orbit.radial?.(time) ?? 0) * (.72 + .48 * depth);
+        const response = 1 - Math.exp(-step / (250 + 200 * depth));
+        orbitPush += (target - orbitPush) * response;
+        const radial = orbitPush / radius;
+        flowX = -ry * speed + rx * radial;
+        flowY = rx * speed + ry * radial;
       }
       x += (flowX + vx + jetX) * step / 1000;
       const before = y + foot;
