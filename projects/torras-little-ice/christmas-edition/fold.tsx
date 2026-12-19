@@ -106,6 +106,9 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
     next: score.resume(scores[(i + 1) % scores.length].exitSpeed),
   }));
   const delay = Number(group.dataset.delay);
+  // Extend the entry speed back to the first frame. Waiting gifts
+  // reach angle zero on cue, with the same velocity as the opening spin.
+  const idleSpeed = wrap ? CUBE_IDLE_SPEED : 0;
   const insert = group.querySelector('.fold-content')!;
   let selected = -1;
   const frame = (time: number, still: boolean) => {
@@ -152,7 +155,8 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
     } else {
       const previousIndex = Math.floor(Math.max(0, cycle - 1) * period / selectionPeriod) % scores.length;
       const repeat = repeats[previousIndex][previousIndex === index ? 'same' : 'next'];
-      const angle = age < 0 ? 0 : age >= score.contact ? score.contactAngle + score.coast.angleAt((age - score.contact) / 1000)
+      const angle = age < 0 ? idleSpeed * age / 1000
+        : age >= score.contact ? score.contactAngle + score.coast.angleAt((age - score.contact) / 1000)
         : cycle === 0 ? score.spin.angleAt(age / CUBE_OPEN_SPIN_DURATION)
         : repeat.angleAt(age / CUBE_OPEN_SPIN_DURATION);
       set(cube, 'd', columnCubeOutline(angle));
