@@ -254,7 +254,10 @@ const playbackDuration = (mainDuration: number, spring: { duration: number } | n
  * The skeleton remains 160 units high.
  * Material coordinates follow arc length, including the rounded corners.
  */
-function sidePoint(u: number, extension: number, contour: typeof REST_CONTOUR): Point {
+type ContourBlend = { at: (u: number) => Point; amount: number };
+type MotionOffsets = { extensionOffset: number; extensionScale?: number; orbitOffset: number; orbitScale?: number; contour?: ContourBlend };
+
+function sidePoint(u: number, extension: number, contour: typeof REST_CONTOUR, blend?: ContourBlend): Point {
   const { points, lengths, length } = contour;
   const at = clamp(u) * length;
   let low = 0, high = lengths.length - 1;
@@ -267,12 +270,13 @@ function sidePoint(u: number, extension: number, contour: typeof REST_CONTOUR): 
   // A continuous horizontal displacement field, with zero slope at the side.
   // It flattens and lengthens the shoulders instead of translating a rigid bracket.
   const influence = 1 - (1 + rest.x / 69) ** 3;
-  return { x: rest.x - extension * influence, y: rest.y };
+  const point = blend ? lerp(rest, blend.at(u), blend.amount) : rest;
+  return { x: point.x - extension * influence, y: point.y };
 }
 
-function routePoint(phase: number, extension: number, contour: typeof REST_CONTOUR): Point {
+function routePoint(phase: number, extension: number, contour: typeof REST_CONTOUR, blend?: ContourBlend): Point {
   const p = wrap(phase);
-  const point = sidePoint((p % .5) * 2, extension, contour);
+  const point = sidePoint((p % .5) * 2, extension, contour, blend);
   return p < .5 ? point : { x: -point.x, y: -point.y };
 }
 
@@ -352,7 +356,7 @@ export function createMotionSampler(settings: MotionSettings) {
     closingAccelerationAt: (elapsed: number) => returning?.accelerationAt(elapsed) ?? 0,
     openingPeak: opening?.peakTime ?? openDuration,
     frame(direction: 'open' | 'close', elapsed: number, spread = settings.spread, linkedReturn = false, continuousOrbit = false,
-      offsets?: { extensionOffset: number; orbitOffset: number; orbitScale?: number }) {
+      offsets?: MotionOffsets) {
       const openingLeg = direction === 'open';
       const linking = !openingLeg && linkedReturn;
       const p = clamp(elapsed / (openingLeg ? openDuration : linking ? LINKED_CLOSE_DURATION : closeDuration));
@@ -364,7 +368,7 @@ export function createMotionSampler(settings: MotionSettings) {
 export const LINKED_CLOSE_DURATION = 420;
 
 function renderMotion(time: number, settings: MotionSettings, openingSpring: OpeningSpring, returnSpring: ReturnSpring, closingOffset = 0, measureGap = false, linkedReturn = false, continuousOrbit = false,
-  offsets?: { extensionOffset: number; orbitOffset: number; orbitScale?: number }) {
+  offsets?: MotionOffsets) {
   const t = clamp(time);
   const closing = t > OPEN_FRAME || (t === OPEN_FRAME && closingOffset !== 0);
   const segment = closing ? (t - OPEN_FRAME) / (1 - OPEN_FRAME) : t / OPEN_FRAME;
@@ -388,7 +392,7 @@ function renderMotion(time: number, settings: MotionSettings, openingSpring: Ope
     : spring?.strain ?? (sharedStrain ? elasticOpening(p, variant === 'shared-orbit' ? 4 : 3, strengthForOvershoot(settings.openingOvershoot), variant)
       : baseOpenness);
   const openness = impact?.openness ?? spring?.openness ?? (sharedStrain ? clamp(strain) : baseOpenness);
-  const extension = (impact?.extension ?? settings.spread * (sharedStrain ? strain : baseOpenness))
+  const extension = (impact?.extension ?? settings.spread * (sharedStrain ? strain : baseOpenness)) * (offsets?.extensionScale ?? 1)
     + closingOffset * (impact?.openness ?? 1 - gesture) + (offsets?.extensionOffset ?? 0);
   const contour = openness === 0 ? REST_CONTOUR : openness === 1 ? OPEN_CONTOUR : restContour(mix(8, 18, openness));
   // Grow back continuously with the inward impulse, without a hold or a second
@@ -419,7 +423,7 @@ function renderMotion(time: number, settings: MotionSettings, openingSpring: Ope
     ? Math.min(originalTailRatio, 1 / (1 + clamp(settings.tailShortening) * stretchRatio * tailEnvelope))
     : originalTailRatio;
   const start = end - (end - originalStart) * tailRatio;
-  const points = Array.from({ length: SAMPLES + 1 }, (_, i) => routePoint(mix(start, end, i / SAMPLES), extension, contour));
+  const points = Array.from({ length: SAMPLES + 1 }, (_, i) => routePoint(mix(start, end, i / SAMPLES), extension, contour, offsets?.contour));
   return {
     path: tracePath(points),
     extension,

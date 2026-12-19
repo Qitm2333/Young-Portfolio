@@ -115,16 +115,19 @@ function CodeFrame({ wide, next, label }: { wide: boolean; next: () => void; lab
   </>;
 }
 
+// Keep each reading on the original clock. Three folds let the next opening
+// catch the gift while it still has momentum, without shortening the text hold.
+const foldPeriod = nightPeriod / 3;
 function prepareCode(root: HTMLElement, handles: Handles) {
   const greeting = root.querySelector<SVGGElement>('.greeting');
   const star = root.querySelector('.star-glyph');
-  const { wind, add } = paperWind(nightPeriod / 2);
+  const { wind, add } = paperWind(foldPeriod);
   const page = root.querySelector<SVGSVGElement>('.paper-print')!;
   const bounds = page.getBoundingClientRect();
   const scale = page.viewBox.baseVal.width / (bounds.width || page.viewBox.baseVal.width);
   const outputs = Array.from(root.querySelectorAll<SVGSVGElement>('.code-fold'), svg => {
     const faces = Array.from(svg.querySelectorAll<SVGGElement>('.verse'), prepareFace);
-    const paint = prepareFold(svg.querySelector<SVGGElement>('.fold')!, nightPeriod / 2, 250, {
+    const paint = prepareFold(svg.querySelector<SVGGElement>('.fold')!, foldPeriod, 250, {
       inertia: svg.dataset.output === 'snow' ? 'inline' : 'one-sided', selectionPeriod: nightPeriod, singleReveal: true,
       animate: (index, age, peak, still) => faces[index]?.(age, peak, still),
     });
@@ -136,7 +139,7 @@ function prepareCode(root: HTMLElement, handles: Handles) {
       y: (box.top + box.height / 2 - bounds.top - bounds.height / 2) * scale, dx: 1, dy: 0 }, side);
     const anchor = svg.querySelector('g')!;
     return (t: number, still: boolean) => {
-      const age = t % (nightPeriod / 2);
+      const age = t % foldPeriod;
       const cue = paint.timing[Math.floor(t / nightPeriod) % scenes.length];
       if (svg.dataset.output === 'mood' && star && greeting) {
         const crown = printCrown(age - cue.open + 52, age - cue.close, still);

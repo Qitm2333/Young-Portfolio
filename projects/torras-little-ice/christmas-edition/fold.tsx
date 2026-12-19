@@ -1,7 +1,7 @@
 import { GiftWrap, prepareWrap } from './GiftWrap';
 import { useId, type ReactNode } from 'react';
 import { REST_HEX_EXTENTS } from '../hex-flow/motion';
-import { columnCubeOutline } from '../motion-edition/columnCube';
+import { columnCubeOutline, cubeBracketContour, cubeCornerRadius } from '../motion-edition/columnCube';
 import { createColumnRowScore } from '../motion-edition/ColumnEdition';
 import { CUBE_IDLE_SPEED, CUBE_OPEN_SPIN_DURATION, createCubeCoast, openingSpin } from '../playground/cubeSpin';
 
@@ -58,7 +58,7 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
     const radius = REST_HEX_EXTENTS.halfWidth * scale;
     // Either end of a code line can be pinned. Transfer the travelling edge's speed
     // to a corner of the cube, without doubling the idle spin or a fixed kick.
-    const speed = oneSided ? Math.hypot(CUBE_IDLE_SPEED, sampler.closingSpeed * scale * factor / radius)
+    const speed = oneSided ? Math.hypot(CUBE_IDLE_SPEED, sampler.closingSpeed * factor / cubeCornerRadius)
       : Math.hypot(motion.coast.speedAt(0), inertia === 'inline' ? 2.65 : 0);
     const coast = inertia ? createCubeCoast(speed,
       .82 - .49 * weight) : motion.coast;
@@ -66,29 +66,40 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
     const naturalExit = turn * 4000 / 720;
     const exitSpeed = oneSided ? Math.min(19, Math.max(12, travel / radius * 1000 / CUBE_OPEN_SPIN_DURATION)) : naturalExit;
     const spin = oneSided ? openingSpin(0, CUBE_IDLE_SPEED, exitSpeed, Math.PI / 2) : motion.spin;
+    // Let the tips take on the rotating gift's projection before they meet.
+    // Integrating a linear ramp to contact speed gives half speed * time.
+    const leadMs = oneSided ? Math.min(110, 900 / speed) : 0;
+    const contactAngle = speed * leadMs / 2000;
     // Coast belongs to the outgoing insert; the target speed belongs to the incoming one.
-    const resume = (targetSpeed: number) => openingSpin(coast.angleAt(coastTime), coast.speedAt(coastTime), targetSpeed, Math.PI / 2);
+    const resume = (targetSpeed: number) => openingSpin(contactAngle + coast.angleAt(coastTime), coast.speedAt(coastTime), targetSpeed, Math.PI / 2);
     // Contact precedes the end of the sampler's orbit. Finish the missing
     // fraction of a turn with a Hermite offset, preserving the return stroke.
     const duration = sampler.closingContact;
     const end = oneSided ? sampler.frame('close', duration).phaseNow : 2;
     const rate = oneSided ? end - sampler.frame('close', duration - 1).phaseNow : 0;
     const tangent = (speed / (1000 * turn) - rate) * duration;
-    // Start the tip at the departing cube's speed. Rejoin the original orbit
-    // before the face is revealed, without retiming the horizontal spring.
+    // Ease the centre out of rest independently of the rotating tips.
+    const launch = oneSided ? sampler.frame('open', .1).extension / .1 : 0;
     const openingPose = (ms: number) => {
       const blend = 96;
       if (!oneSided || ms >= blend) return sampler.frame('open', ms);
+      const extensionOffset = -launch * ms * (1 - ms / blend) ** 3;
       const orbitOffset = (exitSpeed - naturalExit) / (1000 * turn) * ms * (1 - ms / blend) ** 2;
-      return sampler.frame('open', ms, undefined, false, false, { extensionOffset: 0, orbitOffset });
+      return sampler.frame('open', ms, undefined, false, false, { extensionOffset, orbitOffset });
     };
     const closingPose = (ms: number) => {
       if (!oneSided) return sampler.frame('close', ms);
+      // Ease out the remaining travel (including its acceleration) as the
+      // projection takes over. The moving edge travels twice this distance.
+      const ease = Math.max(0, 1 - (duration - ms) / 86);
+      const extensionScale = 1 - ease * ease * (3 - 2 * ease);
       const u = ms / duration;
       const orbitOffset = u * u * ((3 - 2 * u) * (2 - end) + (u - 1) * tangent);
-      return sampler.frame('close', ms, undefined, false, false, { extensionOffset: 0, orbitOffset });
+      const p = Math.max(0, 1 - (duration - ms) / leadMs);
+      const contour = p > 0 ? { at: cubeBracketContour(contactAngle * p * p), amount: p * p * (3 - 2 * p) } : undefined;
+      return sampler.frame('close', ms, undefined, false, false, { extensionOffset: 0, extensionScale, orbitOffset, contour });
     };
-    return { ...motion, spin, coast, close, contact, openingPose, closingPose, resume, exitSpeed, textHalf: width / 2 };
+    return { ...motion, spin, coast, close, contact, contactAngle, openingPose, closingPose, resume, exitSpeed, textHalf: width / 2 };
   });
   const repeats = scores.map((score, i) => ({
     same: score.resume(score.exitSpeed),
@@ -141,7 +152,7 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
     } else {
       const previousIndex = Math.floor(Math.max(0, cycle - 1) * period / selectionPeriod) % scores.length;
       const repeat = repeats[previousIndex][previousIndex === index ? 'same' : 'next'];
-      const angle = age < 0 ? 0 : age >= score.contact ? score.coast.angleAt((age - score.contact) / 1000)
+      const angle = age < 0 ? 0 : age >= score.contact ? score.contactAngle + score.coast.angleAt((age - score.contact) / 1000)
         : cycle === 0 ? score.spin.angleAt(age / CUBE_OPEN_SPIN_DURATION)
         : repeat.angleAt(age / CUBE_OPEN_SPIN_DURATION);
       set(cube, 'd', columnCubeOutline(angle));
@@ -155,11 +166,11 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
     return (REST_HEX_EXTENTS.halfWidth + extension) * scale;
   };
   // Expose the measured cues so decorations can follow the fold without retiming it.
-  const timing = scores.map(({ close, contact, sampler }) => ({
+  const timing = scores.map(({ close, contact, sampler, openingPose, closingPose }) => ({
     open: delay + CUBE_OPEN_SPIN_DURATION, close: delay + close, contact: delay + contact,
     peak: sampler.openingPeak,
     edgeAt: (phase: 'open' | 'close', ms: number) =>
-      (REST_HEX_EXTENTS.halfWidth + Math.max(0, sampler.frame(phase, ms).extension)) * scale,
+      (REST_HEX_EXTENTS.halfWidth + Math.max(0, (phase === 'open' ? openingPose(ms) : closingPose(ms)).extension)) * scale,
   }));
   return Object.assign(frame, { timing, selectionPeriod, delay });
 }
