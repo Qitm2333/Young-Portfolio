@@ -146,6 +146,7 @@
   pointer-events:none;
   background:linear-gradient(to bottom, var(--sky-stops));
 }
+.tree-skylight { transform-origin: top; }
 .letter-reflection {
   top:20%;
   background:linear-gradient(to top, var(--sky-stops));

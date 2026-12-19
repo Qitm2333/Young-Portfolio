@@ -247,6 +247,10 @@ export function prepareInsertLight(fold: SVGGElement, paint: ReturnType<typeof p
 export function paintSkylight(sky: HTMLElement, daylight: number) {
   const opacity = (.52 + .48 * daylight).toFixed(3);
   if (sky.style.opacity !== opacity) sky.style.opacity = opacity;
+  if (sky.classList.contains('tree-skylight')) {
+    // Stretch the whole Halo ramp from 65% to 80%, keeping its top edge fixed.
+    sky.style.transform = `scaleY(${(65 + 15 * daylight) / 65})`;
+  }
 }
 
 // Use the same launch and release for the visible sparks and the moving air.

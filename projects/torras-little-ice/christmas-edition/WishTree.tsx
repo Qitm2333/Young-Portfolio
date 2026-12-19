@@ -87,7 +87,7 @@ export function WishTree({ layout, night, print, overprint, skylight, landscape,
   const width = landscape ? 1440 : 1080;
   const height = landscape ? 1080 : 1440;
   return <section ref={host} className="edition-column">
-    {skylight && <div aria-hidden="true" className="pine-skylight" />}
+    {skylight && <div aria-hidden="true" className={overprint && tree ? 'pine-skylight tree-skylight' : 'pine-skylight'} />}
     {skylight && layout === 'letter' && <div aria-hidden="true" className="letter-reflection" />}
     <svg className="column-field" viewBox={[-width / 2, -height / 2, width, height].join(' ')}>
       <g className="column-side-copy column-margin-copy" aria-hidden="true">
