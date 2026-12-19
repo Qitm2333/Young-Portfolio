@@ -175,14 +175,8 @@ function laneSpeed({ id, symbol, ribbon }: ReturnType<typeof tracks>[number]) {
 }
 const wrap = (s: number, period: number) => ((s % period) + period) % period;
 
-const omega = 2 * Math.PI / nightPeriod;
-// The radial score contains a soft launch, a soft landing, and a real hold.
+// The radial score eases between a steady outward drift and an expansion pulse.
 const arcFlow = createArcFlow(nightPeriod, ribbonStep);
-function orbitTime(time: number) {
-  const t = Math.max(0, time - 140);
-  return time + 1.5 * .5 * (t - Math.sin(omega * t) / omega);
-}
-
 
 export function prepareArc(root: HTMLElement, width: number, height: number) {
   const center = arcCenter(width, height);
@@ -216,8 +210,9 @@ export function prepareArc(root: HTMLElement, width: number, height: number) {
     const printBounds = sky ? [] : curve.points.flatMap(({ x, y }, j) =>
       x > -48 && x < width + 48 && y > -48 && y < height + 48 ? [curve.lengths[j]] : []);
     const orbit = (time: number) => {
-      const ringRadius = sky ? inner + wrap(radius - inner + arcFlow.at(time).distance, rows * rowStep) : original;
-      const position = sky ? ringRadius * rightAngle + offset + orbitTime(time) * speed : anchor + time * speed;
+      const flow = sky ? arcFlow.at(time) : null;
+      const ringRadius = flow ? inner + wrap(radius - inner + flow.distance, rows * rowStep) : original;
+      const position = flow ? ringRadius * rightAngle + offset + flow.orbitMs * speed : anchor + time * speed;
       // Intersect the circle with the padded page in the upper right quadrant.
       const first = sky ? ringRadius * (Math.max(-Math.asin(Math.min(1, (center.y + 48) / ringRadius)),
         -Math.acos((-48 - center.x) / ringRadius)) - startAngle) : printBounds[0] ?? 0;
