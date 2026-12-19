@@ -273,9 +273,14 @@ export function prepareArc(root: HTMLElement, width: number, height: number) {
     clear();
     // Keep the broad sweep smooth while individual inserts shimmer inside it.
     if (sky && lamps.length) {
-      const pulse = still ? 1 : arcFlow.glow(time);
+      // Keep a small resting glow in the dark state. The expanding beat
+      // still supplies the main lift, while the floor prevents the Halo from
+      // disappearing between beats.
+      const pulse = still ? 1 : .28 + .72 * arcFlow.glow(time);
       const light = lamps.reduce((sum, lamp) => sum + lamp(time, still), 0) / lamps.length;
-      paintSkylight(sky, .7 * pulse + .3 * Math.sin(light * Math.PI / 2));
+      // Let the physical ring speed lead the halo. Insert lights add a quiet
+      // secondary response without changing the main acceleration curve.
+      paintSkylight(sky, .82 * pulse + .18 * Math.sin(light * Math.PI / 2));
       sky.style.transform = 'none';
     }
     draws.forEach(draw => draw(time, still));

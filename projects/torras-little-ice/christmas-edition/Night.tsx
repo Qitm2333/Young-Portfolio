@@ -247,6 +247,12 @@ export function prepareInsertLight(fold: SVGGElement, paint: ReturnType<typeof p
 export function paintSkylight(sky: HTMLElement, daylight: number) {
   const opacity = (.52 + .48 * daylight).toFixed(3);
   if (sky.style.opacity !== opacity) sky.style.opacity = opacity;
+  if (sky.classList.contains('arc-skylight')) {
+    // Keep the original gradient colors. Clear the experimental overrides
+    // from an existing element when this module is hot-reloaded.
+    sky.style.removeProperty('filter');
+    sky.style.removeProperty('--halo-spread');
+  }
   if (sky.classList.contains('tree-skylight')) {
     // Stretch the whole Halo ramp from 65% to 80%, keeping its top edge fixed.
     sky.style.transform = `scaleY(${(65 + 15 * daylight) / 65})`;

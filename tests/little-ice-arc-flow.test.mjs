@@ -8,6 +8,29 @@ const { createArcFlow } = await server.ssrLoadModule('/projects/torras-little-ic
 const flow = createArcFlow(10500, 792);
 const close = (a, b, tolerance = 1e-7) => assert.ok(Math.abs(a - b) < tolerance, `${a} differs from ${b}`);
 
+test('the beat has four seconds of expansion and two seconds of hold', () => {
+  close(flow.launchMs, 500);
+  close(flow.travelMs, 4000);
+  close(flow.cycleMs - flow.launchMs - flow.travelMs, 2000);
+});
+
+test('the speed has a narrow crest and a softer trailing tail', () => {
+  close(flow.at(flow.peakMs).velocity, flow.peakSpeed);
+  const speed = p => flow.at(flow.launchMs + flow.travelMs * p).velocity / flow.peakSpeed;
+  assert.ok(speed(.25) < .02);
+  assert.ok(speed(.45) > .4 && speed(.45) < .65);
+  assert.ok(speed(.65) < .6 && speed(.65) > .4);
+  assert.ok(speed(.8) < .04);
+  for (let t = flow.launchMs; t < flow.peakMs; t += 11) {
+    assert.ok(flow.at(t + 1).velocity >= flow.at(t).velocity);
+  }
+  for (let t = flow.peakMs; t < flow.launchMs + flow.travelMs; t += 11) {
+    assert.ok(flow.at(t + 1).velocity <= flow.at(t).velocity);
+  }
+  const dt = .01;
+  close(flow.at(flow.peakMs - dt).velocity, flow.at(flow.peakMs + dt).velocity, .00001);
+});
+
 test('each radial beat advances one ribbon interval, settles, and keeps its distance', () => {
   let previous = -Infinity;
   for (let t = 0; t <= 42000; t += 7) {
@@ -44,16 +67,20 @@ test('radial launch and landing meet the hold with continuous velocity and accel
   }
 });
 
-test('halo pulse follows the longer beat without a boundary jump', () => {
-  close(flow.glow(0), 0);
-  close(flow.glow(flow.cycleMs / 2), 1);
-  close(flow.glow(flow.cycleMs), 0);
-  close(flow.glow(-1), flow.glow(flow.cycleMs - 1), 1e-6);
+test('halo pulse follows the radial speed curve with a soft trailing lag', () => {
+  const lag = 420 * (10500 / 10500);
+  for (let t = 0; t <= 42000; t += 17) {
+    close(flow.glow(t), flow.at(t - lag).velocity / flow.peakSpeed, 1e-10);
+    assert.ok(flow.glow(t) >= 0 && flow.glow(t) <= 1 + 1e-10);
+  }
+  close(flow.glow(flow.launchMs + lag), 0);
+  close(flow.glow(flow.peakMs + lag), 1);
+  close(flow.glow(flow.launchMs + flow.travelMs + lag), 0);
 });
 
 test('snow wind shares the radial beat and stays clockwise and outward', () => {
   const lag = 85;
-  const peak = flow.launchMs + flow.travelMs / 2;
+  const peak = flow.peakMs;
   close(flow.snow(peak + lag).speed, 2.15);
   close(flow.snow(peak + lag).radial, .9 * flow.at(peak).velocity);
   for (const t of [-4000, 0, flow.launchMs + lag, flow.launchMs + flow.travelMs + lag, flow.cycleMs]) {
