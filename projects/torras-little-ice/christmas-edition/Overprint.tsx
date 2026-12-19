@@ -1,4 +1,5 @@
 import { activeEditions, archivedEditions, editionLabel, isEdition, NewPrint } from './NewPrint';
+import { codeLayouts } from './CodeStudies';
 import { isPaper, paperLabel, paperLayouts } from './PaperPrint';
 import { Fold } from './fold';
 import { nightStrands, SeasonalCopy, Verse } from './Night';
@@ -9,6 +10,7 @@ export const layouts = [
   { id: 'wreath', key: 'C', en: 'Wreath', zh: '花环' },
   ...paperLayouts,
   ...activeEditions,
+  ...codeLayouts,
 ] as const;
 export const archivedLayouts = archivedEditions;
 export const isArchivedLayout = (id: string) => archivedLayouts.some(item => item.id === id);

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { SoftText, type SoftTextHandle } from '../inline-notes/SoftText';
 import { weekdayProgress } from '../inline-notes/weekdayTiming';
+import { codeLayouts, CodeStudy, codeLabel, type CodeLayout } from './CodeStudies';
 import { ChristmasArc, arcLabel, prepareArc } from './ChristmasArc';
 import { CodeLine } from '../motion-edition/WeekdayField';
 import { useArtClock } from '../inline-notes/useArtClock';
@@ -12,9 +13,9 @@ export const paperLayouts = [
   { id: 'closer', key: 'D', en: 'If / Else', zh: 'If / Else' },
   { id: 'current', key: 'E', en: 'Current', zh: '流动丝带' },
 ] as const;
-type Paper = typeof paperLayouts[number]['id'];
+type Paper = typeof paperLayouts[number]['id'] | CodeLayout;
 export function isPaper(layout: string): layout is Paper {
-  return paperLayouts.some(item => item.id === layout);
+  return paperLayouts.some(item => item.id === layout) || codeLayouts.some(item => item.id === layout);
 }
 
 const scenes = [
@@ -33,15 +34,20 @@ const fields = {
 };
 type Field = keyof typeof fields;
 type Handles = Partial<Record<Field, SoftTextHandle>>;
-function HolidayCode({ wide, initial, handles }: { wide: boolean; initial: number; handles: Handles }) {
-  const field = (name: Field) => <SoftText labels={fields[name]} initial={initial}
+function HolidayCode({ layout, wide, initial, handles }: { layout: 'closer' | CodeLayout; wide: boolean; initial: number; handles: Handles }) {
+  const field = (name: Field, labels = fields[name]) => <SoftText labels={labels} initial={initial}
     ref={handle => { if (handle) handles[name] = handle; else delete handles[name]; }} />;
-  const output = (field: 'mood' | 'gift' | 'snow', delay: number) => <svg className="code-fold" data-output={field} width="66" height="80">
-    <g transform="translate(33 40)"><Fold gift delay={delay} tone={field === 'mood' ? 'strands' : ''}>
-      {scenes.map((day, i) => field === 'mood' ? <Verse key={i} line={day.mood} row={4} index={i} /> :
-        <text key={i} dominantBaseline="central" textAnchor="middle">{field === 'snow' ? '❄' : day.gift}</text>)}
-    </Fold></g>
-  </svg>;
+  const output = (role: 'mood' | 'gift' | 'snow' | 'extra', delay: number, values?: string[],
+    kind: 'face' | 'emoji' | 'text' = role === 'mood' ? 'face' : role === 'gift' ? 'emoji' : 'text') =>
+    <svg className={'code-fold insert-' + kind} data-output={role} width="66" height="80">
+      <g transform="translate(33 40)"><Fold gift delay={delay} tone={kind === 'face' ? 'strands' : ''}>
+        {scenes.map((day, i) => {
+          const value = values?.[i] ?? (role === 'snow' ? '❄' : role === 'mood' ? day.mood : day.gift);
+          return kind === 'face' ? <Verse key={i} line={value} row={4} index={i} /> :
+            <text key={i} dominantBaseline="central" textAnchor="middle">{value}</text>;
+        })}
+      </Fold></g>
+    </svg>;
   const assign = (key: string, value: Field, italic = false) => <>
     <span className="weekday-field-name">{key}</span><span className="weekday-assignment"> = </span>
     <span className={italic ? 'weekday-plans' : 'code-value'}>{field(value)}</span><span className="weekday-syntax">;</span>
@@ -49,6 +55,7 @@ function HolidayCode({ wide, initial, handles }: { wide: boolean; initial: numbe
   const w = wide ? 1440 : 1080, h = wide ? 1080 : 1440;
   return <foreignObject x={-w/2} y={-h/2} width={w} height={h}>
     <div className={'holiday-code is-weekdays' + (wide ? ' format-landscape' : '')}>
+      {layout !== 'closer' ? <CodeStudy layout={layout} field={field} output={output} /> : <>
       <div className="weekday-paper weekday-program">
         <div className="tiny-tree"><span>{'// snow += '}</span>{output('snow', 660)}<span>{';  // one flake at a time'}</span></div>
       </div>
@@ -66,12 +73,14 @@ function HolidayCode({ wide, initial, handles }: { wide: boolean; initial: numbe
         <CodeLine before={<>a little something <span className="print-aside">under</span> the tree;</>} after="// xo"><span className="weekday-action">{field('action')}</span>{output('gift', 180)};</CodeLine>
         <CodeLine before="// and all the way home, it snowed" after="return;">{'}'}</CodeLine>
       </div>
+      </>}
     </div>
   </foreignObject>;
 }
 
 export function paperLabel(layout: Paper, index: number) {
-  return layout === 'closer' ? Object.values(scenes[index]).join(' ') : arcLabel(index);
+  if (layout === 'current') return arcLabel(index);
+  return layout === 'closer' ? Object.values(scenes[index]).join(' ') : codeLabel(layout, index);
 }
 
 function CodeFrame({ wide, next, label }: { wide: boolean; next: () => void; label: string }) {
@@ -121,7 +130,7 @@ function prepareCode(root: HTMLElement, handles: Handles) {
     });
     // Measure the fixed endpoint once. The other end travels twice the
     // half-width, to the right in mood and to the left in the reply.
-    const side = svg.dataset.output === 'mood' ? 1 : svg.dataset.output === 'gift' ? -1 : 0;
+    const side = svg.closest('.weekday-primary') ? 1 : svg.closest('.weekday-reply') ? -1 : 0;
     const box = svg.getBoundingClientRect();
     add(paint, { x: side ? ((side > 0 ? box.left : box.right) - bounds.left - bounds.width / 2) * scale + side * 12 : 0,
       y: (box.top + box.height / 2 - bounds.top - bounds.height / 2) * scale, dx: 1, dy: 0 }, side);
@@ -167,7 +176,7 @@ export function PaperPrint({ layout, landscape, paused, reduced, seek, onWish, n
   useLayoutEffect(() => {
     const root = host.current!;
     const snow = snowClock(root, width, height, 0, 0);
-    const paint = layout === 'closer' ? prepareCode(root, handles.current) : prepareArc(root, width, height);
+    const paint = layout !== 'current' ? prepareCode(root, handles.current) : prepareArc(root, width, height);
     let previous = -1;
     draw.current = time => {
       root.dataset.time = String(time);
@@ -184,10 +193,10 @@ export function PaperPrint({ layout, landscape, paused, reduced, seek, onWish, n
   return <section ref={host} className="edition-column">
     {layout === 'current' && <canvas className="arc-copy" width={width} height={height} aria-hidden="true" />}
     <svg className="column-field paper-print" viewBox={[-width/2, -height/2, width, height].join(' ')}>
-      <Snow count={layout === 'closer' ? 98 : 92} />
-      {layout === 'closer' ? <>
+      <Snow count={layout !== 'current' ? 98 : 92} />
+      {layout !== 'current' ? <>
         <CodeFrame wide={landscape} next={next} label={label} />
-        <HolidayCode initial={initialScene} wide={landscape} handles={handles.current} />
+        <HolidayCode layout={layout} initial={initialScene} wide={landscape} handles={handles.current} />
       </> : <g transform={'translate(' + -width/2 + ' ' + -height/2 + ')'}>
         <ChristmasArc width={width} height={height} />
       </g>}

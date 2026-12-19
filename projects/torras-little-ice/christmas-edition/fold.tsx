@@ -3,7 +3,7 @@ import { useId, type ReactNode } from 'react';
 import { REST_HEX_EXTENTS } from '../hex-flow/motion';
 import { columnCubeOutline } from '../motion-edition/columnCube';
 import { createColumnRowScore } from '../motion-edition/ColumnEdition';
-import { CUBE_OPEN_SPIN_DURATION, createCubeCoast, openingSpin } from '../playground/cubeSpin';
+import { CUBE_IDLE_SPEED, CUBE_OPEN_SPIN_DURATION, createCubeCoast, openingSpin } from '../playground/cubeSpin';
 
 const scale = .43;
 export function set(node: Element, key: string, value: string) {
@@ -40,6 +40,7 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
   const path = group.querySelector('defs path')!, clip = group.querySelector('rect')!;
   const wrap = group.querySelector<SVGGElement>('.cube-wrap');
   const tie = wrap && prepareWrap(wrap);
+  const oneSided = inertia === 'one-sided';
   const scores = editions.map(edition => {
     const text = edition instanceof SVGTextElement ? edition : edition.querySelector('text')!;
     const width = text.getComputedTextLength();
@@ -51,16 +52,48 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
     // also need a visible first turn even when the two halves barely travel.
     const { sampler } = motion;
     // With one edge pinned, the other covers both halves of the gap.
-    const factor = inertia === 'one-sided' ? 2 : 1;
+    const factor = oneSided ? 2 : 1;
     const travel = sampler.frame('open', sampler.openDuration).extension * scale * factor;
     const weight = Math.min(1, Math.max(0, travel / 220));
-    const impulse = inertia === 'inline' || inertia === 'one-sided' ? 2.65 : 0;
-    const coast = inertia ? createCubeCoast(Math.hypot(motion.coast.speedAt(0), impulse) * factor,
+    const radius = REST_HEX_EXTENTS.halfWidth * scale;
+    // Either end of a code line can be pinned. Transfer the travelling edge's speed
+    // to a corner of the cube, without doubling the idle spin or a fixed kick.
+    const speed = oneSided ? Math.hypot(CUBE_IDLE_SPEED, sampler.closingSpeed * scale * factor / radius)
+      : Math.hypot(motion.coast.speedAt(0), inertia === 'inline' ? 2.65 : 0);
+    const coast = inertia ? createCubeCoast(speed,
       .82 - .49 * weight) : motion.coast;
-    const repeat = openingSpin(coast.angleAt(coastTime), coast.speedAt(coastTime),
-      2 * Math.PI * 4000 / 720, Math.PI / 2);
-    return { ...motion, coast, close, contact, repeat, textHalf: width / 2 };
+    const turn = 2 * Math.PI;
+    const naturalExit = turn * 4000 / 720;
+    const exitSpeed = oneSided ? Math.min(19, Math.max(12, travel / radius * 1000 / CUBE_OPEN_SPIN_DURATION)) : naturalExit;
+    const spin = oneSided ? openingSpin(0, CUBE_IDLE_SPEED, exitSpeed, Math.PI / 2) : motion.spin;
+    // Coast belongs to the outgoing insert; the target speed belongs to the incoming one.
+    const resume = (targetSpeed: number) => openingSpin(coast.angleAt(coastTime), coast.speedAt(coastTime), targetSpeed, Math.PI / 2);
+    // Contact precedes the end of the sampler's orbit. Finish the missing
+    // fraction of a turn with a Hermite offset, preserving the return stroke.
+    const duration = sampler.closingContact;
+    const end = oneSided ? sampler.frame('close', duration).phaseNow : 2;
+    const rate = oneSided ? end - sampler.frame('close', duration - 1).phaseNow : 0;
+    const tangent = (speed / (1000 * turn) - rate) * duration;
+    // Start the tip at the departing cube's speed. Rejoin the original orbit
+    // before the face is revealed, without retiming the horizontal spring.
+    const openingPose = (ms: number) => {
+      const blend = 96;
+      if (!oneSided || ms >= blend) return sampler.frame('open', ms);
+      const orbitOffset = (exitSpeed - naturalExit) / (1000 * turn) * ms * (1 - ms / blend) ** 2;
+      return sampler.frame('open', ms, undefined, false, false, { extensionOffset: 0, orbitOffset });
+    };
+    const closingPose = (ms: number) => {
+      if (!oneSided) return sampler.frame('close', ms);
+      const u = ms / duration;
+      const orbitOffset = u * u * ((3 - 2 * u) * (2 - end) + (u - 1) * tangent);
+      return sampler.frame('close', ms, undefined, false, false, { extensionOffset: 0, orbitOffset });
+    };
+    return { ...motion, spin, coast, close, contact, openingPose, closingPose, resume, exitSpeed, textHalf: width / 2 };
   });
+  const repeats = scores.map((score, i) => ({
+    same: score.resume(score.exitSpeed),
+    next: score.resume(scores[(i + 1) % scores.length].exitSpeed),
+  }));
   const delay = Number(group.dataset.delay);
   const insert = group.querySelector('.fold-content')!;
   let selected = -1;
@@ -86,8 +119,8 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
     if (open) {
       animate?.(index, age - CUBE_OPEN_SPIN_DURATION, score.sampler.openingPeak, still);
       const pose = still ? score.sampler.frame('open', score.sampler.openDuration)
-        : age < score.close ? score.sampler.frame('open', age - CUBE_OPEN_SPIN_DURATION)
-        : score.sampler.frame('close', age - score.close);
+        : age < score.close ? score.openingPose(age - CUBE_OPEN_SPIN_DURATION)
+        : score.closingPose(age - score.close);
       set(path, 'd', pose.path);
       const half = Math.max(0, pose.innerEdge * scale - 4);
       // Keep the reveal tight until the last glyph clears the fold. The remaining
@@ -107,10 +140,10 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
       extension = pose.extension;
     } else {
       const previousIndex = Math.floor(Math.max(0, cycle - 1) * period / selectionPeriod) % scores.length;
-      const previous = scores[previousIndex];
+      const repeat = repeats[previousIndex][previousIndex === index ? 'same' : 'next'];
       const angle = age < 0 ? 0 : age >= score.contact ? score.coast.angleAt((age - score.contact) / 1000)
         : cycle === 0 ? score.spin.angleAt(age / CUBE_OPEN_SPIN_DURATION)
-        : previous.repeat.angleAt(age / CUBE_OPEN_SPIN_DURATION);
+        : repeat.angleAt(age / CUBE_OPEN_SPIN_DURATION);
       set(cube, 'd', columnCubeOutline(angle));
       if (tie) {
         const closing = age >= score.contact;

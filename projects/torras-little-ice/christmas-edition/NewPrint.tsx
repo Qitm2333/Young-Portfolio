@@ -9,14 +9,11 @@ export const editions = [
   { id: 'last-train', key: 'K', en: 'Last train', zh: '末班车' },
   { id: 'unspool', key: 'L', en: 'Unspool', zh: '拆丝带' },
   { id: 'dear', key: 'M', en: 'For two', zh: '两个人' },
-  { id: 'switch', key: 'G', en: 'Switch', zh: '圣诞开关' },
-  { id: 'class', key: 'H', en: 'Class', zh: '冬日类' },
-  { id: 'async', key: 'I', en: 'Async / Await', zh: '异步雪夜' },
 ] as const;
 type Edition = typeof editions[number]['id'];
 export const isEdition = (value: string): value is Edition => editions.some(item => item.id === value);
-export const activeEditions = editions.filter(item => ['last-train', 'switch', 'class', 'async'].includes(item.id)).map(item => item.id === 'last-train' ? { ...item, key: 'F' } : item);
-export const archivedEditions = editions.filter(item => !['last-train', 'switch', 'class', 'async'].includes(item.id)).map(item => ({ ...item, number: '99-' + item.key }));
+export const activeEditions = editions.filter(item => item.id === 'last-train').map(item => ({ ...item, key: 'F' }));
+export const archivedEditions = editions.filter(item => item.id !== 'last-train').map(item => ({ ...item, number: '99-' + item.key }));
 export const isArchivedEdition = (value: string) => archivedEditions.some(item => item.id === value);
 
 // Three readings per print. The same small vocabulary changes function with
@@ -56,21 +53,6 @@ const poems = {
     'you|me|your scarf|my coat|one room for two|a little closer|our noses touch|like this|♡',
     'one|two|your cup|my cup|the kettle sings|you sip first|I take the next|(˶>﹏<˶)|♡',
     'here|there|your sky|my sky|one star between us|we both look up|at midnight|and wave|♡',
-  ],
-  switch: [
-    'leave one light|wrap one more|send a star|keep it warm|come inside',
-    'ring the bells|open it slow|wish on snow|save a seat|stay together',
-    'follow the glow|make room|hold this wish|pour cocoa|find me home',
-  ],
-  class: [
-    'fir|candlelight|red ribbon|gather close|for you',
-    'pine|warm hearth|small gift|stay awhile|together',
-    'evergreen|starlight|a kind note|make room|come home',
-  ],
-  async: [
-    'the snow|softly|bells ring|one wish|home',
-    'midnight|quietly|songs rise|stars open|together',
-    'last train|slowly|lights lead|wait for you|safe home',
   ],
 } satisfies Record<Edition, string[]>;
 export function editionLabel(id: Edition, i: number) {
@@ -153,63 +135,6 @@ export function NewPrint({ id, pitch: p }: { id: Edition; pitch: number }) {
             <circle cx={x} cy={y} r={r}/><Mark x={x} y={top-65}/>
           </g>
           {series(s ? 5 : 7).map(j => gift([0,5,12][k]+j,x,y+(j-(s?2:3))*(s?50:57),s ? .61 : .72,k*530 + j*140))}
-        </g>;
-      })}{bottom}</>;
-    }
-    case 'switch': {
-      const rows = [
-        { code: 'switch (winterWish) {', value: -1, note: '' },
-        { code: 'case \"snow\":', value: 0, note: '// porch light' },
-        { code: 'case \"eve\":', value: 1, note: '// gentle hands' },
-        { code: 'case \"star\":', value: 2, note: '// wish on snow' },
-        { code: 'case \"home\":', value: 3, note: '// spare key' },
-        { code: 'default:', value: 4, note: '// warm inside' },
-        { code: '}', value: -1, note: '' },
-      ];
-      return <>{header}{rows.map((line, i) => {
-        const y = (i-3)*.9*p;
-        return <g key={i}>
-          <text className="print-code" x={-430} y={y} dominantBaseline="central">{line.code}</text>
-          {line.value >= 0 && <>{gift(line.value, 0, y, .78, line.value*185)}
-            <text className="print-comment" x={230} y={y} dominantBaseline="central">{line.note}</text></>}
-        </g>;
-      })}{bottom}</>;
-    }
-    case 'class': {
-      const rows = [
-        { code: 'class ChristmasWish {', value: -1, note: '' },
-        { code: 'tree =', value: 0, note: '// keep it green' },
-        { code: 'light =', value: 1, note: '// by the window' },
-        { code: 'gift =', value: 2, note: '// tied by hand' },
-        { code: 'share() =', value: 3, note: '// make room' },
-        { code: 'return', value: 4, note: '// for everyone' },
-        { code: '}', value: -1, note: '' },
-      ];
-      return <>{header}{rows.map((line, i) => {
-        const y = (i-3)*.9*p;
-        return <g key={i}>
-          <text className="print-code" x={-350} y={y} dominantBaseline="central">{line.code}</text>
-          {line.value >= 0 && <>{gift(line.value, 0, y, .78, line.value*185)}
-            <text className="print-comment" x={230} y={y} dominantBaseline="central">{line.note}</text></>}
-        </g>;
-      })}{bottom}</>;
-    }
-    case 'async': {
-      const rows = [
-        { before: 'async function christmasEve() {', value: -1, note: '' },
-        { before: 'await', value: 0, note: '// overnight' },
-        { before: 'await', value: 1, note: '// at the window' },
-        { before: 'await', value: 2, note: '// at midnight' },
-        { before: 'return', value: 3, note: '// by morning' },
-        { before: '}', value: -1, note: '' },
-      ];
-      return <>{header}{rows.map((line, i) => {
-        const y = (i-2.5)*1.08*p;
-        return <g key={i}>
-          <text className="print-code" x={-350} y={y} dominantBaseline="central">{line.before}</text>
-          {line.value >= 0 && <>{gift(line.value, 0, y, .78, line.value*210)}
-            <text className="print-code" x={165} y={y} dominantBaseline="central">;</text>
-            <text className="print-comment" x={230} y={y} dominantBaseline="central">{line.note}</text></>}
         </g>;
       })}{bottom}</>;
     }

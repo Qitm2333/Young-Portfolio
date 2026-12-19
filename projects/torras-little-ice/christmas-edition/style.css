@@ -341,7 +341,7 @@ body:has(.edition-capture[data-study=midnight]) { background: #111c40; }
 .arc-insert .red-type .arc-word { fill: var(--lit); }
 .arc-insert .arc-emoji { font: 400 44px 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; letter-spacing: 0; opacity: .75; }
 .holiday-code .code-fold text { font: 300 48px 'Weekday Mono', monospace; fill: var(--edition-accent); letter-spacing: -.06em; }
-.holiday-code .weekday-reply .code-fold text { font: 40px 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; }
+.holiday-code .code-fold.insert-emoji text { font: 40px 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; }
 .paper-print .column-margin-copy text { fill:color-mix(in srgb, var(--edition-ink) 15%, var(--edition-paper)); }
 .paper-print .holiday-code {
   --code-step: 72px;
@@ -353,7 +353,11 @@ body:has(.edition-capture[data-study=midnight]) { background: #111c40; }
 .holiday-code .weekday-program-line { height:var(--code-step); }
 .holiday-code .tiny-tree { position:absolute; top:50%; width:100%; transform:translateY(-50%); display:flex; align-items:center; white-space:pre; }
 .holiday-code .tiny-tree span { flex:1; min-width:0; }
-.holiday-code .tiny-tree span:first-child { text-align:right; }
+/* Anchor long snow comments at the fold, allowing overflow only at the paper edges. */
+.holiday-code .tiny-tree span:first-child { display: flex; justify-content: flex-end; }
+.holiday-code .code-nested { padding-left: 96px; }
+.holiday-code .code-inset { padding-right: 48px; }
+.holiday-code .code-outdent { padding-right: 96px; }
 .holiday-code .code-fold { overflow:visible; flex:none; color:var(--edition-accent); }
 .holiday-code .tiny-tree .code-fold { opacity:.52; }
 .holiday-code .code-keyword, .holiday-code .code-value { font:300 48px 'Weekday Mono', monospace; color:var(--edition-accent); }
@@ -385,9 +389,3 @@ body:has(.edition-capture[data-study=midnight]) { background: #111c40; }
 .poster-carol .staff-rest { fill:var(--edition-paper); }
 .poster-last-train .train-time { font:300 44px 'Weekday Mono',monospace; fill:var(--edition-ink); letter-spacing:-.065em; }
 .poster-last-train .print-caption { font-style:normal; }
-
-/* Give the new code-led studies a little more legibility while keeping their marginal copy quiet. */
-.poster-switch, .poster-class, .poster-async { --aside-level: 36%; }
-.poster-switch, .poster-class, .poster-async { --aside-level: 36%; }
-.strands .print-code { font: 300 38px 'Weekday Mono', monospace; fill: var(--edition-accent); letter-spacing: -.055em; }
-.strands .print-comment { font: italic 300 25px 'Weekday Mono', monospace; fill: color-mix(in srgb, var(--edition-ink) 33%, var(--edition-paper)); letter-spacing: -.04em; }
