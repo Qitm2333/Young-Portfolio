@@ -115,9 +115,19 @@ function CodeFrame({ wide, next, label }: { wide: boolean; next: () => void; lab
   </>;
 }
 
-// Keep each reading on the original clock. Three folds let the next opening
-// catch the gift while it still has momentum, without shortening the text hold.
-const foldPeriod = nightPeriod / 3;
+// Finish three folds per reading. Only the closed gift gets the extra coast time.
+const foldPeriod = 4000;
+const codePeriod = 3 * foldPeriod;
+const isCodePoster = (layout: string) => isPaper(layout) && layout !== 'current';
+export function paperPeriod(layout: string) {
+  return isCodePoster(layout) ? codePeriod : nightPeriod;
+}
+
+// All staggered rows are open halfway through a code fold.
+export function paperPreview(layout: string, fallback: number) {
+  return isCodePoster(layout) ? foldPeriod / 2 : fallback;
+}
+
 function prepareCode(root: HTMLElement, handles: Handles) {
   const greeting = root.querySelector<SVGGElement>('.greeting');
   const star = root.querySelector('.star-glyph');
@@ -128,7 +138,7 @@ function prepareCode(root: HTMLElement, handles: Handles) {
   const outputs = Array.from(root.querySelectorAll<SVGSVGElement>('.code-fold'), svg => {
     const faces = Array.from(svg.querySelectorAll<SVGGElement>('.verse'), prepareFace);
     const paint = prepareFold(svg.querySelector<SVGGElement>('.fold')!, foldPeriod, 250, {
-      inertia: svg.dataset.output === 'snow' ? 'inline' : 'one-sided', selectionPeriod: nightPeriod, singleReveal: true,
+      inertia: svg.dataset.output === 'snow' ? 'inline' : 'one-sided', selectionPeriod: codePeriod, singleReveal: true,
       animate: (index, age, peak, still) => faces[index]?.(age, peak, still),
     });
     // Measure the fixed endpoint once. The other end travels twice the
@@ -140,7 +150,7 @@ function prepareCode(root: HTMLElement, handles: Handles) {
     const anchor = svg.querySelector('g')!;
     return (t: number, still: boolean) => {
       const age = t % foldPeriod;
-      const cue = paint.timing[Math.floor(t / nightPeriod) % scenes.length];
+      const cue = paint.timing[Math.floor(t / codePeriod) % scenes.length];
       if (svg.dataset.output === 'mood' && star && greeting) {
         const crown = printCrown(age - cue.open + 52, age - cue.close, still);
         set(star, 'transform', crown.pose);
@@ -157,9 +167,9 @@ function prepareCode(root: HTMLElement, handles: Handles) {
   });
   const names = Object.keys(fields) as Field[];
   return (time: number, still: boolean) => {
-    const to = Math.floor(time / nightPeriod) % scenes.length;
-    const from = time < nightPeriod ? to : (to + scenes.length - 1) % scenes.length;
-    const local = time % nightPeriod;
+    const to = Math.floor(time / codePeriod) % scenes.length;
+    const from = time < codePeriod ? to : (to + scenes.length - 1) % scenes.length;
+    const local = time % codePeriod;
     for (const name of names) handles[name]?.paint({ from, to, progress: still ? 1 : weekdayProgress(local, name) });
     outputs.forEach(draw => draw(time, still));
     return wind;
@@ -169,7 +179,8 @@ function prepareCode(root: HTMLElement, handles: Handles) {
 export function PaperPrint({ layout, landscape, paused, reduced, seek, onWish, next, label }: {
   layout: Paper; landscape: boolean; paused: boolean; reduced: boolean; seek: number; onWish: (i: number) => void; next: () => void; label: string;
 }) {
-  const initialScene = Math.floor(seek / nightPeriod) % scenes.length;
+  const period = paperPeriod(layout);
+  const initialScene = Math.floor(seek / period) % scenes.length;
   const handles = useRef<Handles>({});
   const host = useRef<HTMLElement>(null);
   const width = landscape ? 1440 : 1080, height = landscape ? 1080 : 1440;
@@ -183,7 +194,7 @@ export function PaperPrint({ layout, landscape, paused, reduced, seek, onWish, n
     let previous = -1;
     draw.current = time => {
       root.dataset.time = String(time);
-      const index = Math.floor(time / nightPeriod) % scenes.length;
+      const index = Math.floor(time / period) % scenes.length;
       if (index !== previous) {
         previous = index;
         onWish(index);
@@ -192,7 +203,7 @@ export function PaperPrint({ layout, landscape, paused, reduced, seek, onWish, n
       snow(time, reduced ? undefined : wind);
     };
     draw.current(clock.current);
-  }, [layout, width, height, reduced, clock, onWish]);
+  }, [layout, period, width, height, reduced, clock, onWish]);
   return <section ref={host} className="edition-column">
     {layout === 'current' && <canvas className="arc-copy" width={width} height={height} aria-hidden="true" />}
     <svg className="column-field paper-print" viewBox={[-width/2, -height/2, width, height].join(' ')}>

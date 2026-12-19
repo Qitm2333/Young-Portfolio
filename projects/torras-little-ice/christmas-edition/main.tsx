@@ -1,4 +1,4 @@
-import { isPaper, PaperPrint } from './PaperPrint';
+import { isPaper, PaperPrint, paperPeriod, paperPreview } from './PaperPrint';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { projectCaseUrl, projectResourceUrl } from '../../../src/data/projectResources';
@@ -67,7 +67,7 @@ function App() {
   });
   const family = print ? 'print' : 'code';
   const palette = overprint ? printPalettes[0] : palettes.find(p => p.id === colors[family])!;
-  const period = wishPeriod(night);
+  const period = overprint ? paperPeriod(layout.id) : wishPeriod(night);
   const isWish = selected.id === 'wish' || night;
   const [wish, setWish] = useState(Math.floor(start / period) % wishes.length);
   const [scene, setScene] = useState({ time: start, revision: 0 });
@@ -76,7 +76,8 @@ function App() {
   const select = (index: number) => {
     setActive(index);
     setWish(0);
-    jump(paused ? 3300 : 0);
+    const preview = catalogue[index].id === 'overprint' ? paperPreview(layout.id, 3300) : 3300;
+    jump(paused ? preview : 0);
   };
   const step = (delta: number) => {
     const first = archived ? studies.length : 0;
@@ -85,7 +86,8 @@ function App() {
   };
   const next = () => {
     const step = overprint && isPaper(layout.id) ? wish + 1 : (wish + 1) % wishes.length;
-    jump(step * period + (paused ? 3000 : 0));
+    const preview = overprint ? paperPreview(layout.id, 3000) : 3000;
+    jump(step * period + (paused ? preview : 0));
   };
   const restart = () => { setPaused(false); jump(isWish ? wish * period : 0); };
   useEffect(() => {
@@ -106,7 +108,7 @@ function App() {
     };
     window.addEventListener('keydown', handle);
     return () => window.removeEventListener('keydown', handle);
-  }, [active, wish, paused, reduced]);
+  }, [active, layout, wish, paused, reduced]);
   useEffect(() => {
     if (capture) return;
     const url = new URL(location.href);
@@ -180,7 +182,7 @@ function App() {
         {layouts.map(item => <button key={item.id} aria-pressed={item === layout} onClick={() => {
           if (item === layout) return;
           setLayout(item);
-          jump(wish * period + (paused ? 3300 : 0));
+          jump(wish * paperPeriod(item.id) + (paused ? paperPreview(item.id, 3300) : 0));
         }}><span>{item.key}</span>{item[lang]}</button>)}
       </div>}
       {night && !overprint && !capture && <div className="tree-colors" role="group" aria-label={zh ? '配色' : 'Palette'}>
@@ -202,7 +204,7 @@ function App() {
         {overprint && <nav aria-label={zh ? '已归档的套印构图' : 'Archived compositions'}>
           {archivedLayouts.map(item => <button key={item.id} onClick={() => {
             setLayout(item);
-            jump(wish * period + (paused ? 3300 : 0));
+            jump(wish * paperPeriod(item.id) + (paused ? paperPreview(item.id, 3300) : 0));
           }} aria-current={layout.id === item.id ? 'page' : undefined}>{item.number}　{item[lang]}</button>)}
         </nav>}
       </details>}
