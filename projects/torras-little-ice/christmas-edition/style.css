@@ -125,8 +125,8 @@
   z-index:-1;
   pointer-events:none;
   background:linear-gradient(to bottom,
-    #a9ad82 0%, #819c78 4%, #54876e 9%, #326955 16%,
-    #1c493e 24%, #11352e 32%, #0d2b26 40%, var(--edition-paper) 50%);
+    #a9ad82 0%, #819c78 5%, #54876e 11%, #326955 20%,
+    #1c493e 31%, #11352e 42%, #0d2b26 53%, var(--edition-paper) 65%);
 }
 [data-color=halo] .column-margin-copy .column-copy-tone-0 { fill:rgb(233 244 223 / 18%); }
 .tree-colors { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin: 7px 0 0; }
