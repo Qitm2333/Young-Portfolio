@@ -19,6 +19,7 @@ export const treeRadius = (strands[0].length - 1) / 2;
 const printInks = { id: 'print', zh: '套印', en: 'Print', paper: '#fafaf7', ink: '#1d1b19', edge: '#125134', accent: '#e32820', light: '#15482b', snow: '#56846a' } as const;
 export const nightPalettes = [
   { id: 'pine', zh: '松针', en: 'Pine', paper: '#102b26', ink: '#e9f4df', edge: '#77c6a4', accent: '#ff9277', light: '#ffe2a1', snow: '#bce4dc' },
+  { id: 'halo', zh: '天光', en: 'Halo', paper: '#0c2824', ink: '#f4f4dc', edge: '#86d4ab', accent: '#ff987e', light: '#ffebb3', snow: '#e0efda' },
   { id: 'lake', zh: '冰湖', en: 'Lake', paper: '#192852', ink: '#dce9ff', edge: '#869fef', accent: '#78f1e6', light: '#ffcddd', snow: '#c7e9ff' },
   { id: 'berry', zh: '莓果', en: 'Berry', paper: '#541c35', ink: '#fff0da', edge: '#f68a94', accent: '#ffba75', light: '#ffd7ce', snow: '#ffd9e2' },
   { id: 'frost', zh: '霜白', en: 'Frost', paper: '#f2f0e7', ink: '#183b3b', edge: '#327b69', accent: '#b43a36', light: '#cf9a32', snow: '#76949a' },
@@ -206,6 +207,7 @@ export function printCrown(elapsed: number, closingAge: number, still: boolean) 
 export function nightClock(stage: HTMLElement, period: number, pitch: number, printInks: boolean) {
   const footerLight = stage.querySelector('.greeting-light .sign-off');
   const yearLight = stage.querySelector('.year-light');
+  const skylight = stage.querySelector<HTMLElement>('.pine-skylight');
   const greeting = stage.querySelector<SVGGElement>('.greeting');
   const crown = stage.querySelector('.star-light');
   const glyph = crown?.querySelector('.star-glyph');
@@ -300,6 +302,11 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number, pr
     const flightTime = still ? 2800 : elapsed;
     sparks.forEach(frame => frame(flightTime, coastAt - wind.launch));
     if (yearLight) set(yearLight, 'opacity', energy.toFixed(3));
+    if (skylight) {
+      const daylight = still ? 1 : ramp(elapsed + chargeMs, 1850) * (1 - ramp(age - coastAt, 2150));
+      const opacity = (.52 + .48 * daylight).toFixed(3);
+      if (skylight.style.opacity !== opacity) skylight.style.opacity = opacity;
+    }
     if (glyph) {
       // The printed asterisk stays centered and follows the first fold without tremor.
       const pose = printInks ? printCrown(elapsed, age - coastAt, still).pose : starPose(elapsed, fade);

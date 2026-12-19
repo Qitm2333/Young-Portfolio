@@ -87,6 +87,7 @@ export function WishTree({ layout, night, print, overprint, landscape, paused, r
   const width = landscape ? 1440 : 1080;
   const height = landscape ? 1080 : 1440;
   return <section ref={host} className="edition-column">
+    {night && !print && !overprint && <div aria-hidden="true" className="pine-skylight" />}
     <svg className="column-field" viewBox={[-width / 2, -height / 2, width, height].join(' ')}>
       <g className="column-side-copy column-margin-copy" aria-hidden="true">
         {margins.map((text, i) => night && Math.abs(i < 3 ? i - 8 : i + 3) === greetingRow ? null : <text key={i} x={-850 - (i % 3) * 107} y={(i < 3 ? i - 8 : i + 3) * pitch}

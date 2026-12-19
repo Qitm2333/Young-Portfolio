@@ -116,6 +116,19 @@
 .scene-options { display:flex; flex-wrap:wrap; justify-content:center; gap:1px 13px; margin:0 auto; max-width:610px; }
 .scene-options button { min-height:29px; padding:0 2px; color:#777d73; font-size:10px; border-bottom:1px solid transparent; }
 .scene-options [aria-pressed=true] { color:#20271f; border-color:var(--edition-accent); }
+.pine-skylight { display:none; }
+[data-color=halo] .edition-column { isolation:isolate; }
+[data-color=halo] .pine-skylight {
+  display:block;
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:linear-gradient(to bottom,
+    #a9ad82 0%, #819c78 4%, #54876e 9%, #326955 16%,
+    #1c493e 24%, #11352e 32%, #0d2b26 40%, var(--edition-paper) 50%);
+}
+[data-color=halo] .column-margin-copy .column-copy-tone-0 { fill:rgb(233 244 223 / 18%); }
 .tree-colors { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin: 7px 0 0; }
 .tree-colors button { display:flex; font-size:11px; color:#545d50; gap:6px; align-items:center; min-height:35px; border-bottom:1px solid transparent; }
 .tree-colors i { display:grid; place-items:center; width:19px; height:19px; font:300 18px/1 'Weekday Mono'; padding-top:2px; border:1px solid; border-radius:50%; }
