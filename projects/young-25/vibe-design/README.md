@@ -37,10 +37,12 @@
 
 ## 在 Mac 导出 Live Photo
 
+[Production · 统一制作与验收](../../../docs/production/live-photo.md) · 本页记录 Vibe Design 的具体操作。
+
 需要 Node 24、macOS Command Line Tools（`swiftc`）以及开启本机 CDP 的 Chromium。先构建并启动预览服务，再运行：
 
 ```sh
-node projects/young-25/vibe-design/export/export-live.mjs --output /Users/your-name/Downloads/VibeDesign-Day01 --import-photos
+node projects/young-25/vibe-design/export/export-live.mjs --output "$HOME/Downloads/VibeDesign-Day01"
 ```
 
 默认读取 `http://127.0.0.1:4173/Young-Portfolio/projects/young-25/vibe-design/` 与 `http://127.0.0.1:9224`，可用 `--base`、`--cdp` 修改。`--pages 1,2` 指定页面，`--album` 指定相册，`--keep-frames` 保留 PNG。输出已存在时默认停止；`--resume` 仅验证并保留已有文件，不重新录制，修改动画后请用新目录重新导出。
@@ -49,4 +51,4 @@ node projects/young-25/vibe-design/export/export-live.mjs --output /Users/your-n
 
 `LivePhoto.swift` 使用本机 AVFoundation 和 ImageIO 编码配对 JPG / MOV，写入相同的资源标识及静帧时间，再通过 PhotoKit 验证。无需 ffmpeg 或外部转码服务。`manifest.json` 保存尺寸和各页验证结果；生成媒体放在仓库外。
 
-可选导入脚本将每对资源一起导入“照片”，按目标相册中的文件名跳过已导入的页，防止重复导入。输出文件应始终成对保留，仅传一个文件会丢失 Live Photo 配对。
+仅在明确需要导入图库时追加 `--import-photos`。可选导入脚本将每对资源一起导入“照片”，按目标相册中的文件名跳过已导入的页，防止重复导入。输出文件应始终成对保留，仅传一个文件会丢失 Live Photo 配对。

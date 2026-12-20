@@ -9,7 +9,7 @@
 | 继续其他作品 | [Loose Connections](../projects/loose-connections/README.md) · [Young 25](../projects/young-25/README.md) |
 | 排查动效或辉光跳变 | [连续性检查](design/motion.md) |
 | 拟标题、选封面 | [标题与封面](publishing/titles.md) · [颜文字与符号](publishing/kaomoji.md) |
-| 导出、验证实况照片 | [Live Photo 工作流](production/live-photo.md) |
+| 导出、验证实况照片 | [Production · Live Photo 制作与验收](production/live-photo.md) |
 | 更新网站素材 | [图片、截图与字体脚本](../scripts/README.md) · [早期设计试样](../projects/young-25/design-experiments/README.md) |
 | 检查代码改动 | [测试命令与范围](../tests/README.md) |
 | 修改网站、添加作品 | [网站架构与 Ask AI](development/architecture.md) · [作品与嵌入模块](development/project-management.md) |

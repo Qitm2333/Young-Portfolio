@@ -1,5 +1,7 @@
 # Live Photo 导出
 
+[Production · 统一制作与验收](../../../../docs/production/live-photo.md) · 本页记录 Motion Edition 的具体操作。
+
 保存 2026-12-05 用户确认的 06 校色版，以及随后正式系列重导使用的参数。只生成最终 JPG/MOV 对，不创建相册分组，不改变网页动画。
 
 ## 固定参数
