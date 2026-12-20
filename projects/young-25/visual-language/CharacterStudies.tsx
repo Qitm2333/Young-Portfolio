@@ -1,7 +1,7 @@
 import React from 'react';
-import type { Language } from '../../../types';
-import { HomeStoryWidgets } from '../../../components/handwritten/HomeStoryWidgets';
-import { HandDisplayText } from '../../../components/handwritten/HandDisplayText';
+import type { Language } from '../../../src/types';
+import { HomeStoryWidgets } from '../../../src/components/handwritten/HomeStoryWidgets';
+import { HandDisplayText } from '../../../src/components/handwritten/HandDisplayText';
 import { HANDWRITTEN_HOME_DATA } from '../../../src/data/handwrittenHome';
 import { STUDY_CHARACTER_LABELS, STUDY_CHARACTER_POSES, STUDY_STANDALONE_ILLUSTRATIONS, STUDY_WIDGET_EXAMPLES } from '../../../src/data/youngVisualStudy';
 import { toJsDelivr } from '../../../src/utils/cdn';

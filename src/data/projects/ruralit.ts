@@ -1,4 +1,4 @@
-import { ArticleCategory, type ProjectRecord } from '../../../types';
+import { ArticleCategory, type ProjectRecord } from '../../types';
 
 const project: ProjectRecord = {
   "id": "ux2",

@@ -1,4 +1,4 @@
-import type { Language } from '../../types';
+import type { Language } from '../types';
 
 type Copy = Record<Language, string>;
 export interface ProductSource { id: string; publisher: string; title: Copy; url: string; date?: string; scope: Copy; }

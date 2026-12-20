@@ -1,4 +1,4 @@
-import { Language } from '../../types';
+import { Language } from '../types';
 
 export const NAV_ITEMS: Record<Language, { id: string; label: string }[]> = {
   zh: [

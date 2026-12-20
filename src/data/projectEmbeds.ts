@@ -1,4 +1,4 @@
-import type { Language } from '../../types';
+import type { Language } from '../types';
 import { PROJECT_STUDY_PANELS } from './projectStudyPanels';
 import { HARDWARE_PRODUCTS } from './hardwareProducts';
 import { PROJECT_RESOURCES } from './projectResources';

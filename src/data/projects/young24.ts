@@ -1,4 +1,4 @@
-import type { ContentSection, Language, ProjectRecord } from '../../../types';
+import type { ContentSection, Language, ProjectRecord } from '../../types';
 
 const copy = {
   zh: {

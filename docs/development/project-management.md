@@ -25,7 +25,7 @@ src/data/projectTags.ts          标签 ID、方向/内容分组、中英文名�
 src/data/projectResources.ts     项目实验、独立入口与兼容旧地址
 projects/<project>/             归属于案例的独立研究和视觉延展源文件
              ↓
-constants.ts                    合并 common 与 zh / en，派生显示标签
+src/constants.ts                合并 common 与 zh / en，派生显示标签
              ↓
 两套作品列表与详情页             共用记录、筛选逻辑、内容与稳定项目地址
 ```
@@ -51,8 +51,8 @@ constants.ts                    合并 common 与 zh / en，派生显示标签
 - `src/data/portfolioNavigation.ts` 从方向标签生成筛选入口。`Category` 枚举保留为旧筛选值及首页方向跳转的兼容接口，不再是项目归属字段。
 - 项目唯一地址为 `/portfolio/project/<id>`（实际通过 hash 路由访问）。原 `/portfolio/<category>/<id>` 链接仍可使用，由共享入口替换为稳定地址；不复制案例，也不因改标签改变链接。
 - 从列表进入详情时，`location.state.portfolioFilter` 保存浏览方向。返回按钮、前后项目及风格切换沿用这一上下文；直接打开详情默认从全部作品浏览。
-- `components/ProjectEditor.tsx` 在通用信息中选择方向和内容标签，双语共用；保留至少一个方向。导出 JSON 使用 `ProjectRecord`，包含完整双语与内容块；当前不会直接写回源文件。
-- 内容块定义在 `types.ts` 的 `ContentSection`，支持 `text / gallery / video / embed`。顺序就是阅读顺序，两套详情页共用 `ProjectSection` 与 `ProjectEmbed`。
+- `src/components/ProjectEditor.tsx` 在通用信息中选择方向和内容标签，双语共用；保留至少一个方向。导出 JSON 使用 `ProjectRecord`，包含完整双语与内容块；当前不会直接写回源文件。
+- 内容块定义在 `src/types.ts` 的 `ContentSection`，支持 `text / gallery / video / embed`。顺序就是阅读顺序，两套详情页共用 `ProjectSection` 与 `ProjectEmbed`。
 - `src/data/practice.ts` 保留日常练习素材及旧地址的排版参数，不是第二个作品库；Explore 的独立“片段 / Fragments”筛选 Tab 复用这些素材，不作为项目方向标签提供。
 - 两套首页分别维护叙述，新增案例不会反向覆盖首页文案。
 
@@ -85,12 +85,12 @@ const project: ProjectRecord = {
 
 | 位置 | 职责 |
 | --- | --- |
-| `types.ts` | `ProjectRecord` 是 `common / zh / en` 源记录，`Project` 是语言合并后的展示数据；`ContentSection` 定义全部内容块 |
+| `src/types.ts` | `ProjectRecord` 是 `common / zh / en` 源记录，`Project` 是语言合并后的展示数据；`ContentSection` 定义全部内容块 |
 | `src/data/projects/` | 独立项目源记录；`index.ts` 登记与排序；归属来自共享 `tagIds` |
 | `src/data/projectTags.ts` | 方向/内容标签的稳定 ID、双语名称与筛选入口参数 |
 | `src/data/projectEmbeds.ts` | 模块登记：稳定 ID、HTML 入口、面板参数、双语名称、初始高度、预览路径 |
 | `project-embeds/<module-id>/` | 模块自己的 `index.html`、入口源码与样式；作为 Vite 的多页面入口参与构建；`shared/useEmbedSize.ts` 统一自然高度通信 |
-| `components/project-content/` | `ProjectSection` 统一章节框架；`ProjectEmbed` 统一 HTML 容器；`project-content.css` 管理两套外壳的章节、字体与行距参数 |
+| `src/components/project-content/` | `ProjectSection` 统一章节框架；`ProjectEmbed` 统一 HTML 容器；`project-content.css` 管理两套外壳的章节、字体与行距参数 |
 | `public/project-assets/<project-id>/` | 案例封面、页面截图等静态产物 |
 | `src/styles/hand-drawn-base.css`、`hand-project-doodle.css` | 字体与绘图基础、作品小插画样式；样张只引用这些基础，不引入整站页面 CSS |
 | `src/data/handwrittenDesign.ts` | 已落地的基础字体、页面色彩、标题尺度、图标与轮廓帧参数；网站和样张共同读取 |

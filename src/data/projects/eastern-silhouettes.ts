@@ -1,4 +1,4 @@
-import type { ProjectRecord } from '../../../types';
+import type { ProjectRecord } from '../../types';
 
 const project: ProjectRecord = {
   "id": "p3",

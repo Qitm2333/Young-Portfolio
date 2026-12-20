@@ -7,7 +7,7 @@ import { createServer } from 'vite';
 const server = await createServer({ mode: 'production', logLevel: 'silent', server: { middlewareMode: true }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
 after(() => server.close());
 const { PROJECT_DATA } = await server.ssrLoadModule('/src/data/projects/index.ts');
-const { PROJECTS } = await server.ssrLoadModule('/constants.ts');
+const { PROJECTS } = await server.ssrLoadModule('/src/constants.ts');
 const { PROJECT_EMBEDS, getProjectEmbed, projectEmbedUrl } = await server.ssrLoadModule('/src/data/projectEmbeds.ts');
 const { PROJECT_RESOURCES, getProjectResource, projectResourceUrl, projectCaseUrl } = await server.ssrLoadModule('/src/data/projectResources.ts');
 const { PROJECT_TAGS, PROJECT_DIRECTION_TAGS, isProjectTagId, matchesProjectFilter, projectTagLabels } = await server.ssrLoadModule('/src/data/projectTags.ts');

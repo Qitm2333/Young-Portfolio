@@ -1,5 +1,5 @@
 import { connectionPath } from './connection';
-import type { Language } from '../../types';
+import type { Language } from '../types';
 
 export const EXPLORATION_KINDS = {
   motion: { zh: '动效', en: 'Motion' },

@@ -1,4 +1,4 @@
-import { Category, type Language } from '../../types';
+import { Category, type Language } from '../types';
 
 /** Stable IDs drive filtering; labels are translated once, independently of projects. */
 export const PROJECT_TAGS = {

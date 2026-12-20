@@ -1,4 +1,4 @@
-import { Category } from '../../types';
+import { Category } from '../types';
 import { PROJECT_DIRECTION_TAGS, PROJECT_TAGS } from './projectTags';
 
 const directions = PROJECT_DIRECTION_TAGS.flatMap(id => {

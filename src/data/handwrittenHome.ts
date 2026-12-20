@@ -1,4 +1,4 @@
-import type { Language } from '../../types';
+import type { Language } from '../types';
 import type { HandCharacterPlacement, HandCharacterTarget } from './handwrittenCharacters';
 
 /** The narrative and widgets belong only to the handwritten homepage. */

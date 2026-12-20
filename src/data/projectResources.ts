@@ -1,4 +1,4 @@
-import type { Language } from '../../types';
+import type { Language } from '../types';
 import { projectPath } from './portfolioNavigation';
 
 export const YOUNG25_PROJECT_ID = 'young-visual-refresh';

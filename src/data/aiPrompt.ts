@@ -1,5 +1,5 @@
-import type { Language } from '../../types';
-import { PROJECTS } from '../../constants';
+import type { Language } from '../types';
+import { PROJECTS } from '../constants';
 import { CONTACT_DATA, CONTACT_LINKS } from './contact';
 import { AI_FEATURED_PROJECT_IDS, PUBLIC_PROFILE, PUBLIC_SKILLS } from './publicProfile';
 

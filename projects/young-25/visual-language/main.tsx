@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { PROJECTS } from '../../../constants';
-import { PROJECT_DOODLE_IDS, WorkDoodle } from '../../../components/handwritten/HandProjectDoodle';
-import { HandIcon } from '../../../components/handwritten/HandDrawnArt';
-import { HandDisplayText } from '../../../components/handwritten/HandDisplayText';
-import { HandDrawnMotion } from '../../../components/handwritten/HandDrawnMotion';
-import { HandDrawnPanorama } from '../../../components/handwritten/HandDrawnPanorama';
+import { PROJECTS } from '../../../src/constants';
+import { PROJECT_DOODLE_IDS, WorkDoodle } from '../../../src/components/handwritten/HandProjectDoodle';
+import { HandIcon } from '../../../src/components/handwritten/HandDrawnArt';
+import { HandDisplayText } from '../../../src/components/handwritten/HandDisplayText';
+import { HandDrawnMotion } from '../../../src/components/handwritten/HandDrawnMotion';
+import { HandDrawnPanorama } from '../../../src/components/handwritten/HandDrawnPanorama';
 import { HANDWRITTEN_DESIGN as design, HANDWRITTEN_VARIABLES } from '../../../src/data/handwrittenDesign';
 import { ICON_UI_STUDY, STUDY_ICONS, STUDY_SCENES, VISUAL_STUDY_COPY } from '../../../src/data/youngVisualStudy';
 import { IconGuidelines } from './IconGuidelines';

@@ -24,8 +24,8 @@ def main():
     args = parser.parse_args()
     args.cache.mkdir(parents=True, exist_ok=True)
     sources = json.loads((HERE / "sources.json").read_text())
-    corpus = "".join(p.read_text() for folder in ["src", "components"]
-                     for p in (ROOT / folder).rglob("*") if p.suffix in [".ts", ".tsx"])
+    corpus = "".join(p.read_text() for p in (ROOT / "src").rglob("*")
+                      if p.suffix in [".ts", ".tsx"])
     wanted = {ord(c) for c in re.findall(r"[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]", corpus)}
     css = []
     for entry in sources:

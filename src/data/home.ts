@@ -1,4 +1,4 @@
-import { Language, Category } from '../../types';
+import { Language, Category } from '../types';
 
 export interface HeroItem {
   text: string;

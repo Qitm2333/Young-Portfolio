@@ -7,7 +7,6 @@ export default {
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
-    "./components/**/*.{js,ts,jsx,tsx}",
     "./*.{js,ts,jsx,tsx}"
   ],
   // 深色模式已移除；保留 'class' 只是为了防止 Tailwind 默认跟随系统深色。

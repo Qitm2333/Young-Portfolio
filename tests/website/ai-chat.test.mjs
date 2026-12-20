@@ -9,7 +9,7 @@ const { createAiChatHandler } = await vite.ssrLoadModule('/server/aiChat.ts');
 const { buildAiSystemPrompt } = await vite.ssrLoadModule('/src/data/aiPrompt.ts');
 const { PUBLIC_PROFILE, AI_FEATURED_PROJECT_IDS } = await vite.ssrLoadModule('/src/data/publicProfile.ts');
 const { CONTACT_DATA } = await vite.ssrLoadModule('/src/data/contact.ts');
-const { PROJECTS } = await vite.ssrLoadModule('/constants.ts');
+const { PROJECTS } = await vite.ssrLoadModule('/src/constants.ts');
 
 async function withApi(key, upstream, run) {
   const handler = createAiChatHandler(key, upstream);

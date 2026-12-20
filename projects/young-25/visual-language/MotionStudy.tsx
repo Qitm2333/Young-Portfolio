@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import type { Language } from '../../../types';
-import { HandDrawnMotion } from '../../../components/handwritten/HandDrawnMotion';
-import { HandDrawnPanorama } from '../../../components/handwritten/HandDrawnPanorama';
+import type { Language } from '../../../src/types';
+import { HandDrawnMotion } from '../../../src/components/handwritten/HandDrawnMotion';
+import { HandDrawnPanorama } from '../../../src/components/handwritten/HandDrawnPanorama';
 import { HANDWRITTEN_DESIGN } from '../../../src/data/handwrittenDesign';
 import { STUDY_INTERACTIONS, VISUAL_STUDY_COPY } from '../../../src/data/youngVisualStudy';
 

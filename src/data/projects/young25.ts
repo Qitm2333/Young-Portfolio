@@ -1,4 +1,4 @@
-import { type ContentSection, type Language, type ProjectRecord } from '../../../types';
+import { type ContentSection, type Language, type ProjectRecord } from '../../types';
 
 /** A concise case; full trials and calibration tools remain project-owned resources. */
 const copy = {

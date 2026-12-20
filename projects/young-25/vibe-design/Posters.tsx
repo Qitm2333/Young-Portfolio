@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, type CSSProperties } from 'react';
-import { HandDisplayText } from '../../../components/handwritten/HandDisplayText';
-import { HandDrawnMotion } from '../../../components/handwritten/HandDrawnMotion';
-import { performPanorama } from '../../../components/handwritten/panoramaActions';
-import { HandIcon, type HandIconName } from '../../../components/handwritten/HandDrawnArt';
+import { HandDisplayText } from '../../../src/components/handwritten/HandDisplayText';
+import { HandDrawnMotion } from '../../../src/components/handwritten/HandDrawnMotion';
+import { performPanorama } from '../../../src/components/handwritten/panoramaActions';
+import { HandIcon, type HandIconName } from '../../../src/components/handwritten/HandDrawnArt';
 import map from '../../../public/illustration-studies/panorama-explore.svg?raw';
 import oldObserver from '../../../public/illustration-studies/closer-look-v1.svg?raw';
 import { VIBE_DESIGN_EPISODE, type VibeSlide } from '../../../src/data/vibeDesign';

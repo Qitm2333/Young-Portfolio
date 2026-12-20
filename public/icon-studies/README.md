@@ -23,4 +23,4 @@ SVG 通过 `currentColor` 使用墨色，单独以 `<img>` 加载时默认使用
 | little-arrow.svg | 访问、外链 |
 | little-flower.svg | 小装饰 |
 
-通过 `components/handwritten/HandDrawnArt.tsx` 在新风格中复用；小样页保留 20、28、40 px 对比和 hover。
+通过 `src/components/handwritten/HandDrawnArt.tsx` 在新风格中复用；小样页保留 20、28、40 px 对比和 hover。

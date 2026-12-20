@@ -1,5 +1,5 @@
-import type { Language } from '../../types';
-import type { HandIconName } from '../../components/handwritten/HandDrawnArt';
+import type { Language } from '../types';
+import type { HandIconName } from '../components/handwritten/HandDrawnArt';
 import { HAND_CHARACTER_POSES, type HandCharacterPose, type HandCharacterCast } from './handwrittenCharacters';
 
 const featuredPoses: HandCharacterPose[] = ['handstand', 'fish', 'stitch', 'float'];

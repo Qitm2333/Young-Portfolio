@@ -1,6 +1,6 @@
 import React from 'react';
-import type { Language } from '../../../types';
-import { HandDisplayText } from '../../../components/handwritten/HandDisplayText';
+import type { Language } from '../../../src/types';
+import { HandDisplayText } from '../../../src/components/handwritten/HandDisplayText';
 import { HANDWRITTEN_DESIGN as design } from '../../../src/data/handwrittenDesign';
 import { projectResourceUrl } from '../../../src/data/projectResources';
 import { VISUAL_STUDY_COPY } from '../../../src/data/youngVisualStudy';

@@ -1,4 +1,4 @@
-import type { ProjectRecord } from '../../../types';
+import type { ProjectRecord } from '../../types';
 import torrasBigEye from './torrasBigEye';
 import torrasLittleIce from './torrasLittleIce';
 import ranvooBubble from './ranvooBubble';

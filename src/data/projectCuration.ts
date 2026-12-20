@@ -1,4 +1,4 @@
-import type { Project } from '../../types';
+import type { Project } from '../types';
 
 /** Editorial presentation only: identities, tags and content stay in PROJECT_DATA. */
 export const FEATURED_PROJECT_IDS = ['torras-big-eye', 'torras-little-ice', 'ranvoo-bubble', 'ux1', 'op-embedded-studio', 'motion-workbench'] as const;

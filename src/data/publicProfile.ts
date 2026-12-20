@@ -1,4 +1,4 @@
-import type { Language } from '../../types';
+import type { Language } from '../types';
 
 /** Public facts only. Contact details and project claims live in their own records. */
 export const PUBLIC_PROFILE: Record<Language, {

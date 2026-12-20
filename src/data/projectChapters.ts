@@ -1,4 +1,4 @@
-import type { ContentSection } from '../../types';
+import type { ContentSection } from '../types';
 
 export interface ProjectChapter { id: string; title: string; index: number; }
 
