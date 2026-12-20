@@ -114,19 +114,19 @@ function CodeFrame({ wide, skylight, next, label }: { wide: boolean; skylight: b
 }
 
 // Finish three folds per reading. Only the closed gift gets the extra coast time.
-const foldPeriod = 4000;
-const codePeriod = 3 * foldPeriod;
 const isCodePoster = (layout: string) => isPaper(layout) && layout !== 'current';
+const baseFoldPeriod = 4000;
+const baseCodePeriod = 3 * baseFoldPeriod;
 export function paperPeriod(layout: string) {
-  return isCodePoster(layout) ? codePeriod : nightPeriod;
+  return isCodePoster(layout) ? baseCodePeriod : nightPeriod;
 }
 
 // All staggered rows are open halfway through a code fold.
 export function paperPreview(layout: string, fallback: number) {
-  return isCodePoster(layout) ? foldPeriod / 2 : fallback;
+  return isCodePoster(layout) ? baseFoldPeriod / 2 : fallback;
 }
 
-function prepareCode(root: HTMLElement, handles: Handles, wide: boolean) {
+function prepareCode(root: HTMLElement, handles: Handles, wide: boolean, foldPeriod: number, codePeriod: number) {
   const greeting = root.querySelector<SVGGElement>('.greeting');
   const footerLight = greeting?.querySelector('.greeting-light .sign-off');
   const crown = prepareCrown(root, wide ? 81 : 85, foldPeriod);
@@ -180,10 +180,11 @@ function prepareCode(root: HTMLElement, handles: Handles, wide: boolean) {
   };
 }
 
-export function PaperPrint({ layout, landscape, skylight, paused, reduced, seek, onWish, next, label }: {
-  layout: Paper; landscape: boolean; skylight: boolean; paused: boolean; reduced: boolean; seek: number; onWish: (i: number) => void; next: () => void; label: string;
+export function PaperPrint({ layout, landscape, skylight, paused, reduced, seek, period, clipDuration, onTime, onWish, next, label }: {
+  layout: Paper; landscape: boolean; skylight: boolean; paused: boolean; reduced: boolean; seek: number; period: number; clipDuration?: number; onTime?: (time: number) => void; onWish: (i: number) => void; next: () => void; label: string;
 }) {
-  const period = paperPeriod(layout);
+  const clipEnd = Math.floor(seek / period) * period + (clipDuration ?? Infinity);
+  const foldPeriod = isCodePoster(layout) ? period / 3 : period;
   const initialScene = Math.floor(seek / period) % scenes.length;
   const handles = useRef<Handles>({});
   const host = useRef<HTMLElement>(null);
@@ -194,10 +195,12 @@ export function PaperPrint({ layout, landscape, skylight, paused, reduced, seek,
   useLayoutEffect(() => {
     const root = host.current!;
     const snow = snowClock(root, width, height, 0, layout === 'current' ? 0 : -codeRule(landscape));
-    const paint = layout !== 'current' ? prepareCode(root, handles.current, landscape) : prepareArc(root, width, height);
+    const paint = layout !== 'current' ? prepareCode(root, handles.current, landscape, foldPeriod, period) : prepareArc(root, width, height);
     let previous = -1;
-    draw.current = time => {
+    draw.current = elapsed => {
+      const time = Math.min(elapsed, clipEnd);
       root.dataset.time = String(time);
+      onTime?.(time % period);
       const index = Math.floor(time / period) % scenes.length;
       if (index !== previous) {
         previous = index;
@@ -207,7 +210,7 @@ export function PaperPrint({ layout, landscape, skylight, paused, reduced, seek,
       snow(time, reduced ? undefined : wind);
     };
     draw.current(clock.current);
-  }, [layout, period, width, height, landscape, reduced, clock, onWish, skylight]);
+  }, [layout, period, clipEnd, foldPeriod, width, height, landscape, reduced, clock, onTime, onWish, skylight]);
   return <section ref={host} className="edition-column">
     {skylight && <div aria-hidden="true" className={layout === 'current' ? 'pine-skylight arc-skylight' : 'pine-skylight'} />}
     {layout === 'current' && <canvas className="arc-copy" width={width} height={height} aria-hidden="true" />}

@@ -3,6 +3,10 @@ import { growthFaceClock } from '../motion-edition/growthFaceMotion';
 import { Fold, foldStrokes, prepareFold, sampleMs, set } from './fold';
 
 export const nightPeriod = 10500;
+export type OverprintTimeline = 'base' | '6s';
+// Only move the release cue. Keep the original springs, row offsets and F’s return stroke.
+// C and F have longer cascades. Leave 390ms after the last contact for the bow.
+export const sixSecondOverprint = { period: 6000, holdExtra: 1100, wreathHoldExtra: 800, trainCloseAt: 2900 } as const;
 export const strands = [
   ['oh', 'look', 'for you', 'a red bow', '(っ˘ᵕ˘)っ a hug', 'a seat by the fire', 'you made it in time', '(˶>﹏<˶) come inside!', 'so glad you are here ♡'],
   ['oh', 'wait', 'a light', 'at our door', '(づ◡‿◡)づ hello', 'the kettle is on', 'one more story...', '(っ˘ᵕ˘)っ stay awhile', 'there is room for you ♡'],
@@ -322,12 +326,16 @@ export function prepareCrown(stage: HTMLElement, pitch: number, period: number) 
   };
 }
 
-export function nightClock(stage: HTMLElement, period: number, pitch: number, overprint: boolean, layout?: string) {
+export function nightClock(stage: HTMLElement, period: number, pitch: number, overprint: boolean, layout?: string, timeline: OverprintTimeline = 'base') {
   const footerLight = stage.querySelector('.greeting-light .sign-off');
   const crown = prepareCrown(stage, pitch, period);
   const greeting = stage.querySelector<SVGGElement>('.greeting');
   const trunk = stage.querySelector('.tree-trunk');
   const groups = Array.from(stage.querySelectorAll<SVGGElement>('.strands .column-row'));
+  const compactTimeline = overprint && timeline === '6s';
+  const holdExtra = !compactTimeline ? 3970
+    : layout === 'wreath' ? sixSecondOverprint.wreathHoldExtra : sixSecondOverprint.holdExtra;
+  const trainCloseAt = compactTimeline ? sixSecondOverprint.trainCloseAt : 6500;
   const rows = groups.map((row, i) => {
     // Read the print's local axis once, before any of the moving type is positioned.
     const axis = row.transform.baseVal.consolidate()!.matrix;
@@ -335,11 +343,11 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number, ov
     const fold = row.querySelector<SVGGElement>('.fold')!;
     const text = fold.querySelector('.fold-content')!;
     const illuminate = prepareFoldLight(fold);
-    const frame = prepareFold(fold, period, 3970, {
+    const frame = prepareFold(fold, period, holdExtra, {
       inertia: overprint ? 'overprint' : undefined,
       // F keeps its 390ms opening beat. Overlap the return strokes so the
       // next row starts folding before the previous gift has fully closed.
-      ...(overprint && layout === 'last-train' ? { closeAt: 6500, returnDuration: 560 } : {}),
+      ...(overprint && layout === 'last-train' ? { closeAt: trainCloseAt, returnDuration: 560 } : {}),
       animate: (index, age, peak, still) => faces[index]?.(age, peak, still),
     });
     const left = row.querySelector('.left'), right = row.querySelector('.right');

@@ -51,4 +51,4 @@ node projects/young-25/vibe-design/export/export-live.mjs --output "$HOME/Downlo
 
 `LivePhoto.swift` 使用本机 AVFoundation 和 ImageIO 编码配对 JPG / MOV，写入相同的资源标识及静帧时间，再通过 PhotoKit 验证。无需 ffmpeg 或外部转码服务。`manifest.json` 保存尺寸和各页验证结果；生成媒体放在仓库外。
 
-仅在明确需要导入图库时追加 `--import-photos`。可选导入脚本将每对资源一起导入“照片”，按目标相册中的文件名跳过已导入的页，防止重复导入。输出文件应始终成对保留，仅传一个文件会丢失 Live Photo 配对。
+试样先不入库。正式成品通过 Production 的配对与视觉验收后，使用 `--resume --import-photos` 复用已验收文件并导入「照片」，或直接调用导入脚本。导入脚本将每对资源一起导入，按目标相簿中的文件名跳过已导入的页，防止重复导入。导入后另核对数量和 Live Photo 类型。用户明确要求只导出时不入库。输出文件应始终成对保留，仅传一个文件会丢失 Live Photo 配对。

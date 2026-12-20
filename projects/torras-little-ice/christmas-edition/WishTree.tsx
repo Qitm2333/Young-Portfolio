@@ -5,7 +5,7 @@ import { Fold, prepareFold, set } from './fold';
 import { Snow, Sparkler, snowClock } from './Winter';
 
 import { Overprint, type Layout } from './Overprint';
-import { Greeting, SeasonalCopy, Strands, nightClock, nightPeriod, treeRadius } from './Night';
+import { Greeting, SeasonalCopy, Strands, nightClock, nightPeriod, sixSecondOverprint, treeRadius, type OverprintTimeline } from './Night';
 
 export const wishes = [
   ['we', 'wish', 'you a', '< merry >', 'christmas,', '✧(｡•ᴗ•｡)✧', 'warm hands,', 'a full table', '& time together.'],
@@ -34,11 +34,12 @@ const margins = [
   'and for a moment the whole house listens to the snow falling on the roof.',
 ];
 export const wishPeriod = (night: boolean) => night ? nightPeriod : 7200;
-export function WishTree({ layout, night, print, overprint, skylight, landscape, paused, reduced, seek, onWish, next, label }: {
-  layout: Layout; night: boolean; print: boolean; overprint: boolean; skylight: boolean; landscape: boolean; paused: boolean; reduced: boolean; seek: number;
+export function WishTree({ layout, night, print, overprint, skylight, landscape, paused, reduced, seek, timeline, onTime, onWish, next, label }: {
+  layout: Layout; night: boolean; print: boolean; overprint: boolean; skylight: boolean; landscape: boolean; paused: boolean; reduced: boolean; seek: number; timeline?: OverprintTimeline;
+  onTime?: (time: number) => void;
   onWish: (index: number) => void; next: () => void; label: string;
 }) {
-  const period = wishPeriod(night);
+  const period = overprint && timeline === '6s' ? sixSecondOverprint.period : wishPeriod(night);
   const host = useRef<HTMLElement>(null);
   const star = useRef<SVGGElement>(null);
   const pitch = landscape ? 81 : 85;
@@ -54,7 +55,7 @@ export function WishTree({ layout, night, print, overprint, skylight, landscape,
   useLayoutEffect(() => {
     const stage = host.current!;
     const snow = snowClock(stage, landscape ? 1440 : 1080, landscape ? 1080 : 1440, 136, night && !print ? starY : undefined);
-    const illuminate = night ? nightClock(stage, period, pitch, overprint, layout) : null;
+    const illuminate = night ? nightClock(stage, period, pitch, overprint, layout, timeline) : null;
     const rows = night ? [] : Array.from(stage.querySelectorAll<SVGGElement>('.column-row'), group => {
       return {
         paint: prepareFold(group.querySelector<SVGGElement>('.fold')!, period, 800),
@@ -65,6 +66,7 @@ export function WishTree({ layout, night, print, overprint, skylight, landscape,
     draw.current = time => {
       const index = Math.floor(time / period) % wishes.length;
       stage.dataset.time = String(time);
+      onTime?.(time % period);
       if (index !== last) {
         last = index;
         onWish(index);
@@ -82,7 +84,7 @@ export function WishTree({ layout, night, print, overprint, skylight, landscape,
       });
     };
     draw.current(clock.current);
-  }, [clock, onWish, reduced, night, print, overprint, landscape, period, starY, layout, skylight]);
+  }, [clock, onTime, onWish, reduced, night, print, overprint, landscape, period, starY, layout, skylight, timeline]);
 
   const width = landscape ? 1440 : 1080;
   const height = landscape ? 1080 : 1440;

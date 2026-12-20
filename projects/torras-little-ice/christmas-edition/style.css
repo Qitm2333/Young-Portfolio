@@ -441,6 +441,16 @@ body:has(.edition-capture[data-study=midnight]) { background: #111c40; }
 .poster-last-train .train-time { font:300 44px 'Weekday Mono',monospace; fill:var(--edition-ink); letter-spacing:-.065em; }
 .poster-last-train .print-caption { font-style:normal; }
 
+/* Optional review strip, outside the print grid and the capture frame. */
+.timeline-options {
+  display:flex; align-items:center; gap:14px; margin-top:5px;
+  font-size:11px; color:#545d50;
+}
+.timeline-options button { min-height:30px; border-bottom:1px solid transparent; white-space:nowrap; }
+.timeline-options button[aria-pressed=true] { color:#1e231c; border-color:currentColor; }
+.timeline-options input { flex:1; min-width:0; margin:0; height:24px; accent-color:#125134; cursor:ew-resize; }
+.timeline-options output { min-width:5ch; text-align:right; font-variant-numeric:tabular-nums; }
+
 /* The second row has three open cells beside G–I. Keep palette independent
    from composition, without taking vertical space away from the artwork. */
 .poster-palettes {
