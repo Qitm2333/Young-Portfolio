@@ -22,7 +22,7 @@ Explore 的双语编排放在 `src/data/explorations.ts`，每条由稳定 `id`�
 
 首页不再后台预加载全部作品封面；精选与探索图片沿用浏览器懒加载。图标、人物和历史场景原稿继续保留在 Young 25 研究中。
 
-手拙版 Home 的 TORRAS 产品照片在 `src/data/handwrittenHome.ts` 中按产品 ID 编排，中英文共用素材路径与人物配置，仅替代文本本地化。原图在 `design-sources/torras-products/`；`scripts/assets/prepare-home-products.mjs` 导出 `public/project-assets/torras-products/` 下的透明抠图与 SVG 轮廓，处理方式见该目录 README。牙刷图使用单支去背景构图，原图缺失处只作拼贴末端修整，非商品底部结构复原。原国际主义 Home 的数据与组件继续独立。
+手拙版 Home 的 TORRAS 产品照片在 `src/data/handwrittenHome.ts` 中按产品 ID 编排，中英文共用素材路径与人物配置，仅替代文本本地化。原图在 `content/assets/torras-products/`；`scripts/assets/prepare-home-products.mjs` 导出 `public/project-assets/torras-products/` 下的透明抠图与 SVG 轮廓，处理方式见该目录 README。牙刷图使用单支去背景构图，原图缺失处只作拼贴末端修整，非商品底部结构复原。原国际主义 Home 的数据与组件继续独立。
 
 ## 双风格视觉实验
 

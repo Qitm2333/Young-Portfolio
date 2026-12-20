@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 // User-supplied photographs stay outside public; only the small derivatives ship.
-const source = fileURLToPath(new URL('../../design-sources/torras-products/', import.meta.url));
+const source = fileURLToPath(new URL('../../content/assets/torras-products/', import.meta.url));
 const output = fileURLToPath(new URL('../../public/project-assets/torras-products/', import.meta.url));
 await mkdir(output, { recursive: true });
 const contours = {

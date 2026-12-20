@@ -52,4 +52,4 @@ npm run build
 - [Loose Connections](projects/loose-connections/README.md)：悬挂、自由构成和符号长串。
 - [Young 25](projects/young-25/README.md)：字体实验、视觉样张与 Vibe Design。
 
-作品记录在 `src/data/projects/`，独立研究在 `projects/`，网页素材在 `public/`。维护案例、历史版本与展示边界见[案例与归档](docs/development/cases.md)。
+作品记录在 `src/data/projects/`，独立研究在 `projects/`，[文章和制作原图](content/README.md)在 `content/`，网页展示素材在 `public/`。维护案例、历史版本与展示边界见[案例与归档](docs/development/cases.md)。

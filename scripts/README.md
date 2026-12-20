@@ -8,7 +8,7 @@
 
 | 需要更新 | 命令 | 输入 → 输出 |
 | --- | --- | --- |
-| 首页产品与手绘轮廓 | `node scripts/assets/prepare-home-products.mjs` | `design-sources/torras-products/` 中的原图 → [透明 WebP 与 SVG 轮廓](../public/project-assets/torras-products/README.md) |
+| 首页产品与手绘轮廓 | `node scripts/assets/prepare-home-products.mjs` | `content/assets/torras-products/` 中的原图 → [透明 WebP 与 SVG 轮廓](../public/project-assets/torras-products/README.md) |
 | 硬件案例 | `node scripts/assets/prepare-hardware-projects.mjs` | 已有产品 WebP 和 Bubble 场景 → [三个案例封面与两张白底图](../public/project-assets/torras-products/CASE-STUDIES.md)。若同时更新原图，先执行上一行 |
 | 软件案例 | `node scripts/assets/render-project-covers.mjs` | 原始截图 → [Motion Workbench](../public/project-assets/motion-workbench/README.md) 与 [OP](../public/project-assets/op-embedded-studio/README.md) 的 SVG 和 WebP 封面 |
 | Young 25 展示快照 | `node scripts/capture/capture-young25.mjs` | 已运行的预览站点与独立 Chromium → [六张静态样张](../public/project-assets/young-visual-refresh/README.md)。需支持全局 WebSocket 的 Node，默认使用预览端口 `4173`、调试端口 `9224`；自定义地址见样张说明 |
