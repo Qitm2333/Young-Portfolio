@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { createCapture } from '../projects/torras-little-ice/motion-edition/export-live/capture.mjs';
+import { createCapture } from '../../projects/torras-little-ice/motion-edition/export-live/capture.mjs';
 
 function recorder() {
   let tile, time, size;

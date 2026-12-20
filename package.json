@@ -8,8 +8,13 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test:content": "node --test tests/project-content.test.mjs",
-    "test:ai": "node --test tests/ai-chat.test.mjs"
+    "test": "node --test",
+    "test:website": "node --test tests/website/*.test.mjs",
+    "test:content": "node --test tests/website/project-content.test.mjs",
+    "test:ai": "node --test tests/website/ai-chat.test.mjs",
+    "test:ice": "node --test tests/torras-little-ice/*.test.mjs tests/torras-little-ice/christmas/*.test.mjs",
+    "test:christmas": "node --test tests/torras-little-ice/christmas/*.test.mjs",
+    "test:connections": "node --test tests/loose-connections/*.test.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.555.0",

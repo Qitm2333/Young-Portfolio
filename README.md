@@ -34,9 +34,13 @@ npm run dev
 
 开发服务默认使用 `http://localhost:3000/`，以终端实际输出为准。可选的 Ask AI 接口及本地配置见[网站架构](docs/development/architecture.md)。静态构建不包含服务端接口，密钥只放服务端环境。
 
-## 构建 / Build
+## 验证与构建 / Checks & build
+
+[分项目测试说明](tests/README.md)
 
 ```bash
+npm test
+npx tsc --noEmit
 npm run build
 ```
 

@@ -36,4 +36,4 @@
 
 `hanging=playground|depth|below|oblique|balance|close|grow|entrance|willow` 记录子页。`view`、`focus`、`dof`、`mist`、`spin`、`growth`、`facing`、`nearBlur` 记录空间面板参数，刷新后恢复。渲染与运动分别位于 `hanging/HangingStudies.tsx`、`hanging/variations.ts`，共享原始图形轮廓和关节链。
 
-验证：`node --test tests/loose-connections-growth.test.mjs tests/loose-connections-willow.test.mjs tests/loose-connections-physics.test.mjs tests/loose-connections-studies.test.mjs tests/loose-connections-space.test.mjs tests/loose-connections-motion.test.mjs tests/loose-connections-wind.test.mjs tests/loose-connections-settings.test.mjs`，以及 `npm run test:content`、`npx tsc --noEmit`、`npm run build`。
+验证：`npm run test:connections`，以及 `npm run test:content`、`npx tsc --noEmit`、`npm run build`。
