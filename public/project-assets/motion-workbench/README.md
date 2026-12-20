@@ -6,6 +6,6 @@
 
 资料以 `Qitm2333/MotionWorkbench` 的 `5cdc52f5568d90c0ab3929622b221264fbd68d37` 为参考。案例聚焦作者的工作台设计与实现；不将示例库中的外部作品算作原创成果。
 
-图示数据在 `src/data/projectStudyPanels.ts`，维护依据见 `docs/project-case-sources.md`。
+图示数据在 `src/data/projectStudyPanels.ts`，维护依据见 `docs/development/project-case-sources.md`。
 
 运行 `node scripts/render-project-covers.mjs` 可从仓库内的素材重新生成两张产品封面。流程图预览应从对应 HTML 面板重新采集；它们共用纯白底、黑色文字和少量强调色，只显示标题、步骤插图与一句必要说明。

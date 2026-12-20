@@ -1,5 +1,7 @@
 # Between the words
 
+资源 ID：`little-ice-inline-notes` · [实验导航](../README.md)
+
 五个独立的文字与符号实验，顶部 Tab 切换；各自保留内容和播放时钟，独立复用 M-2 轮廓，不改其他实验。
 
 ## 01 · In between

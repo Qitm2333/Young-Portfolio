@@ -1,6 +1,8 @@
 # Between the words. · Christmas Edition
 
-[Little Ice 导航](../README.md) · [设计决策](DESIGN.md) · [发布方案](PUBLISHING.md) · [Live Photo 流程](../../../docs/production/live-photo.md)
+资源 ID：`little-ice-christmas-edition` · [实验导航](../README.md)
+
+[设计决策](DESIGN.md) · [发布方案](PUBLISHING.md) · [Live Photo 流程](../../../docs/production/live-photo.md)
 
 从仓库根目录执行 `npm run dev`，在开发服务器打开 `/projects/torras-little-ice/christmas-edition/index.html`。以下查询串接在 `index.html` 后。左右键切图，空格暂停，R 重播。录制前检查系统「减少动态效果」设置。
 

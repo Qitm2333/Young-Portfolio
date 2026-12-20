@@ -8,4 +8,4 @@
 - `cover.svg / cover.webp`：重新排版的纯白封面，保留项目名称与黑色线条。手机及桌面画面从 `author-cover.png` 底部裁取，属于作者原封面中的素材；不冒充本轮新采集的截图。SVG 内嵌图像，可独立打开。运行 `node scripts/render-project-covers.mjs` 可重建。
 - `workflow.webp`：`embedded-workflow` 面板静态预览，是机制说明图。采用纯白底，只保留步骤插图及关键说明，完整技术边界留在项目正文中。
 
-OpenPencil 提供基础编辑器；设备适配、交互验证和烧录/传输是本案例关注的衍生工作，正文保留了这个来源边界。维护依据见 `docs/project-case-sources.md`。
+OpenPencil 提供基础编辑器；设备适配、交互验证和烧录/传输是本案例关注的衍生工作，正文保留了这个来源边界。维护依据见 `docs/development/project-case-sources.md`。

@@ -10,7 +10,8 @@
 | 排查动效或辉光跳变 | [连续性检查](design/motion.md) |
 | 拟标题、选封面 | [标题与封面](publishing/titles.md) · [颜文字与符号](publishing/kaomoji.md) |
 | 导出、验证实况照片 | [Live Photo 工作流](production/live-photo.md) |
-| 查证项目资料 | [项目案例来源](project-case-sources.md) |
+| 修改网站、添加作品 | [网站架构与 Ask AI](development/architecture.md) · [作品与嵌入模块](development/project-management.md) |
+| 查证项目资料 | [案例与归档](development/cases.md) · [项目案例来源](development/project-case-sources.md) |
 
 ## 新经验放在哪里？
 

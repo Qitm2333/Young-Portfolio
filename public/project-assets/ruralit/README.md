@@ -9,4 +9,4 @@
 
 以上新图版统一使用纯白底；角色帧拼图移除页眉和帧号，流程图只保留标题、步骤图形与必要说明。既有设计图和视频未重新着色。
 
-图示数据在 `src/data/projectStudyPanels.ts`。资料依据见 `docs/project-case-sources.md`。
+图示数据在 `src/data/projectStudyPanels.ts`。资料依据见 `docs/development/project-case-sources.md`。

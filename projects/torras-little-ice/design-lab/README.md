@@ -1,5 +1,7 @@
 # In between · Graphic motion studies
 
+资源 ID：`little-ice-design-lab` · [实验导航](../README.md)
+
 小冰块符号的独立设计实验。重点是符号与文字、照片、排版的关系；原有 Study 01 和互动实验的算法及参数保持独立。
 
 三张 1080 × 1440（3:4）动态海报：
