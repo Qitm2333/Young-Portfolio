@@ -1,0 +1,19 @@
+# 作品集工作手册
+
+第一次拉取代码？先按[根目录说明](../README.md)运行网站。文档中的命令从仓库根目录执行，预览路径接在开发服务器打印的地址之后。
+
+| 要做的事 | 从这里开始 |
+| --- | --- |
+| 继续圣诞特别版 | [图版、地址与文件](../projects/torras-little-ice/christmas-edition/README.md) · [设计取舍](../projects/torras-little-ice/christmas-edition/DESIGN.md) · [本期发布方案](../projects/torras-little-ice/christmas-edition/PUBLISHING.md) |
+| 找括号的原始实现 | [Little Ice 实验导航](../projects/torras-little-ice/README.md) · [Motion Edition](../projects/torras-little-ice/motion-edition/README.md) |
+| 继续其他作品 | [Loose Connections](../projects/loose-connections/README.md) · [Young 25](../projects/young-25/README.md) |
+| 排查动效或辉光跳变 | [连续性检查](design/motion.md) |
+| 拟标题、选封面 | [标题与封面](publishing/titles.md) · [颜文字与符号](publishing/kaomoji.md) |
+| 导出、验证实况照片 | [Live Photo 工作流](production/live-photo.md) |
+| 查证项目资料 | [项目案例来源](project-case-sources.md) |
+
+## 新经验放在哪里？
+
+- 多件作品能复用的判断写在这里。设计、发布、制作、网站维护分别进入 `design/`、`publishing/`、`production/`、`development/`。
+- 只对某件作品成立的内容跟着源码走。README 说明入口与操作，DESIGN 解释取舍，PUBLISHING 记录当期方案。只在有内容时建文件。
+- 数值以代码或配置为准，其他地方链接到原件。更新操作步骤时，把旧流程标为历史试验，不让两个版本同时看起来像现行规范。
