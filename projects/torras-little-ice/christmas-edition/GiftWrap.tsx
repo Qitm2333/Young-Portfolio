@@ -27,6 +27,25 @@ function band(top: Axis, side: Axis, sign: number, half: number, radius: number)
   return d;
 }
 
+// Anchor both loop tips to the same lid diagonal. The ribbon has some
+// depth, so even edge-on its outline stays rounded rather than folding flat.
+function bowPath(x: Axis, up: Axis, z: Axis) {
+  const acrossX = (x.x - z.x) * Math.SQRT1_2;
+  const acrossY = (x.y - z.y) * Math.SQRT1_2;
+  const depthX = (x.x + z.x) * Math.SQRT1_2;
+  const breadth = Math.hypot(12.5 * acrossX, 10 * depthX);
+  const ear = (sign: number) => {
+    const dx = sign * 29 * acrossX + 25 * up.x;
+    const dy = sign * 29 * acrossY + 25 * up.y;
+    // Taper the near loop smoothly as its tip projects back onto the knot.
+    const spread = breadth / Math.hypot(dx, dy, 16);
+    const point = (along: number, out: number) =>
+      (dx * along - dy * out * spread).toFixed(2) + ' ' + (dy * along + dx * out * spread).toFixed(2);
+    return `M0 0C${point(.35, 1)} ${point(1, 1.3)} ${point(1, 0)}S${point(.35, -1)} 0 0Z`;
+  };
+  return ear(-1) + ear(1);
+}
+
 export function GiftWrap() {
   return <g className="cube-wrap" visibility="hidden" aria-hidden="true">
     <g className="wrap-bands" strokeDasharray="1 1">
@@ -48,16 +67,7 @@ export function prepareWrap(root: SVGGElement) {
     bands.setAttribute('stroke-dashoffset', String(Math.min(0, tied / .84 - 1)));
     bands.setAttribute('opacity', String(clamp(tied * 5)));
     paths.forEach((path, i) => path.setAttribute('d', band(y, i < 2 ? x : z, i % 2 ? 1 : -1, half, radius)));
-    // A quarter turn exchanges the two bands. Foreshorten the far ear and
-    // lift the near one so the knot reads at thumbnail size throughout the turn.
-    const sway = Math.sin(4 * angle);
-    const ear = (sign: number) => {
-      const width = sign * (32 + sign * sway * 4);
-      const lift = 30 + sign * sway * 7;
-      return 'M0 0C' + width * .35 + ' ' + -lift + ' ' + width * 1.1 + ' ' + -lift * 1.25 + ' ' + width + ' ' + -lift * .57
-        + 'Q' + width * .91 + ' -4 0 0Z';
-    };
-    bow.setAttribute('d', ear(-1) + ear(1));
+    bow.setAttribute('d', bowPath(x, y, z));
     bow.setAttribute('transform', 'translate(' + y.x * (half + radius) + ' ' + y.y * (half + radius) + ') scale(' + knot + ')');
   };
 }
