@@ -36,7 +36,7 @@ npm run dev
 
 ## 验证与构建 / Checks & build
 
-[分项目测试说明](tests/README.md)
+[分项目测试说明](tests/README.md) · [素材与字体脚本](scripts/README.md)
 
 ```bash
 npm test

@@ -15,7 +15,7 @@
 
 下载源 URL、采集日期与转换说明在同目录 `case-image-sources.json`。图片权利属于相应品牌/原作者；此处仅编排为设计作品的产品背景材料。没有生成或伪造产品 UI 截图。
 
-`node scripts/prepare-hardware-projects.mjs` 从仓库内已有 WebP 重新生成三个封面与两张白底产品图，不联网；普通 build 不运行此脚本。
+`node scripts/assets/prepare-hardware-projects.mjs` 从仓库内已有 WebP 重新生成三个封面与两张白底产品图，不联网；普通 build 不运行此脚本。
 
 ## 研究与证据
 

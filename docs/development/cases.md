@@ -22,7 +22,7 @@ HTML 入口为 `projects/young-25/visual-language/index.html`，`main.tsx` 按 `
 
 `young-characters` 与 `young-widgets` 两个样张由 `CharacterStudies.tsx` 渲染，内部排版放在 `character-studies.css`。人物图版先通过 `STUDY_STANDALONE_ILLUSTRATIONS` 展示三幅独立插画，随后从 `HAND_CHARACTER_POSES` 派生 widget 姿态完整清单，双语名称与四个优先展示的姿态在 `youngVisualStudy.ts` 中维护；直接引用现役 `widget-*.svg`，桌面每行四个，手机每行两个。拼贴样张通过 `chapterId` 引用手拙首页的 widget 编排，再从共享项目记录读取图片，固定展示倒立、垂钓、缝边与漂浮等姿态。复用 `HomeStoryWidgets` 的 `interactive={false}` 模式，不复制拼贴实现，不读取或改写首页的随机组合，不生成链接、悬停动作或可聚焦入口。首页继续使用默认交互模式。作品文案单独说明造型原则、动作含义、锚点关系、每次进入时的组合规则和移动端适配。
 
-静态封面、字体样张与应用截图存放在 `public/project-assets/young-visual-refresh/`，采集时间与方式见该目录的 README。手动运行 `node scripts/capture-young25.mjs --url=http://127.0.0.1:4173/Young-Portfolio/` 从当前页面重新采集，等待字体和可见图片加载完成后再截图；不参与构建或 CI。字体或视觉方案更新时同步更新本案例快照，归档 Young 24 的截图保持原样。
+静态封面、字体样张与应用截图存放在 `public/project-assets/young-visual-refresh/`，采集时间与方式见该目录的 README。手动运行 `node scripts/capture/capture-young25.mjs --url=http://127.0.0.1:4173/Young-Portfolio/` 从当前页面重新采集，等待字体和可见图片加载完成后再截图；不参与构建或 CI。字体或视觉方案更新时同步更新本案例快照，归档 Young 24 的截图保持原样。
 
 封面只保留 Young 25、开场文字与右侧人物插画，不再放版本小字和底部分类小字。桌面封面左右排布，窄屏上下排布；封面采集后更新 `cover.webp`，保证页面用到的静态图与样张一致。
 
@@ -50,7 +50,7 @@ Quality（`ux1`）和 Ruralit（`ux2`）保留原 ID 与既有图片、视频，
 
 本轮六份英文说明图使用 `project-embeds/project-studies/` 同一个入口，通过 `src/data/projectStudyPanels.ts` 编排并登记到 `projectEmbeds.ts`。它们是静态流程与机制图，沿用共享的尺寸通信，不引入另一套内容块。项目正文、图像、视频仍保留在项目的 `sections` 中，不把整份案例塞进 iframe。
 
-这六份说明图统一使用纯白底、黑色字与少量强调色，只保留标题、步骤插图及一句必要说明；实现状态、来源和边界写在案例正文及资料记录中，不重复塞进图内的小字。新增产品封面采用项目名、线条与实际产品画面，源稿为各素材目录的 `cover.svg`。运行 `node scripts/render-project-covers.mjs` 可从仓库内素材重建 MotionWorkbench 与 OP-Embedded-Studio 的 SVG / WebP 封面；OP 的作者原封面保存在其素材目录中，便于追溯裁图来源。
+这六份说明图统一使用纯白底、黑色字与少量强调色，只保留标题、步骤插图及一句必要说明；实现状态、来源和边界写在案例正文及资料记录中，不重复塞进图内的小字。新增产品封面采用项目名、线条与实际产品画面，源稿为各素材目录的 `cover.svg`。运行 `node scripts/assets/render-project-covers.mjs` 可从仓库内素材重建 MotionWorkbench 与 OP-Embedded-Studio 的 SVG / WebP 封面；OP 的作者原封面保存在其素材目录中，便于追溯裁图来源。
 
 `docs/development/project-case-sources.md` 记录四个仓库的参考提交、已核对文件、实现边界与后续补调研的位置；各素材目录的 README 记录图片来源。Quality 的 AI 整理、对话与报告按已实现呈现，会议功能单独作为原型；Ruralit 的服务概念与技术储备、MotionWorkbench 尚未接入的 Agent、OP 的实验 Wi-Fi 都与实际能力分开。暂不补写未提供的调研和成效数字。
 
@@ -60,4 +60,4 @@ Quality（`ux1`）和 Ruralit（`ux2`）保留原 ID 与既有图片、视频，
 
 案例继续使用现有 text / gallery / embed 内容块。新增 `project-embeds/hardware-products/` 作为共享 HTML 模块，仅渲染 `src/data/hardwareProducts.ts` 中的结构化资料：market 展示产品/市场数据与竞品分析，interaction 展示公开行为与设计关注点，sources 展示来源链接和适用范围。九个面板统一登记在 `projectEmbeds.ts`，自然高度沿用 `useEmbedSize`，随两套视觉与中英文自适应。后续补充方案、调研与视频应继续插入各项目 sections，不复制整页组件或新建分类项目数组。
 
-公开来源核对日期为 2026-11-29。产品图、价格、行业数据与设计分析分别标明来源和口径；未核验的单款销量保持未披露，不用其他 SKU 或品牌数据代填。用户调研、设计过程与成果指标在取得真实材料后补充；当前验证方向不代表已完成研究。媒体素材清单见 `public/project-assets/torras-products/CASE-STUDIES.md` 与 `case-image-sources.json`。`node scripts/prepare-hardware-projects.mjs` 从已提交的本地素材重建封面，不引入构建时下载依赖。
+公开来源核对日期为 2026-11-29。产品图、价格、行业数据与设计分析分别标明来源和口径；未核验的单款销量保持未披露，不用其他 SKU 或品牌数据代填。用户调研、设计过程与成果指标在取得真实材料后补充；当前验证方向不代表已完成研究。媒体素材清单见 `public/project-assets/torras-products/CASE-STUDIES.md` 与 `case-image-sources.json`。`node scripts/assets/prepare-hardware-projects.mjs` 从已提交的本地素材重建封面，不引入构建时下载依赖。

@@ -3,9 +3,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-// Run from any directory: node scripts/render-project-covers.mjs
+// Run from any directory: node scripts/assets/render-project-covers.mjs
 // Screenshots remain unretouched. SVGs embed their images so each is portable.
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public/project-assets');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../public/project-assets');
 const image = async (relative) => `data:image/png;base64,${(await sharp(path.join(root, relative)).png().toBuffer()).toString('base64')}`;
 const frame = (body) => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="900" viewBox="0 0 1200 900"><rect width="1200" height="900" fill="white"/><g fill="#080808" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="300">${body}</g></svg>`;
 

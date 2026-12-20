@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
     <title>Young — 作品</title>
-    <link rel="stylesheet" href="/.local-font-lab/heytea.css" />
-    <link rel="stylesheet" href="/.local-font-lab/open/fonts.css" />
+    <link rel="stylesheet" href="/src/styles/handwritten-fonts.css" />
+    <script type="module" src="./local-fonts.js"></script>
     <style>
-      :root { --system-font: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif; --reading-font: "HeyteaSans", "FZFWZhuZiHei-L", var(--system-font); --heading-font: "HeyteaSans", "FZFWZhuZiHei-R", var(--system-font); color-scheme: only light; font-family: var(--reading-font); color: #242424; background: #fff; font-synthesis: none; }
+      :root { --system-font: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif; --reading-font: "HeyteaSans", "FZFWZhuZiHei-L", var(--system-font); --heading-font: "HeyteaSans", "FZFWZhuZiHei-R", "FZFWZhuZiHei-L", var(--system-font); color-scheme: only light; font-family: var(--reading-font); color: #242424; background: #fff; font-synthesis: none; }
       :root[data-typeface="system"] { --reading-font: var(--system-font); --heading-font: var(--system-font); }
       :root { --display-latin: "HeyteaSans"; --display-cjk: "FZFWZhuZiHei-R"; --display-weight: 400; --display-family: var(--display-latin), var(--display-cjk), var(--heading-font); }
       :root[data-display-en="jaaam"] { --display-latin: "JaaamForHeytea"; }
@@ -174,12 +174,12 @@
       <div class="title-options">
         <label for="english-heading">英文标题<select id="english-heading"><option value="jaaam">JaaamForHeytea</option><option value="original">原站正文字体</option><option value="gaegu">Gaegu Light</option><option value="yomogi">Yomogi</option><option value="himelody">Hi Melody</option></select></label>
         <label for="chinese-heading">中文标题<select id="chinese-heading"><option value="original">原站字体</option><option value="xiaolai">小赖字体</option><option value="yozai">悠哉字体</option><option value="maiyuan">荆南麦圆体</option></select></label>
-        <a class="all-fonts" id="all-fonts" href="/font-preview.html">看全部字样 ↗</a>
+        <a class="all-fonts" id="all-fonts" href="./fonts.html">看全部字样 ↗</a>
       </div>
     </aside>
     <dialog id="image-dialog" aria-label="作品图片预览"><button class="close-image" id="close-image" type="button">关闭</button><img id="large-image" alt="" /></dialog>
     <script type="module">
-      import { PROJECTS } from './constants.ts';
+      import { PROJECTS } from '../../../constants.ts';
 
       let language = 'zh';
       let selected = 'ux2';
@@ -265,7 +265,7 @@
         url.searchParams.set('heading', enHeading.value);
         url.searchParams.set('chinese', zhHeading.value);
         history.replaceState(null, '', url);
-        byId('all-fonts').href = `/font-preview.html?heading=${enHeading.value}&chinese=${zhHeading.value}`;
+        byId('all-fonts').href = `./fonts.html?heading=${enHeading.value}&chinese=${zhHeading.value}`;
       }
       enHeading.addEventListener('change', setHeadings);
       zhHeading.addEventListener('change', setHeadings);

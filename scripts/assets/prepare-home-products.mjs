@@ -3,8 +3,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 // User-supplied photographs stay outside public; only the small derivatives ship.
-const source = fileURLToPath(new URL('../design-sources/torras-products/', import.meta.url));
-const output = fileURLToPath(new URL('../public/project-assets/torras-products/', import.meta.url));
+const source = fileURLToPath(new URL('../../design-sources/torras-products/', import.meta.url));
+const output = fileURLToPath(new URL('../../public/project-assets/torras-products/', import.meta.url));
 await mkdir(output, { recursive: true });
 const contours = {
   'big-eye': 'M294 1417 C289 1290 294 1109 328 1000 C359 886 446 847 554 844 C665 842 729 893 763 998 C803 1116 811 1288 811 1483 C815 1537 705 1569 567 1571 C434 1572 332 1553 296 1520 Z',

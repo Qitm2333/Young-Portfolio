@@ -16,7 +16,7 @@
 先运行 `npm run build` 和 `npm run preview -- --host 127.0.0.1 --port 4173`，并启动启用远程调试的 Chromium（`--remote-debugging-port=9224`，使用独立的临时浏览器资料目录）。执行：
 
 ```sh
-node scripts/capture-young25.mjs --url=http://127.0.0.1:4173/Young-Portfolio/
+node scripts/capture/capture-young25.mjs --url=http://127.0.0.1:4173/Young-Portfolio/
 ```
 
 也可用 `--url=http://localhost:3001/` 采集开发服务，用 `--cdp=http://127.0.0.1:9224` 指定调试地址。脚本只创建并关闭自己的采集标签页，不修改网站字体参数；不参与构建或 CI。

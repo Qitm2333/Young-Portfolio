@@ -2,7 +2,7 @@
 
 素材由 Young 于 2026-11-29 提供，依次为大眼仔、小冰块、气泡牙刷。用于手拙版 Home 的当前工作介绍及独立产品案例；原国际主义版 Home 不引用此组素材。
 
-原图存于 `design-sources/torras-products/`，不进入网站静态资源目录。运行 `node scripts/prepare-home-products.mjs` 可重新导出三张透明 WebP 和对应的 `*-edge.svg` 轮廓线：
+原图存于 `design-sources/torras-products/`，不进入网站静态资源目录。运行 `node scripts/assets/prepare-home-products.mjs` 可重新导出三张透明 WebP 和对应的 `*-edge.svg` 轮廓线：
 
 - `big-eye.webp`：描边抠出前景产品；左下方被另一台产品遮住的少量纯色外壳，用相邻外壳像素横向修整。屏幕、接口和标志保持原样。
 - `little-ice.webp`：沿外轮廓抠图，保留半透明材质与浅色高光，避免全局去白破坏产品。

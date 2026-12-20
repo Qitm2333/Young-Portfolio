@@ -4,11 +4,11 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
 // Requires a running site and Chromium with --remote-debugging-port=9224.
-// node scripts/capture-young25.mjs --url=http://localhost:3001/
+// node scripts/capture/capture-young25.mjs --url=http://localhost:3001/
 const args = Object.fromEntries(process.argv.slice(2).map(arg => arg.replace(/^--/, '').split('=')));
 const base = new URL(args.url || 'http://127.0.0.1:4173/Young-Portfolio/');
 const debuggerUrl = args.cdp || 'http://127.0.0.1:9224';
-const output = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public/project-assets/young-visual-refresh');
+const output = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../public/project-assets/young-visual-refresh');
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function openPage(width, height, mobile = false) {

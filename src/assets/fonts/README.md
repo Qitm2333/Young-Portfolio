@@ -17,6 +17,6 @@
 
 `src/styles/fulu-hecha-subsets.css` 引用 `fulu-hecha/` 中的 28 个 WOFF2 分片，以互不重叠的 `unicode-range` 覆盖原字体全部 6,890 个已编码字符。导航和首页标题优先加载 `FuluHecha-core.woff2`（65,964 字节），其他字符每 256 个一片；不会一次下载整套字体。
 
-生成命令：在独立 Python venv 中安装 `fonttools[woff]==4.60.2`，运行 `python scripts/subset-display-font.py`。如需更新高频标题，修改 `scripts/font-priority.txt` 后重新生成。脚本校验源文件哈希、全部分片的覆盖与重叠情况，输出字体、CSS 及 manifest，均需提交；构建与 CI 无须 Python 或外部字体下载。原字体轮廓、进位宽度与版权保留。重新生成历史寒蝉分片可用 `--font chillzhuo`。
+生成命令：在独立 Python venv 中安装 `fonttools[woff]==4.60.2`，运行 `python scripts/fonts/subset-display-font.py`。如需更新高频标题，修改 `scripts/fonts/font-priority.txt` 后重新生成。脚本校验源文件哈希、全部分片的覆盖与重叠情况，输出字体、CSS 及 manifest，均需提交；构建与 CI 无须 Python 或外部字体下载。原字体轮廓、进位宽度与版权保留。重新生成历史寒蝉分片可用 `--font chillzhuo`。
 
 字体统一由 Vite 打包并处理 GitHub Pages 的部署路径，保留 `font-display: swap` 和既有系统字体回退。仅更改排版时继续使用现有字体 token。替换字体时同时更新声明和本文件的来源信息，确保全新检出的仓库可以构建。

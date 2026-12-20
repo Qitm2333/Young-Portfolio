@@ -19,3 +19,7 @@ build/
 # Sensitive data
 src/data/education.secret.json
 src/data/education.secret.ts
+
+# Local experiments and development server state
+/.local-font-lab/
+/.vite-pid

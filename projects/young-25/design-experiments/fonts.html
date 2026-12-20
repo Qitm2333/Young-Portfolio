@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Young · 标题字体对照</title>
-  <link rel="stylesheet" href="/.local-font-lab/heytea.css" />
-  <link rel="stylesheet" href="/.local-font-lab/open/fonts.css" />
+  <link rel="stylesheet" href="/src/styles/handwritten-fonts.css" />
+  <script type="module" src="./local-fonts.js"></script>
   <style>
-    :root { color-scheme: only light; font-synthesis: none; color: #242424; background: #fff; font-family: "HeyteaSans", "FZFWZhuZiHei-R", sans-serif; --sample-size: 35px; --sample-spacing: .1em; }
+    :root { color-scheme: only light; font-synthesis: none; color: #242424; background: #fff; font-family: "HeyteaSans", "FZFWZhuZiHei-R", "FZFWZhuZiHei-L", sans-serif; --sample-size: 35px; --sample-spacing: .1em; }
     * { box-sizing: border-box; }
     body { margin: 0; }
     main { max-width: 1180px; margin: 0 auto; padding: 42px 40px 60px; }
@@ -59,7 +59,7 @@
 </head>
 <body>
 <main>
-  <header><h1>标题字体对照</h1><a href="/design-preview.html">返回作品页 ↗</a></header>
+  <header><h1>标题字体对照</h1><a href="./design.html">返回作品页 ↗</a></header>
   <p class="intro">英文标题先用 JaaamForHeytea，中文标题继续找。下面保留此前的开源字体对照，字样可以直接点进去改。</p>
   <section class="reference" aria-label="喜茶原站参考">
     <div class="label"><label><input type="radio" name="english" value="jaaam" checked /> JaaamForHeytea</label><small>来源：<a href="https://www.heytea.com/brand" target="_blank" rel="noopener noreferrer">HEYTEA 喜茶官网</a><br>当前设计稿的英文标题字体</small></div>
@@ -115,7 +115,7 @@ of logo</p>
       </div>
     </section>
   </div>
-  <footer><span class="selection" id="selection" aria-live="polite"></span><a class="apply" id="apply" href="/design-preview.html?heading=jaaam&chinese=original">放进作品页看看 →</a></footer>
+  <footer><span class="selection" id="selection" aria-live="polite"></span><a class="apply" id="apply" href="./design.html?heading=jaaam&chinese=original">放进作品页看看 →</a></footer>
   <p class="license">这六款候选已核对 SIL Open Font License 1.1，字体文件旁保留了各自的许可和来源记录。JaaamForHeytea 用于本地设计稿实验，使用许可尚未核实。</p>
 </main>
 <script>
@@ -129,7 +129,7 @@ of logo</p>
     const en=document.querySelector('input[name="english"]:checked').value;
     const zh=document.querySelector('input[name="chinese"]:checked').value;
     document.getElementById('selection').textContent=`当前组合：${names[en]} ＋ ${names[zh]}`;
-    document.getElementById('apply').href=`/design-preview.html?font=heytea&heading=${en}&chinese=${zh}`;
+    document.getElementById('apply').href=`./design.html?font=heytea&heading=${en}&chinese=${zh}`;
   }
   document.querySelectorAll('input[type="radio"]').forEach(input=>input.addEventListener('change',update));
   document.querySelectorAll('.sample-title[contenteditable]').forEach(sample=>sample.addEventListener('input',()=>{

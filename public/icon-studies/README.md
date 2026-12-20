@@ -4,7 +4,7 @@
 白色填充只用于遮挡相交轮廓，绿色仅用于新芽的一片叶子的轮廓。
 每个文件使用 64 × 64 画布，无字体、位图或外部依赖。
 
-建议显示在 24–40 px；20 px 效果可在 `/icon-preview.html` 查看。
+建议显示在 24–40 px；20 px 效果可在 `/projects/young-25/design-experiments/icons.html` 查看。
 SVG 通过 `currentColor` 使用墨色，单独以 `<img>` 加载时默认使用 #292925。
 内联使用可覆盖 `color`，绿色细节为 #89b541。页面预览中的链接可直接打开源文件。
 

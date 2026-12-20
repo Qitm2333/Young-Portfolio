@@ -2,7 +2,7 @@
 import sharp from 'sharp';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-const root = new URL('../', import.meta.url);
+const root = new URL('../../', import.meta.url);
 const file = path => fileURLToPath(new URL(path, root));
 const svg = (name, brand) => Buffer.from(`<svg width="1440" height="1080" xmlns="http://www.w3.org/2000/svg"><rect width="1440" height="1080" fill="white"/><text x="92" y="122" font-family="Helvetica,Arial,sans-serif" font-size="24" letter-spacing="3" fill="#777b72">${brand}</text><text x="88" y="200" font-family="Helvetica,Arial,sans-serif" font-size="60" font-weight="500" letter-spacing="-2" fill="#252922">${name}</text></svg>`);
 for (const [id, cutout, name] of [['torras-big-eye','big-eye','Big Eye'],['torras-little-ice','little-ice','Little Ice · Vision']]) {
