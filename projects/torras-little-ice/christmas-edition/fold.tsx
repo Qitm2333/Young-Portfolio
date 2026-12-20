@@ -32,17 +32,40 @@ type FoldOptions = {
   returnDuration?: number;
   closeAt?: number;
   singleReveal?: boolean;
+  ifElseHandoff?: boolean;
   animate?: (index: number, openingAge: number, peak: number, still: boolean) => void;
 };
 
+// D only. Measure the moving edge over the last part of the stroke, not the
+// spring's instantaneous speed after the fold has already started braking.
+function ifElseTurn(sampler: ReturnType<typeof createColumnRowScore>['sampler'], factor: number, returnScale: number) {
+  const lead = 120;
+  const start = sampler.closingContact - lead / returnScale;
+  const distance = sampler.frame('close', start).extension * factor;
+  const rate = distance / cubeCornerRadius * 1000 / lead;
+  // A common minimum turn for the small inserts, with diminishing gain for mood.
+  const speed = Math.sqrt(2.4 ** 2 + 2.2 * rate);
+  const progress = (remaining: number) => Math.max(0, 1 - remaining / lead);
+  // Integral of smoothstep: both angular speed and acceleration match the coast.
+  const angleAt = (remaining: number) => {
+    const p = progress(remaining);
+    return speed * lead / 2000 * p ** 3 * (2 - p);
+  };
+  // Cancel only the spring's residual velocity at contact, without multiplying
+  // the entire stroke by a second ease that pulls it in too fast midway.
+  const offsetAt = (remaining: number) => -sampler.closingSpeed / returnScale * remaining / 1000 * progress(remaining) ** 2;
+  return { speed, lead, angleAt, offsetAt };
+}
+
 export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
-  { inertia, animate, selectionPeriod = period, singleReveal = false, returnDuration, closeAt }: FoldOptions = {}) {
+  { inertia, animate, selectionPeriod = period, singleReveal = false, returnDuration, closeAt, ifElseHandoff = false }: FoldOptions = {}) {
   const editions = Array.from(group.querySelector('.fold-content')!.children);
   const cube = group.querySelector<SVGPathElement>('.fold-cube')!, pair = group.querySelector('.fold-pair')!;
   const path = group.querySelector('defs path')!, clip = group.querySelector('rect')!;
   const wrap = group.querySelector<SVGGElement>('.cube-wrap');
   const tie = wrap && prepareWrap(wrap);
   const oneSided = inertia === 'one-sided';
+  const ribbonLead = ifElseHandoff ? 64 : 0;
   const scores = editions.map(edition => {
     const text = edition instanceof SVGTextElement ? edition : edition.querySelector('text')!;
     const width = text.getComputedTextLength();
@@ -63,8 +86,9 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
     const radius = REST_HEX_EXTENTS.halfWidth * scale;
     // Either end of a code line can be pinned. Transfer the travelling edge's speed
     // to a corner of the cube, without doubling the idle spin or a fixed kick.
-    const speed = oneSided ? Math.hypot(CUBE_IDLE_SPEED, sampler.closingSpeed * factor / (returnScale * cubeCornerRadius))
-      : Math.hypot(returnAngularSpeed(sampler.closingSpeed * scale / returnScale, scale), inertia === 'inline' ? 2.65 : 0);
+    const handoff = ifElseHandoff ? ifElseTurn(sampler, factor, returnScale) : null;
+    const speed = handoff?.speed ?? (oneSided ? Math.hypot(CUBE_IDLE_SPEED, sampler.closingSpeed * factor / (returnScale * cubeCornerRadius))
+      : Math.hypot(returnAngularSpeed(sampler.closingSpeed * scale / returnScale, scale), inertia === 'inline' ? 2.65 : 0));
     const coast = inertia ? createCubeCoast(speed,
       .82 - .49 * weight) : returnScale === 1 ? motion.coast : createCubeCoast(speed, .85);
     const turn = 2 * Math.PI;
@@ -72,16 +96,15 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
     const exitSpeed = oneSided ? Math.min(19, Math.max(12, travel / radius * 1000 / CUBE_OPEN_SPIN_DURATION)) : naturalExit;
     const spin = oneSided ? openingSpin(0, CUBE_IDLE_SPEED, exitSpeed, Math.PI / 2) : motion.spin;
     // Let the tips take on the rotating gift's projection before they meet.
-    // Integrating a linear ramp to contact speed gives half speed * time.
-    const leadMs = oneSided ? Math.min(110, 900 / speed) : 0;
+    const leadMs = handoff?.lead ?? (oneSided ? Math.min(110, 900 / speed) : 0);
     const contactAngle = speed * leadMs / 2000;
     // Coast belongs to the outgoing insert; the target speed belongs to the incoming one.
     const resume = (targetSpeed: number) => openingSpin(contactAngle + coast.angleAt(coastTime), coast.speedAt(coastTime), targetSpeed, Math.PI / 2);
     // Contact precedes the end of the sampler's orbit. Finish the missing
     // fraction of a turn with a Hermite offset, preserving the return stroke.
     const duration = sampler.closingContact * returnScale;
-    const end = oneSided ? sampler.frame('close', duration / returnScale).phaseNow : 2;
-    const rate = oneSided ? end - sampler.frame('close', (duration - 1) / returnScale).phaseNow : 0;
+    const end = leadMs ? sampler.frame('close', duration / returnScale).phaseNow : 2;
+    const rate = leadMs ? end - sampler.frame('close', (duration - 1) / returnScale).phaseNow : 0;
     const tangent = (speed / (1000 * turn) - rate) * duration;
     // Ease the centre out of rest independently of the rotating tips.
     const launch = oneSided ? sampler.frame('open', .1).extension / .1 : 0;
@@ -93,18 +116,21 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
       return sampler.frame('open', ms, undefined, false, false, { extensionOffset, orbitOffset });
     };
     const closingPose = (ms: number) => {
-      if (!oneSided) return sampler.frame('close', ms / returnScale);
+      if (!leadMs) return sampler.frame('close', ms / returnScale);
       // Ease out the remaining travel (including its acceleration) as the
       // projection takes over. The moving edge travels twice this distance.
-      const ease = Math.max(0, 1 - (duration - ms) / 86);
+      const remaining = duration - ms;
+      const ease = handoff ? 0 : Math.max(0, 1 - remaining / 86);
       const extensionScale = 1 - ease * ease * (3 - 2 * ease);
+      const extensionOffset = handoff?.offsetAt(remaining) ?? 0;
       const u = ms / duration;
       const orbitOffset = u * u * ((3 - 2 * u) * (2 - end) + (u - 1) * tangent);
-      const p = Math.max(0, 1 - (duration - ms) / leadMs);
-      const contour = p > 0 ? { at: cubeBracketContour(contactAngle * p * p), amount: p * p * (3 - 2 * p) } : undefined;
-      return sampler.frame('close', ms / returnScale, undefined, false, false, { extensionOffset: 0, extensionScale, orbitOffset, contour });
+      const p = Math.max(0, 1 - remaining / leadMs);
+      const angle = handoff?.angleAt(remaining) ?? contactAngle * p * p;
+      const contour = p > 0 ? { at: cubeBracketContour(angle), amount: p * p * (3 - 2 * p) } : undefined;
+      return sampler.frame('close', ms / returnScale, undefined, false, false, { extensionOffset, extensionScale, orbitOffset, contour });
     };
-    return { ...motion, spin, coast, close, contact, contactAngle, openingPose, closingPose, resume, exitSpeed, textHalf: width / 2 };
+    return { ...motion, spin, coast, close, contact, contactAngle, handoff, openingPose, closingPose, resume, exitSpeed, textHalf: width / 2 };
   });
   const repeats = scores.map((score, i) => ({
     same: score.resume(score.exitSpeed),
@@ -132,7 +158,9 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
     // At contact the two tips and the projected cube share a silhouette.
     // Never paint the cube behind the pair during the return stroke.
     set(cube, 'visibility', open ? 'hidden' : 'visible');
-    if (wrap) set(wrap, 'visibility', open ? 'hidden' : 'visible');
+    const earlyTie = open && !still && score.handoff && age >= score.contact - ribbonLead;
+    if (wrap) set(wrap, 'visibility', open && !earlyTie ? 'hidden' : 'visible');
+    if (earlyTie && score.handoff) tie?.(score.handoff.angleAt(score.contact - age), Infinity, age - score.contact + ribbonLead);
     set(pair, 'visibility', open ? 'visible' : 'hidden');
     let extension = 0;
     if (open) {
@@ -168,7 +196,7 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
       if (tie) {
         const closing = age >= score.contact;
         const remaining = (closing ? period : 0) + CUBE_OPEN_SPIN_DURATION - age;
-        tie(angle, remaining, closing ? age - score.contact : Infinity);
+        tie(angle, remaining, closing ? age - score.contact + ribbonLead : Infinity);
       }
       set(clip, 'width', '0');
     }

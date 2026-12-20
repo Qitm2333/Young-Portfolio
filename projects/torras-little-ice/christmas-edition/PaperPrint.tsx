@@ -126,7 +126,7 @@ export function paperPreview(layout: string, fallback: number) {
   return isCodePoster(layout) ? baseFoldPeriod / 2 : fallback;
 }
 
-function prepareCode(root: HTMLElement, handles: Handles, wide: boolean, foldPeriod: number, codePeriod: number) {
+function prepareCode(root: HTMLElement, handles: Handles, wide: boolean, foldPeriod: number, codePeriod: number, layout: 'closer' | CodeLayout) {
   const greeting = root.querySelector<SVGGElement>('.greeting');
   const footerLight = greeting?.querySelector('.greeting-light .sign-off');
   const crown = prepareCrown(root, wide ? 81 : 85, foldPeriod);
@@ -139,6 +139,7 @@ function prepareCode(root: HTMLElement, handles: Handles, wide: boolean, foldPer
     const fold = svg.querySelector<SVGGElement>('.fold')!;
     const paint = prepareFold(fold, foldPeriod, 250, {
       inertia: svg.dataset.output === 'snow' ? 'inline' : 'one-sided', selectionPeriod: codePeriod, singleReveal: true,
+      ifElseHandoff: layout === 'closer',
       animate: (index, age, peak, still) => faces[index]?.(age, peak, still),
     });
     const illuminate = footerLight && prepareInsertLight(fold, paint, foldPeriod);
@@ -195,7 +196,7 @@ export function PaperPrint({ layout, landscape, skylight, paused, reduced, seek,
   useLayoutEffect(() => {
     const root = host.current!;
     const snow = snowClock(root, width, height, 0, layout === 'current' ? 0 : -codeRule(landscape));
-    const paint = layout !== 'current' ? prepareCode(root, handles.current, landscape, foldPeriod, period) : prepareArc(root, width, height);
+    const paint = layout !== 'current' ? prepareCode(root, handles.current, landscape, foldPeriod, period, layout) : prepareArc(root, width, height);
     let previous = -1;
     draw.current = elapsed => {
       const time = Math.min(elapsed, clipEnd);
