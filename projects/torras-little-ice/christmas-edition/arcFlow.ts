@@ -43,12 +43,20 @@ export function createArcFlow(period: number, pitch: number) {
     const orbitMs = time + 1.5 * 1000 * pulseDistance / pulsePeakSpeed;
     return { distance, velocity, pulse, orbitMs };
   };
-  // The halo follows the same normalized speed curve as the red line,
-  // with a short trailing lag. This keeps the light present while the line
-  // finishes settling, then lets it fade after the expansion has nearly
-  // stopped.
+  // Keep the original rise. After the crest, ease the light's clock from
+  // rest to normal speed over 720ms, leaving the fade 360ms behind.
   const glowLagMs = 420 * scoreScale;
-  const glow = (time: number) => at(time - glowLagMs).pulse;
+  const releaseLagMs = 360 * scoreScale;
+  const glow = (time: number) => {
+    const t = time - glowLagMs;
+    const phase = t - Math.floor(t / cycleMs) * cycleMs;
+    const elapsed = phase - peakMs;
+    if (elapsed <= 0) return at(phase).pulse;
+    const release = elapsed < 2 * releaseLagMs
+      ? elapsed * elapsed / (4 * releaseLagMs)
+      : elapsed - releaseLagMs;
+    return at(peakMs + release).pulse;
+  };
   const snow = (time: number) => {
     // The air follows just after the rings. Each flake retains its own
     // momentum in Winter, so the current can ease out without a hard stop.

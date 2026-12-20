@@ -68,15 +68,28 @@ test('radial launch and landing meet the drift with continuous velocity and acce
   }
 });
 
-test('halo pulse follows the radial speed curve with a soft trailing lag', () => {
-  const lag = 420 * (10500 / 10500);
-  for (let t = 0; t <= 42000; t += 17) {
-    close(flow.glow(t), flow.at(t - lag).pulse, 1e-10);
-    assert.ok(flow.glow(t) >= 0 && flow.glow(t) <= 1 + 1e-10);
+test('halo keeps its rise and eases into a delayed fade without a jump at the next beat', () => {
+  for (const scale of [.5, 1, 2]) {
+    const f = createArcFlow(10500 * scale, 792);
+    const lag = 420 * scale, peak = f.peakMs + lag;
+    for (let t = 0; t < peak; t += 11) close(f.glow(t), f.at(t - lag).pulse);
+    close(f.glow(peak), 1);
+    assert.ok(f.glow(peak + 360 * scale) > .95);
+    const end = f.launchMs + f.travelMs + lag + 360 * scale;
+    for (let t = peak; t < f.cycleMs; t += 7) {
+      const level = f.glow(t);
+      assert.ok(level >= 0 && level <= 1 + 1e-10);
+      assert.ok(level >= f.at(t - lag).pulse - 1e-10);
+      assert.ok(f.glow(t + 1) <= level + 1e-10);
+      close(level, f.glow(t + 3 * f.cycleMs));
+      if (t >= peak + 720 * scale) close(level, f.at(t - lag - 360 * scale).pulse);
+    }
+    close(f.glow(end), 0);
+    for (const t of [peak, peak + 720 * scale, end, f.cycleMs]) {
+      const dt = .1 * scale;
+      close(f.glow(t) - f.glow(t - dt), f.glow(t + dt) - f.glow(t), 1e-6);
+    }
   }
-  close(flow.glow(flow.launchMs + lag), 0);
-  close(flow.glow(flow.peakMs + lag), 1);
-  close(flow.glow(flow.launchMs + flow.travelMs + lag), 0);
 });
 
 test('snow wind shares the radial beat and stays clockwise and outward', () => {
@@ -137,7 +150,7 @@ test('the slow phase keeps visible travel without changing the total ribbon inte
   }
 });
 
-test('rotation and light retain their previous envelopes while radial motion gains a floor', () => {
+test('rotation retains its previous envelope while radial motion gains a floor', () => {
   const dt = .05;
   const oldPeakSpeed = (flow.peakSpeed - flow.minSpeed) / .8;
   for (let t = -1000; t < 42000; t += 17) {
@@ -146,7 +159,6 @@ test('rotation and light retain their previous envelopes while radial motion gai
     const oldOrbit = t + 1.5 * 1000 * oldDistance / oldPeakSpeed;
     close(pose.orbitMs, oldOrbit);
     close((flow.at(t + dt).distance - flow.at(t - dt).distance) * 1000 / (2 * dt), pose.velocity, .0001);
-    close(flow.glow(t), flow.at(t - 420).pulse);
   }
 });
 

@@ -84,7 +84,7 @@ export function ChristmasArc({ width, height, halo }: { width: number; height: n
           {[0, 1, 2, 3].map(k => <path className="cross" key={k} d="M-18 -18L18 18M18 -18L-18 18M0 -34V34" />)}
         </g>}
         {symbol && <>
-          <g className="arc-slot"><g id={'arc-gift-' + id} className={italic ? 'arc-insert arc-slant' : 'arc-insert'}>
+          <g className="arc-slot"><g id={'arc-gift-' + id} className={'arc-insert' + (italic ? ' arc-slant' : '') + (halo ? ' arc-halo' : '')}>
             <Fold gift delay={id * 1417 % 6600} tone={id % 3 === 0 ? 'red-type' : ''}>
               {words.map((word, k) => <text key={k} textAnchor="middle" dominantBaseline="central" className={/\p{Extended_Pictographic}/u.test(word) ? 'arc-emoji' : 'arc-word'}>{word}</text>)}
             </Fold>

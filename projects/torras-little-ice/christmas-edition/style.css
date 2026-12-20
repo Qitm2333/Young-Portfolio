@@ -66,18 +66,19 @@
   paint-order: stroke fill;
 }
 
-[data-skylight] .fold-pair { --fold-gold: #ffe2a1; }
+[data-skylight] .fold-pair, .arc-halo .fold-pair { --fold-gold: #ffe2a1; }
 [data-skylight][data-color=frost] .fold-pair { --fold-gold: var(--glint); }
 
 /* Small pools of light inside the open folds, below the brightness of the star. */
+/* SVG <use> copies cannot match ancestors outside the arc-insert fragment. */
+.festive[data-skylight]:not([data-color=frost]) :is(.strands :is(.lit-word, .glint, .face-glyph), .paper-print .insert-text text),
+.arc-insert.arc-halo .fold .arc-word {
+  --halo: color-mix(in srgb, var(--lamp) var(--lit-level, 100%), transparent);
+  fill: color-mix(in srgb, var(--lamp) var(--lit-level, 100%), var(--edition-ink));
+  text-shadow: 0 0 .065em var(--halo), 0 0 .27em color-mix(in srgb, var(--halo) 75%, transparent),
+    0 0 .62em color-mix(in srgb, var(--halo) 42%, transparent);
+}
 .festive[data-skylight]:not([data-color=frost]) {
-  & .strands :is(.lit-word, .glint, .face-glyph),
-  & .paper-print :is(.arc-word, .insert-text text) {
-    --halo: color-mix(in srgb, var(--lamp) var(--lit-level, 100%), transparent);
-    fill: color-mix(in srgb, var(--lamp) var(--lit-level, 100%), var(--edition-ink));
-    text-shadow: 0 0 .065em var(--halo), 0 0 .27em color-mix(in srgb, var(--halo) 75%, transparent),
-      0 0 .62em color-mix(in srgb, var(--halo) 42%, transparent);
-  }
   & .greeting > text {
     text-shadow: 0 0 .08em color-mix(in srgb, var(--glint) 80%, transparent),
       0 0 .4em color-mix(in srgb, var(--glint) 55%, transparent);
@@ -387,6 +388,8 @@ body:has(.edition-capture[data-study=midnight]) { background: #111c40; }
 .arc-insert .arc-word { font: 300 48px 'Weekday Mono', monospace; letter-spacing: -.065em; white-space: pre; fill: var(--edition-accent); }
 .arc-insert.arc-slant .arc-word { font-style: italic; }
 .arc-insert .red-type .arc-word { fill: var(--lit); }
+.arc-halo .arc-word { --lamp: var(--glint); }
+.arc-halo .red-type .arc-word { --lamp: var(--lit); }
 .arc-insert .arc-emoji { font: 400 44px 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; letter-spacing: 0; opacity: .75; }
 .holiday-code .code-fold text { font: 300 48px 'Weekday Mono', monospace; fill: var(--edition-accent); letter-spacing: -.06em; }
 .holiday-code .code-fold.insert-emoji text { font: 40px 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; }
@@ -464,8 +467,8 @@ body:has(.edition-capture[data-study=midnight]) { background: #111c40; }
   & .column-margin-copy text, & .curve-lane > text { fill: rgb(233 244 223 / 20%); }
   & .curve-lane .curve-copy-focus { fill: rgb(255 247 215 / 83%); }
   & :is(.weekday-paper, .weekday-line-neighbour) { color: rgb(233 244 223 / 20%); }
-  & .arc-word, & .insert-text { --lamp: var(--glint); }
-  & .red-type .arc-word, & .tiny-tree .insert-text { --lamp: var(--lit); }
+  & .insert-text { --lamp: var(--glint); }
+  & .tiny-tree .insert-text { --lamp: var(--lit); }
   & .code-value, & .weekday-today {
     --halo: color-mix(in srgb, var(--lit) var(--reflection, 0%), transparent);
     color: color-mix(in srgb, var(--lit) var(--reflection, 0%), var(--edition-ink));
