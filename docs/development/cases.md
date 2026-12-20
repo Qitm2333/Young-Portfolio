@@ -40,7 +40,7 @@ HTML 入口为 `projects/young-25/visual-language/index.html`，`main.tsx` 按 `
 
 “Young 24 · A place for the work”记录 24 岁时开始搭建的个人网站，仓库初始提交为 `f4921a8`（2025-12-15）。稳定 ID 为 `young-24`，路径为 `/portfolio/project/young-24`；源记录在 `src/data/projects/young24.ts`。它是独立作品，不复制整个旧版应用，也不改变两套首页。
 
-案例依次组织信息架构、网格与响应式、字体色彩与状态、桌面应用、手机应用、持续维护与反思。三份英文 HTML 样张由 `project-embeds/young24/` 提供，登记 ID 为 `young24-structure / young24-grid / young24-foundations`；`young24-overview` 用于独立封面查看和采集。
+案例依次组织信息架构、网格与响应式、字体色彩与状态、桌面应用、手机应用、持续维护与反思。三份英文 HTML 样张由 `src/embeds/young24/` 提供，登记 ID 为 `young24-structure / young24-grid / young24-foundations`；`young24-overview` 用于独立封面查看和采集。
 
 `src/data/young24Study.ts` 保存归档版本的样张参数与英文编排，参考提交 `08195d9`，不随全站主题参数自动改变。截图从该提交的临时只读归档启动后采集，保留当前国际主义版本及后续修复的状态，不声称所有功能都在最初版本完成。素材存放在 `public/project-assets/young-24/`，来源与采集方式见其 README。案例不补写未开展的用户研究或效果数据。
 
@@ -48,7 +48,7 @@ HTML 入口为 `projects/young-25/visual-language/index.html`，`main.tsx` 按 `
 
 Quality（`ux1`）和 Ruralit（`ux2`）保留原 ID 与既有图片、视频，按任务链补入双语说明；新增 MotionWorkbench（`motion-workbench`）与 OP-Embedded-Studio（`op-embedded-studio`）两条独立记录，这两个工具项目的展示方向只归入应用开发（`dev`），保留各自的内容标签。项目支持多个方向，具体归属由各自的 `common.tagIds` 决定，不复制数据。现有两个首页继续各自组织内容，手拙版中两处原有工具名称接入项目详情链接。
 
-本轮六份英文说明图使用 `project-embeds/project-studies/` 同一个入口，通过 `src/data/projectStudyPanels.ts` 编排并登记到 `projectEmbeds.ts`。它们是静态流程与机制图，沿用共享的尺寸通信，不引入另一套内容块。项目正文、图像、视频仍保留在项目的 `sections` 中，不把整份案例塞进 iframe。
+本轮六份英文说明图使用 `src/embeds/project-studies/` 同一个入口，通过 `src/data/projectStudyPanels.ts` 编排并登记到 `projectEmbeds.ts`。它们是静态流程与机制图，沿用共享的尺寸通信，不引入另一套内容块。项目正文、图像、视频仍保留在项目的 `sections` 中，不把整份案例塞进 iframe。
 
 这六份说明图统一使用纯白底、黑色字与少量强调色，只保留标题、步骤插图及一句必要说明；实现状态、来源和边界写在案例正文及资料记录中，不重复塞进图内的小字。新增产品封面采用项目名、线条与实际产品画面，源稿为各素材目录的 `cover.svg`。运行 `node scripts/assets/render-project-covers.mjs` 可从仓库内素材重建 MotionWorkbench 与 OP-Embedded-Studio 的 SVG / WebP 封面；OP 的作者原封面保存在其素材目录中，便于追溯裁图来源。
 
@@ -58,6 +58,6 @@ Quality（`ux1`）和 Ruralit（`ux2`）保留原 ID 与既有图片、视频，
 
 大眼仔、小冰块 Vision、锐舞泡泡仔分别由 `src/data/projects/torrasBigEye.ts`、`torrasLittleIce.ts`、`ranvooBubble.ts` 独立组织，稳定 ID 为 `torras-big-eye`、`torras-little-ice`、`ranvoo-bubble`。三者进入 Work 精选前排，也可由交互/动态影像方向进入；原有作品继续保留在各自方向。手拙版 Home 产品数据通过 `projectId` 链接同一记录，图片位置与人物互动不变；国际主义 Home 不新增叙事内容。
 
-案例继续使用现有 text / gallery / embed 内容块。新增 `project-embeds/hardware-products/` 作为共享 HTML 模块，仅渲染 `src/data/hardwareProducts.ts` 中的结构化资料：market 展示产品/市场数据与竞品分析，interaction 展示公开行为与设计关注点，sources 展示来源链接和适用范围。九个面板统一登记在 `projectEmbeds.ts`，自然高度沿用 `useEmbedSize`，随两套视觉与中英文自适应。后续补充方案、调研与视频应继续插入各项目 sections，不复制整页组件或新建分类项目数组。
+案例继续使用现有 text / gallery / embed 内容块。新增 `src/embeds/hardware-products/` 作为共享 HTML 模块，仅渲染 `src/data/hardwareProducts.ts` 中的结构化资料：market 展示产品/市场数据与竞品分析，interaction 展示公开行为与设计关注点，sources 展示来源链接和适用范围。九个面板统一登记在 `projectEmbeds.ts`，自然高度沿用 `useEmbedSize`，随两套视觉与中英文自适应。后续补充方案、调研与视频应继续插入各项目 sections，不复制整页组件或新建分类项目数组。
 
 公开来源核对日期为 2026-11-29。产品图、价格、行业数据与设计分析分别标明来源和口径；未核验的单款销量保持未披露，不用其他 SKU 或品牌数据代填。用户调研、设计过程与成果指标在取得真实材料后补充；当前验证方向不代表已完成研究。媒体素材清单见 `public/project-assets/torras-products/CASE-STUDIES.md` 与 `case-image-sources.json`。`node scripts/assets/prepare-hardware-projects.mjs` 从已提交的本地素材重建封面，不引入构建时下载依赖。

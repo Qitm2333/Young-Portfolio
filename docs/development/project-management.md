@@ -8,7 +8,7 @@
 
 1. 在 `src/data/projects/` 新建独立 `ProjectRecord`，加入 `index.ts`。使用稳定 ID 与 `common.tagIds`；新标签先登记到 `projectTags.ts`，不要复制另一份项目来增加分类入口。
 2. 按阅读顺序组合 `sections`。先放已有内容，再逐步补齐，不复制页面组件来维护文案。
-3. 需要独立演示时，在 `project-embeds/` 建 HTML 入口并登记到 `projectEmbeds.ts`；已有模块的新面板可以共用入口。
+3. 需要独立演示时，在 `src/embeds/<模块名>/` 建 HTML 入口，在 `projectEmbeds.ts` 登记公开路径 `project-embeds/<模块名>/index.html`；已有模块的新面板可以共用入口。
 4. 用 `embedId` 引用模块，在两套风格、中英文、手机及桌面上检查尺寸、素材、标签筛选与计数、旧链接兼容、详情返回上下文。类型、渲染器、编辑器和 JSON 导出使用同一套定义。
 5. 运行 `npm run build`、`npx tsc --noEmit`、`npm run test:content`、`git diff --check`，并验证生产子路径能加载 HTML、脚本、字体及图片。同步更新本文的结构说明。
 
@@ -89,7 +89,7 @@ const project: ProjectRecord = {
 | `src/data/projects/` | 独立项目源记录；`index.ts` 登记与排序；归属来自共享 `tagIds` |
 | `src/data/projectTags.ts` | 方向/内容标签的稳定 ID、双语名称与筛选入口参数 |
 | `src/data/projectEmbeds.ts` | 模块登记：稳定 ID、HTML 入口、面板参数、双语名称、初始高度、预览路径 |
-| `project-embeds/<module-id>/` | 模块自己的 `index.html`、入口源码与样式；作为 Vite 的多页面入口参与构建；`shared/useEmbedSize.ts` 统一自然高度通信 |
+| `src/embeds/<module-id>/` | 模块自己的 `index.html`、入口源码与样式；作为 Vite 的多页面入口参与构建；`shared/useEmbedSize.ts` 统一自然高度通信 |
 | `src/components/project-content/` | `ProjectSection` 统一章节框架；`ProjectEmbed` 统一 HTML 容器；`project-content.css` 管理两套外壳的章节、字体与行距参数 |
 | `public/project-assets/<project-id>/` | 案例封面、页面截图等静态产物 |
 | `src/styles/hand-drawn-base.css`、`hand-project-doodle.css` | 字体与绘图基础、作品小插画样式；样张只引用这些基础，不引入整站页面 CSS |
@@ -120,6 +120,7 @@ HTML 模块的边界：
 - 入口加载失败时提供静态预览；每个样张保留“单独查看”入口。动画适配触屏与系统减少动态效果设置，主要作品信息不能只存在于演示里。
 - 容器用 `import.meta.env.BASE_URL` 解析入口及预览路径，模块经 Vite 处理源码、CSS 与资源导入；`toJsDelivr` 也支持本地公共资源路径。开发根路径和生产 `/Young-Portfolio/` 都需验证。
 - `vite.config.ts` 从 `PROJECT_EMBEDS` 与 `PROJECT_RESOURCES` 收集所有独立 HTML 入口；只需登记模块，不再手工维护第二份构建入口清单。同一入口可以登记多个面板。
+- `server/projectStudyPages.ts` 将已登记的 `project-embeds/` 地址映射到 `src/embeds/` 源码。开发时连同相对模块一起解析；构建时直接输出原地址的 HTML，不重定向。独立作品的 `projects/` 地址和源码路径一致。
 - 引用现役素材时保持同源；需要保留迭代时保存有版本说明的归档。静态封面与截图是采集时的快照，动态样张跟随当前源码。来源信息随案例和模块保留。
 
 ## 项目实验与延展的归属

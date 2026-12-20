@@ -1,7 +1,7 @@
 import React, { useRef, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
-import { HARDWARE_PRODUCTS } from '../../src/data/hardwareProducts';
-import type { Language } from '../../src/types';
+import { HARDWARE_PRODUCTS } from '../../data/hardwareProducts';
+import type { Language } from '../../types';
 import { useEmbedSize } from '../shared/useEmbedSize';
 import './study.css';
 

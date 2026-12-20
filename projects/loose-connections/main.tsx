@@ -3,7 +3,7 @@ import { ThreadArtwork, THREAD_DURATION } from './ThreadArtwork';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowDownToLine, ArrowLeft, ArrowUpRight, Pause, Play, RotateCcw, Shuffle, Sparkles } from 'lucide-react';
-import { useEmbedSize } from '../../project-embeds/shared/useEmbedSize';
+import { useEmbedSize } from '../../src/embeds/shared/useEmbedSize';
 import { Glyph } from './Glyph';
 import { FreeArtwork } from './FreeArtwork';
 import { DEFAULT_GROWTH, type GrowthSettings } from './free/GrowthSimulation';

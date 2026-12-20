@@ -1,6 +1,6 @@
 import React, { useRef, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
-import { PROJECT_STUDY_PANELS, type ProjectStudyPanelId, type StudyIcon } from '../../src/data/projectStudyPanels';
+import { PROJECT_STUDY_PANELS, type ProjectStudyPanelId, type StudyIcon } from '../../data/projectStudyPanels';
 import { useEmbedSize } from '../shared/useEmbedSize';
 import './study.css';
 

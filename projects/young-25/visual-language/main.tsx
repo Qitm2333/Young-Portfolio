@@ -14,7 +14,7 @@ import { MotionStudy } from './MotionStudy';
 import { TypographyStudy } from './TypographyStudy';
 import '../../../src/styles/hand-drawn-base.css';
 import './study.css';
-import { useEmbedSize } from '../../../project-embeds/shared/useEmbedSize';
+import { useEmbedSize } from '../../../src/embeds/shared/useEmbedSize';
 import { PROJECT_EMBEDS } from '../../../src/data/projectEmbeds';
 import { PROJECT_RESOURCES, projectCaseUrl, YOUNG25_PROJECT_ID } from '../../../src/data/projectResources';
 

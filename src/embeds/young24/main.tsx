@@ -1,7 +1,7 @@
 import React, { useRef, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Briefcase } from 'lucide-react';
-import { YOUNG24_ARCHIVE as archive } from '../../src/data/young24Study';
+import { YOUNG24_ARCHIVE as archive } from '../../data/young24Study';
 import { useEmbedSize } from '../shared/useEmbedSize';
 import './study.css';
 

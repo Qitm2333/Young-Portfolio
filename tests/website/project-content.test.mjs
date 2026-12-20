@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
+import { createServer as createHttpServer } from 'node:http';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { createServer } from 'vite';
 
-const server = await createServer({ mode: 'production', logLevel: 'silent', server: { middlewareMode: true }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
+const server = await createServer({ mode: 'production', logLevel: 'silent', server: { middlewareMode: true }, appType: 'mpa', optimizeDeps: { noDiscovery: true, include: [] } });
 after(() => server.close());
+const { studyPages } = await server.ssrLoadModule('/server/projectStudyPages.ts');
 const { PROJECT_DATA } = await server.ssrLoadModule('/src/data/projects/index.ts');
 const { PROJECTS } = await server.ssrLoadModule('/src/constants.ts');
 const { PROJECT_EMBEDS, getProjectEmbed, projectEmbedUrl } = await server.ssrLoadModule('/src/data/projectEmbeds.ts');
@@ -169,7 +171,8 @@ test('case studies have matching bilingual modules and complete local assets', (
 
 test('embed registry resolves only its own IDs and every production entry and preview exists', () => {
   for (const [id, entry] of Object.entries(PROJECT_EMBEDS)) {
-    assert.ok(existsSync(entry.entry), entry.entry);
+    const source = studyPages.get(entry.entry);
+    assert.ok(source && existsSync(source), entry.entry);
     assert.ok(existsSync(path.join('public', entry.preview)), entry.preview);
     const url = new URL(projectEmbedUrl(id, 'zh', 'original'), 'https://example.test');
     assert.equal(url.pathname, `/Young-Portfolio/${entry.entry}`);
@@ -180,6 +183,29 @@ test('embed registry resolves only its own IDs and every production entry and pr
   for (const id of ['missing-study', '__proto__', 'constructor', 'toString']) {
     assert.equal(getProjectEmbed(id), undefined);
     assert.equal(projectEmbedUrl(id, 'en'), null);
+  }
+});
+
+test('published embed URLs still serve the study HTML and its relative module without redirects', async () => {
+  const http = createHttpServer(server.middlewares);
+  await new Promise(resolve => http.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${http.address().port}/Young-Portfolio/`;
+  try {
+    for (const name of ['hardware-products', 'project-studies', 'young24']) {
+      const entry = `project-embeds/${name}/index.html`;
+      assert.equal(studyPages.get(entry), `src/embeds/${name}/index.html`);
+      const page = await fetch(`${base}${entry}?lang=zh`, { redirect: 'error' });
+      assert.equal(page.status, 200);
+      const html = await page.text();
+      assert.match(html, /id="study-root"/);
+      const script = html.match(/<script[^>]*src="([^"]*main\.tsx)"/);
+      assert.ok(script, name);
+      const module = await fetch(new URL(script[1], page.url), { redirect: 'error' });
+      assert.equal(module.status, 200);
+      assert.match(module.headers.get('content-type'), /javascript/);
+    }
+  } finally {
+    await new Promise(resolve => http.close(resolve));
   }
 });
 
