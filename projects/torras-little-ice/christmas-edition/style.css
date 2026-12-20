@@ -139,7 +139,7 @@
 }
 [data-skylight] .edition-column { isolation:isolate; }
 [data-color=pine] .pine-skylight { display:none; }
-.pine-skylight, .letter-reflection {
+.pine-skylight, .bottom-reflection {
   position:absolute;
   inset:0;
   z-index:-1;
@@ -147,10 +147,10 @@
   background:linear-gradient(to bottom, var(--sky-stops));
 }
 .tree-skylight { transform-origin: top; }
-.letter-reflection {
-  top:20%;
+.bottom-reflection {
+  top:38%;
   background:linear-gradient(to top, var(--sky-stops));
-  mask-image:linear-gradient(to top, rgb(0 0 0 / .78), transparent 65%);
+  mask-image:linear-gradient(to top, rgb(0 0 0 / .42), transparent 54%);
 }
 .arc-skylight {
   /* Warm inner stops anchor the fixed light field below the moving rings. */

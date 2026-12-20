@@ -267,17 +267,17 @@ export function prepareArc(root: HTMLElement, width: number, height: number) {
   return (time: number, still: boolean) => {
     clear();
     // Keep the broad sweep smooth while individual inserts shimmer inside it.
-    if (sky && lamps.length) {
+    if (sky) {
       // Keep a small resting glow in the dark state. The expanding beat
       // still supplies the main lift, while the floor prevents the Halo from
       // disappearing between beats.
       const pulse = still ? 1 : .28 + .72 * arcFlow.glow(time);
-      const light = lamps.reduce((sum, lamp) => sum + lamp(time, still), 0) / lamps.length;
-      // Let the physical ring speed lead the halo. Insert lights add a quiet
-      // secondary response without changing the main acceleration curve.
-      paintSkylight(sky, .82 * pulse + .18 * Math.sin(light * Math.PI / 2));
+      // Keep the background on one continuous clock. Independent insert
+      // readings only illuminate their own text, never tint the whole page.
+      paintSkylight(sky, pulse);
       sky.style.transform = 'none';
     }
+    lamps.forEach(lamp => lamp(time, still));
     draws.forEach(draw => draw(time, still));
     return wind;
   };

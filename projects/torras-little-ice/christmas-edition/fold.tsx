@@ -3,7 +3,7 @@ import { useId, type ReactNode } from 'react';
 import { REST_HEX_EXTENTS } from '../hex-flow/motion';
 import { columnCubeOutline, cubeBracketContour, cubeCornerRadius } from '../motion-edition/columnCube';
 import { createColumnRowScore } from '../motion-edition/ColumnEdition';
-import { CUBE_IDLE_SPEED, CUBE_OPEN_SPIN_DURATION, createCubeCoast, openingSpin } from '../playground/cubeSpin';
+import { CUBE_IDLE_SPEED, CUBE_OPEN_SPIN_DURATION, createCubeCoast, openingSpin, returnAngularSpeed } from '../playground/cubeSpin';
 
 const scale = .43;
 export function set(node: Element, key: string, value: string) {
@@ -29,12 +29,14 @@ export function Fold({ children, delay = 0, tone = '', gift = false }: { childre
 type FoldOptions = {
   inertia?: 'overprint' | 'inline' | 'one-sided';
   selectionPeriod?: number;
+  returnDuration?: number;
+  closeAt?: number;
   singleReveal?: boolean;
   animate?: (index: number, openingAge: number, peak: number, still: boolean) => void;
 };
 
 export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
-  { inertia, animate, selectionPeriod = period, singleReveal = false }: FoldOptions = {}) {
+  { inertia, animate, selectionPeriod = period, singleReveal = false, returnDuration, closeAt }: FoldOptions = {}) {
   const editions = Array.from(group.querySelector('.fold-content')!.children);
   const cube = group.querySelector<SVGPathElement>('.fold-cube')!, pair = group.querySelector('.fold-pair')!;
   const path = group.querySelector('defs path')!, clip = group.querySelector('rect')!;
@@ -45,12 +47,15 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
     const text = edition instanceof SVGTextElement ? edition : edition.querySelector('text')!;
     const width = text.getComputedTextLength();
     const motion = createColumnRowScore(width);
-    const close = motion.closeAt + holdExtra;
-    const contact = motion.contactAt + holdExtra;
+    const { sampler } = motion;
+    // Retiming preserves the return spring's trajectory and scales its live
+    // velocity before that momentum is handed to the rotating gift.
+    const returnScale = returnDuration === undefined ? 1 : returnDuration / sampler.closingContact;
+    const close = closeAt ?? motion.closeAt + holdExtra;
+    const contact = close + sampler.closingContact * returnScale;
     const coastTime = (period - contact) / 1000;
     // Only 05 carries the longer strokes further. Its short, inline symbols
     // also need a visible first turn even when the two halves barely travel.
-    const { sampler } = motion;
     // With one edge pinned, the other covers both halves of the gap.
     const factor = oneSided ? 2 : 1;
     const travel = sampler.frame('open', sampler.openDuration).extension * scale * factor;
@@ -58,10 +63,10 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
     const radius = REST_HEX_EXTENTS.halfWidth * scale;
     // Either end of a code line can be pinned. Transfer the travelling edge's speed
     // to a corner of the cube, without doubling the idle spin or a fixed kick.
-    const speed = oneSided ? Math.hypot(CUBE_IDLE_SPEED, sampler.closingSpeed * factor / cubeCornerRadius)
-      : Math.hypot(motion.coast.speedAt(0), inertia === 'inline' ? 2.65 : 0);
+    const speed = oneSided ? Math.hypot(CUBE_IDLE_SPEED, sampler.closingSpeed * factor / (returnScale * cubeCornerRadius))
+      : Math.hypot(returnAngularSpeed(sampler.closingSpeed * scale / returnScale, scale), inertia === 'inline' ? 2.65 : 0);
     const coast = inertia ? createCubeCoast(speed,
-      .82 - .49 * weight) : motion.coast;
+      .82 - .49 * weight) : returnScale === 1 ? motion.coast : createCubeCoast(speed, .85);
     const turn = 2 * Math.PI;
     const naturalExit = turn * 4000 / 720;
     const exitSpeed = oneSided ? Math.min(19, Math.max(12, travel / radius * 1000 / CUBE_OPEN_SPIN_DURATION)) : naturalExit;
@@ -74,9 +79,9 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
     const resume = (targetSpeed: number) => openingSpin(contactAngle + coast.angleAt(coastTime), coast.speedAt(coastTime), targetSpeed, Math.PI / 2);
     // Contact precedes the end of the sampler's orbit. Finish the missing
     // fraction of a turn with a Hermite offset, preserving the return stroke.
-    const duration = sampler.closingContact;
-    const end = oneSided ? sampler.frame('close', duration).phaseNow : 2;
-    const rate = oneSided ? end - sampler.frame('close', duration - 1).phaseNow : 0;
+    const duration = sampler.closingContact * returnScale;
+    const end = oneSided ? sampler.frame('close', duration / returnScale).phaseNow : 2;
+    const rate = oneSided ? end - sampler.frame('close', (duration - 1) / returnScale).phaseNow : 0;
     const tangent = (speed / (1000 * turn) - rate) * duration;
     // Ease the centre out of rest independently of the rotating tips.
     const launch = oneSided ? sampler.frame('open', .1).extension / .1 : 0;
@@ -88,7 +93,7 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
       return sampler.frame('open', ms, undefined, false, false, { extensionOffset, orbitOffset });
     };
     const closingPose = (ms: number) => {
-      if (!oneSided) return sampler.frame('close', ms);
+      if (!oneSided) return sampler.frame('close', ms / returnScale);
       // Ease out the remaining travel (including its acceleration) as the
       // projection takes over. The moving edge travels twice this distance.
       const ease = Math.max(0, 1 - (duration - ms) / 86);
@@ -97,7 +102,7 @@ export function prepareFold(group: SVGGElement, period: number, holdExtra = 0,
       const orbitOffset = u * u * ((3 - 2 * u) * (2 - end) + (u - 1) * tangent);
       const p = Math.max(0, 1 - (duration - ms) / leadMs);
       const contour = p > 0 ? { at: cubeBracketContour(contactAngle * p * p), amount: p * p * (3 - 2 * p) } : undefined;
-      return sampler.frame('close', ms, undefined, false, false, { extensionOffset: 0, extensionScale, orbitOffset, contour });
+      return sampler.frame('close', ms / returnScale, undefined, false, false, { extensionOffset: 0, extensionScale, orbitOffset, contour });
     };
     return { ...motion, spin, coast, close, contact, contactAngle, openingPose, closingPose, resume, exitSpeed, textHalf: width / 2 };
   });

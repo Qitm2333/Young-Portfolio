@@ -245,7 +245,7 @@ export function prepareInsertLight(fold: SVGGElement, paint: ReturnType<typeof p
 }
 
 export function paintSkylight(sky: HTMLElement, daylight: number) {
-  const opacity = (.52 + .48 * daylight).toFixed(3);
+  const opacity = (.52 + .48 * daylight).toFixed(4);
   if (sky.style.opacity !== opacity) sky.style.opacity = opacity;
   if (sky.classList.contains('arc-skylight')) {
     // Keep the original gradient colors. Clear the experimental overrides
@@ -271,6 +271,7 @@ export function crownCue(timing: { open: number; close: number }[], repeats = 1)
 export function prepareCrown(stage: HTMLElement, pitch: number, period: number) {
   const yearLight = stage.querySelector('.year-light');
   const skylight = stage.querySelector<HTMLElement>('.pine-skylight');
+  const reflection = stage.querySelector<HTMLElement>('.bottom-reflection');
   const greeting = stage.querySelector<SVGGElement>('.greeting');
   const crown = stage.querySelector('.star-light');
   const glyph = crown?.querySelector('.star-glyph');
@@ -286,12 +287,15 @@ export function prepareCrown(stage: HTMLElement, pitch: number, period: number) 
     const flightTime = still ? 2800 : elapsed;
     sparks.forEach(frame => frame(flightTime, coastAt - launch));
     if (yearLight) set(yearLight, 'opacity', energy.toFixed(3));
-    if (skylight) {
-      // Code readings close three times per phrase. Finish fading before
-      // the next beat even when the line holds longer than its neighbours.
-      const rise = Math.min(1850, coastAt - launch + chargeMs);
-      const fall = Math.min(2150, period - coastAt);
-      paintSkylight(skylight, still ? 1 : ramp(elapsed + chargeMs, rise) * (1 - ramp(age - coastAt, fall)));
+    // Code readings close three times per phrase. Finish fading before
+    // the next beat even when the line holds longer than its neighbours.
+    const rise = Math.min(1850, coastAt - launch + chargeMs);
+    const fall = Math.min(2150, period - coastAt);
+    const skyEnergy = still ? 1 : ramp(elapsed + chargeMs, rise) * (1 - ramp(age - coastAt, fall));
+    if (skylight) paintSkylight(skylight, skyEnergy);
+    if (reflection) {
+      // Lower reflections share the crown's timing at a quieter brightness.
+      reflection.style.opacity = (skyEnergy * .2).toFixed(4);
     }
     if (glyph) {
       // The printed asterisk stays centered and follows the first fold without tremor.
@@ -318,9 +322,8 @@ export function prepareCrown(stage: HTMLElement, pitch: number, period: number) 
   };
 }
 
-export function nightClock(stage: HTMLElement, period: number, pitch: number, overprint: boolean) {
+export function nightClock(stage: HTMLElement, period: number, pitch: number, overprint: boolean, layout?: string) {
   const footerLight = stage.querySelector('.greeting-light .sign-off');
-  const reflection = stage.querySelector<HTMLElement>('.letter-reflection');
   const crown = prepareCrown(stage, pitch, period);
   const greeting = stage.querySelector<SVGGElement>('.greeting');
   const trunk = stage.querySelector('.tree-trunk');
@@ -334,6 +337,9 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number, ov
     const illuminate = prepareFoldLight(fold);
     const frame = prepareFold(fold, period, 3970, {
       inertia: overprint ? 'overprint' : undefined,
+      // F keeps its 390ms opening beat. Overlap the return strokes so the
+      // next row starts folding before the previous gift has fully closed.
+      ...(overprint && layout === 'last-train' ? { closeAt: 6500, returnDuration: 560 } : {}),
       animate: (index, age, peak, still) => faces[index]?.(age, peak, still),
     });
     const left = row.querySelector('.left'), right = row.querySelector('.right');
@@ -394,10 +400,6 @@ export function nightClock(stage: HTMLElement, period: number, pitch: number, ov
     const last = lastRow.timing[wish];
     const greetingAt = last.open + stagger;
     crown(age, cue.launch, coastAt, still);
-    if (reflection) {
-      // The lower edge answers the last line rather than flashing with the star.
-      paintSkylight(reflection, still ? 1 : ramp(age - last.open, 1650) * (1 - ramp(age - last.close, 1900)));
-    }
     const light = still ? 1 : lampLevel(age, greetingAt, last.close);
     if (trunk) set(trunk, 'stroke', 'color-mix(in srgb, var(--glint) ' + (light * 92).toFixed(0) + '%, currentColor)');
     set(footerLight, 'opacity', light.toFixed(3));

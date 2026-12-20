@@ -54,7 +54,7 @@ export function WishTree({ layout, night, print, overprint, skylight, landscape,
   useLayoutEffect(() => {
     const stage = host.current!;
     const snow = snowClock(stage, landscape ? 1440 : 1080, landscape ? 1080 : 1440, 136, night && !print ? starY : undefined);
-    const illuminate = night ? nightClock(stage, period, pitch, overprint) : null;
+    const illuminate = night ? nightClock(stage, period, pitch, overprint, layout) : null;
     const rows = night ? [] : Array.from(stage.querySelectorAll<SVGGElement>('.column-row'), group => {
       return {
         paint: prepareFold(group.querySelector<SVGGElement>('.fold')!, period, 800),
@@ -88,7 +88,7 @@ export function WishTree({ layout, night, print, overprint, skylight, landscape,
   const height = landscape ? 1080 : 1440;
   return <section ref={host} className="edition-column">
     {skylight && <div aria-hidden="true" className={overprint && tree ? 'pine-skylight tree-skylight' : 'pine-skylight'} />}
-    {skylight && layout === 'letter' && <div aria-hidden="true" className="letter-reflection" />}
+    {skylight && (layout === 'letter' || layout === 'wreath' || (overprint && tree)) && <div aria-hidden="true" className={'bottom-reflection' + (layout === 'tree' ? ' tree-reflection' : '')} />}
     <svg className="column-field" viewBox={[-width / 2, -height / 2, width, height].join(' ')}>
       <g className="column-side-copy column-margin-copy" aria-hidden="true">
         {margins.map((text, i) => night && Math.abs(i < 3 ? i - 8 : i + 3) === greetingRow ? null : <text key={i} x={-850 - (i % 3) * 107} y={(i < 3 ? i - 8 : i + 3) * pitch}
