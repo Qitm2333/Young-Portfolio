@@ -50,6 +50,7 @@ npm run build
 
 - [Little Ice](projects/torras-little-ice/README.md)：六边形、括号互动、[Motion Edition](projects/torras-little-ice/motion-edition/README.md) 和 [Christmas Edition](projects/torras-little-ice/christmas-edition/README.md)。
 - [Loose Connections](projects/loose-connections/README.md)：悬挂、自由构成和符号长串。
+- [Sheep Line](projects/sheep-line/README.md)：一根线、羊形符号与文字混排的生成式实验。
 - [Young 25](projects/young-25/README.md)：字体实验、视觉样张与 Vibe Design。
 
 作品记录在 `src/data/projects/`，独立研究在 `projects/`，[文章和制作原图](content/README.md)在 `content/`，网页展示素材在 `public/`。维护案例、历史版本与展示边界见[案例与归档](docs/development/cases.md)。

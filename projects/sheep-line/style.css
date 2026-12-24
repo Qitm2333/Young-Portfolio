@@ -1,0 +1,108 @@
+/* Sheep Line keeps its own black-and-white visual language while reusing the
+   connection workbench's layout and controls. */
+body {
+  --rule: #d8d8d8;
+  color: #111;
+  background: #fff;
+}
+body a:hover, body button:hover { color: #111; }
+.sheep-studio .hang-options button[aria-pressed="true"] { background: #111; color: #fff; }
+.sheep-studio .artboard {
+  position: relative;
+  aspect-ratio: var(--board-ratio);
+  overflow: hidden;
+  background: #fff;
+  color: #111;
+}
+.sheep-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  text-anchor: start;
+}
+.sheep-art { transform-box: fill-box; transform-origin: center; }
+.sheep-mark, .growth-line, .line-underlay {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sheep-mark {
+  stroke: #111;
+  stroke-width: calc(13 * var(--line-weight));
+}
+.growth-line {
+  stroke: #111;
+  stroke-width: calc(13 * var(--line-weight));
+}
+.line-underlay {
+  stroke: #fff;
+  stroke-width: calc(30 * var(--line-weight));
+}
+.poster-type {
+  fill: #111;
+  font-family: Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  user-select: none;
+}
+.poster-eyebrow, .poster-counter, .poster-note, .poster-footer {
+  font-family: Arial, 'PingFang SC', sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 1.3px;
+}
+.poster-counter { font-variant-numeric: tabular-nums; }
+.poster-headline {
+  font-size: 126px;
+  font-weight: 800;
+  letter-spacing: -7px;
+  paint-order: stroke fill;
+  stroke: #fff;
+  stroke-width: 24px;
+  stroke-linejoin: round;
+}
+.poster-headline--stretch { font-size: 126px; }
+.poster-headline--loop { font-size: 136px; letter-spacing: -9px; }
+.poster-headline--loop-first { font-size: 158px; letter-spacing: -10px; }
+.poster-headline--loop-second { font-size: 112px; letter-spacing: -6px; }
+.poster-headline--bounce { font-size: 145px; letter-spacing: -12px; }
+.poster-headline--bounce-first { font-size: 158px; letter-spacing: -10px; }
+.poster-headline--bounce-second { font-size: 130px; letter-spacing: -8px; }
+.poster-caption {
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: 2px;
+  paint-order: stroke fill;
+  stroke: #fff;
+  stroke-width: 15px;
+  stroke-linejoin: round;
+}
+.poster-note { font-size: 18px; letter-spacing: 1.1px; }
+.poster-footer { font-size: 17px; letter-spacing: 1.1px; }
+.poster-playback { min-height: 36px; gap: 4px; color: #111; }
+.poster-playback output { margin-left: 6px; }
+.poster-playback > span { margin-left: auto; font-size: 11px; }
+.growth-scrubber { display: grid; grid-template-columns: 23% 1fr 58px; gap: 12px; align-items: center; min-height: 44px; font-size: 13px; }
+.growth-scrubber output { color: #555; text-align: right; font-variant-numeric: tabular-nums; }
+.sheep-studio button, .sheep-studio input, nav a { touch-action: manipulation; }
+.sheep-studio :focus-visible { outline: 2px solid #111; outline-offset: 3px; }
+@media (max-width: 760px) {
+  .sheep-studio, .sheep-studio[data-format=landscape] { grid-template-columns: 100%; }
+  .sheep-stage { width: 100%; max-width: 480px; justify-self: center; position: relative; top: auto; }
+}
+@media (max-width: 420px) {
+  header + nav { gap: 12px; }
+  header + nav a { font-size: 12px; gap: 4px; }
+  .poster-eyebrow, .poster-counter { font-size: 24px; }
+  .poster-headline { font-size: 126px; }
+  .poster-headline--stretch { font-size: 124px; }
+  .poster-headline--loop { font-size: 132px; }
+  .poster-headline--loop-first { font-size: 154px; }
+  .poster-headline--loop-second { font-size: 108px; }
+  .poster-headline--bounce { font-size: 140px; }
+  .poster-headline--bounce-first { font-size: 154px; }
+  .poster-headline--bounce-second { font-size: 126px; }
+  .poster-caption { font-size: 28px; }
+  .poster-note { font-size: 22px; }
+  .poster-footer { font-size: 20px; }
+}

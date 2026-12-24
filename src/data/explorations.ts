@@ -1,4 +1,5 @@
 import { connectionPath } from './connection';
+import { sheepLinePath, sheepLineCover } from './sheepLine';
 import type { Language } from '../types';
 
 export const EXPLORATION_KINDS = {
@@ -15,6 +16,10 @@ export interface Exploration {
   source: { type: 'project'; projectId: string } | { type: 'experiment'; path: string; image: string };
 }
 export const EXPLORATIONS: Exploration[] = [
+  { id: 'sheep-line', kind: 'generative', source: { type: 'experiment', path: sheepLinePath, image: sheepLineCover }, copy: {
+    zh: { title: '羊线', caption: '一根线，带着羊形和文字继续走。' },
+    en: { title: 'Sheep Line', caption: 'One line carrying a sheep mark and a few words forward.' },
+  } },
   { id: 'connection', kind: 'generative', source: { type: 'experiment', path: connectionPath, image: '/experiments/connection/cover.webp' }, copy: {
     zh: { title: '连接', caption: '把字母和图形串在一根绳上。六组关于风、惯性与生长的动态实验。' },
     en: { title: 'Connection', caption: 'Six motion studies in wind, inertia and growth, threaded with shapes and letters.' },
