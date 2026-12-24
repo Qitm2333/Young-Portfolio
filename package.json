@@ -15,7 +15,7 @@
     "test:ice": "node --test tests/torras-little-ice/*.test.mjs tests/torras-little-ice/christmas/*.test.mjs",
     "test:christmas": "node --test tests/torras-little-ice/christmas/*.test.mjs",
     "test:connections": "node --test tests/loose-connections/*.test.mjs",
-    "test:sheep-line": "node --test tests/sheep-line/*.test.mjs"
+    "test:sheep-line:test00": "node --test tests/sheep-line/Test00/*.test.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.555.0",

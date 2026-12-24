@@ -6,7 +6,7 @@ import type { Language } from '../types';
 import { PROJECTS } from '../constants';
 import { EXPLORATIONS, EXPLORATION_KINDS, type ExplorationKind } from '../data/explorations';
 import { projectPath } from '../data/portfolioNavigation';
-import { sheepLineEntry, sheepLinePath } from '../data/sheepLine';
+import { sheepLineTest00Entry, sheepLinePath } from '../data/sheepLine';
 import { ProjectCover } from './ProjectCover';
 import { PracticeMasonry } from './PracticeMasonry';
 import { CollectionFilters } from './CollectionFilters';
@@ -35,7 +35,7 @@ export function ExplorationCollection({ language }: { language: Language }) {
       const project = source.type === 'experiment' ? source : PROJECTS[language].find(p => p.id === source.projectId);
       if (!project) return null;
       const target = source.type === 'experiment' && source.path === sheepLinePath
-        ? import.meta.env.BASE_URL + sheepLineEntry
+        ? import.meta.env.BASE_URL + sheepLineTest00Entry
         : source.type === 'experiment' ? source.path : projectPath({ id: source.projectId });
       const TargetLink = ({ children, className, ariaLabel }: { children: React.ReactNode; className?: string; ariaLabel?: string }) => source.type === 'experiment' && source.path === sheepLinePath
         ? <a className={className} href={target} aria-label={ariaLabel}>{children}</a>

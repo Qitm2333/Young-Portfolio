@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowUpLeft, Pause, Play, RotateCcw } from 'lucide-react';
-import { slider } from '../loose-connections/motion-edition/Studio';
-import '../loose-connections/motion-edition/style.css';
+import { slider } from '../../loose-connections/motion-edition/Studio';
+import '../../loose-connections/motion-edition/style.css';
 import { FORMATS, type SheepFormat } from './geometry';
 import {
   extensionProgress,

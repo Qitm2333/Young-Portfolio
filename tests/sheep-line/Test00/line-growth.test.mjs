@@ -4,7 +4,7 @@ import { createServer } from 'vite';
 
 const server = await createServer({ logLevel: 'silent', server: { middlewareMode: true }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
 after(() => server.close());
-const { extensionProgress, GROWTH_CYCLE_SECONDS, GROWTH_STATES, growthPath, sceneAt, sceneIndexAt, SHEEP_ANCHOR, SHEEP_PATH } = await server.ssrLoadModule('/projects/sheep-line/lineGrowth.ts');
+const { extensionProgress, GROWTH_CYCLE_SECONDS, GROWTH_STATES, growthPath, sceneAt, sceneIndexAt, SHEEP_ANCHOR, SHEEP_PATH } = await server.ssrLoadModule('/projects/sheep-line/Test00/lineGrowth.ts');
 
 function startsAtAnchor(d) {
   const match = d.match(/^M\s*(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/);

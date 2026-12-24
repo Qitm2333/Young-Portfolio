@@ -4,7 +4,7 @@ import { createServer } from 'vite';
 
 const server = await createServer({ logLevel: 'silent', server: { middlewareMode: true }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
 after(() => server.close());
-const { FORMATS, linePath, linePoint, sheepPositions, tangentAngle } = await server.ssrLoadModule('/projects/sheep-line/geometry.ts');
+const { FORMATS, linePath, linePoint, sheepPositions, tangentAngle } = await server.ssrLoadModule('/projects/sheep-line/Test00/geometry.ts');
 
 test('all studies produce finite line geometry in both formats', () => {
   for (const study of ['line', 'herd', 'type', 'knot']) for (const format of ['landscape', 'portrait']) {

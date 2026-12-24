@@ -8,6 +8,7 @@
 | `npm run test:ice` | [Little Ice](torras-little-ice/)：基础动效、图版、取帧和圣诞版。取帧测试使用模拟页面，不生成 Live Photo |
 | `npm run test:christmas` | [圣诞版](torras-little-ice/christmas/)：外扩、辉光、括号与礼物交接 |
 | `npm run test:connections` | [Loose Connections](loose-connections/)：悬挂、物理、风场、文字与持久化设置，包含长时模拟 |
+| `npm run test:sheep-line:test00` | [Sheep Line Test00 归档](sheep-line/Test00/)：旧试样的几何与线条生长数值检查 |
 
 只检查一个文件时，例如 `node --test tests/torras-little-ice/christmas/arc-flow.test.mjs`。测试中的 `/projects/...` 为 Vite 模块地址；直接导入的相对路径则从测试文件出发。新增目录时同步检查 `package.json` 的分组命令是否覆盖新文件。
 
