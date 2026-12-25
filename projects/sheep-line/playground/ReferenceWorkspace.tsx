@@ -4,8 +4,12 @@ import { useArtClock } from '../../torras-little-ice/inline-notes/useArtClock';
 import { bounded, centerPath, cycle, PREVIEW_FPS, sampleTrack, shapePath, transform, writePose, type Pose, type VectorTrack } from './animation';
 import { isStudyDocument, STUDY_STORAGE_KEY, type StudyDocument } from './projectDocument';
 import { defaultClips, phases, sourceURL, stillTime } from './referenceStudy';
+import { IdleCurveEditor } from './IdleCurveEditor';
+import { ShapeGuides, ShapePanel } from './IdleShapeEditor';
+import type { Part, Shape } from './idleShape';
+import type { Timing } from './idleTiming';
 import { IdleReference } from './IdleReference';
-import { channelIDs, channels, exposure, exposureLength, idleDrawing, idlePhases, idleStudy, initialRig, loopPhases, makeIdleLoop, sampleRig, type Channel, type MotionKey } from './idleRig';
+import { channelIDs, channels, exposure, exposureLength, idleDrawing, idlePhases, idleStudy, initialRig, loopPhases, makeIdleLoop, sampleRig, type Channel, type IdleRig, type MotionKey } from './idleRig';
 
 const zh = new URLSearchParams(location.search).get('lang') !== 'en';
 const lang = zh ? 'zh' : 'en';
@@ -30,6 +34,13 @@ export function ReferenceWorkspace() {
   const [channel, setChannel] = useState<Channel>('blink');
   const [stepped, setStepped] = useState(() => new URLSearchParams(location.search).get('preview') !== 'loop');
   const idle = clipIndex === defaultClips.length;
+  const [tool, setTool] = useState<'motion' | 'shape' | 'curve'>('motion');
+  const [part, setPart] = useState<Part>('brow');
+  const [node, setNode] = useState(0);
+  const [align, setAlign] = useState(true);
+  const [detail, setDetail] = useState<{ x: number; y: number; scale: number } | null>(null);
+  const [focusFrame, setFocusFrame] = useState<number | null>(null);
+  const shaping = idle && tool === 'shape', graph = idle && tool === 'curve';
   const choices = [...document.clips, idleStudy];
   const { duration, name } = choices[clipIndex];
   const looping = idle && !stepped;
@@ -66,10 +77,16 @@ export function ReferenceWorkspace() {
   const clip = document.clips[idle ? 0 : clipIndex];
   const rows = idle ? channelIDs.map(id => ({ id, name: channels[id].name, keys: rig[id] })) : clip.tracks;
   const activeId = idle ? channel : trackId;
-  const sampledFrame = idle && stepped ? exposure(frame) : frame;
+  // Inspect the source's in-betweens without changing its playback exposures.
+  const sampledFrame = idle && stepped && (!graph || playing) ? exposure(frame) : frame;
+  const inBetween = graph && stepped && !playing && frame !== exposure(frame);
   const controls = sampleRig(rig, sampledFrame);
   const motion = rig[channel];
-  const outgoing = [...motion].reverse().find(k => k.frame <= sampledFrame) ?? motion[0];
+  const drawings = idle ? idleDrawing(controls, rig.shape) : [];
+  const focused = graph ? focusFrame ?? sampledFrame : sampledFrame;
+  const nextIndex = motion.findIndex(k => k.frame > focused);
+  const curveIndex = nextIndex < 0 ? motion.length - 2 : Math.max(0, nextIndex - 1);
+  const outgoing = graph ? motion[curveIndex] : [...motion].reverse().find(k => k.frame <= sampledFrame) ?? motion[0];
   const track = clip.tracks.find(t => t.id === trackId)!;
   const pose = sampleTrack(track, frame);
   const pointIndex = Math.min(selected, pose.points.length - 1);
@@ -116,21 +133,21 @@ export function ReferenceWorkspace() {
     }
   }, [frame, playing]);
 
-  function seek(next: number) { setPlaying(false); setFrame(bounded(Math.round(next), 0, duration)); }
+  function seek(next: number) { setFocusFrame(null); setPlaying(false); setFrame(bounded(Math.round(next), 0, duration)); }
   function checkpoint() { setUndo(prev => [...prev.slice(-39), document]); setRedo([]); }
   function toggle() {
-    if (playing) { setPlaying(false); setFrame(editingFrame); }
-    else { clock.current = cycle(frame, duration) * 1000 / (PREVIEW_FPS * speed); setPlaying(true); }
+    if (playing) { setFocusFrame(null); setPlaying(false); setFrame(editingFrame); }
+    else { if (graph) setFocusFrame(outgoing.frame); clock.current = cycle(frame, duration) * 1000 / (PREVIEW_FPS * speed); setPlaying(true); }
   }
   function switchPreview(useExposures: boolean) {
-    setStepped(useExposures);
+    setDetail(null); setFocusFrame(null); setStepped(useExposures);
     const url = new URL(location.href);
     if (useExposures) url.searchParams.delete('preview');
     else url.searchParams.set('preview', 'loop');
     history.replaceState(history.state, '', url);
   }
   function chooseClip(index: number) {
-    setPlaying(false); setClipIndex(index); setFrame(0); setHidden([]); selectPoint(0);
+    setTool('motion'); setDetail(null); setFocusFrame(null); setPlaying(false); setClipIndex(index); setFrame(0); setHidden([]); selectPoint(0);
     setCompare(index !== 1); setOverlay(false);
     const url = new URL(location.href);
     if (index === defaultClips.length) url.searchParams.set('study', 'idle');
@@ -140,21 +157,55 @@ export function ReferenceWorkspace() {
     history.replaceState(history.state, '', url);
   }
   function chooseTrack(id: string) {
-    if (idle) setChannel(id as Channel);
+    if (idle) { setChannel(id as Channel); setFocusFrame(null); if (shaping) setTool('motion'); }
     else { setTrackId(id); selectPoint(0); }
   }
-  function updateMotion(id: Channel, keys: MotionKey[]) {
+  function chooseTool(next: typeof tool) {
+    setTool(next); setDetail(null); seek(editingFrame);
+    if (next === 'curve' && editingFrame === 0) {
+      // Enter on a moving segment rather than the long opening hold.
+      const span = (i: number) => Math.abs(motion[i+1].value-motion[i].value);
+      const strongest = motion.slice(0, -1).reduce((best, _, i) => span(i) > span(best) ? i : best, 0);
+      seek(motion[strongest].frame);
+    }
+  }
+  function editRig(next: IdleRig) {
     // The first edit to either take separates them, so the other pose study
     // remains identical even after a reload or an export/import round trip.
     setDocument(prev => ({ ...prev,
-      idle: looping ? sourceRig : { ...sourceRig, [id]: keys },
-      idleLoop: looping ? { ...loopRig, [id]: keys } : loopRig,
+      idle: looping ? sourceRig : next,
+      idleLoop: looping ? next : loopRig,
     }));
   }
+  function updateMotion(id: Channel, keys: MotionKey[]) { editRig({ ...rig, [id]: keys }); }
+  const shapeProps = {
+    drawings, shape: rig.shape ?? {}, part, index: node, linked: align, checkpoint,
+    select: (id: Part, i: number, onStage = false) => {
+      if (!onStage && (part !== id || (id === 'main' && detail?.scale === 4))) setDetail(null);
+      setPart(id); setNode(i);
+    },
+    change: (shape: Shape) => editRig({ ...rig, shape }),
+  };
+  const zoom = shaping && !playing ? detail : null;
+  function magnify(scale: number) {
+    const root = svg.current;
+    const path = root?.querySelector<SVGPathElement>(`[data-render-track="${part}"]`);
+    if (!root || !path || scale === 1) { setDetail(null); return; }
+    const matrix = root.getScreenCTM()!.inverse().multiply(path.getScreenCTM()!);
+    const box = path.getBBox();
+    const center = scale === 4 && Math.max(box.width, box.height) > 55
+      ? new DOMPoint(...drawings.find(d => d.id === part)!.nodes[node].at)
+      : new DOMPoint(box.x + box.width/2, box.y + box.height/2);
+    const p = center.matrixTransform(matrix);
+    setDetail({ x: p.x-134/scale, y: p.y-134/scale, scale });
+  }
+  function editCurve(curve?: Timing) {
+    updateMotion(channel, motion.map(k => k === outgoing ? { ...k, curve } : k));
+  }
   function setValue(id: Channel, value: number) {
-    setChannel(id); setFrame(editingFrame);
+    setFocusFrame(null); setChannel(id); setFrame(editingFrame);
     const keys = rig[id], existing = keys.find(k => k.frame === editingFrame);
-    const next: MotionKey = { frame: editingFrame, value, ease: existing?.ease ?? 'smooth' };
+    const next: MotionKey = { ...existing, frame: editingFrame, value, ease: existing?.ease ?? 'smooth' };
     const updated = [...keys.filter(k => k !== existing), next].sort((a, b) => a.frame - b.frame);
     if (looping && (editingFrame === 0 || editingFrame === duration)) {
       const other = editingFrame === 0 ? updated.length - 1 : 0;
@@ -194,7 +245,7 @@ export function ReferenceWorkspace() {
     else editPose(pose);
   }
   function reset() {
-    checkpoint();
+    checkpoint(); setDetail(null);
     if (looping) setDocument(prev => ({ ...prev, idleLoop: makeIdleLoop(initialRig) }));
     else if (idle) setDocument(prev => ({ ...prev, idle: initialRig, idleLoop: loopRig }));
     else setDocument(prev => ({ ...prev, clips: prev.clips.map((c, i) => i === clipIndex ? defaultClips[i] : c) }));
@@ -210,7 +261,7 @@ export function ReferenceWorkspace() {
     void file.text().then(text => {
       const loaded: unknown = JSON.parse(text);
       if (!isStudyDocument(loaded)) throw new Error('Invalid project');
-      checkpoint(); setDocument(loaded); seek(0);
+      checkpoint(); setDetail(null); setDocument(loaded); seek(0);
     }).catch(() => alert(l('这个文件不是有效的羊线研究项目，当前编辑已保留。', 'This is not a valid study project. Your edits have been preserved.')));
   }
   useEffect(() => {
@@ -296,10 +347,10 @@ export function ReferenceWorkspace() {
     else scrub(event);
   };
   function slider(label: string, value: number, min: number, max: number, step: number, apply: (v: number) => void, output?: string) {
-    return <label className="slider">{label}<input aria-label={label} type="range" min={min} max={max} step={step} value={value} disabled={playing}
+    return <label className="slider">{label}<input aria-label={label} type="range" min={min} max={max} step={step} value={value} disabled={playing || inBetween}
       onPointerDown={checkpoint} onKeyDown={e => { if (e.key.startsWith('Arrow') && !e.repeat) checkpoint(); }} onChange={e => apply(e.target.valueAsNumber)} /><output>{output ?? value.toFixed(0)}</output></label>;
   }
-  const sourceVisible = compare && clipIndex !== 1;
+  const sourceVisible = !graph && compare && clipIndex !== 1;
   const stops = looping ? loopPhases : idle ? idlePhases : phases;
   const phase = [...stops].reverse().find(p => frame >= p.start);
   const prevFrame = [...activeKeys].reverse().find(k => k.frame < sampledFrame - .01)?.frame ?? 0;
@@ -318,11 +369,12 @@ export function ReferenceWorkspace() {
           <button aria-pressed={stepped} onClick={() => switchPreview(true)}>{l('原片节奏', 'Source timing')}</button>
           <button aria-pressed={!stepped} onClick={() => switchPreview(false)}>{l('连续预览', 'Continuous')}</button>
         </div>
+        {shaping ? <ShapePanel {...shapeProps} lang={lang} setLinked={setAlign} playing={playing} /> : <>
         <section>
           <div className="row"><h2>{l('动作控制', 'Motion controls')}</h2><small>{frameLabel(editingFrame)}</small></div>
           {channelIDs.map(id => {
             const { name, min, max, step, unit } = channels[id];
-            return <div key={id} className="rig-control" data-active={id === channel} onPointerDown={() => setChannel(id)}>
+            return <div key={id} className="rig-control" data-active={id === channel} onPointerDown={() => chooseTrack(id)}>
               {slider(name[lang], controls[id], min, max, step, v => setValue(id, v), `${controls[id].toFixed(step === 1 ? 0 : 1)}${unit}`)}
             </div>;
           })}
@@ -330,17 +382,19 @@ export function ReferenceWorkspace() {
         <section>
           <div className="row"><h2>{channels[channel].name[lang]}</h2><small>{frameLabel(outgoing.frame)} →</small></div>
           <div className="row ease-row"><label htmlFor="motion-ease">{l('出帧插值', 'Interpolation')}</label>
-            <select id="motion-ease" value={outgoing.ease} disabled={playing || outgoing.frame === duration} onChange={e => {
-              checkpoint(); updateMotion(channel, motion.map(k => k === outgoing ? { ...k, ease: e.target.value as MotionKey['ease'] } : k));
+            <select id="motion-ease" value={outgoing.curve ? 'custom' : outgoing.ease} disabled={playing || outgoing.frame === duration} onChange={e => {
+              checkpoint(); updateMotion(channel, motion.map(k => k === outgoing ? { ...k, curve: undefined, ease: e.target.value as MotionKey['ease'] } : k));
             }}>
+              {outgoing.curve && <option value="custom" disabled>{l('自定义曲线', 'Custom')}</option>}
               <option value="smooth">{l('缓入缓出', 'Smooth')}</option><option value="linear">{l('线性', 'Linear')}</option>
               <option value="spring">{l('回弹', 'Spring')}</option><option value="settle">{l('渐停', 'Settle')}</option>
               <option value="lead">{l('回程 · 先行', 'Return · lead')}</option><option value="follow">{l('回程 · 跟随', 'Return · follow')}</option>
               <option value="fall">{l('加速回落', 'Fall')}</option><option value="hold">{l('保持', 'Hold')}</option>
             </select>
           </div>
-          <p className="edit-hint">{looping ? l('倾斜先回正，抬落稍后收住。首尾数值联动，编辑不影响原片节奏。', 'Tilt leads the return. Start and end values are linked. Edits leave source timing intact.') : l('抬落与倾斜控制整张脸。压眉改变眉弓，眨眼负值让眼睛微微睁大。', 'Lift and tilt move the face. Brow bends both arches. Negative blink opens the eyes wider.')}</p>
+          <p className="edit-hint">{graph ? (stepped ? l('暂停时可拖网格看中间帧。播放时仍按原片节奏，每 5 帧取样。', 'Scrub in-betweens while paused. Playback holds each exposure for 5 frames.') : l('拖圆点调节出入速度，拖网格预览。修改只影响这一段。', 'Drag handles to retime this segment. Scrub the grid to preview.')) : looping ? l('倾斜先回正，抬落稍后收住。首尾数值联动，编辑不影响原片节奏。', 'Tilt leads the return. Start and end values are linked. Edits leave source timing intact.') : l('抬落与倾斜控制整张脸。压眉改变眉弓，眨眼负值让眼睛微微睁大。', 'Lift and tilt move the face. Brow bends both arches. Negative blink opens the eyes wider.')}</p>
         </section>
+        </>}
       </> : <>
       <div className="tabs"><button aria-pressed={!pathTab} onClick={() => setPathTab(false)}>{l('动画', 'Animation')}</button><button aria-pressed={pathTab} onClick={() => { setPathTab(true); setGuides(true); setPlaying(false); setFrame(editingFrame); }}>{l('路径', 'Path')}</button></div>
       <section>
@@ -376,28 +430,36 @@ export function ReferenceWorkspace() {
 
       </section>}
       </>}
-      <section>
+      {!shaping && <section>
         <div className="row"><h2>{l('关键帧', 'Keyframes')}</h2>{!idle && <label><input type="checkbox" checked={onion} onChange={() => setOnion(!onion)} />{l('洋葱皮', 'Onion skin')}</label>}</div>
         <p className="edit-hint">{idle && stepped ? l('每 5 帧一个原片姿态。拖动菱形调整时间。', 'One exposure per 5 frames. Drag diamonds to retime.') : l('修改自动记到当前轨道。拖动菱形调整时间。', 'Edits key the selected path. Drag diamonds to retime.')}</p>
-        <div className="actions"><button className="primary" onClick={toggle}>{playing ? <Pause /> : <Play />}{playing ? l('暂停', 'Pause') : l('播放', 'Play')}</button><button onClick={addOrDeleteKey} disabled={playing || (!!exact && (editingFrame === 0 || editingFrame === duration))}>{exact ? l('删除帧', 'Delete key') : l('添加帧', 'Add key')}</button></div>
-      </section>
+        <div className="actions"><button className="primary" onClick={toggle}>{playing ? <Pause /> : <Play />}{playing ? l('暂停', 'Pause') : l('播放', 'Play')}</button><button onClick={addOrDeleteKey} disabled={playing || inBetween || (!!exact && (editingFrame === 0 || editingFrame === duration))}>{exact ? l('删除帧', 'Delete key') : l('添加帧', 'Add key')}</button></div>
+      </section>}
       <footer className="study-footer">
         <div className="row"><span>{saved ? l('已保存在本机', 'Saved locally') : l('未保存', 'Not saved')}</span><div className="row"><Icon label={l('保存项目 JSON', 'Save project JSON')} onClick={download}><Download /></Icon><Icon label={l('重置本动画', 'Reset this animation')} onClick={reset}><RotateCcw /></Icon></div></div>
         <div className="row"><a href={`?study=line&lang=${lang}`}>{l('单线练习', 'Line practice')} ↗</a><label className="file-label">{l('导入项目', 'Import project')}<input type="file" accept="application/json,.json" onChange={e => { loadFile(e.target.files?.[0]); e.target.value = ''; }} /></label></div>
       </footer>
     </aside>
-    <main className={`study-main ${sourceVisible ? 'has-reference' : ''} ${overlay ? 'overlay-reference' : ''}`}>
+    <main className={`study-main ${sourceVisible || graph ? 'has-reference' : ''} ${sourceVisible && overlay ? 'overlay-reference' : ''}`}>
       <header className="meta row">
-        <span className="status">{name[lang]} · 60 FPS</span>
-        <div className="row study-options"><label><input type="checkbox" checked={sourceVisible} disabled={clipIndex === 1} onChange={() => setCompare(!compare)} />{l('原片对照', 'Reference')}</label>{sourceVisible && <label><input type="checkbox" checked={overlay} onChange={() => setOverlay(!overlay)} />{l('叠加', 'Overlay')}</label>}<Icon label={l('撤销', 'Undo')} disabled={!undo.length} onClick={() => restore()}><Undo2 /></Icon><Icon label={l('重做', 'Redo')} disabled={!redo.length} onClick={() => restore(true)}><Redo2 /></Icon></div>
+        {idle ? <div className="idle-tools" role="group" aria-label={l('编辑工具','Edit tools')}>
+          {(['motion','shape','curve'] as const).map((id,i) => <button key={id} aria-pressed={tool===id} onClick={() => chooseTool(id)}>
+            {[l('动作','Motion'),l('造型','Shape'),l('曲线','Curve')][i]}</button>)}
+        </div> : <span className="status">{name[lang]} · 60 FPS</span>}
+        <div className="row study-options">{!graph && <label><input type="checkbox" checked={sourceVisible} disabled={clipIndex === 1} onChange={() => setCompare(!compare)} />{l('原片对照', 'Reference')}</label>}{sourceVisible && <label><input type="checkbox" checked={overlay} onChange={() => setOverlay(!overlay)} />{l('叠加', 'Overlay')}</label>}<Icon label={l('撤销', 'Undo')} disabled={!undo.length} onClick={() => restore()}><Undo2 /></Icon><Icon label={l('重做', 'Redo')} disabled={!redo.length} onClick={() => restore(true)}><Redo2 /></Icon></div>
       </header>
       <div className="comparison-canvases">
-        {sourceVisible && <div className="reference-pane"><span className="canvas-label">{l('原片 · 24fps', 'Reference · 24fps')}</span><div className="reference-window">{idle ? <IdleReference frame={frame} lang={lang} /> : <video ref={video} muted loop playsInline preload="auto" src={sourceURL} onLoadedData={e => { e.currentTarget.currentTime = playing ? frame / PREVIEW_FPS : stillTime(frame); }} />}</div></div>}
-        <div className="vector-pane"><span className="canvas-label">{looping ? l('矢量 · 待机循环', 'Vector · idle loop') : idle && stepped ? l('矢量 · 原片节奏', 'Vector · source timing') : l('矢量复刻 · 60fps', 'Vector study · 60fps')}{playing && fps !== '—' && <small>{l('实测', 'live')} {fps}</small>}</span>
-          <svg ref={svg} className="artboard study-artboard" data-preview-frame={frame} data-clip={idle ? 'idle' : clip.id} data-sample={sampledFrame} viewBox="0 0 268 268" aria-label={l('矢量动画画布', 'Vector animation canvas')} onPointerDown={down} onPointerMove={move} onLostPointerCapture={() => { drag.current = null; }}>
+        {graph && <IdleCurveEditor lang={lang} channel={channel} keys={motion} index={curveIndex}
+          frame={sampledFrame} playing={playing} checkpoint={checkpoint} change={editCurve}
+          seek={f => { seek(f); setFocusFrame(outgoing.frame); }} select={i => seek(motion[i].frame)} />}
+        {sourceVisible && <div className="reference-pane"><span className="canvas-label">{l('原片 · 24fps', 'Reference · 24fps')}</span><div className="reference-window">{idle ? <div style={zoom ? { transformOrigin: '0 0', transform: `scale(${zoom.scale}) translate(${-zoom.x/268*100}%,${-zoom.y/268*100}%)` } : undefined}><IdleReference frame={frame} lang={lang} /></div> : <video ref={video} muted loop playsInline preload="auto" src={sourceURL} onLoadedData={e => { e.currentTarget.currentTime = playing ? frame / PREVIEW_FPS : stillTime(frame); }} />}</div></div>}
+        <div className="vector-pane"><span className="canvas-label">{inBetween ? l('矢量 · 帧间预览', 'Vector · in-between') : looping ? l('矢量 · 待机循环', 'Vector · idle loop') : idle && stepped ? l('矢量 · 原片节奏', 'Vector · source timing') : l('矢量复刻 · 60fps', 'Vector study · 60fps')}{playing && fps !== '—' && <small>{l('实测', 'live')} {fps}</small>}</span>
+          {shaping && !playing && <div className="shape-zoom speeds">{[1,2,4].map(z => <button key={z} aria-label={`${l('造型放大','Zoom')} ${z}×`} aria-pressed={(zoom?.scale ?? 1) === z} onClick={() => magnify(z)}>{z}×</button>)}</div>}
+          <svg ref={svg} className="artboard study-artboard" data-preview-frame={frame} data-clip={idle ? 'idle' : clip.id} data-sample={sampledFrame} viewBox={zoom ? `${zoom.x} ${zoom.y} ${268/zoom.scale} ${268/zoom.scale}` : "0 0 268 268"} aria-label={l('矢量动画画布', 'Vector animation canvas')} onPointerDown={down} onPointerMove={move} onLostPointerCapture={() => { drag.current = null; }}>
             <circle className="study-disc" cx="132" cy="132" r="122" />
-            {idle ? idleDrawing(controls).map(s => <path key={s.id} data-render-track={s.id} d={s.d} transform={s.transform}
+            {idle ? drawings.map(s => <path key={s.id} data-render-track={s.id} d={s.d} transform={s.transform}
               className={s.stroke ? 'idle-stroke' : 'vector-shape'} strokeWidth={s.stroke} />) : clip.tracks.filter(t => !hidden.includes(t.id)).map(t => { const p = sampleTrack(t, frame); return <path key={t.id} data-render-track={t.id} className="vector-shape" d={shapePath(t,p)} opacity={p.opacity} transform={transform(p)} />; })}
+            {shaping && !playing && <ShapeGuides {...shapeProps} scale={zoom?.scale ?? 1} />}
             {!idle && guides && !playing && <g className="vector-guides" transform={transform(pose)}>
               {onion && [keyBefore,keyAfter].map((k,i) => <path key={i} className="ghosts" strokeWidth="1.2" d={centerPath(k.pose.points, track.kind === 'fill')} />)}
               <path className="center-guide" d={centerPath(pose.points, track.kind === 'fill')} />
@@ -423,6 +485,7 @@ export function ReferenceWorkspace() {
           <div className="time-needle" style={{left:`${frame/duration*100}%`}} />
         </div>
         {rows.map(t=><React.Fragment key={t.id}><button className="timeline-name" aria-pressed={t.id===activeId} onClick={()=>chooseTrack(t.id)}>{t.name[lang]}</button><div className="key-row" data-track={t.id} data-selected={t.id===activeId} onPointerDown={e=>keyPointer(e,t.id)} onPointerMove={scrub} onLostPointerCapture={()=>{keyDrag.current=null;}}>
+          {graph && t.id === channel && <div className="curve-span" style={{left:`${outgoing.frame/duration*100}%`, width:`${(motion[curveIndex+1].frame-outgoing.frame)/duration*100}%`}} />}
           {t.keys.map((key,i)=><button key={i} type="button" className="key-diamond" data-frame={key.frame} aria-label={`${t.name[lang]} ${frameLabel(key.frame)}`} aria-pressed={key.frame===editingFrame && t.id===activeId} title={`${t.name[lang]} · ${frameLabel(key.frame)}`} style={{left:`${key.frame/duration*100}%`}} onClick={e=>{if(!e.detail){chooseTrack(t.id);seek(key.frame);}}} />)}
           <div className="time-needle" style={{left:`${frame/duration*100}%`}} />
         </div></React.Fragment>)}

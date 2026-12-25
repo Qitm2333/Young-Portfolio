@@ -214,3 +214,53 @@ test('tilt leads lift back to rest; the last frames slow down without reversing'
     assert.ok(Math.abs(at(119) - at(0)) < .02);
   }
 });
+
+const { reshape } = await server.ssrLoadModule('/projects/sheep-line/playground/idleShape.ts');
+const { timingAt } = await server.ssrLoadModule('/projects/sheep-line/playground/idleTiming.ts');
+
+test('idle corrections travel with the rig without baking the current pose or altering its timing', () => {
+  const loop = makeIdleLoop(initialRig);
+  const part = (id, frame, shape) => idleDrawing(sampleRig(loop, frame), shape).find(d => d.id === id);
+  const brow = part('brow', 70);
+  const adjusted = reshape({}, brow, 0, 'at', [6,-4], false);
+  const shape = reshape(adjusted, part('main', 70), 2, 'at', [1,3], false);
+  for (const f of [0, 68.5, 70, 75, 100, 114, 120]) {
+    const before = part('brow', f), after = part('brow', f, shape);
+    assert.deepEqual(after.nodes[0].at, [89.8,80.3]);
+    assert.deepEqual(after.nodes[0].outgoing, [102,before.nodes[0].outgoing[1]-4]);
+    assert.equal(after.transform, before.transform);
+    assert.deepEqual(part('tip', f, shape).nodes[0].at, [91,189.2]);
+    assert.deepEqual(part('eye-left', f, shape), part('eye-left', f));
+  }
+  assert.deepEqual(part('main', 0, shape), part('main', 120, shape));
+  assert.ok(isStudyDocument({ ...document, idleLoop: { ...loop, shape } }));
+  assert.ok(!isStudyDocument({ ...document, idleLoop: { ...loop, shape: { tip: [] } } }));
+  shape.brow[0].at[0] = NaN;
+  assert.ok(!isStudyDocument({ ...document, idleLoop: { ...loop, shape } }));
+});
+
+test('aligned handles keep the opposite length; independent handles leave the other side alone', () => {
+  const controls = sampleRig(initialRig, 75);
+  const eye = shape => idleDrawing(controls, shape)[3];
+  const before = eye().nodes[1];
+  const move = linked => eye(reshape({}, eye(), 1, 'outgoing', [2,3], linked)).nodes[1];
+  assert.deepEqual(move(false).incoming, before.incoming);
+  const { incoming: a, at, outgoing: b } = move(true);
+  assert.ok(Math.abs((a[0]-at[0])*(b[1]-at[1])-(a[1]-at[1])*(b[0]-at[0])) < 1e-8);
+  assert.ok(Math.abs(Math.hypot(a[0]-at[0], a[1]-at[1])-Math.abs(before.incoming[0])) < 1e-8);
+});
+
+test('cubic timing solves for time, affects only the selected interval, and validates on import', () => {
+  const loop = makeIdleLoop(initialRig), original = structuredClone(loop);
+  const key = loop.lift.at(-2);
+  key.curve = [.1,0,.4,1];
+  assert.ok(Math.abs(timingAt(.3125, key.curve)-.5) < 1e-7);
+  assert.ok(sampleRig(loop,110).lift < sampleRig(original,110).lift);
+  for (let f=0; f<=100; f+=.5) assert.deepEqual(sampleRig(loop,f), sampleRig(original,f));
+  assert.deepEqual(sampleRig(loop, 0), sampleRig(loop, 120));
+  assert.ok(isStudyDocument({ ...document, idleLoop: loop }));
+  for (const invalid of [[0,0], [1,0,2,1], [1,-1,0,1], [0,0,NaN,1], null]) {
+    key.curve = invalid;
+    assert.ok(!isStudyDocument({ ...document, idleLoop: loop }));
+  }
+});

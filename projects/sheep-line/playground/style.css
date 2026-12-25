@@ -242,3 +242,65 @@ select { background: #e8ebe5; border: 0; border-radius: 6px; padding: 4px 5px; c
 .study-artboard .idle-stroke { stroke: black; fill: none; stroke-linecap: round; }
 .reference-window canvas { width: 100%; display: block; }
 .idle-loading { display: grid; height: 100%; place-items: center; }
+
+/* The same stage and timeline stay in place across all three idle tools. */
+.idle-tools { display: flex; border: 1px solid #cbd2c6; padding: 2px; border-radius: 9px; gap: 1px; }
+.idle-tools button { padding: 5px 14px; border-radius: 6px; line-height: 1; }
+.idle-tools button[aria-pressed=true] { color: #415335; background: #fff; }
+.shape-choice, .shape-reset button { font-size: 12px; padding: 6px 8px; border-radius: 6px; }
+.shape-choice[aria-pressed=true], .shape-reset button { background: #e5eae1; color: #40543a; }
+.shape-choice small { font-size: 10px; }
+.study-sidebar .speeds button { padding: 5px 7px; }
+.linked + .edit-hint { margin-top: 9px; }
+.shape-guides .part-hit { fill: transparent; stroke: transparent; cursor: move; }
+.shape-guides .part-hit:hover { stroke: #7a9c6880; }
+.shape-guides .part-guide { stroke: #9eb990; stroke-width: .75; }
+.shape-guides .anchor, .shape-guides .selected, .shape-guides .handle { stroke-width: .85; }
+.shape-guides line { stroke: #94b386; stroke-width: .68; }
+.curve-span { position: absolute; inset-block: 2px; background: #b5c7a8; border-radius: 4px; pointer-events: none; }
+.curve-pane { display: flex; flex-direction: column; min-width: 0; aspect-ratio: 1; background: #f6f7f5; font-size: 11px; color: #566451; font-variant-numeric: tabular-nums; }
+.curve-heading, .curve-caption { margin-inline: 5%; height: 11%; }
+.curve-heading button, .curve-caption button { padding: 4px; }
+.curve-heading button:hover, .curve-caption button:hover { background: #e3e9df; border-radius: 5px; }
+.curve-pane > svg { flex: 1; min-height: 0; width: 100%; cursor: crosshair; touch-action: none; user-select: none; fill: #47603a; }
+.curve-pane text { font: 10px Arial,sans-serif; fill: #7c8576; }
+.curve-pane .grid-line { stroke: #dbe0d7; stroke-width: .85; }
+.curve-pane .ref-slope { stroke: #bec8b7; stroke-dasharray: 3 4; }
+.curve-pane .value-line, .curve-pane .speed-line { fill: none; stroke: #506c41; stroke-width: 2.2; }
+.curve-pane .speed-line { stroke-width: 1.3; }
+.curve-pane .speed-area { fill: #e0e9db; }
+.curve-pane .timing-handle line { stroke: #759368; stroke-width: 1.1; }
+.curve-pane .timing-handle circle:not(.hit) { stroke: #506c41; stroke-width: 1.5; fill: white; }
+.curve-pane .timing-handle:has(.hit:hover) circle:not(.hit) { fill: #97b288; }
+.curve-time line { stroke: #a38153; stroke-dasharray: 2 2; }
+.curve-time circle { fill: #a38153; stroke: white; stroke-width: 1.6; }
+.curve-caption { color: #808c79; font-size: 10px; white-space: pre; border-top: 1px solid #dde2d9; }
+.curve-caption .lucide { width: 12px; }
+@media (max-width: 980px) {
+  .idle-tools button { padding: 5px 7px; }
+  .curve-heading, .curve-caption { font-size: 10px; margin-inline: 3%; }
+  .curve-pane .row { gap: 2px; }
+}
+@media (max-width: 700px), (min-width: 701px) and (max-width: 810px) {
+  .has-reference .comparison-canvases:has(.curve-pane) { grid-template-columns: 1fr; }
+  .curve-pane { order: 2; }
+  .study-main:has(.curve-pane) { width: min(100%, 460px); }
+}
+.shape-zoom { position: absolute; top: 7px; right: 7px; z-index: 3; background: #e6e9e3ed; border-radius: 8px; padding: 2px; font-size: 10px; }
+.shape-zoom button { padding: 4px 7px; }
+.shape-zoom button[aria-pressed=true] { background: white; }
+.shape-guides line, .shape-guides .part-guide { vector-effect: non-scaling-stroke; stroke-width: 1.2; }
+@media (max-width: 950px) { .shape-zoom { top: auto; bottom: 5px; right: 5px; } }
+.curve-pane { container-type: inline-size; }
+.curve-fields { display: flex; gap: 7px; }
+.curve-fields label { gap: 3px; font-size: 9px; }
+.curve-fields input { appearance: textfield; width: 42px; border: 0; border-radius: 5px; background: #e8ebe5; color: #53614c; font-size: 11px; padding: 5px 2px; text-align: center; cursor: text; }
+.curve-fields input::-webkit-inner-spin-button { appearance: none; }
+@container (max-width: 395px) {
+  .curve-caption button span { display: none; }
+  .curve-fields { gap: 4px; }
+}
+@container (max-width: 305px) {
+  .curve-fields label { font-size: 0; gap: 0; }
+  .curve-fields input { width: 35px; font-size: 10px; padding: 3px 0; }
+}
