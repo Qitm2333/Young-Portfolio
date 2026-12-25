@@ -11,3 +11,8 @@ export const phases = [
 ];
 export { authoredClip as referenceClip, authoredLoop as coilLoop } from './authoredStudy';
 export const defaultClips = [authoredClip, authoredLoop];
+
+/** Seek into the source frame, not onto a rounded video timestamp boundary. */
+export function stillTime(frame: number) {
+  return (Math.min(121, Math.floor(frame * 24 / 60)) + .5) / 24;
+}

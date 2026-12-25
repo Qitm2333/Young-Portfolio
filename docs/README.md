@@ -8,6 +8,7 @@
 | 找括号的原始实现 | [Little Ice 实验导航](../projects/torras-little-ice/README.md) · [Motion Edition](../projects/torras-little-ice/motion-edition/README.md) |
 | 继续其他作品 | [Loose Connections](../projects/loose-connections/README.md) · [Young 25](../projects/young-25/README.md) |
 | 重新开始羊线 | [当前状态](../projects/sheep-line/README.md) · [Test00 归档试样](../projects/sheep-line/Test00/README.md) |
+| 设计线条的连续运动，排查片尾顿挫 | [从关键姿态到连续运动](design/line-motion.md) |
 | 排查动效或辉光跳变 | [连续性检查](design/motion.md) |
 | 拟标题、选封面 | [标题与封面](publishing/titles.md) · [颜文字与符号](publishing/kaomoji.md) |
 | 导出、验证实况照片 | [Production · Live Photo 制作与验收](production/live-photo.md) |

@@ -1,6 +1,7 @@
+import { isIdleRig, type IdleRig } from './idleRig';
 import type { Clip, Pose } from './animation';
 
-export type StudyDocument = { version: 2; clips: Clip[] };
+export type StudyDocument = { version: 2; clips: Clip[]; idle?: IdleRig; idleLoop?: IdleRig };
 export const STUDY_STORAGE_KEY = 'sheep-line:notion-study:authored-3';
 const pointCounts = { main: 10, brow: 4, 'eye-left': 4, 'eye-right': 4 };
 const trackIDs = Object.keys(pointCounts);
@@ -13,6 +14,8 @@ const name = (v: unknown) => object(v) && typeof v.zh === 'string' && typeof v.e
 /** Shared validation for disk import and local recovery. Validate before touching edits. */
 export function isStudyDocument(value: unknown): value is StudyDocument {
   if (!object(value) || value.version !== 2 || !Array.isArray(value.clips) || value.clips.length !== 2) return false;
+  if (value.idle !== undefined && !isIdleRig(value.idle)) return false;
+  if (value.idleLoop !== undefined && !isIdleRig(value.idleLoop, true)) return false;
   return value.clips.every((clip, clipIndex) => {
     if (!object(clip) || clip.id !== ['notion-study', 'coil-loop'][clipIndex] || !name(clip.name) || !Number.isInteger(clip.duration) || (clip.duration as number) <= 0 || !Array.isArray(clip.tracks) || clip.tracks.length !== 4) return false;
     const ids = new Set<string>();

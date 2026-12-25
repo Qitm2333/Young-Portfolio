@@ -7,6 +7,9 @@ after(() => server.close());
 const { authoredClip: full, authoredLoop: loop } = await server.ssrLoadModule('/projects/sheep-line/playground/authoredStudy.ts');
 const { sampleTrack, shapePath, writePose, makeLoop, cycle } = await server.ssrLoadModule('/projects/sheep-line/playground/animation.ts');
 const { isStudyDocument } = await server.ssrLoadModule('/projects/sheep-line/playground/projectDocument.ts');
+const { idleDrawing, sampleRig, exposure, initialRig, makeIdleLoop, channelIDs } = await server.ssrLoadModule('/projects/sheep-line/playground/idleRig.ts');
+const { stillTime } = await server.ssrLoadModule('/projects/sheep-line/playground/referenceStudy.ts');
+
 const document = { version: 2, clips: [full, loop] };
 const scalars = pose => [...pose.points.flatMap(p => [p.x, p.y, p.inX, p.inY, p.outX, p.outY, p.width]), ...['opacity', 'thickness', 'x', 'y', 'rotation', 'flatEnd'].map(k => pose[k])];
 
@@ -132,5 +135,82 @@ test('import and local recovery share complete schema validation', () => {
     const invalid = structuredClone(document);
     mutate(invalid);
     assert.equal(isStudyDocument(invalid), false);
+  }
+});
+
+test('idle holds two source frames, then opens the eyes before the lift peaks', () => {
+  const at = frame => sampleRig(initialRig, exposure(frame));
+  assert.deepEqual(at(64.999), at(0));
+  assert.ok(at(70).press > at(75).press && at(70).blink < 0);
+  assert.equal(at(75).blink, 100);
+  assert.deepEqual(at(79.999), at(75));
+  assert.equal(at(80).blink, 0);
+  assert.ok(at(80).lift < at(100).lift && at(100).lift > at(115).lift);
+  assert.ok(at(120).tilt < 0);
+  assert.notDeepEqual(at(120), at(0));
+  for (const id of channelIDs) assert.ok(initialRig[id].length <= 7);
+  for (const f of [0, 75, 120, 220, 235, 250, 305]) {
+    assert.equal(Math.floor(stillTime(f) * 24), Math.min(121, Math.floor(f * .4)));
+  }
+});
+
+test('idle rig bends both brows without deforming the nose or flattening the lids to zero', () => {
+  const rest = sampleRig(initialRig, 0);
+  const draw = patch => Object.fromEntries(idleDrawing({ ...rest, ...patch }).map(path => [path.id, path]));
+  const base = draw({}), lifted = draw({ lift: 10, tilt: 4 }), pressed = draw({ press: 95 }), shut = draw({ blink: 100 });
+  for (const id of Object.keys(base)) assert.equal(base[id].d, lifted[id].d);
+  assert.equal(lifted.main.transform, lifted.tip.transform);
+  assert.equal(lifted.brow.transform, lifted.tip.transform);
+  assert.notEqual(base.brow.d, pressed.brow.d);
+  assert.notEqual(base.main.d, pressed.main.d);
+  assert.equal(base.main.d.split('138 100')[1], pressed.main.d.split('138 100')[1]);
+  assert.deepEqual(base.tip, pressed.tip);
+  assert.deepEqual(base.main, shut.main);
+  assert.notEqual(base['eye-left'].d, shut['eye-left'].d);
+  for (let frame = 0; frame <= 120; frame += .25) {
+    for (const path of idleDrawing(sampleRig(initialRig, frame))) assert.doesNotMatch(path.d + path.transform, /NaN|Infinity|undefined/);
+  }
+});
+
+test('project imports preserve the old two studies and validate optional idle controls', () => {
+  assert.ok(isStudyDocument(document));
+  assert.ok(isStudyDocument({ ...document, idle: initialRig }));
+  for (const mutate of [rig => delete rig.lift, rig => rig.blink[1].frame = 0, rig => rig.press.pop(),
+    rig => rig.tilt[2].value = NaN, rig => rig.blink[0].value = 110, rig => rig.lift[2].ease = 'constructor']) {
+    const rig = structuredClone(initialRig);
+    mutate(rig);
+    assert.equal(isStudyDocument({ ...document, idle: rig }), false);
+  }
+});
+
+test('idle return leaves the original handoff and the motion through the peak intact', () => {
+  const source = structuredClone(initialRig), loop = makeIdleLoop(source);
+  assert.deepEqual(source, initialRig);
+  for (let f = 0; f <= 100; f += .25) assert.deepEqual(sampleRig(loop, f), sampleRig(source, f));
+  assert.equal(sampleRig(source, 120).tilt, -5.3);
+  assert.deepEqual(sampleRig(loop, 120), sampleRig(loop, 0));
+  assert.ok(isStudyDocument({ ...document, idle: source, idleLoop: loop }));
+  assert.ok(!isStudyDocument({ ...document, idle: source, idleLoop: source }));
+  loop.lift[2].value++;
+  assert.deepEqual(source, initialRig);
+});
+
+test('tilt leads lift back to rest; the last frames slow down without reversing', () => {
+  const loop = makeIdleLoop(initialRig), peak = sampleRig(loop, 100);
+  let previous = peak;
+  for (let f = 100.25; f < 120; f += .25) {
+    const p = sampleRig(loop, f);
+    assert.ok(p.tilt < previous.tilt && p.lift < previous.lift);
+    assert.ok(p.tilt / peak.tilt < p.lift / peak.lift);
+    previous = p;
+  }
+  for (const id of channelIDs) {
+    const at = f => sampleRig(loop, f)[id];
+    const h = .001;
+    for (const f of [100, 120]) {
+      const next = f === 120 ? h : f + h;
+      assert.ok(Math.abs((at(next) - at(f)) / h - (at(f) - at(f - h)) / h) < .001);
+    }
+    assert.ok(Math.abs(at(119) - at(0)) < .02);
   }
 });

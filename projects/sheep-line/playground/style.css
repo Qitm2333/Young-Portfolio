@@ -234,3 +234,11 @@ select { background: #e8ebe5; border: 0; border-radius: 6px; padding: 4px 5px; c
   .study-sidebar .path-tracks { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .study-sidebar .slider { grid-template-columns: 57px minmax(0,1fr) 39px; }
 }
+
+/* The idle rig edits motion channels rather than individual path vertices. */
+.rig-control { margin: 3px -6px; padding: 3px 6px; border-radius: 7px; }
+.rig-control[data-active=true] { background: #e8ebe5; }
+.rig-control .slider { grid-template-columns: 40px minmax(0,1fr) 42px; }
+.study-artboard .idle-stroke { stroke: black; fill: none; stroke-linecap: round; }
+.reference-window canvas { width: 100%; display: block; }
+.idle-loading { display: grid; height: 100%; place-items: center; }
