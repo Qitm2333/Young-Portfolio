@@ -37,6 +37,18 @@ export const PROJECT_RESOURCES: Record<string, ProjectResourceDefinition> = {
     entry: `${YOUNG25_STUDY_ROOT}vibe-design/index.html`,
     legacyEntries: ['social-studies/vibe-design/index.html'],
   },
+  'sheep-line-test00': {
+    projectId: 'sheep-line',
+    title: { zh: 'Test00 · 初次试样', en: 'Test00 · First study' },
+    entry: 'projects/sheep-line/Test00/index.html',
+    legacyEntries: [],
+  },
+  'sheep-line-playground': {
+    projectId: 'sheep-line',
+    title: { zh: 'Playground · 新工作台', en: 'Playground · New workspace' },
+    entry: 'projects/sheep-line/playground/index.html',
+    legacyEntries: [],
+  },
   'little-ice-hex-flow': {
     projectId: 'torras-little-ice',
     title: { zh: '六边形 · 分合动效', en: 'Hexagon · Split & return' },

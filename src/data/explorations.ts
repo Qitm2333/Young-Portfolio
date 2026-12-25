@@ -1,5 +1,4 @@
 import { connectionPath } from './connection';
-import { sheepLinePath, sheepLineCover } from './sheepLine';
 import type { Language } from '../types';
 
 export const EXPLORATION_KINDS = {
@@ -16,9 +15,9 @@ export interface Exploration {
   source: { type: 'project'; projectId: string } | { type: 'experiment'; path: string; image: string };
 }
 export const EXPLORATIONS: Exploration[] = [
-  { id: 'sheep-line', kind: 'generative', source: { type: 'experiment', path: sheepLinePath, image: sheepLineCover }, copy: {
-    zh: { title: 'Test00 · 羊线', caption: '上一轮试样归档；新一轮设计尚未开始。' },
-    en: { title: 'Test00 · Sheep Line', caption: 'Archived first study; the new direction has not started.' },
+  { id: 'sheep-line', kind: 'generative', source: { type: 'project', projectId: 'sheep-line' }, copy: {
+    zh: { title: '羊线', caption: '以线条为主角，探索形态、动作与内容之间的关系。' },
+    en: { title: 'Sheep Line', caption: 'An ongoing visual study of line, form, movement and content.' },
   } },
   { id: 'connection', kind: 'generative', source: { type: 'experiment', path: connectionPath, image: '/experiments/connection/cover.webp' }, copy: {
     zh: { title: '连接', caption: '把字母和图形串在一根绳上。六组关于风、惯性与生长的动态实验。' },

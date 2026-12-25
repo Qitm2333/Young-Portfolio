@@ -1,6 +1,7 @@
 import type { ProjectRecord } from '../../types';
 import torrasBigEye from './torrasBigEye';
 import torrasLittleIce from './torrasLittleIce';
+import sheepLine from './sheepLine';
 import ranvooBubble from './ranvooBubble';
 import young25 from './young25';
 import young24 from './young24';
@@ -32,6 +33,7 @@ import dev2 from './speaking-practice';
 export const PROJECT_DATA: ProjectRecord[] = [
   torrasBigEye,
   torrasLittleIce,
+  sheepLine,
   ranvooBubble,
   young25,
   young24,

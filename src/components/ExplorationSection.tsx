@@ -6,7 +6,6 @@ import type { Language } from '../types';
 import { PROJECTS } from '../constants';
 import { EXPLORATIONS, EXPLORATION_KINDS, type ExplorationKind } from '../data/explorations';
 import { projectPath } from '../data/portfolioNavigation';
-import { sheepLineTest00Entry, sheepLinePath } from '../data/sheepLine';
 import { ProjectCover } from './ProjectCover';
 import { PracticeMasonry } from './PracticeMasonry';
 import { CollectionFilters } from './CollectionFilters';
@@ -34,15 +33,10 @@ export function ExplorationCollection({ language }: { language: Language }) {
       const { source } = item;
       const project = source.type === 'experiment' ? source : PROJECTS[language].find(p => p.id === source.projectId);
       if (!project) return null;
-      const target = source.type === 'experiment' && source.path === sheepLinePath
-        ? import.meta.env.BASE_URL + sheepLineTest00Entry
-        : source.type === 'experiment' ? source.path : projectPath({ id: source.projectId });
-      const TargetLink = ({ children, className, ariaLabel }: { children: React.ReactNode; className?: string; ariaLabel?: string }) => source.type === 'experiment' && source.path === sheepLinePath
-        ? <a className={className} href={target} aria-label={ariaLabel}>{children}</a>
-        : <Link className={className} to={target} aria-label={ariaLabel}>{children}</Link>;
+      const target = source.type === 'experiment' ? source.path : projectPath({ id: source.projectId });
       return <article className="explore-item" key={item.id} data-exploration-id={item.id}>
-        <TargetLink className="explore-image" ariaLabel={copy.title}><ProjectCover project={project} /></TargetLink>
-        <div className="explore-caption"><h2><TargetLink>{copy.title}<span aria-hidden="true"> ↗</span></TargetLink></h2><p>{copy.caption}</p></div>
+        <Link className="explore-image" to={target} aria-label={copy.title}><ProjectCover project={project} /></Link>
+        <div className="explore-caption"><h2><Link to={target}>{copy.title}<span aria-hidden="true"> ↗</span></Link></h2><p>{copy.caption}</p></div>
       </article>;
     })}</div>}
   </div>;
