@@ -11,7 +11,7 @@ import { correction, newBlink, writeTarget, type Eye as EyeID } from './blink';
 import { MixButtons, MotionBreakdown, MiniFace } from './MotionBreakdown';
 import { PerformanceGuides } from './PerformanceGuides';
 import { StateFlowPanel } from './StateFlowPanel';
-import { flowDrawingValues, sampleFlowTransition, sampleStateLoop, type FlowEase, type FlowState } from './stateFlow';
+import { flowDrawingValues, findEntryPhase, sampleAuthoredFlowTransition, sampleStateLoop, transitionClip, type FlowDirection, type FlowEase, type FlowState } from './stateFlow';
 import { audible, compose, fullMix, neutral } from './idleMix';
 import { IdleCurveEditor } from './IdleCurveEditor';
 import { ShapeGuides, ShapePanel } from './IdleShapeEditor';
@@ -51,8 +51,11 @@ export function ReferenceWorkspace() {
   const [shapeMode, setShapeMode] = useState<'outline' | 'blink'>('outline');
   const [stateMode, setStateMode] = useState(false);
   const [flowActive, setFlowActive] = useState<FlowState>('idle');
-  const [flowTransition, setFlowTransition] = useState<{ from: ReturnType<typeof sampleRig>; to: FlowState; duration: number; ease: FlowEase } | null>(null);
-  const [flowDuration, setFlowDuration] = useState(30);
+  const [flowTransition, setFlowTransition] = useState<{ from: ReturnType<typeof sampleRig>; to: FlowState; direction: FlowDirection; targetPhase: number; duration: number; ease: FlowEase } | null>(null);
+  const [flowDirection, setFlowDirection] = useState<FlowDirection>('idle-to-glance');
+  const [flowStrength, setFlowStrength] = useState(1);
+  const [flowPhaseOffset, setFlowPhaseOffset] = useState(0);
+  const [flowDuration, setFlowDuration] = useState(42);
   const [flowEase, setFlowEase] = useState<FlowEase>('smooth');
   const [flowProgress, setFlowProgress] = useState(0);
   const [flowValues, setFlowValues] = useState(() => sampleRig(makeIdleLoop(initialRig), 0));
@@ -124,13 +127,14 @@ export function ReferenceWorkspace() {
       if (playing && stateMode) {
         const elapsed = milliseconds * PREVIEW_FPS / 1000 * speed;
         if (flowTransition && elapsed < flowTransition.duration) {
-          setFlowValues(sampleFlowTransition(flowTransition.from, flowRig(flowTransition.to), elapsed, flowTransition.duration, flowTransition.ease));
+          setFlowValues(sampleAuthoredFlowTransition(flowTransition.from, flowRig(flowTransition.to), transitionClip(flowTransition.direction), elapsed, flowTransition.duration, flowTransition.ease, flowTransition.targetPhase, flowStrength));
           setFlowProgress(elapsed / flowTransition.duration);
         } else {
           const state = flowTransition?.to ?? flowActive;
-          setFlowValues(sampleStateLoop(flowRig(state), elapsed));
+          const phase = flowTransition ? flowTransition.targetPhase + elapsed : flowPhaseOffset + elapsed;
+          setFlowValues(sampleStateLoop(flowRig(state), phase));
           setFlowProgress(flowTransition ? 1 : 0);
-          if (flowTransition) { setFlowActive(state); setFlowTransition(null); }
+          if (flowTransition) { setFlowActive(state); setFlowPhaseOffset(phase); setFlowTransition(null); }
         }
         setFrame(elapsed);
         return;
@@ -253,15 +257,20 @@ export function ReferenceWorkspace() {
   function enterStateFlow() {
     const next = !stateMode;
     setPlaying(false); setStateMode(next); setTool('motion'); setFlowTransition(null); setFlowActive('idle');
-    setFlowValues(sampleRig(flowIdleRig, 0)); setFlowProgress(0); clock.current = 0; setFrame(0);
+    setFlowDirection('idle-to-glance'); setFlowPhaseOffset(0); setFlowValues(sampleRig(flowIdleRig, 0)); setFlowProgress(0); clock.current = 0; setFrame(0);
   }
   function transitionState(target: FlowState) {
     if (flowTransition || target === flowActive) return;
-    setFlowTransition({ from: flowValues, to: target, duration: flowDuration, ease: flowEase });
+    const direction: FlowDirection = flowActive === 'idle' ? 'idle-to-glance' : 'glance-to-idle';
+    const targetRig = flowRig(target);
+    const targetPhase = findEntryPhase(flowValues, targetRig);
+    setFlowDirection(direction);
+    setFlowPhaseOffset(targetPhase);
+    setFlowTransition({ from: flowValues, to: target, direction, targetPhase, duration: flowDuration, ease: flowEase });
     setFlowProgress(0); clock.current = 0; setFrame(0); setPlaying(true);
   }
   function resetStateFlow() {
-    setPlaying(false); setFlowActive('idle'); setFlowTransition(null); setFlowValues(sampleRig(flowIdleRig, 0));
+    setPlaying(false); setFlowActive('idle'); setFlowTransition(null); setFlowDirection('idle-to-glance'); setFlowPhaseOffset(0); setFlowValues(sampleRig(flowIdleRig, 0));
     setFlowProgress(0); clock.current = 0; setFrame(0);
   }
   function chooseClip(index: number) {
@@ -523,8 +532,9 @@ export function ReferenceWorkspace() {
           {id === 'idle' ? l('待机','Idle') : studies[id].name[lang]}</button>)}</div>}
         <button className="state-flow-toggle" aria-pressed={stateMode} onClick={enterStateFlow}>{stateMode ? '返回表演编辑' : '状态串联试验'}</button>
         {stateMode ? <StateFlowPanel active={flowActive} transitioning={!!flowTransition} target={flowTransition?.to ?? null}
+          direction={flowDirection} clip={transitionClip(flowDirection)} strength={flowStrength} setStrength={setFlowStrength}
           progress={flowProgress} duration={flowDuration} ease={flowEase} playing={playing} setDuration={setFlowDuration} setEase={setFlowEase}
-          transition={transitionState} toggle={toggle} reset={resetStateFlow} /> : <>
+          transition={transitionState} selectDirection={setFlowDirection} toggle={toggle} reset={resetStateFlow} /> : <>
         <div className="tabs">
           <button aria-pressed={stepped} onClick={() => switchPreview(true)}>{l('原片节奏', 'Source timing')}</button>
           <button aria-pressed={!stepped} onClick={() => switchPreview(false)}>{l('连续预览', 'Continuous')}</button>

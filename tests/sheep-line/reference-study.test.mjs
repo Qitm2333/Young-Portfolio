@@ -15,7 +15,7 @@ const { newBlink, writeTarget, correction } = await server.ssrLoadModule('/proje
 const { fullMix, toggleMix, compose, neutral } = await server.ssrLoadModule('/projects/sheep-line/playground/idleMix.ts');
 const { readPosition, reviewLink } = await server.ssrLoadModule('/projects/sheep-line/playground/reviewLink.ts');
 const { studies } = await server.ssrLoadModule('/projects/sheep-line/playground/performances.ts');
-const { blendValues, sampleFlowTransition, flowDrawingValues, sampleStateLoop } = await server.ssrLoadModule('/projects/sheep-line/playground/stateFlow.ts');
+const { blendValues, sampleFlowTransition, sampleAuthoredFlowTransition, sampleTransitionOffset, flowDrawingValues, sampleStateLoop, transitionClip, findEntryPhase } = await server.ssrLoadModule('/projects/sheep-line/playground/stateFlow.ts');
 
 const document = { version: 2, clips: [full, loop] };
 const scalars = pose => [...pose.points.flatMap(p => [p.x, p.y, p.inX, p.inY, p.outX, p.outY, p.width]), ...['opacity', 'thickness', 'x', 'y', 'rotation', 'flatEnd'].map(k => pose[k])];
@@ -390,6 +390,33 @@ test('state transitions blend into the destination loop without interrupting its
   assert.deepEqual(middle, blendValues(start, sampleStateLoop(target, 15), .5));
   assert.notDeepEqual(middle, start);
   assert.equal(sampleFlowTransition(start,target,15,30,'linear').look, sampleStateLoop(target,15).look * .5);
+});
+
+
+test('authored transitions add a zero-anchored choreography layer and hand off at the matched phase', () => {
+  const source = sampleRig(makeIdleLoop(initialRig), 73);
+  const target = studies.glance.loop;
+  const clip = transitionClip('idle-to-glance');
+  const phase = findEntryPhase(source, target);
+  const atStart = sampleAuthoredFlowTransition(source, target, clip, 0, 42, 'smooth', phase, 1);
+  const atEnd = sampleAuthoredFlowTransition(source, target, clip, 42, 42, 'smooth', phase, 1);
+  assert.deepEqual(flowDrawingValues(atStart), flowDrawingValues(source), 'the transition must not jump at its entry');
+  for (const [key, value] of Object.entries(flowDrawingValues(sampleStateLoop(target, phase + 42)))) assert.ok(Math.abs(flowDrawingValues(atEnd)[key] - value) < 1e-9, `handoff mismatch on ${key}`);
+  const offset = sampleTransitionOffset(clip, 21, 1);
+  assert.ok(offset.press > 0 && offset.blink > 0 && offset.look < 0, 'the middle has authored action, not a plain blend');
+  assert.notDeepEqual(sampleAuthoredFlowTransition(source, target, clip, 21, 42, 'smooth', phase, 1), sampleFlowTransition(source, target, 21, 42, 'smooth'));
+});
+
+test('the return transition has its own choreography and remains finite at every subframe', () => {
+  const source = sampleRig(studies.glance.loop, 92);
+  const target = makeIdleLoop(initialRig);
+  const clip = transitionClip('glance-to-idle');
+  const phase = findEntryPhase(source, target);
+  for (let frame = 0; frame <= 38; frame += .25) {
+    const values = sampleAuthoredFlowTransition(source, target, clip, frame, 38, 'smooth', phase, 1.15);
+    assert.ok(Object.values(values).every(Number.isFinite), `non-finite return transition at ${frame}f`);
+  }
+  assert.deepEqual(flowDrawingValues(sampleAuthoredFlowTransition(source, target, clip, 38, 38, 'smooth', phase, 1.15)), flowDrawingValues(sampleStateLoop(target, phase + 38)));
 });
 
 test('state previews keep the nose on one continuous expression-geometry branch', () => {
