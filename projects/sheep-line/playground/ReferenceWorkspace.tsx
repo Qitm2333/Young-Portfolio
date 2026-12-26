@@ -4,12 +4,18 @@ import { useArtClock } from '../../torras-little-ice/inline-notes/useArtClock';
 import { bounded, centerPath, cycle, PREVIEW_FPS, sampleTrack, shapePath, transform, writePose, type Pose, type VectorTrack } from './animation';
 import { isStudyDocument, STUDY_STORAGE_KEY, type StudyDocument } from './projectDocument';
 import { defaultClips, phases, sourceURL, stillTime } from './referenceStudy';
+import { readPosition, reviewLink } from './reviewLink';
+import { studies, type Study } from './performances';
+import { BlinkAxis, BlinkPanel } from './BlinkDesigner';
+import { correction, newBlink, writeTarget, type Eye as EyeID } from './blink';
+import { MixButtons, MotionBreakdown, MiniFace } from './MotionBreakdown';
+import { audible, compose, fullMix, neutral } from './idleMix';
 import { IdleCurveEditor } from './IdleCurveEditor';
 import { ShapeGuides, ShapePanel } from './IdleShapeEditor';
 import type { Part, Shape } from './idleShape';
 import type { Timing } from './idleTiming';
 import { IdleReference } from './IdleReference';
-import { channelIDs, channels, exposure, exposureLength, idleDrawing, idlePhases, idleStudy, initialRig, loopPhases, makeIdleLoop, sampleRig, type Channel, type IdleRig, type MotionKey } from './idleRig';
+import { channelIDs, channels, expressionIDs, limits, exposure, exposureLength, idleDrawing, idlePhases, idleStudy, initialRig, loopPhases, makeIdleLoop, sampleRig, type Channel, type IdleRig, type MotionKey } from './idleRig';
 
 const zh = new URLSearchParams(location.search).get('lang') !== 'en';
 const lang = zh ? 'zh' : 'en';
@@ -17,6 +23,11 @@ const l = (cn: string, en: string) => zh ? cn : en;
 const time = (frame: number) => `${(frame / PREVIEW_FPS).toFixed(2)} s`;
 const frameLabel = (frame: number) => `${String(Math.floor(frame)).padStart(3, '0')}f`;
 const defaults: StudyDocument = { version: 2, clips: defaultClips };
+function workspaceURL() {
+  const url = new URL(location.href);
+  for (const name of ['frame','track','solo','mute']) url.searchParams.delete(name);
+  return url;
+}
 function read(): StudyDocument {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(STUDY_STORAGE_KEY) || 'null');
@@ -31,25 +42,57 @@ function Icon({ label, children, ...props }: React.ButtonHTMLAttributes<HTMLButt
 export function ReferenceWorkspace() {
   const [document, setDocument] = useState(read);
   const [clipIndex, setClipIndex] = useState(() => new URLSearchParams(location.search).get('study') === 'idle' ? defaultClips.length : 0);
-  const [channel, setChannel] = useState<Channel>('blink');
   const [stepped, setStepped] = useState(() => new URLSearchParams(location.search).get('preview') !== 'loop');
   const idle = clipIndex === defaultClips.length;
-  const [tool, setTool] = useState<'motion' | 'shape' | 'curve'>('motion');
+  const [tool, setTool] = useState<'motion' | 'shape' | 'curve' | 'blink'>('motion');
+  const [observation, setObservation] = useState<'split' | 'source' | 'single'>(() => {
+    const view = new URLSearchParams(location.search).get('view');
+    return view === 'single' || view === 'source' || view === 'split' ? view : stepped ? 'source' : 'split';
+  });
+  const [eye, setEye] = useState<EyeID>('eye-left');
+  const [amount, setAmount] = useState(100);
+  const [demo, setDemo] = useState(false);
+  const [manual, setManual] = useState(true);
+  const [context, setContext] = useState(false);
+  const designing = idle && tool === 'blink';
+  const split = idle && !designing && observation === 'split';
   const [part, setPart] = useState<Part>('brow');
   const [node, setNode] = useState(0);
   const [align, setAlign] = useState(true);
   const [detail, setDetail] = useState<{ x: number; y: number; scale: number } | null>(null);
   const [focusFrame, setFocusFrame] = useState<number | null>(null);
   const shaping = idle && tool === 'shape', graph = idle && tool === 'curve';
+  const [performanceID, setPerformanceID] = useState<Study | 'idle'>(() => {
+    const value = new URLSearchParams(location.search).get('clip');
+    return value === 'glance' || value === 'shake' ? value : 'idle';
+  });
+  const extension = idle && performanceID !== 'idle' ? studies[performanceID] : null;
+  const take = stepped ? 'source' : 'loop';
   const choices = [...document.clips, idleStudy];
-  const { duration, name } = choices[clipIndex];
+  const name = choices[clipIndex].name;
+  const duration = extension ? (stepped ? extension.duration : extension.loopDuration) : choices[clipIndex].duration;
+  const ids = extension ? expressionIDs : channelIDs;
+  const [position] = useState(() => readPosition(new URLSearchParams(idle ? location.search : ''), ids, duration, stepped));
+  const [channel, setChannel] = useState<Channel>(position.channel);
+  const [mix, setMix] = useState(position.mix);
+  const filtered = idle && !designing && !!(mix.solo.length || mix.mute.length);
+  const [linkStatus, setLinkStatus] = useState('');
+  useEffect(() => {
+    if (!linkStatus) return;
+    const timer = setTimeout(() => setLinkStatus(''), 2200);
+    return () => clearTimeout(timer);
+  }, [linkStatus]);
   const looping = idle && !stepped;
   const sourceRig = document.idle ?? initialRig;
   const loopRig = useMemo(() => document.idleLoop ?? makeIdleLoop(sourceRig), [document.idleLoop, sourceRig]);
-  const rig = looping ? loopRig : sourceRig;
+  const base = looping ? loopRig : sourceRig;
+  const tracks = extension && performanceID !== 'idle' ? document.performances?.[performanceID]?.[take] ?? extension[take] : base;
+  const rig = useMemo(() => ({ ...tracks, shape: base.shape, blinkDesign: base.blinkDesign }), [tracks,base]);
+  const design = useMemo(() => rig.blinkDesign ?? newBlink(rig.shape), [rig.blinkDesign, rig.shape]);
+  const auto = useMemo(() => ({ ...design, targets: { 'eye-left': [], 'eye-right': [] } }), [design]);
   const [trackId, setTrackId] = useState('main');
   const [selected, selectPoint] = useState(0);
-  const [frame, setFrame] = useState(0);
+  const [frame, setFrame] = useState(position.frame);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [guides, setGuides] = useState(false);
@@ -74,15 +117,25 @@ export function ReferenceWorkspace() {
       }
     },
   });
+  const demoClock = useArtClock({ active: demo, paused: !demo, reduced: false, seek: 0, initialTime: 0,
+    paint: ms => { if (demo) setAmount(50 - 50*Math.cos(ms*Math.PI/850)); },
+  });
+  function scrubAmount(v: number) { setDemo(false); setAmount(bounded(Math.round(v),0,100)); }
+  function toggleDemo() {
+    if (demo) scrubAmount(amount);
+    else { demoClock.current = Math.acos(1-amount/50)*850/Math.PI; setDemo(true); }
+  }
   const clip = document.clips[idle ? 0 : clipIndex];
-  const rows = idle ? channelIDs.map(id => ({ id, name: channels[id].name, keys: rig[id] })) : clip.tracks;
+  const rows = idle ? ids.map(id => ({ id, name: channels[id].name, keys: rig[id] })) : clip.tracks;
   const activeId = idle ? channel : trackId;
   // Inspect the source's in-betweens without changing its playback exposures.
-  const sampledFrame = idle && stepped && (!graph || playing) ? exposure(frame) : frame;
-  const inBetween = graph && stepped && !playing && frame !== exposure(frame);
+  const sampledFrame = idle && stepped && (!graph || playing) ? exposure(frame,duration) : frame;
+  const inBetween = graph && stepped && !playing && frame !== exposure(frame,duration);
   const controls = sampleRig(rig, sampledFrame);
-  const motion = rig[channel];
-  const drawings = idle ? idleDrawing(controls, rig.shape) : [];
+  const motion = rig[channel] ?? rig.blink;
+  const preview = designing ? { ...(context ? controls : neutral), blink: amount } : compose(controls,mix);
+  const renderedDesign = designing ? (manual ? design : auto) : rig.blinkDesign;
+  const drawings = idle ? idleDrawing(preview, rig.shape, renderedDesign) : [];
   const focused = graph ? focusFrame ?? sampledFrame : sampledFrame;
   const nextIndex = motion.findIndex(k => k.frame > focused);
   const curveIndex = nextIndex < 0 ? motion.length - 2 : Math.max(0, nextIndex - 1);
@@ -136,22 +189,46 @@ export function ReferenceWorkspace() {
   function seek(next: number) { setFocusFrame(null); setPlaying(false); setFrame(bounded(Math.round(next), 0, duration)); }
   function checkpoint() { setUndo(prev => [...prev.slice(-39), document]); setRedo([]); }
   function toggle() {
+    if (designing) { toggleDemo(); return; }
     if (playing) { setFocusFrame(null); setPlaying(false); setFrame(editingFrame); }
     else { if (graph) setFocusFrame(outgoing.frame); clock.current = cycle(frame, duration) * 1000 / (PREVIEW_FPS * speed); setPlaying(true); }
   }
+  async function copyPosition() {
+    seek(editingFrame);
+    try {
+      await navigator.clipboard.writeText(reviewLink(location.href, editingFrame, channel, mix, observation));
+      setLinkStatus(l('已复制定位','Link copied'));
+    } catch { setLinkStatus(l('复制失败','Copy failed')); }
+  }
+  function chooseObservation(view: typeof observation) {
+    setObservation(view);
+    const url = workspaceURL();
+    url.searchParams.set('view',view);
+    history.replaceState(history.state,'',url);
+  }
   function switchPreview(useExposures: boolean) {
+    scrubAmount(amount); setMix(fullMix);
+    if (extension) seek(Math.min(frame, useExposures ? extension.duration : extension.loopDuration));
     setDetail(null); setFocusFrame(null); setStepped(useExposures);
-    const url = new URL(location.href);
+    const url = workspaceURL();
     if (useExposures) url.searchParams.delete('preview');
     else url.searchParams.set('preview', 'loop');
     history.replaceState(history.state, '', url);
   }
+  function choosePerformance(id: typeof performanceID) {
+    setPerformanceID(id); setChannel('blink'); setMix(fullMix); setDetail(null); scrubAmount(amount); seek(0);
+    const url = workspaceURL();
+    if (id === 'idle') url.searchParams.delete('clip'); else url.searchParams.set('clip',id);
+    history.replaceState(history.state,'',url);
+  }
   function chooseClip(index: number) {
-    setTool('motion'); setDetail(null); setFocusFrame(null); setPlaying(false); setClipIndex(index); setFrame(0); setHidden([]); selectPoint(0);
+    scrubAmount(amount); setMix(fullMix); setTool('motion'); setDetail(null); setFocusFrame(null); setPlaying(false); setClipIndex(index); setFrame(0); setHidden([]); selectPoint(0);
     setCompare(index !== 1); setOverlay(false);
-    const url = new URL(location.href);
+    const url = workspaceURL();
     if (index === defaultClips.length) url.searchParams.set('study', 'idle');
     else url.searchParams.delete('study');
+    if (index === defaultClips.length && performanceID !== 'idle') url.searchParams.set('clip',performanceID);
+    else url.searchParams.delete('clip');
     if (index !== defaultClips.length || stepped) url.searchParams.delete('preview');
     else url.searchParams.set('preview', 'loop');
     history.replaceState(history.state, '', url);
@@ -161,7 +238,10 @@ export function ReferenceWorkspace() {
     else { setTrackId(id); selectPoint(0); }
   }
   function chooseTool(next: typeof tool) {
-    setTool(next); setDetail(null); seek(editingFrame);
+    scrubAmount(amount); setDetail(null); setTool(next); seek(editingFrame);
+    if (next === 'blink') {
+      setManual(true); setNode(0); setChannel('blink'); setAmount(100);
+    } else if (next === 'shape') setNode(0);
     if (next === 'curve' && editingFrame === 0) {
       // Enter on a moving segment rather than the long opening hold.
       const span = (i: number) => Math.abs(motion[i+1].value-motion[i].value);
@@ -172,22 +252,45 @@ export function ReferenceWorkspace() {
   function editRig(next: IdleRig) {
     // The first edit to either take separates them, so the other pose study
     // remains identical even after a reload or an export/import round trip.
+    const revised = extension ? { ...base, shape: next.shape, blinkDesign: next.blinkDesign } : next;
     setDocument(prev => ({ ...prev,
-      idle: looping ? sourceRig : next,
-      idleLoop: looping ? next : loopRig,
+      idle: looping ? sourceRig : revised,
+      idleLoop: looping ? revised : loopRig,
     }));
   }
-  function updateMotion(id: Channel, keys: MotionKey[]) { editRig({ ...rig, [id]: keys }); }
+  function writeTracks(next: IdleRig) {
+    if (!extension || performanceID === 'idle') { editRig(next); return; }
+    setDocument(prev => ({ ...prev, performances: { ...prev.performances,
+      [performanceID]: { ...prev.performances?.[performanceID], [take]: next } } }));
+  }
+  function updateMotion(id: Channel, keys: MotionKey[]) { writeTracks({ ...tracks, [id]: keys }); }
   const shapeProps = {
-    drawings, shape: rig.shape ?? {}, part, index: node, linked: align, checkpoint,
+    drawings: designing ? drawings.filter(d => d.id.startsWith('eye-')) : drawings,
+    shape: designing && amount > 0 ? {
+      'eye-left': correction(design,'eye-left',amount,rig.shape), 'eye-right': correction(design,'eye-right',amount,rig.shape),
+    } : rig.shape ?? {},
+    part: designing ? eye : part, index: node, linked: align, checkpoint,
     select: (id: Part, i: number, onStage = false) => {
+      if (designing) {
+        if (!onStage && eye !== id) setDetail(null);
+        setEye(id as EyeID); setNode(i); return;
+      }
       if (!onStage && (part !== id || (id === 'main' && detail?.scale === 4))) setDetail(null);
       setPart(id); setNode(i);
     },
-    change: (shape: Shape) => editRig({ ...rig, shape }),
+    change: (shape: Shape) => {
+      if (designing && amount > 0) {
+        editRig({ ...rig, blinkDesign: writeTarget(design,eye,amount,rig.shape,shape[eye]) });
+      } else {
+        // Capture proportions before the first base edit, not on file import.
+        editRig({ ...rig, shape, blinkDesign: design });
+      }
+    },
   };
-  const zoom = shaping && !playing ? detail : null;
+  const zoom = (shaping || designing) && !playing && !demo ? detail : null;
+  const blinkProps = { lang, design, eye, amount, demo, scrub: scrubAmount } as const;
   function magnify(scale: number) {
+    const part = shapeProps.part;
     const root = svg.current;
     const path = root?.querySelector<SVGPathElement>(`[data-render-track="${part}"]`);
     if (!root || !path || scale === 1) { setDetail(null); return; }
@@ -218,7 +321,7 @@ export function ReferenceWorkspace() {
     if (!list.length) return;
     (forward ? setRedo : setUndo)(list.slice(0, -1));
     (forward ? setUndo : setRedo)(prev => [...prev, document]);
-    setDocument(list[list.length - 1]); setPlaying(false);
+    setDocument(list[list.length - 1]); setPlaying(false); scrubAmount(amount);
   }
   function updateTrack(next: VectorTrack) {
     setDocument(prev => ({ ...prev, clips: prev.clips.map((c, i) => i === clipIndex ? { ...c, tracks: c.tracks.map(t => t.id === next.id ? next : t) } : c) }));
@@ -245,14 +348,16 @@ export function ReferenceWorkspace() {
     else editPose(pose);
   }
   function reset() {
-    checkpoint(); setDetail(null);
-    if (looping) setDocument(prev => ({ ...prev, idleLoop: makeIdleLoop(initialRig) }));
-    else if (idle) setDocument(prev => ({ ...prev, idle: initialRig, idleLoop: loopRig }));
+    checkpoint(); setDetail(null); scrubAmount(amount); setMix(fullMix);
+    if (extension) writeTracks(extension[take]);
+    else if (idle) editRig({ ...(looping ? makeIdleLoop(initialRig) : initialRig), shape: base.shape, blinkDesign: base.blinkDesign });
     else setDocument(prev => ({ ...prev, clips: prev.clips.map((c, i) => i === clipIndex ? defaultClips[i] : c) }));
     seek(0);
   }
   function download() {
-    const blob = new Blob([JSON.stringify({ ...document, idle: sourceRig, idleLoop: loopRig })], { type: 'application/json' });
+    const performance = (id: Study) => ({ source: studies[id].source, loop: studies[id].loop, ...document.performances?.[id] });
+    const performances = { glance: performance('glance'), shake: performance('shake') };
+    const blob = new Blob([JSON.stringify({ ...document, idle: sourceRig, idleLoop: loopRig, performances })], { type: 'application/json' });
     const url = URL.createObjectURL(blob), link = window.document.createElement('a');
     link.href = url; link.download = 'sheep-line-notion-study.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -261,7 +366,7 @@ export function ReferenceWorkspace() {
     void file.text().then(text => {
       const loaded: unknown = JSON.parse(text);
       if (!isStudyDocument(loaded)) throw new Error('Invalid project');
-      checkpoint(); setDetail(null); setDocument(loaded); seek(0);
+      checkpoint(); setDetail(null); setMix(fullMix); scrubAmount(amount); setDocument(loaded); seek(0);
     }).catch(() => alert(l('这个文件不是有效的羊线研究项目，当前编辑已保留。', 'This is not a valid study project. Your edits have been preserved.')));
   }
   useEffect(() => {
@@ -270,6 +375,7 @@ export function ReferenceWorkspace() {
       if (target.matches('input, select, textarea, [contenteditable=true]')) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') restore(event.shiftKey);
       else if (event.code === 'Space') toggle();
+      else if (designing && ['ArrowLeft','ArrowRight'].includes(event.code)) scrubAmount(amount + (event.code === 'ArrowLeft' ? -1 : 1)*(event.shiftKey ? 10 : 1));
       else if (event.code === 'ArrowLeft') seek(frame - (event.shiftKey ? 10 : 1));
       else if (event.code === 'ArrowRight') seek(frame + (event.shiftKey ? 10 : 1));
       else return;
@@ -350,30 +456,39 @@ export function ReferenceWorkspace() {
     return <label className="slider">{label}<input aria-label={label} type="range" min={min} max={max} step={step} value={value} disabled={playing || inBetween}
       onPointerDown={checkpoint} onKeyDown={e => { if (e.key.startsWith('Arrow') && !e.repeat) checkpoint(); }} onChange={e => apply(e.target.valueAsNumber)} /><output>{output ?? value.toFixed(0)}</output></label>;
   }
-  const sourceVisible = !graph && compare && clipIndex !== 1;
-  const stops = looping ? loopPhases : idle ? idlePhases : phases;
+  const sourceVisible = idle ? !graph && !designing && observation === 'source' : compare && clipIndex !== 1;
+  const double = sourceVisible || graph || split || designing;
+  const viewBox = zoom ? `${zoom.x} ${zoom.y} ${268/zoom.scale} ${268/zoom.scale}` : '0 0 268 268';
+  const tiles = split && <MotionBreakdown duration={duration} rig={rig} values={controls} lang={lang} channel={channel} mix={mix} frame={sampledFrame}
+    choose={chooseTrack} />;
+  const returning = !!extension && frame > extension.duration;
+  const stops = extension ? [...extension.stops, ...(duration > extension.duration ? [{start:extension.duration, name:{zh:'回程',en:'Return'}}] : [])] : looping ? loopPhases : idle ? idlePhases : phases;
   const phase = [...stops].reverse().find(p => frame >= p.start);
   const prevFrame = [...activeKeys].reverse().find(k => k.frame < sampledFrame - .01)?.frame ?? 0;
   const nextFrame = activeKeys.find(k => k.frame > sampledFrame + .01)?.frame ?? duration;
   return <div className="layout study-layout">
     <aside className="sidebar study-sidebar">
       <h1>{l('动作研究', 'Motion study')}</h1>
-      <p className="hint">Notion AI · {l('右上符号复刻', 'Upper-right symbol')}</p>
+      <p className="hint">Notion AI · {idle ? l('表情研究','Expression studies') : l('右上符号复刻', 'Upper-right symbol')}</p>
       <div className="clip-choices">
         {choices.map((c, i) => <button className="choice" key={c.id} aria-pressed={clipIndex === i} onClick={() => chooseClip(i)}>
-          <span>{c.name[lang]}<small>{time(c.duration)} ↻</small></span>
+          <span>{c.id === 'idle' ? l('表情研究','Expressions') : c.name[lang]}<small>{c.id === 'idle' ? l('3 个片段','3 clips') : `${time(c.duration)} ↻`}</small></span>
         </button>)}
       </div>
       {idle ? <>
+        <div className="performances">{(['idle','glance','shake'] as const).map(id => <button key={id} aria-pressed={performanceID === id} onClick={() => choosePerformance(id)}>
+          {id === 'idle' ? l('待机','Idle') : studies[id].name[lang]}</button>)}</div>
         <div className="tabs">
           <button aria-pressed={stepped} onClick={() => switchPreview(true)}>{l('原片节奏', 'Source timing')}</button>
           <button aria-pressed={!stepped} onClick={() => switchPreview(false)}>{l('连续预览', 'Continuous')}</button>
         </div>
-        {shaping ? <ShapePanel {...shapeProps} lang={lang} setLinked={setAlign} playing={playing} /> : <>
+        {(shaping || designing) && <p className="edit-hint">{l('同一预览版本的三个表演共享造型和眨眼设计。','Shape and blink are shared across all three clips in this take.')}</p>}
+        {designing ? <BlinkPanel {...blinkProps} linked={align} setLinked={setAlign} manual={manual} setManual={setManual}
+          pick={id => shapeProps.select(id,0)} checkpoint={checkpoint} update={blinkDesign => editRig({ ...rig, blinkDesign })} /> : shaping ? <ShapePanel {...shapeProps} lang={lang} setLinked={setAlign} playing={playing} /> : <>
         <section>
           <div className="row"><h2>{l('动作控制', 'Motion controls')}</h2><small>{frameLabel(editingFrame)}</small></div>
-          {channelIDs.map(id => {
-            const { name, min, max, step, unit } = channels[id];
+          {ids.map(id => {
+            const { name, min, max, step, unit } = limits(id,!!extension);
             return <div key={id} className="rig-control" data-active={id === channel} onPointerDown={() => chooseTrack(id)}>
               {slider(name[lang], controls[id], min, max, step, v => setValue(id, v), `${controls[id].toFixed(step === 1 ? 0 : 1)}${unit}`)}
             </div>;
@@ -392,7 +507,7 @@ export function ReferenceWorkspace() {
               <option value="fall">{l('加速回落', 'Fall')}</option><option value="hold">{l('保持', 'Hold')}</option>
             </select>
           </div>
-          <p className="edit-hint">{graph ? (stepped ? l('暂停时可拖网格看中间帧。播放时仍按原片节奏，每 5 帧取样。', 'Scrub in-betweens while paused. Playback holds each exposure for 5 frames.') : l('拖圆点调节出入速度，拖网格预览。修改只影响这一段。', 'Drag handles to retime this segment. Scrub the grid to preview.')) : looping ? l('倾斜先回正，抬落稍后收住。首尾数值联动，编辑不影响原片节奏。', 'Tilt leads the return. Start and end values are linked. Edits leave source timing intact.') : l('抬落与倾斜控制整张脸。压眉改变眉弓，眨眼负值让眼睛微微睁大。', 'Lift and tilt move the face. Brow bends both arches. Negative blink opens the eyes wider.')}</p>
+          <p className="edit-hint">{graph ? (stepped ? l('暂停时可拖网格看中间帧。播放时仍按原片节奏，每 5 帧取样。', 'Scrub in-betweens while paused. Playback holds each exposure for 5 frames.') : l('拖圆点调节出入速度，拖网格预览。修改只影响这一段。', 'Drag handles to retime this segment. Scrub the grid to preview.')) : extension ? l('转向负值朝左，压眉负值挑眉。俯仰改变鼻梁透视。','Negative turn looks left. Negative brow lifts the arch. Pitch changes perspective.') : looping ? l('倾斜先回正，抬落稍后收住。首尾数值联动，编辑不影响原片节奏。', 'Tilt leads the return. Start and end values are linked. Edits leave source timing intact.') : l('抬落与倾斜控制整张脸。压眉改变眉弓，眨眼负值让眼睛微微睁大。', 'Lift and tilt move the face. Brow bends both arches. Negative blink opens the eyes wider.')}</p>
         </section>
         </>}
       </> : <>
@@ -430,36 +545,45 @@ export function ReferenceWorkspace() {
 
       </section>}
       </>}
-      {!shaping && <section>
+      {!shaping && !designing && <section>
         <div className="row"><h2>{l('关键帧', 'Keyframes')}</h2>{!idle && <label><input type="checkbox" checked={onion} onChange={() => setOnion(!onion)} />{l('洋葱皮', 'Onion skin')}</label>}</div>
         <p className="edit-hint">{idle && stepped ? l('每 5 帧一个原片姿态。拖动菱形调整时间。', 'One exposure per 5 frames. Drag diamonds to retime.') : l('修改自动记到当前轨道。拖动菱形调整时间。', 'Edits key the selected path. Drag diamonds to retime.')}</p>
         <div className="actions"><button className="primary" onClick={toggle}>{playing ? <Pause /> : <Play />}{playing ? l('暂停', 'Pause') : l('播放', 'Play')}</button><button onClick={addOrDeleteKey} disabled={playing || inBetween || (!!exact && (editingFrame === 0 || editingFrame === duration))}>{exact ? l('删除帧', 'Delete key') : l('添加帧', 'Add key')}</button></div>
       </section>}
       <footer className="study-footer">
-        <div className="row"><span>{saved ? l('已保存在本机', 'Saved locally') : l('未保存', 'Not saved')}</span><div className="row"><Icon label={l('保存项目 JSON', 'Save project JSON')} onClick={download}><Download /></Icon><Icon label={l('重置本动画', 'Reset this animation')} onClick={reset}><RotateCcw /></Icon></div></div>
+        <div className="row"><span>{saved ? l('已保存在本机', 'Saved locally') : l('未保存', 'Not saved')}</span><div className="row"><Icon label={l('保存项目 JSON', 'Save project JSON')} onClick={download}><Download /></Icon>{!designing && !shaping && <Icon label={idle ? l('重置当前表演轨道','Reset clip tracks') : l('重置本动画', 'Reset this animation')} onClick={reset}><RotateCcw /></Icon>}</div></div>
         <div className="row"><a href={`?study=line&lang=${lang}`}>{l('单线练习', 'Line practice')} ↗</a><label className="file-label">{l('导入项目', 'Import project')}<input type="file" accept="application/json,.json" onChange={e => { loadFile(e.target.files?.[0]); e.target.value = ''; }} /></label></div>
       </footer>
     </aside>
-    <main className={`study-main ${sourceVisible || graph ? 'has-reference' : ''} ${sourceVisible && overlay ? 'overlay-reference' : ''}`}>
+    <main className={`study-main ${double ? 'has-reference' : ''} ${idle ? 'idle-main' : ''} ${extension ? 'extension-main' : ''} ${designing ? 'design-main' : ''} ${sourceVisible && overlay ? 'overlay-reference' : ''}`}>
       <header className="meta row">
         {idle ? <div className="idle-tools" role="group" aria-label={l('编辑工具','Edit tools')}>
-          {(['motion','shape','curve'] as const).map((id,i) => <button key={id} aria-pressed={tool===id} onClick={() => chooseTool(id)}>
-            {[l('动作','Motion'),l('造型','Shape'),l('曲线','Curve')][i]}</button>)}
+          {(['motion','shape','blink','curve'] as const).map((id,i) => <button key={id} aria-pressed={tool===id} onClick={() => chooseTool(id)}>
+            {[l('表演','Clip'),l('造型','Shape'),l('眨眼设计','Blink'),l('曲线','Curve')][i]}</button>)}
         </div> : <span className="status">{name[lang]} · 60 FPS</span>}
-        <div className="row study-options">{!graph && <label><input type="checkbox" checked={sourceVisible} disabled={clipIndex === 1} onChange={() => setCompare(!compare)} />{l('原片对照', 'Reference')}</label>}{sourceVisible && <label><input type="checkbox" checked={overlay} onChange={() => setOverlay(!overlay)} />{l('叠加', 'Overlay')}</label>}<Icon label={l('撤销', 'Undo')} disabled={!undo.length} onClick={() => restore()}><Undo2 /></Icon><Icon label={l('重做', 'Redo')} disabled={!redo.length} onClick={() => restore(true)}><Redo2 /></Icon></div>
+        <div className="row study-options">
+          {designing ? <label><input type="checkbox" checked={context} onChange={() => { setContext(!context); setDetail(null); }} />{l('带入当前表情','In context')}</label> : idle ?
+            <select aria-label={l('观察方式','View')} value={graph && !split ? 'single' : observation} onChange={e => chooseObservation(e.target.value as typeof observation)}>
+              <option value="split">{l('动作拆解','Breakdown')}</option>
+              {!graph && <option value="source">{l('原片对照','Reference')}</option>}
+              <option value="single">{graph ? l('仅曲线','Curve only') : l('最终预览','Result')}</option>
+            </select> : <label><input type="checkbox" checked={sourceVisible} disabled={clipIndex === 1} onChange={() => setCompare(!compare)} />{l('原片对照', 'Reference')}</label>}{sourceVisible && <label><input type="checkbox" checked={overlay} onChange={() => setOverlay(!overlay)} />{l('叠加', 'Overlay')}</label>}<Icon label={l('撤销', 'Undo')} disabled={!undo.length} onClick={() => restore()}><Undo2 /></Icon><Icon label={l('重做', 'Redo')} disabled={!redo.length} onClick={() => restore(true)}><Redo2 /></Icon></div>
       </header>
       <div className="comparison-canvases">
-        {graph && <IdleCurveEditor lang={lang} channel={channel} keys={motion} index={curveIndex}
+        {designing && <div className="auto-blink"><span className="canvas-label">{l('自动造型','Generated')}</span>
+          <MiniFace disc rig={{ ...rig, blinkDesign: auto }} values={preview} viewBox={viewBox} /></div>}
+        {!graph && tiles}
+        {graph && <div className={split ? 'graph-with-split' : 'graph-only'}><IdleCurveEditor lang={lang} channel={channel} keys={motion} index={curveIndex}
           frame={sampledFrame} playing={playing} checkpoint={checkpoint} change={editCurve}
-          seek={f => { seek(f); setFocusFrame(outgoing.frame); }} select={i => seek(motion[i].frame)} />}
-        {sourceVisible && <div className="reference-pane"><span className="canvas-label">{l('原片 · 24fps', 'Reference · 24fps')}</span><div className="reference-window">{idle ? <div style={zoom ? { transformOrigin: '0 0', transform: `scale(${zoom.scale}) translate(${-zoom.x/268*100}%,${-zoom.y/268*100}%)` } : undefined}><IdleReference frame={frame} lang={lang} /></div> : <video ref={video} muted loop playsInline preload="auto" src={sourceURL} onLoadedData={e => { e.currentTarget.currentTime = playing ? frame / PREVIEW_FPS : stillTime(frame); }} />}</div></div>}
-        <div className="vector-pane"><span className="canvas-label">{inBetween ? l('矢量 · 帧间预览', 'Vector · in-between') : looping ? l('矢量 · 待机循环', 'Vector · idle loop') : idle && stepped ? l('矢量 · 原片节奏', 'Vector · source timing') : l('矢量复刻 · 60fps', 'Vector study · 60fps')}{playing && fps !== '—' && <small>{l('实测', 'live')} {fps}</small>}</span>
-          {shaping && !playing && <div className="shape-zoom speeds">{[1,2,4].map(z => <button key={z} aria-label={`${l('造型放大','Zoom')} ${z}×`} aria-pressed={(zoom?.scale ?? 1) === z} onClick={() => magnify(z)}>{z}×</button>)}</div>}
-          <svg ref={svg} className="artboard study-artboard" data-preview-frame={frame} data-clip={idle ? 'idle' : clip.id} data-sample={sampledFrame} viewBox={zoom ? `${zoom.x} ${zoom.y} ${268/zoom.scale} ${268/zoom.scale}` : "0 0 268 268"} aria-label={l('矢量动画画布', 'Vector animation canvas')} onPointerDown={down} onPointerMove={move} onLostPointerCapture={() => { drag.current = null; }}>
+          seek={f => { seek(f); setFocusFrame(outgoing.frame); }} select={i => seek(motion[i].frame)} />{tiles}</div>}
+        {sourceVisible && <div className="reference-pane"><span className="canvas-label">{returning ? l('原片结束 · 保持末姿','End of reference · held') : l('原片 · 24fps', 'Reference · 24fps')}</span><div className="reference-window">{idle ? <div style={zoom ? { transformOrigin: '0 0', transform: `scale(${zoom.scale}) translate(${-zoom.x/268*100}%,${-zoom.y/268*100}%)` } : undefined}><IdleReference key={performanceID} frame={frame} lang={lang} lower={!!extension} duration={extension?.duration} start={extension?.start} /></div> : <video ref={video} muted loop playsInline preload="auto" src={sourceURL} onLoadedData={e => { e.currentTarget.currentTime = playing ? frame / PREVIEW_FPS : stillTime(frame); }} />}</div></div>}
+        <div className="vector-pane"><span className="canvas-label">{designing ? (amount === 0 ? l('基础造型','Base shape') : manual ? l('修形结果','Corrected') : l('修形已隐藏','Corrections hidden')) : returning ? l('设计回程','Authored return') : filtered ? l('部分合成','Partial mix') : split ? l('完整合成','Full mix') : inBetween ? l('矢量 · 帧间预览', 'Vector · in-between') : extension ? extension.name[lang] : looping ? l('矢量 · 待机循环', 'Vector · idle loop') : idle && stepped ? l('矢量 · 原片节奏', 'Vector · source timing') : l('矢量复刻 · 60fps', 'Vector study · 60fps')}{playing && fps !== '—' && <small>{l('实测', 'live')} {fps}</small>}</span>
+          {(shaping || designing) && !playing && !demo && <div className="shape-zoom speeds">{[1,2,4].map(z => <button key={z} aria-label={`${l('造型放大','Zoom')} ${z}×`} aria-pressed={(zoom?.scale ?? 1) === z} onClick={() => magnify(z)}>{z}×</button>)}</div>}
+          <svg ref={svg} className="artboard study-artboard" data-preview-frame={frame} data-clip={idle ? performanceID : clip.id} data-sample={sampledFrame} viewBox={viewBox} aria-label={l('矢量动画画布', 'Vector animation canvas')} onPointerDown={down} onPointerMove={move} onLostPointerCapture={() => { drag.current = null; }}>
             <circle className="study-disc" cx="132" cy="132" r="122" />
             {idle ? drawings.map(s => <path key={s.id} data-render-track={s.id} d={s.d} transform={s.transform}
               className={s.stroke ? 'idle-stroke' : 'vector-shape'} strokeWidth={s.stroke} />) : clip.tracks.filter(t => !hidden.includes(t.id)).map(t => { const p = sampleTrack(t, frame); return <path key={t.id} data-render-track={t.id} className="vector-shape" d={shapePath(t,p)} opacity={p.opacity} transform={transform(p)} />; })}
-            {shaping && !playing && <ShapeGuides {...shapeProps} scale={zoom?.scale ?? 1} />}
+            {(shaping || (designing && !demo && (manual || amount === 0))) && !playing && <ShapeGuides {...shapeProps} scale={zoom?.scale ?? 1} />}
             {!idle && guides && !playing && <g className="vector-guides" transform={transform(pose)}>
               {onion && [keyBefore,keyAfter].map((k,i) => <path key={i} className="ghosts" strokeWidth="1.2" d={centerPath(k.pose.points, track.kind === 'fill')} />)}
               <path className="center-guide" d={centerPath(pose.points, track.kind === 'fill')} />
@@ -473,24 +597,27 @@ export function ReferenceWorkspace() {
           </svg>
         </div>
       </div>
+      {designing ? <BlinkAxis {...blinkProps} rig={{ ...rig, blinkDesign: renderedDesign }} back={() => chooseTool('motion')} toggle={toggleDemo} /> : <>
       {clipIndex !== 1 ? <nav className="phase-strip" aria-label={l('动作阶段', 'Animation phases')}>{stops.map(p => <button key={p.start} aria-pressed={p===phase} onClick={()=>seek(p.start)}>{p.name[lang]}<small>{(p.start/PREVIEW_FPS).toFixed(2)}s</small></button>)}</nav> : <p className="loop-note">{l('以关键姿态组织卷线，另用 36 帧舒展回接。独立编辑，不改变主片段。', 'Key pose coil study with a 36-frame return. Edits independently of the main clip.')}</p>}
       <div className="study-transport row">
         <div className="row"><Icon label={l('上一关键帧', 'Previous keyframe')} onClick={()=>seek(prevFrame)}><StepBack /></Icon><Icon label={playing?l('暂停时间轴','Pause timeline'):l('播放时间轴','Play timeline')} onClick={toggle}>{playing?<Pause />:<Play />}</Icon><Icon label={l('下一关键帧','Next keyframe')} onClick={()=>seek(nextFrame)}><StepForward /></Icon><output>{frameLabel(frame)} <span>/ {duration}f</span></output><span className="seconds">{time(frame)}</span></div>
+        {idle && tool === 'motion' && <button className="copy-position" title={l('复制帧、轨道和独显状态。造型和动画修改请用项目 JSON 传递。','Copy frame, track and mix. Send the project JSON separately for edits.')} onClick={copyPosition}>{linkStatus || l('复制定位','Copy position')}</button>}
         <div className="speeds">{[.25,.5,1,2].map(rate=><button key={rate} aria-pressed={rate===speed} onClick={()=>{clock.current*=speed/rate;setSpeed(rate);}}>{rate}×</button>)}</div>
       </div>
-      <div className="multi-timeline">
-        <span className="timeline-title">{l('轨道', 'Tracks')}</span>
+      <div className={`multi-timeline ${idle ? 'mix-timeline' : ''}`}>
+        <span className="timeline-title">{idle ? filtered ? <button onClick={() => setMix(fullMix)}>{l('恢复全部','Clear mix')} ↺</button> : l('独显 / 禁用','Solo / Mute') : l('轨道', 'Tracks')}</span>
         <div className="time-ruler" onPointerDown={e=>keyPointer(e)} onPointerMove={scrub} onLostPointerCapture={()=>{keyDrag.current=null;}}>
           {Array.from({length:Math.floor(duration/PREVIEW_FPS)+1},(_,i)=><span key={i} style={{left:`${i*PREVIEW_FPS/duration*100}%`}}>{i}s</span>)}
           <div className="time-needle" style={{left:`${frame/duration*100}%`}} />
         </div>
-        {rows.map(t=><React.Fragment key={t.id}><button className="timeline-name" aria-pressed={t.id===activeId} onClick={()=>chooseTrack(t.id)}>{t.name[lang]}</button><div className="key-row" data-track={t.id} data-selected={t.id===activeId} onPointerDown={e=>keyPointer(e,t.id)} onPointerMove={scrub} onLostPointerCapture={()=>{keyDrag.current=null;}}>
+        {rows.map(t=><React.Fragment key={t.id}><div className="track-controls" data-included={!idle || audible(mix,t.id as Channel)}><button className="timeline-name" aria-pressed={t.id===activeId} onClick={()=>chooseTrack(t.id)}>{t.name[lang]}</button>{idle && <MixButtons id={t.id as Channel} lang={lang} mix={mix} update={setMix} />}</div><div className="key-row" data-track={t.id} data-selected={t.id===activeId} onPointerDown={e=>keyPointer(e,t.id)} onPointerMove={scrub} onLostPointerCapture={()=>{keyDrag.current=null;}}>
           {graph && t.id === channel && <div className="curve-span" style={{left:`${outgoing.frame/duration*100}%`, width:`${(motion[curveIndex+1].frame-outgoing.frame)/duration*100}%`}} />}
           {t.keys.map((key,i)=><button key={i} type="button" className="key-diamond" data-frame={key.frame} aria-label={`${t.name[lang]} ${frameLabel(key.frame)}`} aria-pressed={key.frame===editingFrame && t.id===activeId} title={`${t.name[lang]} · ${frameLabel(key.frame)}`} style={{left:`${key.frame/duration*100}%`}} onClick={e=>{if(!e.detail){chooseTrack(t.id);seek(key.frame);}}} />)}
           <div className="time-needle" style={{left:`${frame/duration*100}%`}} />
         </div></React.Fragment>)}
       </div>
-      <div className="study-credit row"><span>BUCK / Notion AI · {l('临摹研究，非原创发布素材', 'Reconstruction study · original by BUCK')}</span><span>{looping ? l('待机循环 · 120f 回到起始姿态', 'Idle loop · 120f returns to rest') : idle ? l('0–119f 片段重播 · 120f 接展开', 'Replay 0–119f · Unfold begins at 120f') : guides?l('拖动锚点或手柄编辑','Drag anchors or handles'):l('空格播放 · ← → 逐帧','Space to play · ← → step')}</span></div>
+      </>}
+      <div className="study-credit row"><span>BUCK / Notion AI · {l('临摹研究，非原创发布素材', 'Reconstruction study · original by BUCK')}</span><span>{designing ? l('形态轴 · 不写入时间关键帧','Pose axis · no timeline keys') : extension ? (duration > extension.duration ? l('左下符号 · 130f 后为设计回程','Lower left · authored return after 130f') : l('左下符号 · 原片对照研究','Lower left · reference study')) : looping ? l('待机循环 · 120f 回到起始姿态', 'Idle loop · 120f returns to rest') : idle ? l('0–119f 片段重播 · 120f 接展开', 'Replay 0–119f · Unfold begins at 120f') : guides?l('拖动锚点或手柄编辑','Drag anchors or handles'):l('空格播放 · ← → 逐帧','Space to play · ← → step')}</span></div>
     </main>
   </div>;
 }

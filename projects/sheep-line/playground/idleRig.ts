@@ -1,3 +1,5 @@
+import { turnPose } from './expressionRig';
+import { drawEye, eyes, validBlink, type BlinkDesign } from './blink';
 import { drawPart, isShape, type Shape, type Node } from './idleShape';
 import { isTiming, timingAt, type Timing } from './idleTiming';
 import { bounded } from './animation';
@@ -6,15 +8,21 @@ import { bounded } from './animation';
 // frames. The 120f handoff is inspectable, not an invented return to neutral.
 export const idleStudy = { id: 'idle', name: { zh: '待机研究', en: 'Idle study' }, duration: 120 };
 export const exposureLength = 5;
-export const exposure = (frame: number) => Math.floor(bounded(frame, 0, idleStudy.duration) / exposureLength) * exposureLength;
-export const channels = {
+export const exposure = (frame: number, duration = idleStudy.duration) => Math.floor(bounded(frame, 0, duration) / exposureLength) * exposureLength;
+const baseChannels = {
   lift: { name: { zh: '抬落', en: 'Lift' }, min: -18, max: 18, step: .1, unit: '' },
   tilt: { name: { zh: '倾斜', en: 'Tilt' }, min: -15, max: 15, step: .1, unit: '°' },
   press: { name: { zh: '压眉', en: 'Brow' }, min: 0, max: 120, step: 1, unit: '%' },
   blink: { name: { zh: '眨眼', en: 'Blink' }, min: -15, max: 100, step: 1, unit: '%' },
 };
+export const channels = { ...baseChannels, pitch: { name: { zh: '俯仰', en: 'Pitch' }, min: -30, max: 100, step: 1, unit: '%' }, look: { name: { zh: '转向', en: 'Turn' }, min: -100, max: 100, step: 1, unit: '%' } };
 export type Channel = keyof typeof channels;
-export const channelIDs = Object.keys(channels) as Channel[];
+export const channelIDs = Object.keys(baseChannels) as (keyof typeof baseChannels)[];
+export const expressionIDs = Object.keys(channels) as Channel[];
+export function limits(id: Channel, expression: boolean) {
+  if (expression && id === 'press') return { ...channels.press, min: -100, max: 100 };
+  return expression && id === 'lift' ? { ...channels.lift, min: -40, max: 40 } : channels[id];
+}
 // Skew the same quintic in opposite directions: the face straightens just
 // before it finishes dropping. Both velocity and acceleration vanish at rest.
 function returnCurve(t: number, bias: number) {
@@ -31,7 +39,7 @@ export const eases = {
   hold: () => 0,
 };
 export type MotionKey = { frame: number; value: number; ease: keyof typeof eases; curve?: Timing };
-export type IdleRig = Record<Channel, MotionKey[]> & { shape?: Shape };
+export type IdleRig = Record<keyof typeof baseChannels, MotionKey[]> & { look?: MotionKey[]; pitch?: MotionKey[]; shape?: Shape; blinkDesign?: BlinkDesign };
 const key = (frame: number, value: number, ease: MotionKey['ease'] = 'smooth'): MotionKey => ({ frame, value, ease });
 export const initialRig: IdleRig = {
   lift: [key(0, 0), key(60, 0), key(70, -2.55, 'spring'), key(80, 5.6, 'settle'), key(100, 7.5, 'fall'), key(120, -2.45)],
@@ -69,34 +77,20 @@ export function motionValue(keys: MotionKey[], frame: number) {
   return a.value + t * (b.value - a.value);
 }
 export function sampleRig(rig: IdleRig, frame: number) {
-  return { lift: motionValue(rig.lift, frame), tilt: motionValue(rig.tilt, frame),
+  return { ...(rig.look ? {look:motionValue(rig.look,frame),pitch:motionValue(rig.pitch!,frame)} : {}), lift: motionValue(rig.lift, frame), tilt: motionValue(rig.tilt, frame),
     press: motionValue(rig.press, frame), blink: motionValue(rig.blink, frame) };
 }
 
-// In the local eye axis the lid is a bowed capsule. Closure increases the
-// span, lowers the lid and bends its two edges together, retaining ink weight.
-function eyelid(blink: number): Node[] {
-  const closed = Math.max(0, blink), stretch = Math.max(0, -blink);
-  const h = 10.4 * (1 + stretch) - 4.2 * closed;
-  const w = 10.4 + 2.1 * closed, k = .552285;
-  const edge = -1.05 * closed, center = .35 * closed;
-  // Horizontal tangents at both midpoints avoid a pinched seam as the eye shuts.
-  const top = center - h, bottom = center + h;
-  const upper = k * w + 3.6 * closed, lower = k * w + .45 * closed;
-  const side = k * h + .6 * closed;
-  return [
-    { at: [-w, edge], incoming: [-w, edge+side], outgoing: [-w, edge-side] },
-    { at: [0, top], incoming: [-upper, top], outgoing: [upper, top] },
-    { at: [w, edge], incoming: [w, edge-side], outgoing: [w, edge+side] },
-    { at: [0, bottom], incoming: [lower, bottom], outgoing: [-lower, bottom] },
-  ];
-}
-
-export function idleDrawing({ lift, tilt, press, blink }: ReturnType<typeof sampleRig>, shape?: Shape) {
-  const p = press / 100, lid = blink / 100;
+export function idleDrawing({ lift, tilt, press, blink, look, pitch }: ReturnType<typeof sampleRig>, shape?: Shape, design?: BlinkDesign) {
+  const p = press / 100;
   // Both arches bend between their attachments. The nose bridge and its
   // flat-cut terminal travel as a single rigid stroke under the head transform.
   const head = `translate(${.14 * tilt} ${-lift}) rotate(${tilt} 135 125)`;
+  if (look !== undefined) {
+    const pose = turnPose(look,press,pitch ?? 0);
+    return [drawPart('brow',pose.brow,head,shape,9.65), drawPart('main',pose.nose,head,shape,9.65),
+      drawPart('tip',pose.tip,head,shape), ...eyes.map((id,i) => drawEye(id,blink,tilt,head,shape,design,pose.eyes[i],pose.angle))];
+  }
   const brow: Node[] = [
     { at: [83.8, 84.3], outgoing: [96, 67.3+6*p] },
     { at: [135, 81.9], incoming: [122-3.5*p, 60.7+11.5*p] },
@@ -110,15 +104,11 @@ export function idleDrawing({ lift, tilt, press, blink }: ReturnType<typeof samp
     { at: [90, 186.2] }, { at: [135.6, 191.5] }, { at: [134.3, 204.1] },
     { at: [89, 199.3], outgoing: [82.5, 198.2] }, { at: [86.1, 190.4] },
   ];
-  const eye = eyelid(lid);
-  const drop = 3.85 * Math.max(0, lid) + 25 * Math.min(0, lid) - tilt * .08;
-  const gaze = `translate(${-tilt * .41 - .45 * Math.max(0, lid)} ${drop})`;
   return [
     drawPart('brow', brow, head, shape, 9.65),
     drawPart('main', nose, head, shape, 9.65),
     drawPart('tip', tip, head, shape),
-    ...[false, true].map(right => drawPart(right ? 'eye-right' : 'eye-left', eye,
-      `${head} ${gaze} translate(${right ? '158.5 113.8' : '112 106.5'}) rotate(8.9)`, shape)),
+    ...eyes.map(id => drawEye(id, blink, tilt, head, shape, design)),
   ];
 }
 
@@ -136,13 +126,15 @@ export const loopPhases = [
   { start: idleStudy.duration, name: { zh: '归位', en: 'Rest pose' } },
 ];
 
-export function isIdleRig(input: unknown, loop = false): input is IdleRig {
+export function isIdleRig(input: unknown, loop = false, duration = idleStudy.duration, expression = false): input is IdleRig {
   if (!input || typeof input !== 'object') return false;
-  if ('shape' in input && !isShape(input.shape)) return false;
-  return channelIDs.every(id => {
+  if ('blinkDesign' in input && input.blinkDesign !== undefined && !validBlink(input.blinkDesign)) return false;
+  if ('shape' in input && input.shape !== undefined && !isShape(input.shape)) return false;
+  if (!expression && ('look' in input || 'pitch' in input)) return false;
+  return (expression ? expressionIDs : channelIDs).every(id => {
     const keys = (input as IdleRig)[id];
-    const { min, max } = channels[id];
-    return Array.isArray(keys) && keys[0]?.frame === 0 && keys.at(-1)?.frame === idleStudy.duration &&
+    const { min, max } = limits(id,expression);
+    return Array.isArray(keys) && keys[0]?.frame === 0 && keys.at(-1)?.frame === duration &&
       (!loop || keys[0].value === keys.at(-1)?.value) &&
       keys.every((k, i) => k && Number.isInteger(k.frame) && (!i || k.frame > keys[i - 1].frame) &&
         Number.isFinite(k.value) && k.value >= min && k.value <= max &&

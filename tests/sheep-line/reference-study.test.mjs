@@ -9,6 +9,12 @@ const { sampleTrack, shapePath, writePose, makeLoop, cycle } = await server.ssrL
 const { isStudyDocument } = await server.ssrLoadModule('/projects/sheep-line/playground/projectDocument.ts');
 const { idleDrawing, sampleRig, exposure, initialRig, makeIdleLoop, channelIDs } = await server.ssrLoadModule('/projects/sheep-line/playground/idleRig.ts');
 const { stillTime } = await server.ssrLoadModule('/projects/sheep-line/playground/referenceStudy.ts');
+const { reshape } = await server.ssrLoadModule('/projects/sheep-line/playground/idleShape.ts');
+const { timingAt } = await server.ssrLoadModule('/projects/sheep-line/playground/idleTiming.ts');
+const { newBlink, writeTarget, correction } = await server.ssrLoadModule('/projects/sheep-line/playground/blink.ts');
+const { fullMix, toggleMix, compose, neutral } = await server.ssrLoadModule('/projects/sheep-line/playground/idleMix.ts');
+const { readPosition, reviewLink } = await server.ssrLoadModule('/projects/sheep-line/playground/reviewLink.ts');
+const { studies } = await server.ssrLoadModule('/projects/sheep-line/playground/performances.ts');
 
 const document = { version: 2, clips: [full, loop] };
 const scalars = pose => [...pose.points.flatMap(p => [p.x, p.y, p.inX, p.inY, p.outX, p.outY, p.width]), ...['opacity', 'thickness', 'x', 'y', 'rotation', 'flatEnd'].map(k => pose[k])];
@@ -215,9 +221,6 @@ test('tilt leads lift back to rest; the last frames slow down without reversing'
   }
 });
 
-const { reshape } = await server.ssrLoadModule('/projects/sheep-line/playground/idleShape.ts');
-const { timingAt } = await server.ssrLoadModule('/projects/sheep-line/playground/idleTiming.ts');
-
 test('idle corrections travel with the rig without baking the current pose or altering its timing', () => {
   const loop = makeIdleLoop(initialRig);
   const part = (id, frame, shape) => idleDrawing(sampleRig(loop, frame), shape).find(d => d.id === id);
@@ -263,4 +266,96 @@ test('cubic timing solves for time, affects only the selected interval, and vali
     key.curve = invalid;
     assert.ok(!isStudyDocument({ ...document, idleLoop: loop }));
   }
+});
+
+test('blink corrections belong to one eye and one closure interval, not to the playback time', () => {
+  const id = 'eye-left', open = newBlink();
+  const eye = (blink, design, shape) => idleDrawing({ ...neutral, blink }, shape, design)[3];
+  for (const n of [-7, 0, 25, 50, 75, 100]) assert.deepEqual(eye(n, open), eye(n));
+  const offsets = reshape({}, eye(100), 0, 'at', [4,2], false)[id];
+  const closed = writeTarget(open, id, 100, undefined, offsets);
+  assert.deepEqual(eye(0, closed), eye(0));
+  assert.deepEqual(correction(closed, id, 50)[0].at, [2,1]);
+  assert.deepEqual(correction(closed, id, 100)[0].at, [4,2]);
+  assert.equal(correction(closed, 'eye-right', 100), undefined);
+  const wide = reshape({}, eye(0), 2, 'at', [20.8,0], false);
+  assert.deepEqual(correction(closed, id, 100, wide)[0].at, [8,2]);
+  const mid = writeTarget(open, id, 50, undefined, offsets);
+  assert.deepEqual(eye(100, mid), eye(100));
+  assert.deepEqual(eye(-7, mid), eye(-7));
+  assert.deepEqual(writeTarget(mid, id, 50), open);
+  assert.equal(writeTarget(open, id, 0, undefined, offsets), open);
+  assert.deepEqual(open.targets[id], []);
+});
+
+test('solo groups and mute affect only the composed result, including the turn and pitch channels', () => {
+  const values = sampleRig(studies.glance.source, 45), original = structuredClone(values);
+  let mix = toggleMix(fullMix, 'look', 'solo');
+  mix = toggleMix(mix, 'pitch', 'solo');
+  assert.deepEqual(compose(values, mix), { ...neutral, look: values.look, pitch: values.pitch });
+  mix = toggleMix(mix, 'look', 'mute');
+  assert.deepEqual(mix, { solo: ['pitch'], mute: ['look'] });
+  assert.deepEqual(compose(values, mix), { ...neutral, look: 0, pitch: values.pitch });
+  assert.deepEqual(compose(values, fullMix), original);
+  assert.deepEqual(fullMix, { solo: [], mute: [] });
+});
+
+test('glance and shake keep the sampled source and give the continuous take a closed seam', () => {
+  for (const [id, study] of Object.entries(studies)) {
+    const { source, loop, duration, loopDuration } = study;
+    assert.ok(isStudyDocument({ ...document, performances: { [id]: { source, loop } } }));
+    const start = sampleRig(loop, 0);
+    assert.deepEqual(start, sampleRig(loop, loopDuration));
+    for (let f=0; f<=loopDuration; f+=.25) {
+      const values = sampleRig(loop, f);
+      if (f<=duration) assert.deepEqual(values, sampleRig(source, f));
+      for (const p of idleDrawing(values)) assert.doesNotMatch(p.d+p.transform, /NaN|Infinity|undefined/);
+    }
+    for (const f of [.001, loopDuration-.001]) {
+      for (const [key,v] of Object.entries(sampleRig(loop,f))) assert.ok(Math.abs(v-start[key]) < .00001);
+    }
+  }
+  assert.equal(stillTime(studies.shake.start), 88.5/24);
+  assert.equal(sampleRig(studies.glance.source, 130).look, -100);
+  assert.equal(sampleRig(studies.shake.loop, 25).look, 100);
+  assert.ok(sampleRig(studies.shake.loop, 30).look < 0);
+});
+
+test('brow changes never steer the nose tip or move the eyes during a turn', () => {
+  const controls = sampleRig(studies.shake.loop, 20);
+  const parts = press => idleDrawing({ ...controls, press });
+  for (const v of [-100, 100]) {
+    assert.notEqual(parts(v)[0].d, parts(0)[0].d);
+    assert.deepEqual(parts(v).slice(2), parts(0).slice(2));
+  }
+});
+
+test('imports reject invalid shape keys, blink rules, wrong clip duration and broken expression loops', () => {
+  const design = newBlink();
+  const id = 'eye-left';
+  const offsets = reshape({}, idleDrawing(neutral)[3], 1, 'outgoing', [1,2], true)[id];
+  const blinkDesign = writeTarget(design, id, 90, undefined, offsets);
+  const project = { ...document, idle: { ...initialRig, blinkDesign }, performances: { glance: { loop: studies.glance.loop } } };
+  assert.ok(isStudyDocument(JSON.parse(JSON.stringify(project))));
+  for (const change of [d => d.rules.drop = NaN, d => d.reference[id][0] = 0, d => d.targets[id][0].amount = 0,
+    d => d.targets[id][0].offsets.pop(), d => d.targets[id].push(d.targets[id][0])]) {
+    const next = structuredClone(project);
+    change(next.idle.blinkDesign);
+    assert.equal(isStudyDocument(next), false);
+  }
+  for (const change of [r => r.look.pop(), r => r.look[0].value = 1, r => delete r.pitch, r => r.shape = {}, r => r.pitch[1].value = 125]) {
+    const next = structuredClone(project);
+    change(next.performances.glance.loop);
+    assert.equal(isStudyDocument(next), false);
+  }
+  assert.equal(isStudyDocument({ ...project, performances: { shake: project.performances.glance } }), false);
+});
+test('review links restore a position and mix, not stale tracks from other studies', () => {
+  const mix = { solo: ['look','pitch'], mute: ['blink'] };
+  const href = reviewLink('https://example.test/?study=idle&clip=glance', 67, 'look', mix, 'split');
+  const params = new URL(href).searchParams;
+  assert.deepEqual(readPosition(params, ['look','pitch','blink'], 170, false), { frame: 67, channel: 'look', mix });
+  assert.deepEqual(readPosition(params, channelIDs, 120, true), { frame: 65, channel: 'blink', mix: { solo: [], mute: ['blink'] } });
+  params.set('frame','999');
+  assert.equal(readPosition(params, channelIDs, 120, false).frame, 120);
 });
