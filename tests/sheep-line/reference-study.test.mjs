@@ -15,6 +15,7 @@ const { newBlink, writeTarget, correction } = await server.ssrLoadModule('/proje
 const { fullMix, toggleMix, compose, neutral } = await server.ssrLoadModule('/projects/sheep-line/playground/idleMix.ts');
 const { readPosition, reviewLink } = await server.ssrLoadModule('/projects/sheep-line/playground/reviewLink.ts');
 const { studies } = await server.ssrLoadModule('/projects/sheep-line/playground/performances.ts');
+const { blendValues, sampleFlowTransition, flowDrawingValues, sampleStateLoop } = await server.ssrLoadModule('/projects/sheep-line/playground/stateFlow.ts');
 
 const document = { version: 2, clips: [full, loop] };
 const scalars = pose => [...pose.points.flatMap(p => [p.x, p.y, p.inX, p.inY, p.outX, p.outY, p.width]), ...['opacity', 'thickness', 'x', 'y', 'rotation', 'flatEnd'].map(k => pose[k])];
@@ -375,4 +376,54 @@ test('PSR controls preserve identity by default, compose as transforms and valid
   assert.ok(!isStudyDocument({ ...document, idle:broken }));
   const loop=makeIdleLoop(rig);assert.equal(sampleRig(loop,0).x,sampleRig(loop,120).x);
   assert.equal(sampleRig(loop,0).scale,sampleRig(loop,120).scale);
+});
+
+
+test('state transitions blend into the destination loop without interrupting its phase', () => {
+  const start = sampleRig(makeIdleLoop(initialRig), 0), target = studies.glance.loop;
+  const immediate = sampleFlowTransition(start, target, 0, 30, 'smooth');
+  const landed = sampleFlowTransition(start, target, 30, 30, 'smooth');
+  for (const [key,value] of Object.entries(start)) assert.equal(immediate[key], value);
+  assert.equal(immediate.look, 0); assert.equal(immediate.pitch, 0);
+  assert.deepEqual(landed, sampleStateLoop(target, 30));
+  const middle = sampleFlowTransition(start, target, 15, 30, 'smooth');
+  assert.deepEqual(middle, blendValues(start, sampleStateLoop(target, 15), .5));
+  assert.notDeepEqual(middle, start);
+  assert.equal(sampleFlowTransition(start,target,15,30,'linear').look, sampleStateLoop(target,15).look * .5);
+});
+
+test('state previews keep the nose on one continuous expression-geometry branch', () => {
+  const idle = sampleRig(makeIdleLoop(initialRig), 12);
+  const normalized = flowDrawingValues(idle);
+  assert.equal(normalized.look, 0);
+  assert.equal(normalized.pitch, 0);
+  const baseDrawing = idleDrawing(normalized).find(part => part.id === 'main');
+  const target = studies.glance.loop;
+  const lastBlend = flowDrawingValues(sampleFlowTransition(normalized, target, 30, 30, 'smooth'));
+  const handoff = flowDrawingValues(sampleStateLoop(target, 30));
+  const a = idleDrawing(lastBlend).find(part => part.id === 'main');
+  const b = idleDrawing(handoff).find(part => part.id === 'main');
+  assert.equal(a.d, b.d, 'transition completion must equal the sampled target loop pose');
+  assert.equal(a.transform, b.transform);
+  const legacyIdleDrawing = idleDrawing(idle).find(part => part.id === 'main');
+  assert.equal(baseDrawing?.d, legacyIdleDrawing?.d, 'entering state preview must not snap the idle nose');
+});
+
+test('both state loops wrap and keep sampling after transition completion', () => {
+  const idleLoop = makeIdleLoop(initialRig), glanceLoop = studies.glance.loop;
+  assert.deepEqual(sampleStateLoop(idleLoop, 120), sampleRig(idleLoop, 0));
+  assert.deepEqual(sampleStateLoop(glanceLoop, 170), sampleRig(glanceLoop, 0));
+  assert.deepEqual(sampleStateLoop(glanceLoop, 205), sampleRig(glanceLoop, 35));
+  assert.notDeepEqual(sampleStateLoop(glanceLoop, 145), sampleStateLoop(glanceLoop, 146));
+});
+
+test('idle state rendering preserves the authored geometry throughout the blink and return', () => {
+  const rig = makeIdleLoop(initialRig);
+  for (let frame = 0; frame <= 120; frame += .25) {
+    const values = sampleRig(rig, frame), normal = idleDrawing(values), state = idleDrawing(flowDrawingValues(values));
+    for (let i = 0; i < normal.length; i++) {
+      assert.equal(state[i].d, normal[i].d, `idle geometry changed at ${frame}f (${normal[i].id})`);
+      assert.equal(state[i].transform, normal[i].transform, `idle transform changed at ${frame}f (${normal[i].id})`);
+    }
+  }
 });

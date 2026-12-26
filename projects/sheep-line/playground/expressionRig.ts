@@ -33,27 +33,50 @@ export function turnPose(look: number, press: number, pitch: number) {
     const lead = turn < 0 ? 16*turn**2*(1+turn)**2 : 0;
     const x = px - lead*(id === 'arch' ? [10,9,8,7] : [3,5,7,10])[i];
     const y = py - lead*(id === 'arch' ? [3,3,3,2] : [-4,-2,3,6])[i];
-    // A pressed brow can stay flat while the face starts to turn underneath.
+    // A pressed brow can stay flat while the face turns underneath. At a
+    // neutral turn, however, retain the idle rig's authored bridge: pressing
+    // changes only its two upper handles, never pulls the bridge endpoints.
     const lowered: XY = [flat[0]+(x-rest[id][i][0])*.62, flat[1]+(y-rest[id][i][1])*.16];
     // Negative brow values lift the first arch and relax the second one.
     // The brow never drags the tip or moves the eyes.
     const raised = id === 'arch' ? [-12,-22,-13,2] : [4,27,32,-3];
-    return mix([x,y+raised[i]*arch],lowered,squash);
+    const neutralOffsets: Record<'arch' | 'bridge', XY[]> = {
+      arch: [[0,0],[0,6],[-3.5,11.5],[0,0]],
+      bridge: [[0,0],[-2.6,5],[-6.8,7.4],[0,0]],
+    };
+    const offsets = neutralOffsets[id];
+    const neutralPressed: XY = [x+offsets[i][0]*squash, y+offsets[i][1]*squash];
+    const turned = mix([x,y+raised[i]*arch],lowered,squash);
+    // Join the authored idle controls at neutral, then gradually let the
+    // turned/flattened pose take over as look or pitch leaves that pose.
+    return mix(neutralPressed, turned, Math.max(Math.abs(turn),Math.abs(nod)));
   };
   const brow: Node[] = [{ at: point('arch',0,[62,91]), outgoing: point('arch',1,[79,95]) },
     { at: point('arch',3,[121,98]), incoming: point('arch',2,[102,98]) }];
   const [x,y] = point('bridge',3,[121,98]);
   const [rx,ry] = yaw(left.root,rest.root,right.root);
   const bx = rx + (21 + turn*turn*11)*nod + 21*nod*(1-nod) + 10*turn*turn*(1-turn*turn), by = ry+6*nod;
-  const along = (t: number): XY => [x+t*(bx-x), y+t*(by-y)];
+  // Preserve the authored neutral bridge bulge instead of replacing its two
+  // hand-shaped Bézier handles with points on a straight endpoint chord.
+  const along = (t: number): XY => {
+    const base: XY | undefined = t === 1/3 ? [121.9,129.5] : t === 2/3 ? [106.7,163.1] : undefined;
+    const chord: XY = [138+t*(89.7-138), 100+t*(193.9-100)];
+    const bulge = base ? [base[0]-chord[0], base[1]-chord[1]] : [0,0];
+    const keep = 1-Math.min(1,Math.abs(turn));
+    return [x+t*(bx-x)+bulge[0]*keep, y+t*(by-y)+bulge[1]*keep];
+  };
   const nose: Node[] = [{ at: point('bridge',0,[177,95]), outgoing: point('bridge',1,[161,98]) },
     { at: [x,y], incoming: point('bridge',2,[141,99]), outgoing: along(1/3) }, { at: [bx,by], incoming: along(2/3) }];
   // Rotate the flat terminal rigidly so it never gets shorter at a reversal.
   const angle = (sweep(left.tipAngle,rest.tipAngle,right.tipAngle)-28*nod + 13*nod*(1-nod))*Math.PI/180;
   const dx = Math.cos(angle), dy = Math.sin(angle);
   const local = (u: number, v: number): XY => [bx + dx*u - dy*v, by + dy*u + dx*v];
-  const tip: Node[] = [{at: local(1,-6.5)}, {at: local(46,-6.3)}, {at: local(46,6.3)},
-    {at: local(0,5.4), outgoing: local(-7,4.5)}, {at: local(-3.5,-3.4)}];
+  const neutralTip: XY[] = [[90,186.2],[135.6,191.5],[134.3,204.1],[89,199.3],[86.1,190.4]];
+  const turnedTip: XY[] = [local(1,-6.5),local(46,-6.3),local(46,6.3),local(0,5.4),local(-3.5,-3.4)];
+  const turnAmount = Math.max(Math.abs(turn), Math.abs(nod));
+  const points = neutralTip.map((p,i) => mix(p,turnedTip[i],turnAmount));
+  const tip: Node[] = points.map(at => ({ at }));
+  tip[3].outgoing = mix([82.5,198.2],local(-7,4.5),turnAmount);
   const eyes = rest.eyes.map((p,i) => {
     const [ex,ey] = yaw(left.eyes[i],p,right.eyes[i]);
     return [ex - nod*17*(1-turn*turn*.6) + 12*nod*(1-nod), ey + nod*(i ? -5 : 0)] as XY;
