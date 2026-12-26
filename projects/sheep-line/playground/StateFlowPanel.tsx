@@ -10,7 +10,7 @@ type Props = {
 };
 const labels: Record<FlowState,string> = { idle:'待机', glance:'侧目' };
 const directionLabels: Record<FlowDirection,string> = { 'idle-to-glance':'待机 → 侧目', 'glance-to-idle':'侧目 → 待机' };
-export function StateFlowPanel(p: Props) {
+function StateFlowPanelView(p: Props) {
   const next = p.active === 'idle' ? 'glance' : 'idle';
   const selectedIsRunning = p.transitioning && p.direction === (p.active === 'idle' ? 'idle-to-glance' : 'glance-to-idle');
   return <section className="state-flow-panel" aria-label="状态机与过渡设计">
@@ -57,3 +57,10 @@ export function StateFlowPanel(p: Props) {
     <p className="flow-note">{p.transitioning?`${labels[p.active]} → ${labels[p.target!]} · 过渡动效进行中`: `当前停留：${labels[p.active]}循环 · 可从任意相位触发过渡`}</p>
   </section>;
 }
+
+
+export const StateFlowPanel = React.memo(StateFlowPanelView, (a, b) =>
+  a.active === b.active && a.transitioning === b.transitioning && a.target === b.target &&
+  a.direction === b.direction && a.progress === b.progress && a.duration === b.duration &&
+  a.ease === b.ease && a.strength === b.strength && a.playing === b.playing && a.clip === b.clip
+);

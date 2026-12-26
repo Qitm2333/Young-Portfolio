@@ -128,7 +128,11 @@ export function ReferenceWorkspace() {
         const elapsed = milliseconds * PREVIEW_FPS / 1000 * speed;
         if (flowTransition && elapsed < flowTransition.duration) {
           setFlowValues(sampleAuthoredFlowTransition(flowTransition.from, flowRig(flowTransition.to), transitionClip(flowTransition.direction), elapsed, flowTransition.duration, flowTransition.ease, flowTransition.targetPhase, flowStrength));
-          setFlowProgress(elapsed / flowTransition.duration);
+          const progress = elapsed / flowTransition.duration;
+          setFlowProgress(previous => {
+            const visible = Math.min(1, Math.round(progress * 20) / 20);
+            return visible === previous ? previous : visible;
+          });
         } else {
           const state = flowTransition?.to ?? flowActive;
           const phase = flowTransition ? flowTransition.targetPhase + elapsed : flowPhaseOffset + elapsed;
@@ -136,7 +140,6 @@ export function ReferenceWorkspace() {
           setFlowProgress(flowTransition ? 1 : 0);
           if (flowTransition) { setFlowActive(state); setFlowPhaseOffset(phase); setFlowTransition(null); }
         }
-        setFrame(elapsed);
         return;
       }
       if (playing) {
