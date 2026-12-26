@@ -9,13 +9,14 @@ import { studies, type Study } from './performances';
 import { BlinkAxis, BlinkPanel } from './BlinkDesigner';
 import { correction, newBlink, writeTarget, type Eye as EyeID } from './blink';
 import { MixButtons, MotionBreakdown, MiniFace } from './MotionBreakdown';
+import { PerformanceGuides } from './PerformanceGuides';
 import { audible, compose, fullMix, neutral } from './idleMix';
 import { IdleCurveEditor } from './IdleCurveEditor';
 import { ShapeGuides, ShapePanel } from './IdleShapeEditor';
 import type { Part, Shape } from './idleShape';
 import type { Timing } from './idleTiming';
 import { IdleReference } from './IdleReference';
-import { channelIDs, channels, expressionIDs, limits, exposure, exposureLength, idleDrawing, idlePhases, idleStudy, initialRig, loopPhases, makeIdleLoop, sampleRig, type Channel, type IdleRig, type MotionKey } from './idleRig';
+import { channelIDs, channels, expressionIDs, transformIDs, workspaceIDs, channelDefault, limits, exposure, exposureLength, idleDrawing, idlePhases, idleStudy, initialRig, loopPhases, makeIdleLoop, sampleRig, type Channel, type IdleRig, type MotionKey } from './idleRig';
 
 const zh = new URLSearchParams(location.search).get('lang') !== 'en';
 const lang = zh ? 'zh' : 'en';
@@ -71,7 +72,7 @@ export function ReferenceWorkspace() {
   const choices = [...document.clips, idleStudy];
   const name = choices[clipIndex].name;
   const duration = extension ? (stepped ? extension.duration : extension.loopDuration) : choices[clipIndex].duration;
-  const ids = extension ? expressionIDs : channelIDs;
+  const ids = extension ? workspaceIDs : [...channelIDs, ...transformIDs];
   const [position] = useState(() => readPosition(new URLSearchParams(idle ? location.search : ''), ids, duration, stepped));
   const [channel, setChannel] = useState<Channel>(position.channel);
   const [mix, setMix] = useState(position.mix);
@@ -126,13 +127,13 @@ export function ReferenceWorkspace() {
     else { demoClock.current = Math.acos(1-amount/50)*850/Math.PI; setDemo(true); }
   }
   const clip = document.clips[idle ? 0 : clipIndex];
-  const rows = idle ? ids.map(id => ({ id, name: channels[id].name, keys: rig[id] })) : clip.tracks;
+  const rows = idle ? ids.map(id => ({ id, name: channels[id].name, keys: rig[id] ?? channelDefault(id,duration) })) : clip.tracks;
   const activeId = idle ? channel : trackId;
   // Inspect the source's in-betweens without changing its playback exposures.
   const sampledFrame = idle && stepped && (!graph || playing) ? exposure(frame,duration) : frame;
   const inBetween = graph && stepped && !playing && frame !== exposure(frame,duration);
   const controls = sampleRig(rig, sampledFrame);
-  const motion = rig[channel] ?? rig.blink;
+  const motion = rig[channel] ?? channelDefault(channel,duration);
   const preview = designing ? { ...(context ? controls : neutral), blink: amount } : compose(controls,mix);
   const renderedDesign = designing ? (manual ? design : auto) : rig.blinkDesign;
   const drawings = idle ? idleDrawing(preview, rig.shape, renderedDesign) : [];
@@ -307,7 +308,7 @@ export function ReferenceWorkspace() {
   }
   function setValue(id: Channel, value: number) {
     setFocusFrame(null); setChannel(id); setFrame(editingFrame);
-    const keys = rig[id], existing = keys.find(k => k.frame === editingFrame);
+    const keys = rig[id] ?? channelDefault(id,duration), existing = keys.find(k => k.frame === editingFrame);
     const next: MotionKey = { ...existing, frame: editingFrame, value, ease: existing?.ease ?? 'smooth' };
     const updated = [...keys.filter(k => k !== existing), next].sort((a, b) => a.frame - b.frame);
     if (looping && (editingFrame === 0 || editingFrame === duration)) {
@@ -452,9 +453,11 @@ export function ReferenceWorkspace() {
     if (hit && id) { chooseTrack(id); keyDrag.current = { id, frame: +hit.dataset.frame!, moved: false }; seek(+hit.dataset.frame!); }
     else scrub(event);
   };
-  function slider(label: string, value: number, min: number, max: number, step: number, apply: (v: number) => void, output?: string) {
-    return <label className="slider">{label}<input aria-label={label} type="range" min={min} max={max} step={step} value={value} disabled={playing || inBetween}
-      onPointerDown={checkpoint} onKeyDown={e => { if (e.key.startsWith('Arrow') && !e.repeat) checkpoint(); }} onChange={e => apply(e.target.valueAsNumber)} /><output>{output ?? value.toFixed(0)}</output></label>;
+  function slider(label: string, value: number, min: number, max: number, step: number, apply: (v: number) => void, output?: string, precise = false) {
+    return <label className={`slider ${precise ? 'precise-slider' : ''}`}>{label}<input aria-label={label} type="range" min={min} max={max} step={step} value={value} disabled={playing || inBetween}
+      onPointerDown={checkpoint} onKeyDown={e => { if (e.key.startsWith('Arrow') && !e.repeat) checkpoint(); }} onChange={e => apply(e.target.valueAsNumber)} />
+      {precise ? <input aria-label={`${label}关键帧值`} type="number" min={min} max={max} step={step} value={Number(value.toFixed(step < 1 ? 2 : 0))} disabled={playing || inBetween}
+        onFocus={checkpoint} onChange={e=>{ const n=e.target.valueAsNumber; if(Number.isFinite(n)) apply(bounded(n,min,max)); }} /> : <output>{output ?? value.toFixed(0)}</output>}</label>;
   }
   const sourceVisible = idle ? !graph && !designing && observation === 'source' : compare && clipIndex !== 1;
   const double = sourceVisible || graph || split || designing;
@@ -487,13 +490,22 @@ export function ReferenceWorkspace() {
           pick={id => shapeProps.select(id,0)} checkpoint={checkpoint} update={blinkDesign => editRig({ ...rig, blinkDesign })} /> : shaping ? <ShapePanel {...shapeProps} lang={lang} setLinked={setAlign} playing={playing} /> : <>
         <section>
           <div className="row"><h2>{l('动作控制', 'Motion controls')}</h2><small>{frameLabel(editingFrame)}</small></div>
-          {ids.map(id => {
+          {ids.filter(id => !transformIDs.includes(id as never)).map(id => {
             const { name, min, max, step, unit } = limits(id,!!extension);
             return <div key={id} className="rig-control" data-active={id === channel} onPointerDown={() => chooseTrack(id)}>
-              {slider(name[lang], controls[id], min, max, step, v => setValue(id, v), `${controls[id].toFixed(step === 1 ? 0 : 1)}${unit}`)}
+              {slider(name[lang], controls[id], min, max, step, v => setValue(id, v), `${controls[id].toFixed(step === 1 ? 0 : 1)}${unit}`, idle)}
             </div>;
           })}
         </section>
+        <details className="transform-panel">
+          <summary>{l('对象变换 · PSR','Object transform · PSR')}</summary>
+          {transformIDs.map(id => {
+            const { name,min,max,step,unit } = limits(id,!!extension);
+            return <div key={id} className="rig-control" data-active={id===channel} onPointerDown={()=>chooseTrack(id)}>
+              {slider(name[lang],controls[id],min,max,step,v=>setValue(id,v),`${controls[id].toFixed(step < 1 ? 2 : 0)}${unit}`,true)}
+            </div>;
+          })}
+        </details>
         <section>
           <div className="row"><h2>{channels[channel].name[lang]}</h2><small>{frameLabel(outgoing.frame)} →</small></div>
           <div className="row ease-row"><label htmlFor="motion-ease">{l('出帧插值', 'Interpolation')}</label>
@@ -583,6 +595,7 @@ export function ReferenceWorkspace() {
             <circle className="study-disc" cx="132" cy="132" r="122" />
             {idle ? drawings.map(s => <path key={s.id} data-render-track={s.id} d={s.d} transform={s.transform}
               className={s.stroke ? 'idle-stroke' : 'vector-shape'} strokeWidth={s.stroke} />) : clip.tracks.filter(t => !hidden.includes(t.id)).map(t => { const p = sampleTrack(t, frame); return <path key={t.id} data-render-track={t.id} className="vector-shape" d={shapePath(t,p)} opacity={p.opacity} transform={transform(p)} />; })}
+            {idle && !playing && !designing && !shaping && <PerformanceGuides channel={channel} rig={rig} values={controls} frame={editingFrame} checkpoint={checkpoint} select={seek} change={v=>setValue(channel,v)} />}
             {(shaping || (designing && !demo && (manual || amount === 0))) && !playing && <ShapeGuides {...shapeProps} scale={zoom?.scale ?? 1} />}
             {!idle && guides && !playing && <g className="vector-guides" transform={transform(pose)}>
               {onion && [keyBefore,keyAfter].map((k,i) => <path key={i} className="ghosts" strokeWidth="1.2" d={centerPath(k.pose.points, track.kind === 'fill')} />)}

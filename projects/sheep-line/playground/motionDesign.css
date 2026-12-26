@@ -101,3 +101,18 @@
 .copy-position { color: #607658; font-size: 11px; white-space: nowrap; }
 .copy-position:hover { text-decoration: underline; }
 .idle-main .study-transport { flex-wrap: wrap; }
+.precise-slider { grid-template-columns: 40px minmax(0,1fr) 52px !important; }
+.precise-slider input[type=number] { width: 52px; border: 1px solid #d3d8d0; border-radius: 5px; background: #f8f9f7; padding: 3px; text-align: right; font-size: 11px; }
+.performance-guides { pointer-events: none; }
+.performance-guides .motion-path { fill:none; stroke:#829777; stroke-width:1; stroke-dasharray:2 2; opacity:.75; }
+.performance-guides .motion-key { fill:#8d9c82; stroke:white; stroke-width:.7; pointer-events:all; cursor:pointer; }
+.performance-guides .pose-ghost { opacity:.24; pointer-events:none; }
+.performance-guides .control-stem { stroke:#718a65; stroke-width:.7; stroke-dasharray:2 2; pointer-events:none; }
+.performance-guides .performance-handle { fill:#fff; stroke:#4d7040; stroke-width:1.5; cursor:grab; pointer-events:all; }
+.performance-guides .performance-handle:active { cursor:grabbing; }
+.performance-guides .performance-handle:focus-visible { stroke:#172a10; stroke-width:2.5; }
+.transform-panel { margin: 8px 0 10px; border-top: 1px solid #d4d9ce; border-bottom: 1px solid #d4d9ce; padding: 7px 0; }
+.transform-panel summary { cursor:pointer; color:#46573e; font-weight:600; font-size:11px; }
+.transform-panel .rig-control { margin-block:2px; }
+.performance-guides .axis-guide { fill:none; stroke:#8a9c80; stroke-width:.6; stroke-dasharray:2 3; pointer-events:none; }
+.performance-guides .control-stem-circle { fill:none; stroke:#718a65; stroke-width:.7; stroke-dasharray:2 2; pointer-events:none; }

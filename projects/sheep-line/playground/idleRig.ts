@@ -15,12 +15,24 @@ const baseChannels = {
   press: { name: { zh: '压眉', en: 'Brow' }, min: 0, max: 120, step: 1, unit: '%' },
   blink: { name: { zh: '眨眼', en: 'Blink' }, min: -15, max: 100, step: 1, unit: '%' },
 };
-export const channels = { ...baseChannels, pitch: { name: { zh: '俯仰', en: 'Pitch' }, min: -30, max: 100, step: 1, unit: '%' }, look: { name: { zh: '转向', en: 'Turn' }, min: -100, max: 100, step: 1, unit: '%' } };
+const transformChannels = {
+  x: { name: { zh: '整体 X', en: 'Object X' }, min: -60, max: 60, step: .5, unit: '' },
+  y: { name: { zh: '整体 Y', en: 'Object Y' }, min: -60, max: 60, step: .5, unit: '' },
+  rotation: { name: { zh: '整体旋转', en: 'Rotation' }, min: -180, max: 180, step: .1, unit: '°' },
+  scale: { name: { zh: '整体缩放', en: 'Scale' }, min: .25, max: 3, step: .01, unit: '×' },
+};
+export const channels = { ...baseChannels, ...transformChannels, pitch: { name: { zh: '俯仰', en: 'Pitch' }, min: -30, max: 100, step: 1, unit: '%' }, look: { name: { zh: '转向', en: 'Turn' }, min: -100, max: 100, step: 1, unit: '%' } };
 export type Channel = keyof typeof channels;
 export const channelIDs = Object.keys(baseChannels) as (keyof typeof baseChannels)[];
-export const expressionIDs = Object.keys(channels) as Channel[];
+export const transformIDs = Object.keys(transformChannels) as (keyof typeof transformChannels)[];
+export const expressionIDs = [...channelIDs, 'pitch', 'look'] as Channel[];
+export const workspaceIDs = [...expressionIDs, ...transformIDs] as Channel[];
+export function channelDefault(id: Channel, duration = idleStudy.duration): MotionKey[] {
+  const value = id === 'scale' ? 1 : 0;
+  return [{ frame: 0, value, ease: 'smooth' }, { frame: duration, value, ease: 'smooth' }];
+}
 export function limits(id: Channel, expression: boolean) {
-  if (expression && id === 'press') return { ...channels.press, min: -100, max: 100 };
+  if (id === 'press' && expression) return { ...channels.press, min: -100, max: 100 };
   return expression && id === 'lift' ? { ...channels.lift, min: -40, max: 40 } : channels[id];
 }
 // Skew the same quintic in opposite directions: the face straightens just
@@ -39,7 +51,7 @@ export const eases = {
   hold: () => 0,
 };
 export type MotionKey = { frame: number; value: number; ease: keyof typeof eases; curve?: Timing };
-export type IdleRig = Record<keyof typeof baseChannels, MotionKey[]> & { look?: MotionKey[]; pitch?: MotionKey[]; shape?: Shape; blinkDesign?: BlinkDesign };
+export type IdleRig = Record<keyof typeof baseChannels, MotionKey[]> & Partial<Record<keyof typeof transformChannels | 'look' | 'pitch', MotionKey[]>> & { shape?: Shape; blinkDesign?: BlinkDesign };
 const key = (frame: number, value: number, ease: MotionKey['ease'] = 'smooth'): MotionKey => ({ frame, value, ease });
 export const initialRig: IdleRig = {
   lift: [key(0, 0), key(60, 0), key(70, -2.55, 'spring'), key(80, 5.6, 'settle'), key(100, 7.5, 'fall'), key(120, -2.45)],
@@ -47,12 +59,14 @@ export const initialRig: IdleRig = {
   press: [key(0, 0), key(60, 0), key(70, 97, 'linear'), key(80, 40, 'settle'), key(120, 0)],
   // Negative closure is a slight anticipatory stretch, not a second blink.
   blink: [key(0, 0), key(60, 0), key(65, -7), key(70, -7), key(75, 100), key(80, 0), key(120, 0)],
+  x: channelDefault('x'), y: channelDefault('y'), rotation: channelDefault('rotation'), scale: channelDefault('scale'),
 };
 /** Keep the source handoff intact. Only redirect the last leg of each channel. */
 export function makeIdleLoop(source: IdleRig): IdleRig {
   const loop = structuredClone(source);
-  for (const id of channelIDs) {
+  for (const id of [...channelIDs, ...transformIDs]) {
     const keys = loop[id];
+    if (!keys) continue;
     const last = keys[keys.length - 1], departure = keys[keys.length - 2];
     if (last.value === keys[0].value && departure.value === last.value) continue;
     last.value = keys[0].value;
@@ -78,14 +92,16 @@ export function motionValue(keys: MotionKey[], frame: number) {
 }
 export function sampleRig(rig: IdleRig, frame: number) {
   return { ...(rig.look ? {look:motionValue(rig.look,frame),pitch:motionValue(rig.pitch!,frame)} : {}), lift: motionValue(rig.lift, frame), tilt: motionValue(rig.tilt, frame),
-    press: motionValue(rig.press, frame), blink: motionValue(rig.blink, frame) };
+    press: motionValue(rig.press, frame), blink: motionValue(rig.blink, frame), x:rig.x ? motionValue(rig.x,frame) : 0, y:rig.y ? motionValue(rig.y,frame) : 0,
+    rotation:rig.rotation ? motionValue(rig.rotation,frame) : 0, scale:rig.scale ? motionValue(rig.scale,frame) : 1 };
 }
 
-export function idleDrawing({ lift, tilt, press, blink, look, pitch }: ReturnType<typeof sampleRig>, shape?: Shape, design?: BlinkDesign) {
+export function idleDrawing({ lift, tilt, press, blink, look, pitch, x, y, rotation, scale }: ReturnType<typeof sampleRig>, shape?: Shape, design?: BlinkDesign) {
   const p = press / 100;
   // Both arches bend between their attachments. The nose bridge and its
   // flat-cut terminal travel as a single rigid stroke under the head transform.
-  const head = `translate(${.14 * tilt} ${-lift}) rotate(${tilt} 135 125)`;
+  const object = x || y || rotation || scale !== 1 ? `translate(${x} ${y}) translate(134 134) rotate(${rotation}) scale(${scale}) translate(-134 -134) ` : '';
+  const head = `${object}translate(${.14 * tilt} ${-lift}) rotate(${tilt} 135 125)`;
   if (look !== undefined) {
     const pose = turnPose(look,press,pitch ?? 0);
     return [drawPart('brow',pose.brow,head,shape,9.65), drawPart('main',pose.nose,head,shape,9.65),
@@ -139,5 +155,11 @@ export function isIdleRig(input: unknown, loop = false, duration = idleStudy.dur
       keys.every((k, i) => k && Number.isInteger(k.frame) && (!i || k.frame > keys[i - 1].frame) &&
         Number.isFinite(k.value) && k.value >= min && k.value <= max &&
         (k.curve === undefined || isTiming(k.curve)) && typeof k.ease === 'string' && Object.hasOwn(eases, k.ease));
+  }) && transformIDs.every(id => {
+    const keys = (input as IdleRig)[id];
+    if (keys === undefined) return true;
+    const { min,max } = limits(id,expression);
+    return Array.isArray(keys) && keys[0]?.frame === 0 && keys.at(-1)?.frame === duration && (!loop || keys[0].value === keys.at(-1)?.value) &&
+      keys.every((k,i)=>k && Number.isInteger(k.frame) && (!i || k.frame>keys[i-1].frame) && Number.isFinite(k.value) && k.value>=min && k.value<=max && (k.curve===undefined || isTiming(k.curve)) && typeof k.ease==='string' && Object.hasOwn(eases,k.ease));
   });
 }

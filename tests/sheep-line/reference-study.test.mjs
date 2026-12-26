@@ -359,3 +359,20 @@ test('review links restore a position and mix, not stale tracks from other studi
   params.set('frame','999');
   assert.equal(readPosition(params, channelIDs, 120, false).frame, 120);
 });
+
+test('PSR controls preserve identity by default, compose as transforms and validate sparse legacy data', () => {
+  const rig = { ...initialRig, x: [{frame:0,value:0,ease:'smooth'},{frame:120,value:24,ease:'smooth'}],
+    y: [{frame:0,value:0,ease:'smooth'},{frame:120,value:-12,ease:'smooth'}],
+    rotation: [{frame:0,value:0,ease:'smooth'},{frame:120,value:30,ease:'smooth'}],
+    scale: [{frame:0,value:1,ease:'smooth'},{frame:120,value:1.5,ease:'smooth'}] };
+  assert.equal(sampleRig(initialRig,45).scale,1);
+  assert.equal(sampleRig(initialRig,45).x,0);
+  const source=idleDrawing(sampleRig(initialRig,45)), transformed=idleDrawing(sampleRig(rig,120));
+  assert.deepEqual(source.map(p=>p.d),transformed.map(p=>p.d));
+  assert.ok(transformed.every(p=>p.transform.includes('translate(24 -12)')));
+  assert.ok(isStudyDocument({ ...document, idle:rig }));
+  const broken=structuredClone(rig);broken.scale[1].value=0;
+  assert.ok(!isStudyDocument({ ...document, idle:broken }));
+  const loop=makeIdleLoop(rig);assert.equal(sampleRig(loop,0).x,sampleRig(loop,120).x);
+  assert.equal(sampleRig(loop,0).scale,sampleRig(loop,120).scale);
+});
