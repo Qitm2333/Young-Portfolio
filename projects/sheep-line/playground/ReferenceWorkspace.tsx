@@ -59,6 +59,9 @@ export function ReferenceWorkspace() {
   const [flowEase, setFlowEase] = useState<FlowEase>('smooth');
   const [flowProgress, setFlowProgress] = useState(0);
   const [flowValues, setFlowValues] = useState(() => sampleRig(makeIdleLoop(initialRig), 0));
+  // React state is the rendered snapshot; this ref is the exact pose painted
+  // on the last animation tick, so a click during a loop starts from that pose.
+  const flowValuesRef = useRef(flowValues);
   const [observation, setObservation] = useState<'split' | 'source' | 'single'>(() => {
     const view = new URLSearchParams(location.search).get('view');
     return view === 'single' || view === 'source' || view === 'split' ? view : stepped ? 'source' : 'split';
@@ -127,7 +130,9 @@ export function ReferenceWorkspace() {
       if (playing && stateMode) {
         const elapsed = milliseconds * PREVIEW_FPS / 1000 * speed;
         if (flowTransition && elapsed < flowTransition.duration) {
-          setFlowValues(sampleAuthoredFlowTransition(flowTransition.from, flowRig(flowTransition.to), transitionClip(flowTransition.direction), elapsed, flowTransition.duration, flowTransition.ease, flowTransition.targetPhase, flowStrength));
+          const values = sampleAuthoredFlowTransition(flowTransition.from, flowRig(flowTransition.to), transitionClip(flowTransition.direction), elapsed, flowTransition.duration, flowTransition.ease, flowTransition.targetPhase, flowStrength);
+          flowValuesRef.current = values;
+          setFlowValues(values);
           const progress = elapsed / flowTransition.duration;
           setFlowProgress(previous => {
             const visible = Math.min(1, Math.round(progress * 20) / 20);
@@ -136,9 +141,20 @@ export function ReferenceWorkspace() {
         } else {
           const state = flowTransition?.to ?? flowActive;
           const phase = flowTransition ? flowTransition.targetPhase + elapsed : flowPhaseOffset + elapsed;
-          setFlowValues(sampleStateLoop(flowRig(state), phase));
+          const values = sampleStateLoop(flowRig(state), phase);
+          flowValuesRef.current = values;
+          setFlowValues(values);
           setFlowProgress(flowTransition ? 1 : 0);
-          if (flowTransition) { setFlowActive(state); setFlowPhaseOffset(phase); setFlowTransition(null); }
+          if (flowTransition) {
+            // `phase` already includes the transition's elapsed time. Start the
+            // destination loop clock from zero here; otherwise the next paint
+            // would add the same elapsed time a second time and skip forward
+            // by one transition duration (the visible handoff flash).
+            setFlowActive(state);
+            setFlowPhaseOffset(phase);
+            setFlowTransition(null);
+            clock.current = 0;
+          }
         }
         return;
       }
@@ -260,20 +276,21 @@ export function ReferenceWorkspace() {
   function enterStateFlow() {
     const next = !stateMode;
     setPlaying(false); setStateMode(next); setTool('motion'); setFlowTransition(null); setFlowActive('idle');
-    setFlowDirection('idle-to-glance'); setFlowPhaseOffset(0); setFlowValues(sampleRig(flowIdleRig, 0)); setFlowProgress(0); clock.current = 0; setFrame(0);
+    setFlowDirection('idle-to-glance'); setFlowPhaseOffset(0); flowValuesRef.current = sampleRig(flowIdleRig, 0); setFlowValues(flowValuesRef.current); setFlowProgress(0); clock.current = 0; setFrame(0);
   }
   function transitionState(target: FlowState) {
     if (flowTransition || target === flowActive) return;
     const direction: FlowDirection = flowActive === 'idle' ? 'idle-to-glance' : 'glance-to-idle';
     const targetRig = flowRig(target);
-    const targetPhase = findEntryPhase(flowValues, targetRig);
+    const from = flowValuesRef.current;
+    const targetPhase = findEntryPhase(from, targetRig);
     setFlowDirection(direction);
     setFlowPhaseOffset(targetPhase);
-    setFlowTransition({ from: flowValues, to: target, direction, targetPhase, duration: flowDuration, ease: flowEase });
+    setFlowTransition({ from, to: target, direction, targetPhase, duration: flowDuration, ease: flowEase });
     setFlowProgress(0); clock.current = 0; setFrame(0); setPlaying(true);
   }
   function resetStateFlow() {
-    setPlaying(false); setFlowActive('idle'); setFlowTransition(null); setFlowDirection('idle-to-glance'); setFlowPhaseOffset(0); setFlowValues(sampleRig(flowIdleRig, 0));
+    setPlaying(false); setFlowActive('idle'); setFlowTransition(null); setFlowDirection('idle-to-glance'); setFlowPhaseOffset(0); flowValuesRef.current = sampleRig(flowIdleRig, 0); setFlowValues(flowValuesRef.current);
     setFlowProgress(0); clock.current = 0; setFrame(0);
   }
   function chooseClip(index: number) {
