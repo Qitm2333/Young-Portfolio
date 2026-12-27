@@ -20,7 +20,7 @@ const right: Pose = {
   root: [137,203], eyes: [[116,111],[163,112]], tipAngle: -12, eyeAngle: 0,
 };
 const mix = (a: XY, b: XY, t: number): XY => [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t];
-export function turnPose(look: number, press: number, pitch: number) {
+export function turnPose(look: number, press: number, pitch: number, tilt = 0) {
   const turn = look/100, nod = pitch/100, squash = Math.max(0,press/100), arch = Math.max(0,-press/100);
   // One quadratic through all three poses. Switching between two straight
   // blends at zero would put a corner in the middle of a fast head shake.
@@ -30,7 +30,7 @@ export function turnPose(look: number, press: number, pitch: number) {
     const [px,py] = yaw(left[id][i],rest[id][i],right[id][i]);
     // As the face turns left the inner brow leads the outer corner. Ease
     // the lead away at both ends, including the passage through neutral.
-    const lead = turn < 0 ? 16*turn**2*(1+turn)**2 : 0;
+    const lead = turn < 0 ? 6*turn**2*(1+turn)**2 : 0;
     const x = px - lead*(id === 'arch' ? [10,9,8,7] : [3,5,7,10])[i];
     const y = py - lead*(id === 'arch' ? [3,3,3,2] : [-4,-2,3,6])[i];
     // A pressed brow can stay flat while the face turns underneath. At a
@@ -51,11 +51,23 @@ export function turnPose(look: number, press: number, pitch: number) {
     // turned/flattened pose take over as look or pitch leaves that pose.
     return mix(neutralPressed, turned, Math.max(Math.abs(turn),Math.abs(nod)));
   };
+  // Chin up + pressed brow makes the angled, almost ruler-straight frown.
+  // Keep this combination local so the idle arch and the bowed dip are unchanged.
+  const raisedChin = Math.min(1, Math.max(0, -nod / .3));
+  // Correct the steep rising silhouette in head space, leaving the ordinary
+  // tilt range (including the idle and shake loops) completely untouched.
+  const steep = Math.max(0,Math.min(1,(tilt-5)/5,pitch/5));
+  const stretch = steep;
+  const pinch = raisedChin * Math.min(1, squash);
   const brow: Node[] = [{ at: point('arch',0,[62,91]), outgoing: point('arch',1,[79,95]) },
     { at: point('arch',3,[121,98]), incoming: point('arch',2,[102,98]) }];
-  const [x,y] = point('bridge',3,[121,98]);
+  brow[0].at = mix(mix(brow[0].at,[69,65],pinch),[92,74],stretch);
+  brow[0].outgoing = mix(mix(brow[0].outgoing!,[86,71],pinch),[105,56],stretch);
+  brow[1].incoming = mix(mix(brow[1].incoming!,[102,76],pinch),[126,59],stretch);
+  brow[1].at = mix(mix(brow[1].at,[115,80],pinch),[138,73],stretch);
+  const [x,y] = mix(mix(point('bridge',3,[121,98]),[128,81],pinch),[144,81],stretch);
   const [rx,ry] = yaw(left.root,rest.root,right.root);
-  const bx = rx + (21 + turn*turn*11)*nod + 21*nod*(1-nod) + 10*turn*turn*(1-turn*turn), by = ry+6*nod;
+  const [bx,by] = mix([rx + 12.8*raisedChin + (21 + turn*turn*11)*nod + 21*nod*(1-nod), ry+6*nod+raisedChin],[104,192],stretch);
   // Preserve the authored neutral bridge bulge instead of replacing its two
   // hand-shaped Bézier handles with points on a straight endpoint chord.
   const along = (t: number): XY => {
@@ -67,19 +79,26 @@ export function turnPose(look: number, press: number, pitch: number) {
   };
   const nose: Node[] = [{ at: point('bridge',0,[177,95]), outgoing: point('bridge',1,[161,98]) },
     { at: [x,y], incoming: point('bridge',2,[141,99]), outgoing: along(1/3) }, { at: [bx,by], incoming: along(2/3) }];
+  nose[0].at = mix(mix(nose[0].at,[177,77],pinch),[195,74],stretch);
+  nose[0].outgoing = mix(mix(nose[0].outgoing!,[161,78],pinch),[181,45],stretch);
+  nose[1].incoming = mix(mix(nose[1].incoming!,[145,80],pinch),[156,60],stretch);
   // Rotate the flat terminal rigidly so it never gets shorter at a reversal.
-  const angle = (sweep(left.tipAngle,rest.tipAngle,right.tipAngle)-28*nod + 13*nod*(1-nod))*Math.PI/180;
+  const angle = (sweep(left.tipAngle,rest.tipAngle,right.tipAngle)+19*stretch-11.3*raisedChin-28*nod + 13*nod*(1-nod))*Math.PI/180;
   const dx = Math.cos(angle), dy = Math.sin(angle);
   const local = (u: number, v: number): XY => [bx + dx*u - dy*v, by + dy*u + dx*v];
   const neutralTip: XY[] = [[90,186.2],[135.6,191.5],[134.3,204.1],[89,199.3],[86.1,190.4]];
-  const turnedTip: XY[] = [local(1,-6.5),local(46,-6.3),local(46,6.3),local(0,5.4),local(-3.5,-3.4)];
-  const turnAmount = Math.max(Math.abs(turn), Math.abs(nod));
-  const points = neutralTip.map((p,i) => mix(p,turnedTip[i],turnAmount));
+  const extent=46-11*stretch;
+  const turnedTip: XY[] = [local(1,-6.5),local(extent,-6.3),local(extent,6.3),local(0,5.4),local(-3.5,-3.4)];
+  const turnAmount = Math.min(1, Math.max(Math.abs(turn), Math.abs(nod), raisedChin, stretch));
+  // Interpolate the terminal in bridge-local space. Blending world positions
+  // would apply the turn twice and separate the heel at intermediate angles.
+  const attach = ([x,y]: XY): XY => [x+(bx-rest.root[0]),y+(by-rest.root[1])];
+  const points = neutralTip.map((p,i) => mix(attach(p),turnedTip[i],turnAmount));
   const tip: Node[] = points.map(at => ({ at }));
-  tip[3].outgoing = mix([82.5,198.2],local(-7,4.5),turnAmount);
+  tip[3].outgoing = mix(attach([82.5,198.2]),local(-7,4.5),turnAmount);
   const eyes = rest.eyes.map((p,i) => {
     const [ex,ey] = yaw(left.eyes[i],p,right.eyes[i]);
-    return [ex - nod*17*(1-turn*turn*.6) + 12*nod*(1-nod), ey + nod*(i ? -5 : 0)] as XY;
+    return mix(mix([ex - nod*17*(1-turn*turn*.6) + 12*nod*(1-nod), ey + nod*(i ? -5 : 0)], i ? [141,114] : [94,111], raisedChin),i ? [168,112] : [120,105],stretch);
   });
-  return { brow, nose, tip, eyes, angle: sweep(left.eyeAngle,rest.eyeAngle,right.eyeAngle)-11*nod + 19*nod*(1-nod) };
+  return { brow, nose, tip, eyes, stretch, angle: 19*stretch + sweep(left.eyeAngle,rest.eyeAngle,right.eyeAngle)-11*nod + 19*nod*(1-nod) };
 }

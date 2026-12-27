@@ -1,8 +1,9 @@
+import { validRecipes, type Recipes } from './stateFlow';
 import { validPerformances, type Performances } from './performances';
 import { isIdleRig, type IdleRig } from './idleRig';
 import type { Clip, Pose } from './animation';
 
-export type StudyDocument = { version: 2; clips: Clip[]; idle?: IdleRig; idleLoop?: IdleRig; performances?: Performances };
+export type StudyDocument = { version: 2; clips: Clip[]; idle?: IdleRig; idleLoop?: IdleRig; performances?: Performances; transitions?: Recipes };
 export const STUDY_STORAGE_KEY = 'sheep-line:notion-study:authored-3';
 const pointCounts = { main: 10, brow: 4, 'eye-left': 4, 'eye-right': 4 };
 const trackIDs = Object.keys(pointCounts);
@@ -17,6 +18,7 @@ export function isStudyDocument(value: unknown): value is StudyDocument {
   if (!object(value) || value.version !== 2 || !Array.isArray(value.clips) || value.clips.length !== 2) return false;
   if (value.idle !== undefined && !isIdleRig(value.idle)) return false;
   if (value.idleLoop !== undefined && !isIdleRig(value.idleLoop, true)) return false;
+  if (value.transitions !== undefined && !validRecipes(value.transitions)) return false;
   if (value.performances !== undefined && !validPerformances(value.performances)) return false;
   return value.clips.every((clip, clipIndex) => {
     if (!object(clip) || clip.id !== ['notion-study', 'coil-loop'][clipIndex] || !name(clip.name) || !Number.isInteger(clip.duration) || (clip.duration as number) <= 0 || !Array.isArray(clip.tracks) || clip.tracks.length !== 4) return false;

@@ -1,4 +1,4 @@
-import type { Channel, sampleRig } from './idleRig';
+import { expressionIDs, type Channel, type sampleRig } from './idleRig';
 
 export type Values = ReturnType<typeof sampleRig>;
 export const neutral: Values = { lift: 0, tilt: 0, press: 0, blink: 0, x: 0, y: 0, rotation: 0, scale: 1 };
@@ -16,6 +16,8 @@ export function audible(mix: Mix, id: Channel) {
 }
 export function compose(values: Values, mix: Mix) {
   const result = { ...values };
-  for (const id of Object.keys(result) as Channel[]) if (!audible(mix,id)) result[id] = id === 'scale' ? 1 : 0;
+  // Solo/mute only applies to the expression channels that are actually exposed
+  // in this workspace. Hidden PSR tracks remain part of the authored motion.
+  for (const id of expressionIDs) if (id in values && !audible(mix,id)) result[id] = 0;
   return result;
 }

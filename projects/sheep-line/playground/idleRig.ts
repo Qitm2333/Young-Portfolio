@@ -51,7 +51,7 @@ export const eases = {
   hold: () => 0,
 };
 export type MotionKey = { frame: number; value: number; ease: keyof typeof eases; curve?: Timing };
-export type IdleRig = Record<keyof typeof baseChannels, MotionKey[]> & Partial<Record<keyof typeof transformChannels | 'look' | 'pitch', MotionKey[]>> & { shape?: Shape; blinkDesign?: BlinkDesign };
+export type IdleRig = Record<keyof typeof baseChannels, MotionKey[]> & Partial<Record<keyof typeof transformChannels | 'look' | 'pitch', MotionKey[]>> & { shape?: Shape; blinkDesign?: BlinkDesign; objectMotion?: boolean };
 const key = (frame: number, value: number, ease: MotionKey['ease'] = 'smooth'): MotionKey => ({ frame, value, ease });
 export const initialRig: IdleRig = {
   lift: [key(0, 0), key(60, 0), key(70, -2.55, 'spring'), key(80, 5.6, 'settle'), key(100, 7.5, 'fall'), key(120, -2.45)],
@@ -90,6 +90,12 @@ export function motionValue(keys: MotionKey[], frame: number) {
   const t = progress(a, (frame - a.frame) / (b.frame - a.frame));
   return a.value + t * (b.value - a.value);
 }
+// Preserve dormant PSR keys on disk. The old object layer is opt-in in the
+// expression workspace, separately for each take, before solo or state mixing.
+export function expressionRig(rig: IdleRig): IdleRig {
+  if (rig.objectMotion) return rig;
+  return {...rig,x:undefined,y:undefined,rotation:undefined,scale:undefined};
+}
 export function sampleRig(rig: IdleRig, frame: number) {
   return { ...(rig.look ? {look:motionValue(rig.look,frame),pitch:motionValue(rig.pitch!,frame)} : {}), lift: motionValue(rig.lift, frame), tilt: motionValue(rig.tilt, frame),
     press: motionValue(rig.press, frame), blink: motionValue(rig.blink, frame), x:rig.x ? motionValue(rig.x,frame) : 0, y:rig.y ? motionValue(rig.y,frame) : 0,
@@ -103,9 +109,9 @@ export function idleDrawing({ lift, tilt, press, blink, look, pitch, x, y, rotat
   const object = x || y || rotation || scale !== 1 ? `translate(${x} ${y}) translate(134 134) rotate(${rotation}) scale(${scale}) translate(-134 -134) ` : '';
   const head = `${object}translate(${.14 * tilt} ${-lift}) rotate(${tilt} 135 125)`;
   if (look !== undefined) {
-    const pose = turnPose(look,press,pitch ?? 0);
+    const pose = turnPose(look,press,pitch ?? 0,tilt);
     return [drawPart('brow',pose.brow,head,shape,9.65), drawPart('main',pose.nose,head,shape,9.65),
-      drawPart('tip',pose.tip,head,shape), ...eyes.map((id,i) => drawEye(id,blink,tilt,head,shape,design,pose.eyes[i],pose.angle))];
+      drawPart('tip',pose.tip,head,shape), ...eyes.map((id,i) => drawEye(id,blink,tilt,head,shape,design,pose.eyes[i],pose.angle,pose.stretch))];
   }
   const brow: Node[] = [
     { at: [83.8, 84.3], outgoing: [96, 67.3+6*p] },
@@ -144,6 +150,7 @@ export const loopPhases = [
 
 export function isIdleRig(input: unknown, loop = false, duration = idleStudy.duration, expression = false): input is IdleRig {
   if (!input || typeof input !== 'object') return false;
+  if ('objectMotion' in input && typeof input.objectMotion !== 'boolean') return false;
   if ('blinkDesign' in input && input.blinkDesign !== undefined && !validBlink(input.blinkDesign)) return false;
   if ('shape' in input && input.shape !== undefined && !isShape(input.shape)) return false;
   if (!expression && ('look' in input || 'pitch' in input)) return false;

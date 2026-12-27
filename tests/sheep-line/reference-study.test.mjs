@@ -7,7 +7,7 @@ after(() => server.close());
 const { authoredClip: full, authoredLoop: loop } = await server.ssrLoadModule('/projects/sheep-line/playground/authoredStudy.ts');
 const { sampleTrack, shapePath, writePose, makeLoop, cycle } = await server.ssrLoadModule('/projects/sheep-line/playground/animation.ts');
 const { isStudyDocument } = await server.ssrLoadModule('/projects/sheep-line/playground/projectDocument.ts');
-const { idleDrawing, sampleRig, exposure, initialRig, makeIdleLoop, channelIDs } = await server.ssrLoadModule('/projects/sheep-line/playground/idleRig.ts');
+const { expressionRig, idleDrawing, sampleRig, exposure, initialRig, makeIdleLoop, channelIDs } = await server.ssrLoadModule('/projects/sheep-line/playground/idleRig.ts');
 const { stillTime } = await server.ssrLoadModule('/projects/sheep-line/playground/referenceStudy.ts');
 const { reshape } = await server.ssrLoadModule('/projects/sheep-line/playground/idleShape.ts');
 const { timingAt } = await server.ssrLoadModule('/projects/sheep-line/playground/idleTiming.ts');
@@ -15,8 +15,9 @@ const { newBlink, writeTarget, correction } = await server.ssrLoadModule('/proje
 const { fullMix, toggleMix, compose, neutral } = await server.ssrLoadModule('/projects/sheep-line/playground/idleMix.ts');
 const { readPosition, reviewLink } = await server.ssrLoadModule('/projects/sheep-line/playground/reviewLink.ts');
 const { studies } = await server.ssrLoadModule('/projects/sheep-line/playground/performances.ts');
-const { blendValues, sampleFlowTransition, sampleAuthoredFlowTransition, sampleTransitionOffset, flowDrawingValues, sampleStateLoop, transitionClip, findEntryPhase } = await server.ssrLoadModule('/projects/sheep-line/playground/stateFlow.ts');
+const { tour, defaultRecipe, direction, styles, blendValues, sampleFlowTransition, sampleAuthoredFlowTransition, sampleTransitionOffset, flowDrawingValues, sampleStateLoop, transitionClip, findEntryPhase } = await server.ssrLoadModule('/projects/sheep-line/playground/stateFlow.ts');
 
+const { begin, advance, cursorInk, loopInk, edgeInk, period, landing, departure, clockAt, recipeFor } = await server.ssrLoadModule('/projects/sheep-line/playground/flowPlayer.ts');
 const document = { version: 2, clips: [full, loop] };
 const scalars = pose => [...pose.points.flatMap(p => [p.x, p.y, p.inX, p.inY, p.outX, p.outY, p.width]), ...['opacity', 'thickness', 'x', 'y', 'rotation', 'flatEnd'].map(k => pose[k])];
 
@@ -298,6 +299,12 @@ test('solo groups and mute affect only the composed result, including the turn a
   assert.deepEqual(mix, { solo: ['pitch'], mute: ['look'] });
   assert.deepEqual(compose(values, mix), { ...neutral, look: 0, pitch: values.pitch });
   assert.deepEqual(compose(values, fullMix), original);
+  const withHiddenYOffset = { ...values, y: 13.5, rotation: -8, scale: 1.08 };
+  const allVisibleExpressionChannels = { solo: ['lift','tilt','press','blink','pitch','look'], mute: [] };
+  assert.deepEqual(compose(withHiddenYOffset, allVisibleExpressionChannels), {
+    ...neutral, y: 13.5, rotation: -8, scale: 1.08,
+    lift: values.lift, tilt: values.tilt, press: values.press, blink: values.blink, pitch: values.pitch, look: values.look,
+  }, 'soloing all exposed expression channels must preserve hidden PSR motion');
   assert.deepEqual(fullMix, { solo: [], mute: [] });
 });
 
@@ -452,5 +459,164 @@ test('idle state rendering preserves the authored geometry throughout the blink 
       assert.equal(state[i].d, normal[i].d, `idle geometry changed at ${frame}f (${normal[i].id})`);
       assert.equal(state[i].transform, normal[i].transform, `idle transform changed at ${frame}f (${normal[i].id})`);
     }
+  }
+});
+
+const cast = { idle: makeIdleLoop(initialRig) };
+
+test('legacy shake Y is dormant, recoverable, and shared by normal, solo and state renders', () => {
+  const keys = [0, 25, 80].map((frame,i) => ({ frame, value:i===1?-18:0, ease:'smooth' }));
+  const loop = { ...studies.shake.loop, y:keys };
+  for (const enabled of [undefined,false,true]) {
+    const rig = {...loop,objectMotion:enabled};
+    const performances = { shake:{loop:rig} };
+    const values = sampleRig(expressionRig(rig),25);
+    assert.equal(values.y,enabled?-18:0);
+    assert.equal(rig.y[1].value,-18);
+    assert.deepEqual(compose(values,{ solo:['lift','tilt','press','blink','pitch','look'],mute:[] }),values);
+    assert.deepEqual(loopInk({...cast,performances},{state:'shake',phase:25}),idleDrawing(values));
+    assert.ok(isStudyDocument(JSON.parse(JSON.stringify({...document,performances}))));
+  }
+  assert.equal(isStudyDocument({...document,performances:{shake:{loop:{...loop,objectMotion:'false'}}}}),false);
+  const solo=compose(neutral,{solo:['blink'],mute:[]});
+  assert.equal(Object.hasOwn(solo,'look'),false,'do not change the idle geometry branch when soloing');
+});
+
+test('the terminal stays on the bridge through fast turns and partial pitch', () => {
+  for (const study of Object.values(studies)) for (let f=0; f<study.loopDuration; f+=.5) {
+    const [,main,tip]=idleDrawing(sampleRig(study.loop,f));
+    const [x,y]=main.nodes.at(-1).at;
+    const [a,b]=tip.nodes[0].at, [c,d]=tip.nodes[3].at;
+    assert.ok(Math.hypot((a+c)/2-x,(b+d)/2-y)<2, `detached heel at ${f}`);
+  }
+});
+
+test('every directed transition continues from an arbitrary trigger into the exact running destination', () => {
+  assert.equal(tour.length,6);
+  for (const state of tour) for (const to of tour) {
+    if (state===to) continue;
+    const source={state,phase:period(state)*.39+.125};
+    const c=begin(source,to,{}), duration=c.edge.recipe.duration;
+    assert.deepEqual(cursorInk(cast,c),loopInk(cast,source));
+    assert.deepEqual(edgeInk(cast,c.edge,duration),loopInk(cast,{state:to,phase:landing[to]}));
+    for (let f=.25;f<duration;f+=.5) {
+      const parts=edgeInk(cast,c.edge,f);
+      assert.equal(parts.length,new Set(parts.map(p=>p.id)).size);
+      for (const part of parts) {
+        assert.ok(part.d.startsWith('M'));
+        assert.doesNotMatch(part.d+part.transform,/NaN|Infinity|undefined/);
+      }
+    }
+    const landed=advance(c,duration+.375,false,{});
+    assert.equal(landed.edge,undefined);
+    assert.equal(landed.loop.phase,landing[to]+.375);
+    const tick=advance(landed,1,false,{});
+    assert.equal(tick.loop.phase,landing[to]+1.375);
+    assert.deepEqual(cursorInk(cast,tick),cursorInk(cast,advance(tick,period(to),false,{})));
+  }
+});
+
+test('shake settles intact, lifts with open eyes, then closes into the moving dip', () => {
+  const {edge}=begin({state:'shake',phase:departure.shake},'dip',{});
+  assert.equal(edge.recipe.style,'gesture');
+  assert.equal(defaultRecipe('shake','dip','scatter').style,'scatter');
+  assert.equal(defaultRecipe('glance','idle').style,'scatter');
+  const pose=f=>edgeInk(cast,edge,f);
+  const y=parts=>Number(parts[1].transform.match(/^translate\(\S+ (\S+?)\)/)[1]);
+  const eyeHeight=eye=>{
+    const ys=eye.nodes.map(n=>n.at[1]);
+    return Math.max(...ys)-Math.min(...ys);
+  };
+  for (let f=0;f<=edge.recipe.duration;f+=.5) {
+    const parts=pose(f);
+    assert.deepEqual(parts.map(p=>p.id),['brow','main','tip','eye-left','eye-right']);
+    assert.equal(parts[1].transform,parts[2].transform);
+    for (const eye of parts.slice(3)) {
+      if (f<=28) assert.ok(eyeHeight(eye)>19,`early blink at ${f}`);
+      if (f>=34) assert.ok(eyeHeight(eye)<14,`open eye at ${f}`);
+    }
+  }
+  assert.ok(y(pose(0)) < y(pose(14)) && Math.abs(y(pose(14)))<2);
+  assert.ok(y(pose(24)) < -6 && y(pose(38)) > 25);
+  // The approach follows the edited dip itself, not a baked neutral-to-bow blend.
+  const noOffsets={...edge,recipe:{...edge.recipe,strength:0}};
+  for (const phase of [0,10,18,22]) {
+    assert.deepEqual(edgeInk(cast,noOffsets,14+phase),loopInk(cast,{state:'dip',phase}));
+  }
+  for (const duration of [24,38,72,144]) {
+    const retimed={...edge,recipe:{...edge.recipe,duration}};
+    const h=.01, end=y(pose(38));
+    const incoming=(end-y(edgeInk(cast,retimed,duration-h)))/h;
+    const outgoing=(y(loopInk(cast,{state:'dip',phase:landing.dip+h}))-end)/h;
+    assert.ok(Math.abs(incoming-outgoing)<.025,`speed change at ${duration}f`);
+  }
+});
+
+const phraseLength=state=>clockAt(state,departure[state])-clockAt(state,landing[state]);
+
+test('a tour only plays the authored phrase, while manual playback continues past its exit cue', () => {
+  for (const state of tour) {
+    const c={loop:{state,phase:landing[state]},elapsed:0};
+    const length=phraseLength(state);
+    assert.ok(length>0 && length<clockAt(state,period(state)));
+    const manual=advance(c,departure[state]-landing[state]+.125,false,{});
+    assert.equal(manual.edge,undefined);
+    assert.ok(manual.loop.phase>departure[state]);
+    const back=advance(c,period(state),false,{});
+    assert.ok(Math.abs(back.loop.phase-landing[state])<1e-6);
+    const auto=advance(c,length+.125,true,{});
+    assert.equal(auto.edge.source.phase,departure[state]);
+    assert.ok(Math.abs(auto.elapsed-.125)<1e-6);
+    assert.equal(advance(manual,.25,true,{}).edge,undefined,'no seek back to a missed cue');
+  }
+});
+
+test('fractional paints and a long tick land on the same take across multiple handoffs', () => {
+  const start={loop:{state:'shake',phase:21.35},elapsed:0};
+  let c=start, t=0;
+  for (let i=0;i<1420;i++) {
+    const dt=[.46,.75,1.25,1.54][i%4];
+    t+=dt;
+    c=advance(c,dt,true,{});
+    if (i%17) continue;
+    const direct=advance(start,t,true,{});
+    assert.equal(c.loop.state,direct.loop.state);
+    assert.equal(c.edge?.to,direct.edge?.to);
+    assert.ok(Math.abs(c.loop.phase-direct.loop.phase)<1e-5);
+    assert.ok(Math.abs(c.elapsed-direct.elapsed)<1e-5);
+  }
+});
+
+test('automatic sequence replays identically across a second lap, including every handoff', () => {
+  const lap=tour.reduce((n,state,i)=>n+phraseLength(state)+defaultRecipe(state,tour[(i+1)%tour.length]).duration,0);
+  const first=[],visited=new Set();
+  let cursor={loop:{state:'idle',phase:landing.idle},elapsed:0};
+  for (let i=0;i<lap*2;i++) {
+    const ink=cursorInk(cast,cursor);
+    if (i<lap) first.push(ink);
+    else assert.deepEqual(ink,first[i-lap],`frame ${i}`);
+    visited.add(cursor.loop.state);
+    cursor=advance(cursor,1,true,{});
+  }
+  assert.deepEqual([...visited],tour);
+});
+
+test('retiming and travel edits belong to one direction and survive project import', () => {
+  const id=direction('shake','glance'), fallback=defaultRecipe('shake','glance');
+  const recipe={...fallback,style:'write',duration:88,travel:1.3,strength:.7};
+  const transitions={[id]:recipe};
+  const copy=JSON.parse(JSON.stringify({...document,transitions}));
+  assert.ok(isStudyDocument(copy));
+  assert.deepEqual(recipeFor(copy.transitions,'shake','glance'),recipe);
+  assert.deepEqual(recipeFor(copy.transitions,'glance','shake'),defaultRecipe('glance','shake'));
+  const source={state:'shake',phase:14};
+  const shots=styles.map(style=>edgeInk(cast,{source,to:'glance',recipe:{...recipe,style}},32));
+  assert.notDeepEqual(shots[0],shots[1]);assert.notDeepEqual(shots[1],shots[2]);
+  assert.notDeepEqual(shots[1],edgeInk(cast,{source,to:'glance',recipe:{...recipe,travel:.4}},32));
+  for (const patch of [{duration:NaN},{duration:0},{duration:30.5},{ease:'bad'},{style:'bad'},{travel:2},{strength:-1}]) {
+    assert.equal(isStudyDocument({...document,transitions:{[id]:{...recipe,...patch}}}),false);
+  }
+  for (const key of ['idle-to-idle','bad-to-shake','shake-to-coil','glance-to-shake-to-idle']) {
+    assert.equal(isStudyDocument({...document,transitions:{[key]:fallback}}),false);
   }
 });

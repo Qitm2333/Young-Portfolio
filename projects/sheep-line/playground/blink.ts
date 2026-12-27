@@ -89,9 +89,15 @@ function eyelid(blink: number, rules: typeof blinkDefaults): Node[] {
   ];
 }
 const open = eyelid(0, blinkDefaults);
-export function drawEye(id: Eye, amount: number, tilt: number, head: string, shape?: Shape, design?: BlinkDesign, center?: XY, angle = 8.9) {
+export function drawEye(id: Eye, amount: number, tilt: number, head: string, shape?: Shape, design?: BlinkDesign, center?: XY, angle = 8.9, stretch = 0) {
   const lid = amount/100, rules = design?.rules ?? blinkDefaults;
   const nodes = eyelid(lid, rules);
+  if (stretch) {
+    const elongate = stretch*Math.max(0,-lid)/.15;
+    for (const n of nodes) for (const p of [n.at,n.incoming!,n.outgoing!]) {
+      p[0]*=1-.21*elongate; p[1]*=1+.22*elongate;
+    }
+  }
   let sx = 1, sy = 1;
   if (design) {
     const [w,h] = dimensions(id, shape);

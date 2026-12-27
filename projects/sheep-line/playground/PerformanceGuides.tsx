@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { channels, idleDrawing, motionValue, type Channel, type IdleRig, type MotionKey } from './idleRig';
+import { limits, idleDrawing, motionValue, type Channel, type IdleRig, type MotionKey } from './idleRig';
 import type { Values } from './idleMix';
 
 type Props = { channel: Channel; rig: IdleRig; values: Values; frame: number; checkpoint: () => void;
@@ -17,7 +17,7 @@ function objectPoint(x:number,y:number,rotation:number,scale:number,dx:number,dy
 export function PerformanceGuides({ channel, rig, values, frame, checkpoint, select, change }: Props) {
   const root = useRef<SVGGElement>(null), drag = useRef<Drag | null>(null);
   const keys = rig[channel] ?? [{frame:0,value:channel==='scale'?1:0,ease:'smooth' as const},{frame:120,value:channel==='scale'?1:0,ease:'smooth' as const}];
-  const { min,max } = channels[channel];
+  const { min,max } = limits(channel,!!rig.look);
   const [hx,hy] = channel === 'lift' ? [135,125-values.lift]
     : channel === 'tilt' ? [135+76*Math.sin(values.tilt*Math.PI/180),125-76*Math.cos(values.tilt*Math.PI/180)]
     : channel === 'blink' ? [112,102+values.blink*.24]
@@ -36,7 +36,7 @@ export function PerformanceGuides({ channel, rig, values, frame, checkpoint, sel
   const ghostNodes = ghosts.flatMap(k => idleDrawing({ ...values,[channel]:motionValue(keys,k.frame) },rig.shape,rig.blinkDesign)
     .filter(d=>targets.includes(d.id)).map(d=><path key={`${k.frame}-${d.id}`} d={d.d} transform={d.transform} className="pose-ghost" stroke={d.stroke ? 'currentColor' : undefined} strokeWidth={d.stroke} fill={d.stroke ? 'none' : 'currentColor'} />));
   const pathPoints = keys.map(k => {
-    const at=channel==='x' ? objectPoint(k.value,values.y,values.rotation,values.scale,0,0)
+    const at=channel==='lift' ? [135,125-k.value] : channel==='x' ? objectPoint(k.value,values.y,values.rotation,values.scale,0,0)
       : channel==='y' ? objectPoint(values.x,k.value,values.rotation,values.scale,0,0)
       : channel==='scale' ? objectPoint(values.x,values.y,values.rotation,k.value,48,0)
       : objectPoint(values.x,values.y,k.value,values.scale,0,-78);
