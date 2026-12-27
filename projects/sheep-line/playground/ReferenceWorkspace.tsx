@@ -238,7 +238,7 @@ export function ReferenceWorkspace() {
     setCompare(index !== 1); setOverlay(false);
     const url = workspaceURL();
     if (index === defaultClips.length) url.searchParams.set('study', 'idle');
-    else url.searchParams.delete('study');
+    else url.searchParams.set('study','reference');
     if (index === defaultClips.length && performanceID !== 'idle') url.searchParams.set('clip',performanceID);
     else url.searchParams.delete('clip');
     if (index !== defaultClips.length || stepped) url.searchParams.delete('preview');
@@ -487,11 +487,13 @@ export function ReferenceWorkspace() {
     <aside className="sidebar study-sidebar">
       <h1>{l('动作研究', 'Motion study')}</h1>
       <p className="hint">Notion AI · {idle ? l('表情研究','Expression studies') : l('右上符号复刻', 'Upper-right symbol')}</p>
+      <a className="em-open" href={`?lang=${lang}&study=machine`}>{l('表情状态机','Expression machine')}<ChevronRight/></a>
+      <details className="em-archive"><summary>{l('历史研究','Previous studies')} · {idle ? l('表情研究','Expressions') : name[lang]}</summary>
       <div className="clip-choices">
         {choices.map((c, i) => <button className="choice" key={c.id} aria-pressed={clipIndex === i} onClick={() => chooseClip(i)}>
           <span>{c.id === 'idle' ? l('表情研究','Expressions') : c.name[lang]}<small>{c.id === 'idle' ? l(`${Object.keys(studies).length+1} 个片段`,`${Object.keys(studies).length+1} clips`) : `${time(c.duration)} ↻`}</small></span>
         </button>)}
-      </div>
+      </div></details>
       {idle ? <>
         <div className="performances">{(['idle','glance','shake','dip','frown'] as const).map(id => <button key={id} aria-pressed={performanceID === id} onClick={() => choosePerformance(id)}>
           {id === 'idle' ? l('待机','Idle') : studies[id].name[lang]}</button>)}</div>
