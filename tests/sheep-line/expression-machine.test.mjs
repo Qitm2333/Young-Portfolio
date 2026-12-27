@@ -4,7 +4,7 @@ import { createServer } from 'vite';
 
 const server = await createServer({logLevel:'silent',server:{middlewareMode:true},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}});
 after(()=>server.close());
-const {shots,states,periods,totalFrames,initialHead,locate,current,setSolo,seekLocal,advanceHead,audition,previewPhase,loopDrawing,shotDrawing} =
+const {shots,states,periods,totalFrames,initialHead,locate,current,setSolo,seekLocal,advanceHead,audition,previewPhase,loopDrawing,shotDrawing,idleToBrowSourceFrame} =
   await server.ssrLoadModule('/projects/sheep-line/playground/machinePlayback.ts');
 const nodes=shots.filter(s=>!s.to);
 const edges=shots.filter(s=>s.to);
@@ -12,7 +12,7 @@ const edges=shots.filter(s=>s.to);
 test('four independent loops and four directed links share one sequence ruler',()=>{
   assert.deepEqual(states,['idle','brow','orbit','shake']);
   assert.equal(totalFrames,305);
-  assert.deepEqual(shots.map(s=>s.start),[0,14,95,130,147,166,221,261]);
+  assert.deepEqual(shots.map(s=>s.start),[0,14,95,130,147,166,221,270]);
   for (const [i,node] of nodes.entries()) {
     const edge=edges[i];
     assert.equal(node.from,states[i]);
@@ -23,7 +23,7 @@ test('four independent loops and four directed links share one sequence ruler',(
     assert.ok(node.length<periods[node.from]);
     assert.deepEqual(loopDrawing(node.from,0),loopDrawing(node.from,periods[node.from]));
     assert.deepEqual(shotDrawing(edge,0),loopDrawing(node.from,node.length));
-    assert.notDeepEqual(loopDrawing(node.from,0),loopDrawing(node.from,node.length*.32));
+    assert.notDeepEqual(loopDrawing(node.from,0),loopDrawing(node.from,node.from==='shake'?26:node.length*.32));
     assert.deepEqual(shotDrawing(edge,edge.length),loopDrawing(edge.to,0));
   }
 });
@@ -112,10 +112,12 @@ test('stepping and fractional playback stay in sync on the longer solo ruler',()
   }
 });
 
-test('a late manual settle does not start a second shake',()=>{
+test('a manual settle from either rest does not start a new shake',()=>{
   const edge=edges[3];
   for(let f=1;f<edge.length;f++) {
-    assert.deepEqual(shotDrawing(edge,f,periods.shake-1),loopDrawing('idle',0));
+    for(const pickup of [0,14.5,periods.shake-1]) {
+      assert.deepEqual(shotDrawing(edge,f,pickup),loopDrawing('idle',0));
+    }
   }
 });
 
@@ -142,4 +144,40 @@ test('release stays in phase with the orbit through the last fractional frame',(
       assert.ok(Math.hypot(x-u,y-v)<1e-6,`${part.id} at ${offset}f`);
     });
   }
+});
+
+test('idle-to-brow phase passes through the brow/nose crest without pausing and keeps both endpoints',()=>{
+  assert.equal(idleToBrowSourceFrame(0),10);
+  assert.equal(idleToBrowSourceFrame(1),95);
+  const frames=Array.from({length:811},(_,i)=>idleToBrowSourceFrame(i/810));
+  const steps=frames.slice(1).map((v,i)=>(v-frames[i])*10);
+  assert.ok(steps.every(v=>v>0), 'phase must never pause or reverse');
+  assert.ok(Math.min(...steps)>.55, 'phase must keep moving through the release');
+  assert.ok(Math.max(...steps)<1.7, 'phase must not turn into a sudden rush');
+  assert.ok(idleToBrowSourceFrame(36/81)>55, 'the old 35–50 source-frame plateau is crossed early');
+});
+
+
+test('shake lifts into the first sweep and settles out of the second, without a separate nod',()=>{
+  const shake=nodes[3], settle=edges[3];
+  const frames=Array.from({length:shake.length+settle.length},(_,f)=>{
+    const {shot,local}=locate(shake.start+f);
+    const ink=shotDrawing(shot,local);
+    if(f<=15) assert.deepEqual(ink,loopDrawing('idle',0));
+    const tip=ink.find(part=>part.id==='tip');
+    const lift=-Number(tip.transform.match(/translate\(\S+ (\S+?)\)/)[1]);
+    return {lift,x:tip.nodes[0].at[0]};
+  });
+  const centre=frames[0].x;
+  const peak=Math.max(...frames.map(p=>p.lift));
+  assert.ok(peak>8 && frames.findIndex(p=>p.lift===peak)<27);
+  assert.ok(frames[27].x<centre && frames[38].x>centre && frames[shake.length].x<centre);
+  for(let f=29;f<=34;f++) {
+    assert.ok(frames[f].lift<frames[f-1].lift && frames[f].x>frames[f-1].x,`disconnected fall at ${f}`);
+  }
+  for(let f=shake.length;f<frames.length;f++) {
+    assert.ok(Math.abs(frames[f].lift)<4,`extra nod at ${f}`);
+    assert.ok(frames[f].x-centre<(frames[38].x-centre)*.5,`oversized rebound at ${f}`);
+  }
+  for(let f=0;f<=12;f++) assert.deepEqual(shotDrawing(settle,f),loopDrawing('shake',shake.length+f));
 });

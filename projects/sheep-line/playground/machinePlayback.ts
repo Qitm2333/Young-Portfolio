@@ -11,8 +11,10 @@ import { blendValues } from './stateFlow';
 export const states = ['idle', 'brow', 'orbit', 'shake'] as const;
 export type State = typeof states[number];
 export const periods = { idle: 180, brow: 156, orbit: 76, shake: 228 };
+// The return link picks up at the second reversal, not midway across the face.
+const shakeStart=15, shakeReturn=49;
 // Length of the phrase, then of the outgoing link, in 60 Hz frames.
-const cues = { idle:[14,81], brow:[35,17], orbit:[19,55], shake:[40,44] };
+const cues = { idle:[14,81], brow:[35,17], orbit:[19,55], shake:[shakeReturn,84-shakeReturn] };
 export type Shot = { from: State; to?: State; start: number; length: number };
 export const shots: Shot[] = [];
 for (const [i,from] of states.entries()) {
@@ -90,8 +92,30 @@ export function audition(head: Head, next: Shot): Head {
 const tau = 2*Math.PI;
 const beat = (f:number,a:number,b:number,c:number) => ramp(a,b,f)*(1-ramp(b,c,f));
 const rest = {...neutral,look:0,pitch:0};
+// One head turn, in local frames. Adjacent arcs share a reversal; there
+// is no neutral key (and therefore no stop) between the two sides.
+function shakeTurn(f:number) {
+  return -.38*beat(f,shakeStart,27,38)+.72*beat(f,27,38,shakeReturn)
+    -.68*beat(f,38,shakeReturn,60)+.23*beat(f,shakeReturn,60,78);
+}
+function shakePose(f:number): Values {
+  // Come up on the left, then fall through centre into the first swing.
+  // The head banks just behind the turn, tracing a shallower arc each time.
+  const turn=shakeTurn(f), bank=shakeTurn(f-1.5);
+  const windup=beat(f,shakeStart,25,36), weight=beat(f,25,35,57);
+  const blink=ramp(24,32,f)*(1-ramp(shakeReturn,62,f));
+  return {...rest,look:100*turn,tilt:-3.6*bank,
+    lift:12*windup-5*weight+5*bank*bank-1.5*beat(f,92,163,periods.shake),
+    pitch:8*weight,press:-18*blink,blink:100*blink};
+}
 const raised = sampleRig(studies.glance.source,95);
 type Face = Exclude<State,'orbit'>;
+// Compress the press/pitch plateau in the idle → brow transition without
+// changing either endpoint. The offset enters and exits with zero slope.
+export function idleToBrowSourceFrame(t:number) {
+  const sourceFrame=10+t*85+4*beat(t,0,.19,.78);
+  return sourceFrame+6*ramp(35,48,sourceFrame)*(1-ramp(54,95,sourceFrame));
+}
 function pose(id:Face,frame:number): Values {
   const f=cycle(frame,periods[id]), a=f/periods[id]*tau;
   const breath=1-Math.cos(a);
@@ -104,10 +128,7 @@ function pose(id:Face,frame:number): Values {
     return {...raised,look:-100+6*breath,lift:raised.lift-3*breath+5*arch,
       tilt:raised.tilt+3*arch,press:-28*arch,blink:22*beat(f,90,99,114)};
   }
-  // One short phrase inside a long quiet cycle. The eyes close only once.
-  const take=sampleRig(studies.shake.source,Math.min(80,f));
-  const amount=.88+.12*ramp(40,55,f);
-  return {...take,look:take.look*amount,lift:take.lift-1.5*beat(f,82,153,228)};
+  return shakePose(f);
 }
 
 // Each ellipse is specified by its displacement at 0 and a quarter turn.
@@ -190,7 +211,7 @@ export function shotDrawing(shot:Shot,f:number,pickup=shot.to ? cues[shot.from][
   const source=pose(from,from==='shake' ? Math.min(pickup+f,periods.shake) : pickup+f);
   if (from==='idle') {
     // Use the reference approach, not the side glance's return to rest.
-    const approach=sampleRig(studies.glance.source,10+t*85+4*beat(t,0,.19,.78));
+    const approach=sampleRig(studies.glance.source,idleToBrowSourceFrame(t));
     return face(blendValues(source,approach,ramp(0,.12,t)));
   }
   if (from==='brow') {
@@ -206,7 +227,8 @@ export function shotDrawing(shot:Shot,f:number,pickup=shot.to ? cues[shot.from][
     // must still approach it from behind, never cross it and jump back.
     return orbit(face(blendValues(v,rest,release)),(f-length)/periods.orbit,release);
   }
-  // Let the ongoing shake open its eyes and overshoot before coming to rest.
-  const v=blendValues(source,rest,ramp(.53,1,t));
-  return face(v);
+  // An exit from the entrance hold must not initiate a new shake.
+  if (pickup<=shakeStart) return resting;
+  // Carry the actual turn through the link. Fade early manual exits too.
+  return face(blendValues(source,rest,ramp(.53,1,t)));
 }
