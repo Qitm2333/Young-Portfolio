@@ -7,7 +7,17 @@ import type { Ink } from '../playground/lineFlow';
 // the complete node period, not the excerpt used in the sequence.
 type Beat = [frame:number, zh:string, en:string];
 type Entry = [id:string, zh:string, en:string, beats:Beat[], variation?:Clip['variation']];
+// One authored channel in clip-local preview frames. Samples between keys
+// draw the graph only; they must never appear as extra animation keys.
+export type TimingTrack = {
+  title:string; frames:number[]; value:(frame:number)=>number; autoEnd?:boolean;
+  part?:string;
+  // Procedural curves have a visible span but no authored keys.
+  range?:[number,number];
+};
 export type Take = {
+  timing?:TimingTrack[];
+  partTiming?:Record<string,{title:string;tracks:TimingTrack[]}>;
   id:string; title:string; duration:number;
   group:'loop'|'transition'|'reference'|'original';
   draw:(frame:number)=>Ink[];

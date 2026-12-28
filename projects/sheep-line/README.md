@@ -16,6 +16,8 @@
 - [闭眼 · 起笔](motion-lab/index.html?lang=zh&study=writing&clip=write)：点下方造型停在对应帧，点两个造型间的箭头循环该段。「完整片段」恢复整段。可慢放、逐帧、叠看 ±3f、试节奏重心和第一圈宽度。预览不保存，不改整组。
 - [线条性格](motion-lab/index.html?lang=zh&study=behaviour)：柔韧、生长、拉伸三个临摹片段按 60 fps 对应原片的 75、85、160 帧。原片节奏保留剪切；并排和拆解预览分别为生长、拉伸补了 35、25 帧回程。[游圈](motion-lab/index.html?lang=zh&study=behaviour&clip=travelling)为原创延展，不混入原片节奏。见[动作定义](motion-lab/lineBehaviour.ts)和[姿态标记](motion-lab/samples.ts)。
 - [线与字标](motion-lab/index.html?lang=zh&study=pollinate)：临摹用户提供的 Pollinate 动画。[A · 依次归位](motion-lab/index.html?lang=zh&study=pollinate&clip=a)和 [B · 分组归位](motion-lab/index.html?lang=zh&study=pollinate&clip=b) 在 60 fps 下分别为 352、372 帧。同步对照时一起起笔，短版退场后留白等长版，不拉伸时间。拆解页放大中央区域，可只看线、检查回卷和回弹，或在「点跃 → 落点」看独立的小点。见[线形与字母轨道](motion-lab/pollinate.ts)。
+- [时间关系](motion-lab/index.html?lang=zh&study=pollinate&clip=a&view=timing)：在 Pollinate A、B 的拆解页底部与「关键姿态」切换。曲线选取绕字、拉伸、回弹、五个字母的高度、点跃与收笔，横轴共用片段帧号，纵轴各自缩放，只比较时序。实心点是设键，空心点是程序补的归位键，左侧数量包含两者。点击键或在图上拖动定位，不改动画。
+- 直接点画布元素或总览行名，查看单个字母、线条或 `i` 的点。标「函数」的轨道没有手设键。选中后，贝塞尔辅助线与叠影只跟随该元素，出画后仍保留选择。点画布空白、选中标签的 × 或按 `Esc` 返回总览。
 - [状态机案例和姿态标记](motion-lab/studies.ts)与动作算法分开维护。循环展示完整周期，不只截取整组播放时使用的开头。拆解按预设出点取样，不继承手动触发的相位。为避免短区间快速闪回，仅在拆解页给短过渡和局部区间的首尾留出观察时间，不给连续循环加停顿。
 
 ## Playground · 线条动作工作台

@@ -1,7 +1,7 @@
 import { measure, ramp, trim, type Ink } from '../playground/lineFlow';
 import { PREVIEW_FPS } from '../playground/animation';
 import { channel } from './channel';
-import type { Take } from './studies';
+import type { Take, TimingTrack } from './studies';
 
 // Two takes of the supplied Pollinate film. Coordinates are local to the
 // mark (the central 300 × 140 of a 360 × 450 frame). Times below are 30 Hz.
@@ -93,21 +93,47 @@ function opening(t:number,b:boolean) {
 }
 const tautA=straight(2,290,70), tautB=straight(8,292,81);
 const written=pen(curl);
+// The inspector reads these same inputs, not a second timeline made from poses.
+type Key=[number,number];
+const springKeys:Key[]=[[3,0],[5,-.2],[7,0],[8,.3],[9,.83],[10.5,1],
+        [12,.87],[13,.3],[14,.05],[16,-.07],[20.5,.14],[26,0]];
+const dotKeys:Key[]=[[-1,70],[0,66.8],[1,63.7],[3,61],[7,59.25],[11,59.25],
+      [16,60.3],[19,62.1],[21,66],[23,66.8],[29,64.3],[35,64.5]];
+const eraseKeys:Key[]=[[0,0],[6,.34],[10,.91],[13,1.73],[16,2.86],
+      [18,3.64],[20,4.7],[22,6.37],[23,7],[25.6,8]];
+const tuckKeys:Key[]=[[0,0],[1,.97],[2,1]];
+const tipKeys:Key[]=[[0,0],[1,0],[2,1],[3,.62],[6,0]];
+const takeA={
+  tighten:3, dotExit:166,
+  width:[[2,8.3],[5,6.5],[7,5],[9,3.95]] as Key[],
+  curl:[[0,0],[1,.025],[2,.77],[3.25,1]] as Key[],
+  pull:55, release:68, erase:141, lift:97,
+  write:[[1.5,0],[3,.16],[4,.38],[6,1.38],[8,1.73],[12,1.95],[14,2.14],[16,2.87],[17,3.17],[20,3.56],
+        [22,3.7],[27,3.87],[31,4.13],[33,4.41],[34,4.88],[35,5.3],[38,5.69],[43,5.99],[47,6.12],[52,6.43],[55,7.08]] as Key[],
+  extend:[[4,0],[5,.33],[7,.58],[11,.85],[12,.9],[13,1]] as Key[],
+};
+const takeB={
+  tighten:1, dotExit:179,
+  width:[[2,12],[4,9.7],[6,6],[8,3.95]] as Key[],
+  curl:[[0,0],[1,.025],[2,.65],[3.25,1]] as Key[],
+  pull:54, release:67, erase:154, lift:101,
+  write:[[1.5,0],[2,.18],[3,.43],[5,1.55],[6,1.8],[7,1.92],[10,2.13],[12,2.46],[15,3.4],[18,3.75],
+      [24,4],[30,4.24],[33,4.56],[35,5.12],[39,5.58],[45,5.87],[49,6],[52,6.27],[54,6.73]] as Key[],
+  extend:[[2,0],[3,.28],[5,.64],[8,.89],[12,1]] as Key[],
+};
 function ribbon(t:number,b:boolean,amount:number):Ink[] {
-  const pull=b?54:55, release=b?67:68, erase=b?154:141;
+  const cues=b?takeB:takeA;
+  const {pull,release,erase}=cues;
   if(t<=1.5 || t>=erase+25.6) return [];
   let d:string;
   if(t<=pull) {
     const {path,travel}=opening(t,b);
     // The pen darts through a crossing, then lingers on each high turn.
-    const end=b?travel(t,[1.5,0],[2,.18],[3,.43],[5,1.55],[6,1.8],[7,1.92],[10,2.13],[12,2.46],[15,3.4],[18,3.75],
-      [24,4],[30,4.24],[33,4.56],[35,5.12],[39,5.58],[45,5.87],[49,6],[52,6.27],[54,6.73]):
-      travel(t,[1.5,0],[3,.16],[4,.38],[6,1.38],[8,1.73],[12,1.95],[14,2.14],[16,2.87],[17,3.17],[20,3.56],
-        [22,3.7],[27,3.87],[31,4.13],[33,4.41],[34,4.88],[35,5.3],[38,5.69],[43,5.99],[47,6.12],[52,6.43],[55,7.08]);
+    const end=travel(t,...cues.write);
     d=trim(path,0,end);
   } else if(t<=release) {
     const dt=t-pull;
-    const tighten=b?1:3, unwind=tighten+1;
+    const tighten=cues.tighten, unwind=tighten+1;
     // First the far end flicks right. Only then is the starting end yanked
     // left. A's centre loop stays high while the outer turns are shrinking.
     const tight=blend(b?flourishB:flourishA,b?tightB:tightA,ramp(0,tighten,dt));
@@ -118,8 +144,7 @@ function ribbon(t:number,b:boolean,amount:number):Ink[] {
       tight[25]-=lag*12; tight[35]+=lag*7;
     }
     const wave=blend(tight,b?waveB:waveA,ramp(tighten,unwind,dt));
-    const extend=b?channel(dt,[2,0],[3,.28],[5,.64],[8,.89],[12,1]):
-      channel(dt,[4,0],[5,.33],[7,.58],[11,.85],[12,.9],[13,1]);
+    const extend=channel(dt,...cues.extend);
     const flat=b?straight(mix(33,8,extend),mix(265,292,extend),81):straight(mix(20,2,extend),mix(263,290,extend),70);
     const {path,travel}=pen(blend(wave,flat,ramp(unwind,unwind+1,dt)));
     d=trim(path,0,travel(dt,[0,b?6.73:7.08],[1,8]));
@@ -129,13 +154,12 @@ function ribbon(t:number,b:boolean,amount:number):Ink[] {
     if(age<26) {
       // Both takes share the spring after touchdown, not the time of
       // touchdown. Pinch, overshoot, recover and give one smaller kick.
-      const spring=channel(age,[3,0],[5,-.2],[7,0],[8,.3],[9,.83],[10.5,1],
-        [12,.87],[13,.3],[14,.05],[16,-.07],[20.5,.14],[26,0]);
+      const spring=channel(age,...springKeys);
       const gathered=blend(curl,bounce,spring*(1+amount*.007));
-      const tuck=blend(b?tautB:tautA,b?recoilB:recoil,channel(age,[0,0],[1,.97],[2,1]));
-      const shape=blend(tuck,gathered,channel(age,[0,0],[1,.025],[2,b?.65:.77],[3.25,1]));
+      const tuck=blend(b?tautB:tautA,b?recoilB:recoil,channel(age,...tuckKeys));
+      const shape=blend(tuck,gathered,channel(age,...cues.curl));
       // On the catch the tail lifts before it becomes the upright of the i.
-      const catchUp=channel(age,[0,0],[1,0],[2,1],[3,.62],[6,0]);
+      const catchUp=channel(age,...tipKeys);
       shape[35]-=4*catchUp;
       shape[32]-=3*catchUp;
       if(b) {
@@ -147,11 +171,10 @@ function ribbon(t:number,b:boolean,amount:number):Ink[] {
     }
     // Unwrite from the back. The first few pixels creep around the o
     // before the cut accelerates through the tall loops and up the i.
-    const start=mark.travel(t-erase,[0,0],[6,.34],[10,.91],[13,1.73],[16,2.86],
-      [18,3.64],[20,4.7],[22,6.37],[23,7],[25.6,8]);
+    const start=mark.travel(t-erase,...eraseKeys);
     d=trim(mark.path,start,mark.length);
   }
-  const stroke=b?channel(t,[2,12],[4,9.7],[6,6],[8,3.95]):channel(t,[2,8.3],[5,6.5],[7,5],[9,3.95]);
+  const stroke=channel(t,...cues.width);
   return d?[{id:'ribbon',d,transform:field,stroke}]:[];
 }
 
@@ -221,21 +244,24 @@ function trajectory({id,out,move,roll}:Flight) {
   return {id,out,enter:move[0][0],x:axis(1),y:axis(2),angle:roll.concat([[settled,0]])};
 }
 const cascade=first.map(trajectory), groups=second.map(trajectory);
+function glyphScale(t:number,enter:number,out:number) {
+  return ramp(enter-1,enter,t)*(1-ramp(out,out+1,t));
+}
 function lettering(t:number,b:boolean):Ink[] {
   const ink:Ink[]=[];
   for(const {id,out,enter,x,y,angle} of b?groups:cascade) {
     if(t<=enter-1 || t>=out+1) continue;
-    const scale=ramp(enter-1,enter,t)*(1-ramp(out,out+1,t));
+    const scale=glyphScale(t,enter,out);
     ink.push({id,d:glyphs[id],stroke:3.85,
       transform:`${field} translate(${channel(t,...x)} ${channel(t,...y)}) rotate(${channel(t,...angle)}) scale(${scale})`});
   }
   // The dot lifts off the pen, hangs, lands and rebounds well after the
   // letters have arrived. Both takes use this action, with different cues.
-  const lift=t-(b?101:97), exit=b?179:166;
+  const cues=b?takeB:takeA;
+  const lift=t-cues.lift, exit=cues.dotExit;
   if(lift>-1 && t<exit+1) {
-    const y=channel(lift,[-1,70],[0,66.8],[1,63.7],[3,61],[7,59.25],[11,59.25],
-      [16,60.3],[19,62.1],[21,66],[23,66.8],[29,64.3],[35,64.5]);
-    const scale=ramp(-1,0,lift)*(1-ramp(exit,exit+1,t));
+    const y=channel(lift,...dotKeys);
+    const scale=glyphScale(t,cues.lift,exit);
     ink.push({id:'dot',d:glyphs.dot,transform:`${field} translate(147.8 ${y}) scale(${scale})`});
   }
   return ink;
@@ -243,6 +269,47 @@ function lettering(t:number,b:boolean):Ink[] {
 function pollinate(frame:number,b:boolean,amount=0) {
   const t=frame*30/PREVIEW_FPS;
   return [...ribbon(t,b,amount),...lettering(t,b)];
+}
+// Show selected scalar channels, not a claim to reconstruct the entire rig.
+// Pen distances depend on the *current* geometry, so evaluate travel rather
+// than interpolating the Bézier segment indices. Higher on screen = smaller Y.
+function timing(b:boolean,zh:boolean) {
+  const c=b?takeB:takeA;
+  const ratio=PREVIEW_FPS/30;
+  function track(title:string,keys:Key[],offset=0,read=(t:number)=>channel(t,...keys)):TimingTrack {
+    return {title,frames:keys.map(([t])=>(offset+t)*ratio),value:f=>read(f/ratio-offset)};
+  }
+  const height=(title:string,keys:Key[],offset=0)=>track(title,keys,offset,t=>-channel(t,...keys));
+  function continuous(title:string,start:number,end:number,read:(t:number)=>number):TimingTrack {
+    return {title,frames:[],range:[start*ratio,end*ratio],value:f=>read(f/ratio)};
+  }
+  const scale=(enter:number,out:number)=>continuous(zh?'缩放':'Scale',enter-1,out+1,t=>glyphScale(t,enter,out));
+  const pen=track(zh?'绕字进度':'Pen travel',c.write,0,t=>opening(t,b).travel(t,...c.write));
+  const stretch=track(zh?'拉伸':'Stretch',c.extend,c.pull);
+  const spring=track(zh?'回弹':'Rebound',springKeys,c.release);
+  const erase=track(zh?'收笔':'Retract',eraseKeys,c.erase,t=>written.travel(t,...eraseKeys));
+  const dot=height(zh?'i · 点跃':'i · Dot',dotKeys,c.lift);
+  const partTiming:Take['partTiming']={
+    ribbon:{title:zh?'线条':'Ribbon',tracks:[
+      pen,track(zh?'笔画粗细':'Width',c.width),
+      continuous(zh?'收紧':'Tighten',c.pull,c.pull+c.tighten,t=>ramp(0,c.tighten,t-c.pull)),
+      stretch,track(zh?'回缩':'Tuck',tuckKeys,c.release),
+      track(zh?'回卷':'Coil',c.curl,c.release),track(zh?'笔尾跟随':'Tip follow',tipKeys,c.release),
+      spring,erase,
+    ]},
+    dot:{title:zh?'i 的点':'i · Dot',tracks:[dot,scale(c.lift,c.dotExit)]},
+  };
+  const letters=(b?groups:cascade).map(({id,x,y,angle,enter,out})=>{
+    const vertical={...height(`${id} · ${zh?'高度':'Height'}`,y),autoEnd:true,part:id};
+    partTiming[id]={title:id,tracks:[
+      {...track(zh?'X · 位置':'Position X',x),autoEnd:true},
+      {...vertical,title:zh?'Y · 高度':'Y · Height'},
+      {...track(zh?'旋转':'Rotation',angle),autoEnd:true},scale(enter,out),
+    ]};
+    return vertical;
+  });
+  const line=(t:TimingTrack)=>({...t,part:'ribbon'});
+  return {timing:[line(pen),line(stretch),line(spring),...letters,{...dot,part:'dot'},line(erase)],partTiming};
 }
 export function typeStudy(zh:boolean) {
   function take(b:boolean):Take {
@@ -253,7 +320,7 @@ export function typeStudy(zh:boolean) {
       [b?190:178,'归位','Return'],[b?202:194,'点跃','Dot lift'],[b?248:240,'落点','Landing'],
       [b?308:282,'收笔','Retract'],[duration,'出画','Exit']];
     return {id:b?'b':'a',title:b?(zh?'B · 分组归位':'B · Groups'):(zh?'A · 依次归位':'A · Cascade'),
-      duration,group:'reference',poses:marks.map(([frame,cn,en])=>({frame,title:zh?cn:en})),
+      duration,group:'reference',...timing(b,zh),poses:marks.map(([frame,cn,en])=>({frame,title:zh?cn:en})),
       draw:frame=>pollinate(frame,b),variation:{label:zh?'回弹幅度':'Rebound',draw:(f,amount)=>pollinate(f,b,amount)}};
   }
   return {id:'pollinate',isolate:{id:'ribbon',label:zh?'只看线':'Line only'},title:zh?'线与字标':'Line & type',clips:[take(false),take(true)]};

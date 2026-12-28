@@ -30,15 +30,17 @@ const ns='http://www.w3.org/2000/svg';
 const layers=['spine','arms','handles','anchors','centres'];
 // Each guide group inherits exactly the transform of its ink, including
 // nested pivots. Reuse the nodes on each tick and never read screen bounds.
-const withGuides:typeof paintInk=(svg,ink)=>{
+type Painter=(...args:[...Parameters<typeof paintInk>,focus?:string])=>void;
+const withGuides:Painter=(svg,ink,focus)=>{
   if(svg.firstElementChild?.localName!=='g') {
     const art=document.createElementNS(ns,'g');
     art.classList.add('guide-art');
     svg.replaceChildren(art);
   }
   paintInk(svg.firstElementChild as SVGGElement,ink);
-  while(svg.childElementCount>ink.length+1) svg.lastElementChild!.remove();
-  ink.forEach(({id,d,transform},i)=>{
+  const visible=focus?ink.filter(part=>part.id===focus):ink;
+  while(svg.childElementCount>visible.length+1) svg.lastElementChild!.remove();
+  visible.forEach(({id,d,transform},i)=>{
     let group=svg.children[i+1];
     if(!group) {
       group=document.createElementNS(ns,'g');
@@ -57,7 +59,7 @@ const withGuides:typeof paintInk=(svg,ink)=>{
     [d,arms,handles,anchors,anchors].forEach((path,j)=>group.children[j].setAttribute('d',path));
   });
 };
-const plain:typeof paintInk=(svg,ink)=>{
+const plain:Painter=(svg,ink)=>{
   if(svg.firstElementChild?.localName==='g') svg.replaceChildren();
   paintInk(svg,ink);
 };

@@ -160,3 +160,55 @@ test('the ribbon stays a single stroke across the pull and catch; rebound tuning
     }
   }
 });
+
+test('timing lanes read authored cues and fractional letter positions, not the pose strip',()=>{
+  for(const [i,clip] of typeStudy(false).clips.entries()) {
+    const lanes=clip.timing;
+    for(const {frames,value} of lanes) {
+      assert.ok(frames[0]>=0 && frames.at(-1)<=clip.duration);
+      assert.ok(frames.every((f,j)=>Number.isFinite(value(f)) && (!j||f>frames[j-1])));
+    }
+    const spring=lanes.find(t=>t.title==='Rebound');
+    assert.equal(spring.frames.length,12);
+    assert.equal(spring.value(i?155:157),1);
+    assert.equal(lanes.find(t=>t.title==='Retract').frames[0],i?308:282);
+    for(const {title,frames,value} of lanes.filter(t=>t.autoEnd||t.title==='i · Dot')) {
+      const id=title==='i · Dot'?'dot':title[0];
+      for(let f=frames[0]+.25;f<frames.at(-1);f+=3.5) {
+        const letter=clip.draw(f).find(p=>p.id===id);
+        const position=[...letter.transform.matchAll(/translate\(\S+ ([^)]+)\)/g)].at(-1);
+        assert.equal(-value(f),Number(position[1]));
+      }
+    }
+  }
+});
+
+test('selecting an ink part exposes its own channels, without fabricating keys for generated curves',()=>{
+  for(const clip of typeStudy(false).clips) {
+    const {partTiming, timing}=clip;
+    assert.deepEqual(new Set(timing.map(t=>t.part)),new Set(Object.keys(partTiming)));
+    assert.equal(partTiming.ribbon.tracks.length,9);
+    assert.equal(partTiming.dot.tracks.length,2);
+    for(const {tracks} of Object.values(partTiming)) {
+      for(const t of tracks) {
+        if(t.range) assert.deepEqual(t.frames,[]);
+        const [a,b]=t.range??[t.frames[0],t.frames.at(-1)];
+        assert.ok(a>=0 && b<=clip.duration && a<b && Number.isFinite(t.value((a+b)/2)));
+      }
+    }
+    for(let f=.25;f<clip.duration;f+=1.5) {
+      for(const ink of clip.draw(f)) {
+        const {tracks}=partTiming[ink.id];
+        if(ink.id==='ribbon') {
+          assert.equal(tracks.find(t=>t.title==='Width').value(f),ink.stroke);
+          continue;
+        }
+        const scale=Number(ink.transform.match(/scale\(([^)]+)\)$/)[1]);
+        assert.equal(tracks.at(-1).value(f),scale);
+        if(ink.id==='dot') continue;
+        const [,x,y,angle]=ink.transform.match(/translate\((\S+) (\S+)\) rotate\(([^)]+)\)/);
+        assert.deepEqual(tracks.slice(0,3).map(t=>t.value(f)),[+x,-y,+angle]);
+      }
+    }
+  }
+});
