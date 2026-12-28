@@ -7,11 +7,15 @@ import type { Ink } from '../playground/lineFlow';
 // the complete node period, not the excerpt used in the sequence.
 type Beat = [frame:number, zh:string, en:string];
 type Entry = [id:string, zh:string, en:string, beats:Beat[], variation?:Clip['variation']];
-export type Clip = {
-  id:string; title:string; shot:Shot<string>; duration:number;
+export type Take = {
+  id:string; title:string; duration:number;
+  group:'loop'|'transition'|'reference'|'original';
+  draw:(frame:number)=>Ink[];
   poses:{ frame:number; title:string }[];
   variation?:{ label:string; draw:(frame:number,amount:number)=>Ink[] };
 };
+export type Clip = Take & { shot:Shot<string> };
+export type BreakdownStudy = { id:string; title:string; clips:Take[] };
 export type Study = {
   id:string; number:string; title:string; upper:boolean; offset:number;
   states:readonly string[]; shots:Shot<string>[]; periods:Record<string,number>;
@@ -24,13 +28,14 @@ function study<S extends string>(zh:boolean, info:Pick<Study,'id'|'number'|'titl
     shotDrawing:(s:Shot<S>,f:number,pickup?:number)=>Ink[] },
   nodes:Record<S,Entry>, edges:Record<S,Entry>):Study {
   const names:Record<string,string>={}, links:Record<string,string>={};
-  const clips=player.shots.map(shot=>{
+  const clips:Clip[]=player.shots.map(shot=>{
     const [id,cn,en,beats,variation]=(shot.to?edges:nodes)[shot.from];
     const title=zh?cn:en;
     (shot.to ? links : names)[shot.from]=title;
     const duration=shot.to ? shot.length : player.periods[shot.from];
     const poses=beats.map(([frame,cn,en])=>({frame,title:zh?cn:en}));
-    return {id,title,shot,duration,poses,variation};
+    return {id,title,shot,duration,poses,variation,group:shot.to?'transition':'loop',
+      draw:frame=>player.shotDrawing(shot,frame)};
   });
   const {states,shots,periods,transport,shotDrawing}=player;
   return {...info,states,shots,periods,transport,shotDrawing,names,links,clips};

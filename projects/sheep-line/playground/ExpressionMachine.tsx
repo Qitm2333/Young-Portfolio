@@ -14,7 +14,7 @@ const seconds=(n:number)=>`${(n/PREVIEW_FPS).toFixed(2)}s`;
 const frame=(n:number)=>String(Math.floor(n+1e-7)).padStart(3,'0')+'f';
 // React owns the SVG roots; the art clock owns their paths. Reuse slots in
 // paint order, including the 5 ↔ 6 part change during release and reassembly.
-export function paintInk(svg:SVGSVGElement, ink:Ink[]) {
+export function paintInk(svg:SVGSVGElement|SVGGElement, ink:Ink[]) {
   while (svg.childElementCount>ink.length) svg.lastElementChild!.remove();
   for (const [i,part] of ink.entries()) {
     let path=svg.children[i];
@@ -60,8 +60,9 @@ type Study<S extends string> = {
   edgePreview?:(shot:Segment<S>)=>React.ReactNode;
   sequenceLabel?:(shot:Segment<S>)=>string;
   graphHint?:string;
+  paintPreview?:typeof paintInk;
 };
-export function MachinePlayer<State extends string>({states,shots,periods,names,links,transport,shotDrawing,upper,header,edgePreview,sequenceLabel,graphHint}:Study<State>) {
+export function MachinePlayer<State extends string>({states,shots,periods,names,links,transport,shotDrawing,upper,header,edgePreview,sequenceLabel,graphHint,paintPreview=paintInk}:Study<State>) {
   type Shot=Segment<State>;
   const {advanceHead,audition,current,seekLocal,setSolo,locate,previewPhase,totalFrames}=transport;
   const title=({from,to}:Shot)=>to ? `${names[from]} → ${names[to]}` : names[from];
@@ -86,7 +87,7 @@ export function MachinePlayer<State extends string>({states,shots,periods,names,
     if (segmentChanged || head.current.solo!==next.solo) select({shot:s,solo:next.solo});
     head.current=next;
     const art=shotDrawing(s,local,next.pickup);
-    paintInk(preview.current!,art);
+    paintPreview(preview.current!,art);
     states.forEach((id,i)=>{
       const node=shots[2*i], phase=previewPhase(next,node);
       // Keep the selected loop frame-accurate; the small off-stage loops
@@ -113,7 +114,7 @@ export function MachinePlayer<State extends string>({states,shots,periods,names,
     const time=seconds(next.solo?local:next.time);
     if (elapsed.current!.textContent!==time) elapsed.current!.textContent=time;
   }
-  useLayoutEffect(()=>display(head.current),[]);
+  useLayoutEffect(()=>display(head.current),[paintPreview]);
   useArtClock({active:playing,paused:!playing,reduced:false,initialTime:0,seek:0,stats,paint:ms=>{
     const delta=(ms-last.current)*PREVIEW_FPS*speed/1000;
     last.current=ms;
@@ -148,7 +149,7 @@ export function MachinePlayer<State extends string>({states,shots,periods,names,
       }
     };
     window.addEventListener('keydown',key); return ()=>window.removeEventListener('keydown',key);
-  },[]);
+  },[paintPreview]);
   function choose(s:Shot) {display(audition(head.current,s));play(true);}
   function mode(solo:boolean) {display(setSolo(head.current,solo));play(true);}
   const icon=(label:string,onClick:()=>void,child:React.ReactNode,kind='')=><button className={`em-icon ${kind}`} onClick={onClick} aria-label={label} title={label}>{child}</button>;

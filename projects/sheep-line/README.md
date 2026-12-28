@@ -6,11 +6,14 @@
 
 ## Motion Lab · 动态设计研究
 
-从 Sheep Line 详情的 Studies & extensions 打开[研究集](motion-lab/index.html?lang=zh)。大图进入状态图及整组编排，图下的过渡名称直达动作拆解。两个案例都是 BUCK / Notion AI 的参考研究，独立于后续的原创羊线内容。
+从 Sheep Line 详情的 Studies & extensions 打开[研究集](motion-lab/index.html?lang=zh)。大图进入状态图及整组编排，图下的过渡名称直达动作拆解。前两组是 BUCK / Notion AI 的参考研究，第三组把临摹与原创延展并排展示。均独立于后续的正式羊线内容。
+
+顶部「贝塞尔路径」在研究集、状态机主画布、动作样本与拆解主画布上显示实际绘制的路径。蓝线和方点是路径与锚点，橙线和圆点是控制柄。显示的是当帧裁剪和变换后的结果，不是动画关键帧，也不能拖动。开关仅记在本机。叠影仍只显示前后轮廓。
 
 - [表情与拆转](motion-lab/index.html?lang=zh&study=expression)与[卷写与回脸](motion-lab/index.html?lang=zh&study=writing)复用 Playground 的两套播放器。点节点单独循环，点箭头过渡到目标，点橙色小图单独研究这条过渡。
 - [闭眼 · 起笔](motion-lab/index.html?lang=zh&study=writing&clip=write)：点下方造型停在对应帧，点两个造型间的箭头循环该段。「完整片段」恢复整段。可慢放、逐帧、叠看 ±3f、试节奏重心和第一圈宽度。预览不保存，不改整组。
-- [案例和姿态标记](motion-lab/studies.ts)与动作算法分开维护。循环展示完整周期，不只截取整组播放时使用的开头。拆解按预设出点取样，不继承手动触发的相位。为避免短区间快速闪回，仅在拆解页给短过渡和局部区间的首尾留出观察时间，不给连续循环加停顿。
+- [线条性格](motion-lab/index.html?lang=zh&study=behaviour)：柔韧、生长、拉伸三个临摹片段按 60 fps 对应原片的 75、85、160 帧。原片节奏保留剪切；并排和拆解预览分别为生长、拉伸补了 35、25 帧回程。[游圈](motion-lab/index.html?lang=zh&study=behaviour&clip=travelling)为原创延展，不混入原片节奏。见[动作定义](motion-lab/lineBehaviour.ts)和[姿态标记](motion-lab/samples.ts)。
+- [状态机案例和姿态标记](motion-lab/studies.ts)与动作算法分开维护。循环展示完整周期，不只截取整组播放时使用的开头。拆解按预设出点取样，不继承手动触发的相位。为避免短区间快速闪回，仅在拆解页给短过渡和局部区间的首尾留出观察时间，不给连续循环加停顿。
 
 ## Playground · 线条动作工作台
 

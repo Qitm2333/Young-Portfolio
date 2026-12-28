@@ -90,3 +90,49 @@ svg{display:block;stroke-linejoin:round}
 @media(max-width:640px){.collection{grid-template-columns:1fr;gap:32px}.shelf{width:91vw}.stage{height:min(83vw,360px)}.study-title{margin-top:12px}.study-title h3{font-size:21px}.gallery .lab-top{height:48px}.shortcuts{margin-top:12px;padding-top:7px}}
 
 @media(max-width:770px){.breakdown .em-buttons output{display:block}.detail-work{justify-content:space-between}.tuning{flex-wrap:wrap}.tuning .timing{min-width:100px}.graph .em-map p{font-size:10px}}
+
+/* Three machine/line studies on the shelf. Proofs use a flat nib on a 4:5 plate. */
+@media(min-width:941px){.collection{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,2.1vw,32px)}}
+.behaviour .stage,.specimen,.breakdown[data-lines=true] .em-disc{background:#c3d1eb}
+.behaviour .stage svg{background:transparent;border-radius:0;width:min(92cqw,92cqh)}
+.behaviour .stage span{color:#455877}
+:where(.behaviour svg:not(.lucide),.breakdown[data-lines=true] :is(.pose,.em-disc)) path{stroke-linecap:butt}
+[data-ink=organic] path:not(.guides path){stroke-linejoin:miter;stroke-miterlimit:2.4}
+.breakdown[data-lines=true] .em-disc{aspect-ratio:4/5;border-radius:4px;width:min(95cqw,77cqh,570px)}
+.breakdown[data-lines=true] .em-disc svg,.specimen>svg{overflow:visible}
+.breakdown[data-lines=true] .em-disc,.specimen{overflow:hidden}
+.breakdown[data-group=original] .em-disc,.specimen[data-group=original]{background:#dce6b6}
+.behaviour .lab-top h1,.line-reel h2{font-size:14px;font-weight:600}
+.line-shelf h1{font-size:clamp(36px,4.6vw,64px);letter-spacing:-.045em}
+.sample-mode{display:flex;gap:3px}
+.sample-mode button{padding:8px 14px;border-radius:7px}
+.sample-mode button[aria-pressed=true]{background:#e3eae0;color:var(--pine)}
+.sample-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.5vw,22px)}
+.specimen{position:relative;display:grid;align-items:center;aspect-ratio:4/5;border-radius:12px;color:black;container-type:inline-size}
+.specimen span{position:absolute;left:7.5%;font-size:clamp(10px,4.45cqw,24px);font-weight:500;letter-spacing:-.035em}
+.specimen span:first-child{top:5%}.specimen span:last-of-type{bottom:5%}
+.specimen svg{width:100%}
+.sample-grid h3{font-size:clamp(17px,1.5vw,22px)}
+.line-reel{display:flex;align-items:center;justify-content:center;gap:6%;margin:3vh 0}
+.line-reel .specimen{width:min(43%,50vh,460px)}
+.progress{position:absolute;inset:auto 0 0;height:4px;background:#435d87;transform-origin:left}
+.line-reel section{width:32%;min-width:260px}
+.line-reel :is(h2,a:not(.specimen)){display:flex;gap:14px;align-items:center;padding:8px 14px}
+.line-reel h2{margin-bottom:10px}.line-reel small{margin-left:auto;font-size:12px;font-weight:400}
+.line-reel a:not(.specimen){border-radius:9px;margin:4px 0}
+.line-reel a:hover:not(.specimen){background:#ebeeea}.line-reel [aria-current]{background:#e1e8f4}
+.line-reel .pose{width:48px}.line-reel p{font-size:12px;color:var(--muted);margin:18px 14px;line-height:1.6}
+@media(max-width:920px){.sample-grid{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:28px}}
+@media(max-width:640px){.sample-mode button{padding-inline:9px}.sample-grid .counts{font-size:10px}.sample-grid .study-title{margin:10px 0 4px}.line-reel{flex-direction:column;gap:18px}.line-reel .specimen{width:min(82%,36vh)}.line-reel section{width:100%}.line-reel .pose{width:30px}.line-reel h2{margin-bottom:0}.line-reel p{margin-top:8px}}
+
+.lab-top .path-toggle{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border-radius:7px;color:#556458;margin-right:12px;white-space:nowrap}
+.lab-top .path-toggle:hover{background:#e8eeed}.lab-top .path-toggle[aria-pressed=true]{background:#dceaff;color:#174eac}
+.guide-art{opacity:.78}.guides{fill:none;pointer-events:none}
+.guides path{vector-effect:non-scaling-stroke;stroke:#2374ef}
+.guides .spine{stroke:#4298ff;stroke-width:1.6;stroke-linejoin:round}
+.guides .arms{stroke:#fa8231;stroke-width:1.2}
+svg .guides .handles{stroke:#fc832a;stroke-width:5;stroke-linecap:round}
+svg .guides :is(.anchors,.centres){stroke-linecap:square;stroke-width:8}
+svg .guides path.centres{stroke:#fff;stroke-width:4.5}
+@media(max-width:770px){.lab-top .path-toggle{padding:7px;gap:3px;margin-right:0;font-size:12px}.lab-top .path-toggle svg{display:block}}
+@media(max-width:510px){.lab-top .path-toggle span{display:none}.lab-top .path-toggle{padding:8px}}
