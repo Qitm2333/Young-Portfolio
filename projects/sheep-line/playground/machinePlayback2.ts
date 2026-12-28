@@ -1,9 +1,8 @@
 import { createTransport, type Shot } from './machineTransport';
 import { cycle } from './animation';
 import { neutral, type Values } from './idleMix';
-import { idleDrawing, sampleRig } from './idleRig';
+import { idleDrawing } from './idleRig';
 import { ramp, type Ink } from './lineFlow';
-import { studies } from './performances';
 import { blendValues } from './stateFlow';
 import { catchStroke, writeOut, writingLoop, writingPeriod } from './upperWriting';
 
@@ -39,16 +38,5 @@ export function upperShotDrawing(shot:UpperShot,frame:number,pickup?:number): In
   // Borrow that time from the final rest, never reset the moving nib.
   const runway=cycle(-(pickup??0),writingPeriod);
   const f=shot.start+frame-runway;
-  if(f<220) return catchStroke(f);
-  if(f>=274) return idleDrawing(upperFace(0));
-  const pose=sampleRig(studies.frown.source,f-220);
-  // Ease the stretch out over the fall. The old rig loses all of it at
-  // five degrees of tilt, making the eyes snap round before the head lands.
-  if(f<232) {
-    const tilt=10-5*ramp(220,227,f);
-    pose.tilt=tilt+(pose.tilt-tilt)*ramp(227,232,f);
-  }
-  // As the pinched brows release, lift just past rest and come back down.
-  pose.lift+=6*ramp(251,265,f)*(1-ramp(265,274,f));
-  return idleDrawing(pose);
+  return f<274 ? catchStroke(f) : idleDrawing(upperFace(0));
 }
