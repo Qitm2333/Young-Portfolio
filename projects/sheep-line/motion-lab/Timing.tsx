@@ -23,7 +23,7 @@ export function Timing({tracks,duration,start,end,seek,head,amount,onSelect}:{
   head:React.RefObject<HTMLDivElement|null>;
 }) {
   const plots=useMemo(()=>tracks.map(track=>plot(track,amount)),[tracks,amount]);
-  const step=[2,5,10,15,20].find(s=>duration<=12*s)??30;
+  const step=[2,5,10,15,20,30,40,50].find(s=>duration<=12*s)??60;
   const ticks=Array.from({length:Math.ceil(duration/step-.75)},(_,i)=>i*step);
   const at=(f:number)=>`${f/duration*100}%`;
   function scrub(event:React.PointerEvent<HTMLDivElement>) {

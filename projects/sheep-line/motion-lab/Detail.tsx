@@ -16,7 +16,8 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
   const line=group==='reference'||group==='original';
   const groups:Take['group'][]=line?['reference','original']:['loop','transition'];
   const headings={loop:l('循环','Loops'),transition:l('过渡','Transitions'),
-    reference:l('临摹研究','Reference'),original:l('原创延展','Original')};
+    reference:l('临摹研究','Reference'),original:l('原创延展','Original'),...study.headings};
+  const inSolo=(id?:string)=>!!id && (id===study.isolate?.id || study.isolate?.also?.includes(id));
   const [playing,play]=useState(true), [speed,setSpeed]=useState(1);
   const [interval,setIntervalIndex]=useState<number|null>(null);
   const [isolated,isolate]=useState(false);
@@ -33,6 +34,7 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
   const [timing,setTiming]=useState<boolean>(()=>!!clip.timing && new URLSearchParams(location.search).get('view')==='timing');
   const [focus,setFocus]=useState<string>();
   const part=focus?clip.partTiming?.[focus]:undefined;
+  const matches=(id:string)=>!focus||id===focus||!!part?.also?.includes(id);
   useLayoutEffect(()=>{
     if(!focus) return;
     const clear=(e:KeyboardEvent)=>{if(e.key==='Escape') setFocus(undefined);};
@@ -42,7 +44,7 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
   function select(id?:string) {
     if(id && !clip.partTiming?.[id]) return;
     if(id && !timing) switchView(true);
-    if(id && id!==study.isolate?.id) isolate(false);
+    if(id && !inSolo(id)) isolate(false);
     setFocus(id);
   }
   function switchView(show:boolean) {
@@ -64,10 +66,10 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
     current.current=frame;
     const draw=(f:number)=>{
       const parts=clip.variation?.draw(f,amount) ?? clip.draw(f);
-      return isolated?parts.filter(p=>p.id===study.isolate?.id):parts;
+      return isolated?parts.filter(p=>inSolo(p.id)):parts;
     };
     const svg=preview.current!, ink=draw(frame);
-    paintPreview(svg,ink,focus);
+    paintPreview(svg,ink,focus?matches:undefined);
     if(clip.partTiming) {
       // paintInk reuses paths by index. Rebind identities as parts enter
       // and leave; never retain an SVG node as the selected object.
@@ -75,11 +77,11 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
       ink.forEach(({id},i)=>{
         const path=art.children[i];
         if(path.getAttribute('data-pick')!==id) path.setAttribute('data-pick',id);
-        path.classList.toggle('dimmed',!!focus && id!==focus);
+        path.classList.toggle('dimmed',!matches(id));
       });
     }
     if(ghosts) {
-      const ghost=(f:number)=>draw(f).filter(p=>!focus||p.id===focus);
+      const ghost=(f:number)=>draw(f).filter(p=>matches(p.id));
       paintInk(before.current!,ghost(Math.max(0,frame-3)));
       paintInk(after.current!,ghost(Math.min(duration,frame+3)));
     }
@@ -152,7 +154,7 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
       <section className="tuning">
         <h2>{l('预览设置','Preview settings')}</h2>
         {study.isolate && <label><input type="checkbox" checked={isolated} onChange={e=>{
-          if(e.target.checked && focus!==study.isolate?.id) setFocus(undefined);
+          if(e.target.checked && !inSolo(focus)) setFocus(undefined);
           isolate(e.target.checked);
         }}/>{study.isolate.label}</label>}
         <label><input type="checkbox" checked={ghosts} onChange={e=>showGhosts(e.target.checked)}/>{l('前后叠影','Onion skin')}<small>±3f</small></label>

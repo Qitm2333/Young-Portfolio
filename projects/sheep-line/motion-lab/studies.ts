@@ -20,7 +20,7 @@ export type TimingTrack = {
 };
 export type Take = {
   timing?:TimingTrack[];
-  partTiming?:Record<string,{title:string;tracks:TimingTrack[]}>;
+  partTiming?:Record<string,{title:string;tracks:TimingTrack[];also?:string[]}>;
   id:string; title:string; duration:number;
   group:'loop'|'transition'|'reference'|'original';
   draw:(frame:number)=>Ink[];
@@ -28,7 +28,11 @@ export type Take = {
   variation?:{ label:string; draw:(frame:number,amount:number)=>Ink[] };
 };
 export type Clip = Take & { shot:Shot<string> };
-export type BreakdownStudy = { id:string; title:string; clips:Take[]; isolate?:{id:string;label:string} };
+export type BreakdownStudy = {
+  id:string; title:string; clips:Take[];
+  headings?:Partial<Record<Take['group'],string>>;
+  isolate?:{id:string;also?:string[];label:string};
+};
 export type Study = {
   id:string; number:string; title:string; upper:boolean; offset:number;
   states:readonly string[]; shots:Shot<string>[]; periods:Record<string,number>;

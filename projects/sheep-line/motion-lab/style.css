@@ -211,3 +211,17 @@ svg .guides path.centres{stroke:#fff;stroke-width:4.5}
 .em-disc svg[aria-hidden=true]{pointer-events:none}
 @media(hover:hover){.em-stage[data-playing=false] [data-pick]:hover{filter:drop-shadow(0 0 2px #fff)}}
 @media(max-width:600px){.story:has(.part-focus) .em-caption{gap:5px}.story .em-caption .part-focus{padding:6px}}
+
+/* A fixed black field, with close-ups framed per phrase, never per pose. */
+[data-study=duet] .stage,.breakdown[data-study=duet] .em-disc{color:white;background:#020202;overflow:hidden}
+[data-study=duet] .stage span{color:#aaa;z-index:1}
+[data-study=duet] .stage svg{width:min(100cqw,155cqh);color:inherit;background:transparent;border-radius:0;position:absolute}
+.breakdown[data-study=duet] .em-disc{aspect-ratio:1.56;width:min(96cqw,150cqh,900px);border-radius:5px;grid-template:100%/100%}
+.breakdown[data-study=duet] .em-disc svg{align-self:center}
+.breakdown[data-study=duet] .em-disc svg[aria-hidden]{color:#fff;opacity:.21}
+[data-study=duet] .pose{color:#172019}
+[data-study=duet] .mark .pose{width:100%;aspect-ratio:1.35}
+[data-study=duet] .mark{min-width:74px;padding-inline:5px}
+[data-study=duet] .between{width:21px}
+[data-study=duet] .poses{gap:2px}
+@media(min-width:1250px){.collection:has([data-study=duet]){grid-template-columns:repeat(5,minmax(0,1fr));gap:20px}}

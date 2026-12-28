@@ -30,15 +30,15 @@ const ns='http://www.w3.org/2000/svg';
 const layers=['spine','arms','handles','anchors','centres'];
 // Each guide group inherits exactly the transform of its ink, including
 // nested pivots. Reuse the nodes on each tick and never read screen bounds.
-type Painter=(...args:[...Parameters<typeof paintInk>,focus?:string])=>void;
-const withGuides:Painter=(svg,ink,focus)=>{
+type Painter=(...args:[...Parameters<typeof paintInk>,matches?:(id:string)=>boolean])=>void;
+const withGuides:Painter=(svg,ink,matches)=>{
   if(svg.firstElementChild?.localName!=='g') {
     const art=document.createElementNS(ns,'g');
     art.classList.add('guide-art');
     svg.replaceChildren(art);
   }
   paintInk(svg.firstElementChild as SVGGElement,ink);
-  const visible=focus?ink.filter(part=>part.id===focus):ink;
+  const visible=matches?ink.filter(part=>matches(part.id)):ink;
   while(svg.childElementCount>visible.length+1) svg.lastElementChild!.remove();
   visible.forEach(({id,d,transform},i)=>{
     let group=svg.children[i+1];

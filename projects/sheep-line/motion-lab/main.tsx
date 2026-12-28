@@ -8,6 +8,7 @@ import { PREVIEW_FPS } from '../playground/animation';
 import { studies, type Study } from './studies';
 import { LineWorkspace, LineCover, lines } from './LineWorkspace';
 import { TypeCover, TypeWorkspace, typeCase } from './TypeWorkspace';
+import { DuetCover, DuetWorkspace, duet } from './DuetWorkspace';
 import { Detail } from './Detail';
 import { lang, l, url, Pose } from './shared';
 import '../playground/expressionMachine.css';
@@ -20,7 +21,8 @@ const active=collection.find(s=>s.id===params.get('study'));
 const clip=active?.clips.find(c=>c.id===params.get('clip'));
 document.documentElement.lang=lang==='zh'?'zh-CN':'en';
 const typePage=params.get('study')===typeCase.id;
-const page=typePage?typeCase:linePage?lines:active;
+const duetPage=params.get('study')===duet.id;
+const page=duetPage?duet:typePage?typeCase:linePage?lines:active;
 document.title=[page?.clips.find(c=>c.id===params.get('clip'))?.title, page?.title, 'Motion Lab', 'Sheep Line'].filter(Boolean).join(' · ');
 
 function Gallery() {
@@ -51,8 +53,8 @@ function Gallery() {
           <Pose clip={c} frame={c.poses[Math.floor(c.poses.length/2)].frame}/>
           {c.title}<small>{c.duration}f</small>
         </a>)}</div>
-      </article>)}<LineCover paused={paused}/><TypeCover paused={paused}/></div>
-      <footer>01–02　BUCK / Notion AI　 ·　 03　Motion / {l('线条临摹与原创延展','Reference & original variations')}　 ·　 04　Pollinate / {l('字标临摹','Wordmark study')}</footer>
+      </article>)}<LineCover paused={paused}/><TypeCover paused={paused}/><DuetCover paused={paused}/></div>
+      <footer>01–02　BUCK / Notion AI　 ·　 03　Motion / {l('线条临摹与原创延展','Reference & original variations')}　 ·　 04　Pollinate / {l('字标临摹','Wordmark study')}　 ·　 05　kidz / {l('双点临摹','Dot duet')}</footer>
     </main>
   </div>;
 }
@@ -75,4 +77,4 @@ function Workspace({study:s}:{study:Study}) {
       </a>;
     }} sequenceLabel={shot=>shot.length>=40?s.links[shot.from]:''}/></div>;
 }
-createRoot(document.getElementById('root')!).render(<GuideProvider>{typePage?<TypeWorkspace clipId={params.get('clip')}/>:linePage?<LineWorkspace clipId={params.get('clip')}/>:active?<Workspace study={active}/>:<Gallery/>}</GuideProvider>);
+createRoot(document.getElementById('root')!).render(<GuideProvider>{duetPage?<DuetWorkspace clipId={params.get('clip')}/>:typePage?<TypeWorkspace clipId={params.get('clip')}/>:linePage?<LineWorkspace clipId={params.get('clip')}/>:active?<Workspace study={active}/>:<Gallery/>}</GuideProvider>);

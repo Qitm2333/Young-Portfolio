@@ -7,6 +7,10 @@ const {studies,retime,inspectionFrame}=await server.ssrLoadModule('/projects/she
 const {lineSamples}=await server.ssrLoadModule('/projects/sheep-line/motion-lab/samples.ts');
 const {controls}=await server.ssrLoadModule('/projects/sheep-line/motion-lab/bezier.ts');
 const {typeStudy}=await server.ssrLoadModule('/projects/sheep-line/motion-lab/pollinate.ts');
+const {duetStudy}=await server.ssrLoadModule('/projects/sheep-line/motion-lab/duet.ts');
+const {duetPose}=await server.ssrLoadModule('/projects/sheep-line/motion-lab/duetMotion.ts');
+const {typeCues}=await server.ssrLoadModule('/projects/sheep-line/motion-lab/duetArt.ts');
+const duet=duetStudy(true);
 const word=typeStudy(true);
 const lines=lineSamples(true);
 
@@ -94,7 +98,7 @@ test('inspect quadratic handles, cubic handles, lines, subpaths, and exponents w
 });
 
 test('all live studies expose the real post-trim anchors, including fractional times and extreme variations',()=>{
-  for(const study of [...library,lines,word]) for(const clip of study.clips) {
+  for(const study of [...library,lines,word,duet]) for(const clip of study.clips) {
     for(let f=0;f<=clip.duration;f+=.5) {
       for(const amount of clip.variation?[-100,0,100]:[0]) {
         const parts=clip.variation?.draw(f,amount)??clip.draw(f);
@@ -291,4 +295,78 @@ test('line timing converts source keys to working frames without keying generate
   assert.notEqual(grow[3].value(50,-100),grow[3].value(50,100));
   assert.deepEqual(stretch.at(-1).range,[160,185]);
   assert.deepEqual(stretch.at(-1).frames,[]);
+});
+
+test('duet close-ups share the full take, including fractional samples and the loop seam',()=>{
+  const [full,...cuts]=duet.clips;
+  assert.equal(full.duration,536);
+  assert.deepEqual(full.draw(0),full.draw(full.duration));
+  assert.deepEqual(cuts.map(c=>c.duration),[80,92,44,80,48,116]);
+  const local=ink=>ink.map(({id,d,transform})=>[id,d,transform.split(') ').slice(3)]);
+  cuts.forEach((clip,i)=>{
+    const start=[0,20,43,54,74,105][i]*4;
+    for(const f of [0,1.375,clip.duration/2,clip.duration-.125,clip.duration]) {
+      assert.deepEqual(local(clip.draw(f)),local(full.draw(start+f)));
+    }
+  });
+  assert.notDeepEqual(full.draw(135.37),full.draw(135));
+  const english=duetStudy(false);
+  duet.clips.forEach((clip,i)=>{
+    assert.equal(clip.id,english.clips[i].id);
+    assert.deepEqual(clip.timing.map(t=>t.frames),english.clips[i].timing.map(t=>t.frames));
+    for(const list of [clip.timing,...Object.values(clip.partTiming).map(p=>p.tracks)]) {
+      assert.equal(new Set(list.map(t=>t.title)).size,list.length);
+      for(const {part,range:[a,b],frames,value,computed} of list) {
+        if(part) assert.ok(clip.partTiming[part]);
+        assert.ok(0<=a && a<b && b<=clip.duration);
+        assert.ok(frames.every((f,j)=>f>=a&&f<=b&&(!j||frames[j-1]<f)));
+        if(computed) assert.deepEqual(frames,[]);
+        for(const f of [a,(a+b)/2,b,...frames]) assert.ok(Number.isFinite(value(f)));
+      }
+    }
+    for(let f=0;f<=clip.duration;f++) {
+      const ink=clip.draw(f);
+      assert.ok(ink.some(p=>['core','left','right'].includes(p.id)));
+      for(const {id} of ink) assert.ok(clip.partTiming[id]);
+    }
+  });
+});
+
+test('duet keeps opposite curls, two different blinks, staggered flight and a one-sided wink',()=>{
+  const left=t=>duetPose(t)[0],right=t=>duetPose(t)[1];
+  assert.ok(left(10).bend>10 && right(10).bend===-left(10).bend);
+  assert.ok(left(18).w<left(18).h);
+  assert.ok(left(31).h<left(24).h && left(31).w>left(24).w);
+  assert.ok(left(27).x<left(36).x && left(36).h>90);
+  assert.ok(right(47).y<right(49).y && left(47).y>left(49).y);
+  assert.ok(right(52).y<right(51.75).y && left(52).y>left(51.75).y);
+  assert.deepEqual(left(54),right(54));
+  assert.ok(left(60).w<left(60).h && left(61).w>3*left(61).h);
+  assert.ok(left(78).y>right(78).y+70);
+  assert.deepEqual(duetPose(86),duetPose(105));
+  assert.deepEqual(left(105),left(108));
+  assert.ok(right(108).h<5 && right(108).bend<0 && left(119).bend<0);
+  assert.deepEqual(left(122),right(122));
+  for(const t of [10,31,44.75,61,68,79.5,108.25,119]) {
+    const [a,b]=duetPose(t);
+    for(const amount of [-100,100]) duetPose(t,amount).forEach((dot,i)=>{
+      const source=i?b:a;
+      assert.deepEqual([dot.x,dot.y],[source.x,source.y]);
+      assert.ok(Math.abs(dot.w*dot.h-source.w*source.h)<1e-8);
+      if(amount===-100) assert.ok(dot.w===dot.h && !dot.bend && !dot.taper);
+    });
+  }
+});
+
+test('duet lettering catches the merged dot before i and d absorb separate landings',()=>{
+  const [full]=duet.clips;
+  const ids=t=>full.draw(t*4).map(p=>p.id).join(' ');
+  assert.deepEqual([58,59,61,63,64,75,107,108,122].map(ids),['core','k core','k i core','k i d core',
+    'k i d z core','k i d z left right','k i d z left right','left right','core']);
+  assert.ok(typeCues.stem(68.7)>typeCues.stem(66)+40);
+  assert.ok(typeCues.pressI(78)>0 && !typeCues.pressD(78));
+  assert.ok(typeCues.pressI(82)<typeCues.pressD(82));
+  assert.deepEqual(full.partTiming.left.also,['core']);
+  assert.deepEqual(full.partTiming.core.also,['left','right']);
+  assert.deepEqual(full.variation.draw(320,-100).slice(0,4),full.draw(320).slice(0,4));
 });
