@@ -5,7 +5,7 @@ const project: ProjectRecord = {
   common: {
     tagIds: ['graphic', 'motion', 'dev'],
     image: '/experiments/sheep-line/cover.svg',
-    resourceIds: ['sheep-line-test00', 'sheep-line-playground'],
+    resourceIds: ['sheep-line-test00', 'sheep-line-playground', 'sheep-line-motion-lab'],
   },
   zh: {
     title: '羊线',

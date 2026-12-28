@@ -4,6 +4,14 @@
 
 打开 `/projects/sheep-line/index.html` 会进入 [`Test00/index.html`](Test00/index.html)，旧网页和其中的状态切换都保留在归档页。正式羊形象尚未确定，当前在 Playground 研究线条与关键帧动作。
 
+## Motion Lab · 动态设计研究
+
+从 Sheep Line 详情的 Studies & extensions 打开[研究集](motion-lab/index.html?lang=zh)。大图进入状态图及整组编排，图下的过渡名称直达动作拆解。两个案例都是 BUCK / Notion AI 的参考研究，独立于后续的原创羊线内容。
+
+- [表情与拆转](motion-lab/index.html?lang=zh&study=expression)与[卷写与回脸](motion-lab/index.html?lang=zh&study=writing)复用 Playground 的两套播放器。点节点单独循环，点箭头过渡到目标，点橙色小图单独研究这条过渡。
+- [闭眼 · 起笔](motion-lab/index.html?lang=zh&study=writing&clip=write)：点下方造型停在对应帧，点两个造型间的箭头循环该段。「完整片段」恢复整段。可慢放、逐帧、叠看 ±3f、试节奏重心和第一圈宽度。预览不保存，不改整组。
+- [案例和姿态标记](motion-lab/studies.ts)与动作算法分开维护。循环展示完整周期，不只截取整组播放时使用的开头。拆解按预设出点取样，不继承手动触发的相位。为避免短区间快速闪回，仅在拆解页给短过渡和局部区间的首尾留出观察时间，不给连续循环加停顿。
+
 ## Playground · 线条动作工作台
 
 从 Explore → 羊线 → Studies & extensions 打开 [Playground](playground/index.html)，支持 `?lang=zh` 和 `?lang=en`。默认进入[表情状态机](playground/index.html?lang=zh&study=machine)，研究用户提供的 Notion AI 短片左下符号。属于临摹研究，不作为 Sheep Line 原创发布素材。

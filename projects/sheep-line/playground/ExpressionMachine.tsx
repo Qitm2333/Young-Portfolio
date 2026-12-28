@@ -14,7 +14,7 @@ const seconds=(n:number)=>`${(n/PREVIEW_FPS).toFixed(2)}s`;
 const frame=(n:number)=>String(Math.floor(n+1e-7)).padStart(3,'0')+'f';
 // React owns the SVG roots; the art clock owns their paths. Reuse slots in
 // paint order, including the 5 ↔ 6 part change during release and reassembly.
-function paintInk(svg:SVGSVGElement, ink:Ink[]) {
+export function paintInk(svg:SVGSVGElement, ink:Ink[]) {
   while (svg.childElementCount>ink.length) svg.lastElementChild!.remove();
   for (const [i,part] of ink.entries()) {
     let path=svg.children[i];
@@ -56,8 +56,12 @@ type Study<S extends string> = {
   transport:ReturnType<typeof createTransport<S>>;
   shotDrawing:(shot:Segment<S>,frame:number,pickup?:number)=>Ink[];
   upper?:boolean;
+  header?:(shot:Segment<S>)=>React.ReactNode;
+  edgePreview?:(shot:Segment<S>)=>React.ReactNode;
+  sequenceLabel?:(shot:Segment<S>)=>string;
+  graphHint?:string;
 };
-export function MachinePlayer<State extends string>({states,shots,periods,names,links,transport,shotDrawing,upper}:Study<State>) {
+export function MachinePlayer<State extends string>({states,shots,periods,names,links,transport,shotDrawing,upper,header,edgePreview,sequenceLabel,graphHint}:Study<State>) {
   type Shot=Segment<State>;
   const {advanceHead,audition,current,seekLocal,setSolo,locate,previewPhase,totalFrames}=transport;
   const title=({from,to}:Shot)=>to ? `${names[from]} → ${names[to]}` : names[from];
@@ -134,7 +138,7 @@ export function MachinePlayer<State extends string>({states,shots,periods,names,
   }
   useEffect(()=>{
     document.documentElement.lang=zh?'zh-CN':'en';
-    document.title=l('羊线 · ','Sheep Line · ')+heading;
+    if (!header) document.title=l('羊线 · ','Sheep Line · ')+heading;
     const key=(e:KeyboardEvent)=>{
       if(e.altKey || e.metaKey || e.ctrlKey || (e.target instanceof HTMLElement && e.target.closest('summary'))) return;
       if(e.code==='Space') {
@@ -160,20 +164,20 @@ export function MachinePlayer<State extends string>({states,shots,periods,names,
   }
   function link(id:State,i:number) {
     const s=shots[2*i+1], active=shot===s;
-    return <button key={`link-${id}`} className={`em-edge em-edge-${i}`} aria-label={`${l('播放过渡','Play link')} ${title(s)}`}
+    return <React.Fragment key={`link-${id}`}><button className={`em-edge em-edge-${i}`} aria-label={`${l('播放过渡','Play link')} ${title(s)}`}
       aria-pressed={active} onClick={()=>choose(s)} title={`${title(s)} · ${links[id]}`}>
       <span className="em-wire"><i hidden={!active} ref={el=>{if(el) dots.current[i]=el;}}/></span><b>{links[id]}<small>{s.length}f</small></b>
-    </button>;
+    </button>{edgePreview && <div className={`em-edge-${i} em-key`}>{edgePreview(s)}</div>}</React.Fragment>;
   }
   return <div className={upper?'em em2':'em'} ref={stats}>
-    <div className="em-top"><div><GitFork/><span>{l('动作研究','Motion study')}</span><em>/</em><h1>{heading}</h1></div>
+    {header ? header(shot) : <div className="em-top"><div><GitFork/><span>{l('动作研究','Motion study')}</span><em>/</em><h1>{heading}</h1></div>
       <div className="em-top-actions"><a href={`?lang=${zh?'zh':'en'}&study=${upper?'machine':'machine2'}`}>{upper?l('左下状态机','Lower machine'):l('右上状态机 2','Upper machine 2')} →</a><Library/></div>
-    </div>
+    </div>}
     <div className="em-work">
       <div className="em-map">
         <div className="em-caption"><h2>{l('状态关系','State graph')}</h2><small>{l(`${states.length} 个循环 · ${states.length} 条过渡`,`${states.length} loops · ${states.length} links`)}</small></div>
         <div className="em-network" role="group" aria-label={l('状态图','Graph')}>{states.map(node)}{states.map(link)}</div>
-        <p>{l('点节点单独循环，点箭头播放过渡并停留在目标循环。','Select a node to loop it, or an arrow to transition into its destination loop.')}</p>
+        <p>{graphHint ?? l('点节点单独循环，点箭头播放过渡并停留在目标循环。','Select a node to loop it, or an arrow to transition into its destination loop.')}</p>
       </div>
       <div className="em-preview" data-edge={!!shot.to}>
         <div className="em-caption"><h2>{l('实时预览','Live preview')}</h2><div className="em-speeds">{[.25,.5,1,2].map(s=><button key={s} onClick={()=>setSpeed(s)} aria-pressed={speed===s}>{s}×</button>)}</div></div>
@@ -199,7 +203,7 @@ export function MachinePlayer<State extends string>({states,shots,periods,names,
       </div>
       <div className="em-sequence">
         {shots.map((s,i)=><span key={s.start} style={{flex:s.length}} data-edge={!!s.to} data-active={s===shot}>
-          {s.to?<ArrowRight/>:<><Repeat2/><b>{s.from==='orbit'?l('旋转','Orbit'):names[s.from]}</b><small>0{i/2+1}</small></>}</span>)}
+          {s.to?<><ArrowRight/>{sequenceLabel && <b>{sequenceLabel(s)}</b>}</>:<><Repeat2/><b>{s.from==='orbit'?l('旋转','Orbit'):names[s.from]}</b><small>0{i/2+1}</small></>}</span>)}
         <i ref={playhead}/>
         <input type="range" aria-label={l('整组时间轴','Sequence playhead')} min={0} max={totalFrames-1} ref={sequence}
           onChange={e=>{play(false);display({...initialHead,time:e.target.valueAsNumber});}}/>

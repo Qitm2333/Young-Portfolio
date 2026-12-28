@@ -23,7 +23,7 @@ function upperFace(frame:number):Values {
   const blink=ramp(67,72,f)*(1-ramp(74,79,f));
   return {...neutral,press:6*Math.sin(a)+34*blink,blink:100*blink,lift:1.4*(1-Math.cos(a))};
 }
-export function upperShotDrawing(shot:UpperShot,frame:number,pickup?:number): Ink[] {
+export function upperShotDrawing(shot:UpperShot,frame:number,pickup?:number,bowlWidth=0): Ink[] {
   if(!shot.to) return shot.from==='coil' ? writingLoop(frame) : idleDrawing(upperFace(frame));
   if(frame>=shot.length) return shot.to==='coil' ? writingLoop(frame-shot.length) : idleDrawing(upperFace(frame-shot.length));
   if(shot.from==='face') {
@@ -32,7 +32,7 @@ export function upperShotDrawing(shot:UpperShot,frame:number,pickup?:number): In
     const lift=6*ramp(105,112,f)*(1-ramp(112,121,f));
     const dip=ramp(111,122,f)*(1-ramp(122,130,f));
     const pose=blendValues(source,{...neutral,lift:lift-6*dip,tilt:2.5*lift/6-6*dip},ramp(105,111,f));
-    return f<=120 ? idleDrawing(pose) : writeOut(f,pose);
+    return f<=120 ? idleDrawing(pose) : writeOut(f,pose,bowlWidth);
   }
   // When triggered from a different letter, keep writing to its upstroke.
   // Borrow that time from the final rest, never reset the moving nib.

@@ -45,8 +45,14 @@ export const PROJECT_RESOURCES: Record<string, ProjectResourceDefinition> = {
   },
   'sheep-line-playground': {
     projectId: 'sheep-line',
-    title: { zh: 'Playground · 新工作台', en: 'Playground · New workspace' },
+    title: { zh: 'Playground · 动作实验', en: 'Playground · Motion experiments' },
     entry: 'projects/sheep-line/playground/index.html',
+    legacyEntries: [],
+  },
+  'sheep-line-motion-lab': {
+    projectId: 'sheep-line',
+    title: { zh: 'Motion Lab · 动态设计研究', en: 'Motion Lab · Motion studies' },
+    entry: 'projects/sheep-line/motion-lab/index.html',
     legacyEntries: [],
   },
   'little-ice-hex-flow': {

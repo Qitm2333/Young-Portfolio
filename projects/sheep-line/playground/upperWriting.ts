@@ -93,14 +93,16 @@ export function writingLoop(frame:number):Ink[] {
 
 // Entry: the heel is the pen, not a new loop pasted onto the bottom of
 // the face. The first, open bowl has no notch until the second turn arrives.
-function firstBowl(f:number) {
+function firstBowl(f:number,width:number) {
   const age=f-135;
   const [x,y]=crest(age),[nx,ny]=crest(age-writingPeriod);
   const round=ramp(135,154,f);
   const bottom=x+12+round*4, floor=201-14*round;
   const top=nx-18*(1-ramp(135,147,f));
-  const bowl=path([x,y], [x-18,y,x-30,102,x-30,134],
-    [x-30,177,bottom-25,floor,bottom,floor],
+  // The study can open the first loop without shifting the shared crest.
+  const spread=width*ramp(125,135,f)*(1-ramp(140,153,f));
+  const bowl=path([x,y], [x-18-spread*.6,y,x-30-spread,102,x-30-spread,134],
+    [x-30-spread,177,bottom-25,floor,bottom,floor],
     [bottom+32,floor,top+18,ny+57,top+18,ny+28],
     [top+18,ny+9,top+10,ny,top,ny]);
   const [up,high]=split(bowl[2],.72);
@@ -124,8 +126,8 @@ function secondBowl(f:number,first:Cubic[]) {
   next[0][2][0]-=reach; next[0][3][0]-=reach; next[1][0]=next[0][3]; next[1][1][0]-=reach;
   return next;
 }
-function opening(f:number):Ink[] {
-  const first=firstBowl(f);
+function opening(f:number,width:number):Ink[] {
+  const first=firstBowl(f,width);
   const cells=[entryLead(f),first,secondBowl(f,first),cell(f-135-2*writingPeriod)];
   const start=travel(f,[[135,0],[140,.17],[145,.62],[149,1],[154,1.30],[159,1.54],[165,1.695,tailSpeed]]);
   return [stroke('main',windowPath(cells,start,openingEnd(f)))];
@@ -134,15 +136,15 @@ function opening(f:number):Ink[] {
 function moveTip(tip:Drawing,root:XY,at:XY,angle:number,scale:number):Ink {
   return {...tip,transform:`${tip.transform} translate(${at.join(' ')}) rotate(${angle}) scale(${scale}) translate(${-root[0]} ${-root[1]})`};
 }
-export function writeOut(f:number,source:Values):Ink[] {
+export function writeOut(f:number,source:Values,width=0):Ink[] {
   if(f>=165) return writingLoop(f-165);
-  if(f>=135) return opening(f);
+  if(f>=135) return opening(f,width);
   const [brow,bridge,tip]=idleDrawing(source);
   const close=ramp(120,126,f), bend=ramp(124,131,f), join=ramp(127,135,f);
   const root=bridge.nodes[2].at;
   const bow=path([160,67],[137,80,120,105,114,139],[107,175,105,194,106,223]);
   const start=morph([segment(bridge,0),segment(bridge,1)],bow,close);
-  const first=firstBowl(f);
+  const first=firstBowl(f,width);
   const swept=path([145,86],[121,88,105,126,105,151],[105,182,127,209,150,209]);
   const nose=morph(morph(start,swept,bend),first.slice(0,2),join);
   // The straight terminal softens into a rising hook, then keeps drawing.
