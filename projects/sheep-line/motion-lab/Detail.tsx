@@ -52,6 +52,10 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
     if(show) target.searchParams.set('view','timing'); else target.searchParams.delete('view');
     history.replaceState(history.state,'',target);
   }
+  const timingHint=study.id==='pollinate'
+    ? l('点画布元素或行名查看细节。实心为设键，空心为自动归位。','Select artwork or a row label. Solid: keyed · Hollow: auto settle.')
+    : clip.partTiming ? l('点画布元素单独查看。函数和计算结果不标键。','Select a part on canvas. Functions and computed values have no key markers.')
+    : l('拖动定位或点实心键。各行独立缩放，只比较时间。','Drag to seek or click a key. Each row has its own scale.');
   const marks=useRef<HTMLButtonElement[]>([]);
   // The playhead is local to this inspection. Seeking a pose is exact; a
   // rhythm adjustment affects playback only, not the canonical marks.
@@ -65,7 +69,7 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
     const svg=preview.current!, ink=draw(frame);
     paintPreview(svg,ink,focus);
     if(clip.partTiming) {
-      // paintInk reuses paths by index. Rebind identities as letters enter
+      // paintInk reuses paths by index. Rebind identities as parts enter
       // and leave; never retain an SVG node as the selected object.
       const art=svg.firstElementChild?.localName==='g'?svg.firstElementChild:svg;
       ink.forEach(({id},i)=>{
@@ -81,7 +85,8 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
     }
     ruler.current!.value=String(Math.floor(frame));
     ruler.current!.style.setProperty('--at',`${frame/duration*100}%`);
-    label.current!.textContent=`${Math.floor(frame)} / ${duration}f`;
+    const shown=playing?Math.floor(frame):Number(frame.toFixed(2));
+    label.current!.textContent=`${shown} / ${duration}f`;
     if(head.current) {
       head.current.style.left=`${frame/duration*100}%`;
       return;
@@ -101,7 +106,7 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
     elapsed.current=0; setIntervalIndex(i); display(i===null?0:poses[i].frame); play(true);
   }
   function step(by:number) {
-    const f=Math.floor(current.current)+by;
+    const f=(by<0?Math.ceil(current.current):Math.floor(current.current))+by;
     seek(f<start?end:f>end?start:f);
   }
   useLayoutEffect(()=>{
@@ -174,12 +179,12 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
           onClick={()=>select()}>{part.title}<X/></button>}
         <span>{interval!==null ? `${poses[interval].title} → ${poses[interval+1].title} · ${end-start}f` :
           part ? l('各行独立缩放。点击空白或按 Esc 查看全部。','Rows scaled separately. Click outside the mark or press Esc to see all.') :
-          timing ? l('点画布元素或行名查看细节。实心为设键，空心为自动归位。','Select artwork or a row label. Solid: keyed · Hollow: auto settle.') :
+          timing ? timingHint :
           l('点姿态定位，点箭头循环两个姿态之间的动作。','Select a pose to seek, or an arrow to loop the interval.')}</span>
         <button aria-pressed={interval===null} onClick={()=>repeat(null)}><Repeat2/>{l('完整片段','Full clip')}</button>
       </div>
       {timing && clip.timing?<Timing tracks={part?.tracks??clip.timing}
-        onSelect={part?undefined:select} {...{duration,start,end,seek,head}}/>:
+        onSelect={part?undefined:select} {...{duration,start,end,seek,head,amount}}/>:
       <div className="poses">{poses.map((p,i)=><React.Fragment key={p.frame}>
         {i>0 && <button className="between" title={`${poses[i-1].title} → ${p.title}`} aria-label={`${l('循环','Loop')} ${poses[i-1].title} → ${p.title}`}
           aria-pressed={interval===i-1} onClick={()=>repeat(i-1)}><ArrowRight/></button>}

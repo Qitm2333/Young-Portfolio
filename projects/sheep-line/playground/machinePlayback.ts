@@ -81,6 +81,27 @@ const pieces = [
   [112,106.5, 12,-98, 77,-56, 1,0,104],
   [158.5,113.8, 22,-51, 65,12, 1,0,104],
 ];
+// Additional motion relative to the face rig, shared by the stage and inspector.
+export function pieceMotion(i:number,phase:number,amount:number,landing?:number) {
+  const a=phase*tau, c=Math.cos(a), s=Math.sin(a);
+  const [cx,cy,x0,y0,x1,y1,spin,offset,limit]=pieces[i];
+  // The tip takes the outside lane just before the quarter turn.
+  const sling=i===3 ? Math.sin(2*a)**2 : 0;
+  const x=x0*c+x1*s+29*sling*s, y=y0*c+y1*s-28*sling*c;
+  const r=Math.hypot(x,y);
+  const scale=r>limit-12 ? (limit-12+12*Math.tanh((r-limit+12)/12))/r : 1;
+  const dx=134+scale*x-cx, dy=134+scale*y-cy;
+  // Choose the landing winding once, not again on every frame. Otherwise
+  // the tip would unwind almost a whole revolution just before reassembly.
+  // At full separation each stroke is a straight, centred segment, so
+  // either end can lead into the catch.
+  const unit=i<4 ? 180 : 360;
+  const angle=(p:number)=>offset+360*spin*p+(i===3 ? 24*Math.sin(3*tau*p) : 0);
+  const end=landing!==undefined ? unit*Math.round(angle(landing)/unit) : 0;
+  const spinPhase=landing===undefined ? phase : landing+(phase-landing)*amount;
+  const turn=(angle(spinPhase)-end)*amount;
+  return {cx,cy,x:dx*amount,y:dy*amount,turn};
+}
 function orbit(face:Drawing[],phase:number,amount:number,landing?:number): Ink[] {
   if (amount<=0) return face;
   const [brow,main,tip,left,right]=face;
@@ -96,38 +117,34 @@ function orbit(face:Drawing[],phase:number,amount:number,landing?:number): Ink[]
     const blend=(p:XY):XY=>[p[0]+(target[0]-p[0])*amount,p[1]+(target[1]-p[1])*amount];
     return {at:blend(at),outgoing:outgoing && blend(outgoing)};
   }),tip.transform);
-  const a=phase*tau, c=Math.cos(a), s=Math.sin(a);
   return [line(brow,0,'brow'),line(main,0,'arch'),line(main,1,'main'),bar,left,right].map((part,i)=>{
-    const [cx,cy,x0,y0,x1,y1,spin,offset,limit]=pieces[i];
-    // The tip takes the outside lane just before the quarter turn.
-    const sling=i===3 ? Math.sin(2*a)**2 : 0;
-    const x=x0*c+x1*s+29*sling*s, y=y0*c+y1*s-28*sling*c;
-    const r=Math.hypot(x,y);
-    const scale=r>limit-12 ? (limit-12+12*Math.tanh((r-limit+12)/12))/r : 1;
-    const dx=134+scale*x-cx, dy=134+scale*y-cy;
-    // Choose the landing winding once, not again on every frame. Otherwise
-    // the tip would unwind almost a whole revolution just before reassembly.
-    // At full separation each stroke is a straight, centred segment, so
-    // either end can lead into the catch.
-    const unit=i<4 ? 180 : 360;
-    const angle=(p:number)=>offset+360*spin*p+(i===3 ? 24*Math.sin(3*tau*p) : 0);
-    const end=landing!==undefined ? unit*Math.round(angle(landing)/unit) : 0;
-    const spinPhase=landing===undefined ? phase : landing+(phase-landing)*amount;
-    const turn=(angle(spinPhase)-end)*amount;
+    const {cx,cy,x,y,turn}=pieceMotion(i,phase,amount,landing);
+    const a=phase*tau;
     const pivot=i<4 ? `${cx} ${cy}` : '0 0';
     const stretch=i<4 ? '' : ` scale(${1+.24*amount*Math.sin(a)} ${1-.19*amount*Math.sin(a)})`;
-    return {...part,transform:`translate(${dx*amount} ${dy*amount}) ${part.transform} rotate(${turn} ${pivot})${stretch}`};
+    return {...part,transform:`translate(${x} ${y}) ${part.transform} rotate(${turn} ${pivot})${stretch}`};
   });
 }
 const face=(v:Values)=>idleDrawing(v);
 const resting=face(rest);
-export function loopDrawing(id:State,f:number): Ink[] {
-  return id==='orbit' ? orbit(resting,cycle(f,periods.orbit)/periods.orbit,1) : face(pose(id,f));
+type Motion = {values:Values;phase?:number;amount?:number;landing?:number};
+function loopMotion(id:State,f:number):Motion {
+  return id==='orbit' ? {values:rest,phase:cycle(f,periods.orbit)/periods.orbit,amount:1} : {values:pose(id,f)};
 }
-export function shotDrawing(shot:Shot,f:number,pickup=shot.to ? cues[shot.from][0] : 0): Ink[] {
+function render({values,phase,amount,landing}:Motion) {
+  const art=values===rest?resting:face(values);
+  return amount ? orbit(art,phase!,amount,landing) : art;
+}
+export function loopDrawing(id:State,f:number): Ink[] {
+  return render(loopMotion(id,f));
+}
+export function shotDrawing(shot:Shot,f:number,pickup?:number): Ink[] {
+  return render(shotMotion(shot,f,pickup));
+}
+export function shotMotion(shot:Shot,f:number,pickup=shot.to ? cues[shot.from][0] : 0):Motion {
   const {from,to,length}=shot;
-  if (!to || f<=0) return loopDrawing(from,pickup+f);
-  if (f>=length) return loopDrawing(to,f-length);
+  if (!to || f<=0) return loopMotion(from,pickup+f);
+  if (f>=length) return loopMotion(to,f-length);
   const t=f/length;
   if (from==='orbit') {
     // Continue the actual turn, including its angular velocity, while pulling
@@ -143,14 +160,14 @@ export function shotDrawing(shot:Shot,f:number,pickup=shot.to ? cues[shot.from][
     // final few frames hand the completed face cleanly to the shake loop.
     const orbitAmount=1-ramp(0,.9,t);
     const facePose=blendValues(v,rest,ramp(.34,.99,t));
-    return orbit(face(facePose),phase,orbitAmount,pickup/periods.orbit);
+    return {values:facePose,phase,amount:orbitAmount,landing:pickup/periods.orbit};
   }
   // Do not start a new shake while settling out of the quiet tail.
   const source=pose(from,from==='shake' ? Math.min(pickup+f,periods.shake) : pickup+f);
   if (from==='idle') {
     // Use the reference approach, not the side glance's return to rest.
     const approach=sampleRig(studies.glance.source,idleToBrowSourceFrame(t));
-    return face(blendValues(source,approach,ramp(0,.12,t)));
+    return {values:blendValues(source,approach,ramp(0,.12,t))};
   }
   if (from==='brow') {
     const v=blendValues(source,rest,ramp(.03,.65,t));
@@ -163,10 +180,10 @@ export function shotDrawing(shot:Shot,f:number,pickup=shot.to ? cues[shot.from][
     const release=ramp(-.08,.92,t);
     // The loop owns phase zero. Even the last fractional tick of the link
     // must still approach it from behind, never cross it and jump back.
-    return orbit(face(blendValues(v,rest,release)),(f-length)/periods.orbit,release);
+    return {values:blendValues(v,rest,release),phase:(f-length)/periods.orbit,amount:release};
   }
   // An exit from the entrance hold must not initiate a new shake.
-  if (pickup<=shakeStart) return resting;
+  if (pickup<=shakeStart) return {values:rest};
   // Carry the actual turn through the link. Fade early manual exits too.
-  return face(blendValues(source,rest,ramp(.53,1,t)));
+  return {values:blendValues(source,rest,ramp(.53,1,t))};
 }

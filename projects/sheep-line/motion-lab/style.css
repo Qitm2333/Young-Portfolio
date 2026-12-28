@@ -174,11 +174,12 @@ svg .guides path.centres{stroke:#fff;stroke-width:4.5}
 .track-names>*{display:flex;align-items:center;justify-content:space-between;padding-right:18px}
 .track-names>small,.track-ruler{height:var(--ruler-h);font-size:11px}
 .track-names>div,.track-row{border-top:1px solid #e1e6df;font-size:12px}
-.track-names>div small{font-size:11px}
+.track-names>div small{font-size:11px;flex:none}
 .track-plot{position:relative;cursor:crosshair;touch-action:none;user-select:none}
 .track-ruler small{font-size:11px;position:absolute;height:100%;border-left:1px solid #e1e6df;padding-left:4px;pointer-events:none}
 .track-ruler small:last-child{border-left:none;border-right:1px solid #e1e6df;padding:0 4px 0 0}
 .track-row{position:relative;color:var(--pine)}.track-row[data-letter=true]{color:#516fa1}
+.track-row[data-result=true]{color:#946436}
 .track-row svg{position:absolute;top:0;height:100%;overflow:visible;pointer-events:none}
 .track-row i{position:absolute;transform:translate(-50%,-50%);width:5px;height:5px;border-radius:50%;background:currentColor;border:1px solid currentColor;cursor:pointer}
 .track-row i[data-auto=true]{background:var(--sheet)}
@@ -188,13 +189,13 @@ svg .guides path.centres{stroke:#fff;stroke-width:4.5}
 .track-loop{top:var(--ruler-h);background:#4a855a12;border-inline:1px solid #4a855a70}
 @media(max-width:770px){
   .breakdown:has(.lab-timing) .em-preview{height:clamp(286px,calc(100dvh - 487px),475px)}
-  .lab-timing{grid-template-columns:86px minmax(0,1fr);--track-h:21px}
+  .lab-timing{grid-template-columns:100px minmax(0,1fr);--track-h:21px}
   .track-names>*{padding-right:9px}.track-names>div{font-size:11px}
   .track-ruler small:nth-child(even):not(:last-child){display:none}
   .track-ruler small{font-size:10px;padding-left:2px}
   .track-row i{width:4px;height:4px}.story .em-caption .story-switch button{padding:6px 8px}
 }
-@media(max-width:460px){.track-ruler small:nth-child(11){display:none}}
+@media(max-width:460px){.track-ruler small[data-near-end=true]{display:none}}
 
 /* Inspect a single moving part without shifting the stage or the playhead. */
 .lab-timing{height:calc(var(--ruler-h) + 10 * var(--track-h))}
@@ -205,7 +206,7 @@ svg .guides path.centres{stroke:#fff;stroke-width:4.5}
 .part-focus .lucide{width:13px;height:13px}
 .em-disc [data-pick]{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .em-disc [data-pick].dimmed{opacity:.26}
-.em-disc [data-pick]:not([data-pick=ribbon]){pointer-events:all}
+[data-study=pollinate] .em-disc [data-pick]:not([data-pick=ribbon]){pointer-events:all}
 .em-disc [data-pick=dot]{pointer-events:all;stroke:transparent;stroke-width:10px;vector-effect:non-scaling-stroke}
 .em-disc svg[aria-hidden=true]{pointer-events:none}
 @media(hover:hover){.em-stage[data-playing=false] [data-pick]:hover{filter:drop-shadow(0 0 2px #fff)}}

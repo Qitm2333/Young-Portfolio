@@ -1,3 +1,5 @@
+import { writingTiming } from './writingTiming';
+import { expressionTiming } from './expressionTiming';
 import * as expression from '../playground/machinePlayback';
 import { upperStates, upperPeriods, upperShots, upperShotDrawing, upperTransport } from '../playground/machinePlayback2';
 import type { Shot, createTransport } from '../playground/machineTransport';
@@ -10,8 +12,9 @@ type Entry = [id:string, zh:string, en:string, beats:Beat[], variation?:Clip['va
 // One authored channel in clip-local preview frames. Samples between keys
 // draw the graph only; they must never appear as extra animation keys.
 export type TimingTrack = {
-  title:string; frames:number[]; value:(frame:number)=>number; autoEnd?:boolean;
+  title:string; frames:number[]; value:(frame:number,amount?:number)=>number; autoEnd?:boolean;
   part?:string;
+  computed?:boolean;
   // Procedural curves have a visible span but no authored keys.
   range?:[number,number];
 };
@@ -36,7 +39,8 @@ export type Study = {
 function study<S extends string>(zh:boolean, info:Pick<Study,'id'|'number'|'title'|'upper'|'offset'>,
   player:{ states:readonly S[]; shots:Shot<S>[]; periods:Record<S,number>; transport:ReturnType<typeof createTransport<S>>;
     shotDrawing:(s:Shot<S>,f:number,pickup?:number)=>Ink[] },
-  nodes:Record<S,Entry>, edges:Record<S,Entry>):Study {
+  nodes:Record<S,Entry>, edges:Record<S,Entry>,
+  inspect:(zh:boolean,shot:Shot<S>,duration:number)=>Pick<Take,'timing'|'partTiming'>):Study {
   const names:Record<string,string>={}, links:Record<string,string>={};
   const clips:Clip[]=player.shots.map(shot=>{
     const [id,cn,en,beats,variation]=(shot.to?edges:nodes)[shot.from];
@@ -44,7 +48,7 @@ function study<S extends string>(zh:boolean, info:Pick<Study,'id'|'number'|'titl
     (shot.to ? links : names)[shot.from]=title;
     const duration=shot.to ? shot.length : player.periods[shot.from];
     const poses=beats.map(([frame,cn,en])=>({frame,title:zh?cn:en}));
-    return {id,title,shot,duration,poses,variation,group:shot.to?'transition':'loop',
+    return {id,title,shot,duration,poses,variation,...inspect(zh,shot,duration),group:shot.to?'transition':'loop',
       draw:frame=>player.shotDrawing(shot,frame)};
   });
   const {states,shots,periods,transport,shotDrawing}=player;
@@ -64,7 +68,7 @@ export function studies(zh:boolean):Study[] {
         brow:['release','拆散','Release',[[0,'皱眉','Frown'],[4,'蓄力','Load'],[10,'抛出','Toss'],[17,'散开','Release']]],
         orbit:['catch','重组 · 回弹','Catch & spring',[[0,'旋转','Orbit'],[10,'下坠','Fall'],[18,'聚拢','Gather'],[25,'回弹','Bounce'],[41,'落稳','Settle']]],
         shake:['settle','回正','Settle',[[0,'转向','Turn'],[11,'回摆','Swing'],[29,'睁眼','Open'],[48,'回正','Rest']]],
-      }),
+      },expressionTiming),
     study(zh,{id:'writing',number:'02',title:zh?'卷写与回脸':'Loop & return',upper:true,offset:145},
       {states:upperStates,periods:upperPeriods,shots:upperShots,transport:upperTransport,shotDrawing:upperShotDrawing},{
         face:['face','五官待机','Face idle',[[0,'待机','Rest'],[60,'微抬','Rise'],[73,'闭眼','Blink'],[80,'睁眼','Open'],[120,'回环','Loop']]],
@@ -75,7 +79,7 @@ export function studies(zh:boolean):Study[] {
           draw:(f,amount)=>upperShotDrawing(write,f,undefined,amount*.14),
         }],
         coil:['return','收圈 · 蹙眉','Catch & frown',[[0,'卷写','Coil'],[10,'抛弧','Toss'],[20,'收圈','Catch'],[25,'回脸','Face'],[40,'蹙眉','Frown'],[70,'回弹','Lift'],[110,'待机','Rest']]],
-      }),
+      },writingTiming),
   ];
 }
 

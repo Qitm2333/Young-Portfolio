@@ -1,4 +1,5 @@
 import { flexible, organic, stretchy, travelling } from './lineBehaviour';
+import { lineTiming } from './lineTiming';
 import type { Take } from './studies';
 
 type Mark = [number,string,string];
@@ -6,7 +7,8 @@ export function lineSamples(zh:boolean) {
   function sample(id:string,cn:string,en:string,draw:typeof flexible,control:[string,string],
     beats:Mark[],cover:number,group:'reference'|'original'='reference') {
     const poses=beats.map(([frame,cn,en])=>({frame,title:zh?cn:en}));
-    return {id,title:zh?cn:en,en,group,poses,cover,draw,duration:poses.at(-1)!.frame,
+    const duration=poses.at(-1)!.frame;
+    return {id,title:zh?cn:en,en,group,poses,cover,draw,duration,timing:lineTiming(id,zh,duration),
       variation:{label:control[zh?0:1],draw}} satisfies Take & {en:string;cover:number};
   }
   const studies=[

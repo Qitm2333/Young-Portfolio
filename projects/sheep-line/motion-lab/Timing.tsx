@@ -4,23 +4,27 @@ import { l } from './shared';
 
 // Sample the actual function for the stroke. Only the authored times (and
 // generated settling keys, shown hollow) get markers. Scale rows separately.
-function plot(track:TimingTrack) {
+function plot(track:TimingTrack,amount:number) {
   const {frames,value}=track;
   const [first,last]=track.range??[frames[0],frames.at(-1)!];
-  const count=Math.ceil((last-first)*2);
-  const samples=Array.from({length:count+1},(_,i)=>value(first+(last-first)*i/count));
+  const count=Math.max(100,Math.ceil((last-first)*2));
+  const steps=Array.from({length:count+1},(_,i)=>first+(last-first)*i/count);
+  const times=[...new Set([...steps,...frames])].sort((a,b)=>a-b);
+  const samples=times.map(f=>value(f,amount));
   const lo=Math.min(...samples), span=Math.max(...samples)-lo;
   const y=(v:number)=>span?82-64*(v-lo)/span:50;
-  return {path:samples.map((v,i)=>`${i?'L':'M'}${i},${y(v)}`).join(''),count,
-    first,last,heights:frames.map(f=>y(value(f)))};
+  return {path:samples.map((v,i)=>`${i?'L':'M'}${(times[i]-first)*count/(last-first)},${y(v)}`).join(''),count,
+    first,last,heights:frames.map(f=>y(value(f,amount)))};
 }
 
-export function Timing({tracks,duration,start,end,seek,head,onSelect}:{
-  tracks:TimingTrack[];duration:number;start:number;end:number;seek:(frame:number)=>void;
+export function Timing({tracks,duration,start,end,seek,head,amount,onSelect}:{
+  tracks:TimingTrack[];amount:number;duration:number;start:number;end:number;seek:(frame:number)=>void;
   onSelect?:(id:string)=>void;
   head:React.RefObject<HTMLDivElement|null>;
 }) {
-  const plots=useMemo(()=>tracks.map(plot),[tracks]);
+  const plots=useMemo(()=>tracks.map(track=>plot(track,amount)),[tracks,amount]);
+  const step=[2,5,10,15,20].find(s=>duration<=12*s)??30;
+  const ticks=Array.from({length:Math.ceil(duration/step-.75)},(_,i)=>i*step);
   const at=(f:number)=>`${f/duration*100}%`;
   function scrub(event:React.PointerEvent<HTMLDivElement>) {
     const {left,width}=event.currentTarget.getBoundingClientRect();
@@ -29,10 +33,10 @@ export function Timing({tracks,duration,start,end,seek,head,onSelect}:{
   }
   return <div className="lab-timing" style={{'--rows':tracks.length} as React.CSSProperties}>
     <div className="track-names">
-      <small>{l('动作','Motion')}<span>{l('键','Keys')}</span></small>
+      <small>{l('动作','Motion')}<span>{l('键 / 来源','Keys / Fn')}</span></small>
       {tracks.map(t=><div key={t.title}>
         {onSelect&&t.part?<button onClick={()=>onSelect(t.part!)}>{t.title}</button>:t.title}
-        <small>{t.frames.length||l('函数','Fn')}</small>
+        <small>{t.frames.length||(t.computed?l('结果','Calc'):l('函数','Fn'))}</small>
       </div>)}
     </div>
     <div className="track-plot" onPointerDown={e=>{
@@ -42,12 +46,12 @@ export function Timing({tracks,duration,start,end,seek,head,onSelect}:{
       if(key) seek(Number(key.dataset.keyFrame)); else scrub(e);
     }} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId)) scrub(e);}}>
       <div className="track-ruler">
-        {Array.from({length:Math.ceil((duration-22)/30)},(_,i)=><small key={i} style={{left:at(i*30)}}>{i*30}</small>)}
+        {ticks.map(f=><small key={f} data-near-end={f>duration*.83} style={{left:at(f)}}>{f}</small>)}
         <small style={{right:0}}>{duration}f</small>
       </div>
-      {tracks.map(({title,frames,autoEnd},i)=>{
+      {tracks.map(({title,frames,autoEnd,computed},i)=>{
         const {first,last,heights,path,count}=plots[i];
-        return <div className="track-row" key={title} data-letter={autoEnd}>
+        return <div className="track-row" key={title} data-letter={autoEnd} data-result={computed}>
           <svg style={{left:at(first),width:at(last-first)}} viewBox={`0 0 ${count} 100`} preserveAspectRatio="none" aria-hidden="true">
             <path d={path} fill="none" stroke="currentColor" strokeWidth="1.4" vectorEffect="non-scaling-stroke"/>
           </svg>

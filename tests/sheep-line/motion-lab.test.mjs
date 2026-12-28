@@ -212,3 +212,83 @@ test('selecting an ink part exposes its own channels, without fabricating keys f
     }
   }
 });
+
+test('all 16 earlier breakdowns have bilingual timing lanes and cover every selectable ink identity',()=>{
+  const clips=zh=>[...studies(zh),lineSamples(zh)].flatMap(s=>s.clips);
+  const cn=clips(true), en=clips(false);
+  assert.equal(cn.length,16);
+  cn.forEach(({id,duration,draw,timing,partTiming},index)=>{
+    const other=en[index];
+    assert.equal(other.id,id);
+    assert.deepEqual(Object.keys(partTiming??{}),Object.keys(other.partTiming??{}));
+    const groups=clip=>[clip.timing,...Object.values(clip.partTiming??{}).map(p=>p.tracks)];
+    const english=groups(other);
+    groups(cn[index]).forEach((tracks,i)=>{
+      assert.ok(tracks.length && tracks.length<=10,id);
+      assert.equal(new Set(tracks.map(t=>t.title)).size,tracks.length);
+      assert.deepEqual(tracks.map(t=>t.frames),english[i].map(t=>t.frames));
+      tracks.forEach(({title,range,frames,value,computed,part},j)=>{
+        assert.notEqual(title,english[i][j].title);
+        if(part) assert.ok(partTiming[part]);
+        if(computed) assert.deepEqual(frames,[]);
+        const [a,b]=range??[frames[0],frames.at(-1)];
+        assert.ok(0<=a && a<b && b<=duration,`${id} ${title}`);
+        assert.ok(frames.every((f,k)=>f>=a && f<=b && (!k||f>frames[k-1])));
+        for(const f of [a,(a+b)*.5,b,...frames]) assert.ok(Number.isFinite(value(f)));
+      });
+    });
+    const ids=new Set();
+    for(let f=0;f<=duration;f+=.5) for(const part of draw(f)) ids.add(part.id);
+    if(ids.size>1) assert.deepEqual(new Set(Object.keys(partTiming)),ids);
+    else assert.equal(partTiming,undefined);
+    assert.ok(timing.length);
+  });
+});
+
+test('expression timing keeps the delayed bank, part filters and continuous spin across a turn',()=>{
+  const clip=id=>library[0].clips.find(c=>c.id===id);
+  const shake=clip('shake'), [turn,tilt]=shake.timing;
+  assert.ok(shake.timing.every(t=>!t.frames.length));
+  for(const f of [25,38.25,49,60.5]) assert.ok(Math.abs(tilt.value(f)+.036*turn.value(f-1.5))<1e-10);
+  assert.ok(shake.partTiming['eye-left'].tracks.some(t=>t.title==='眨眼'));
+  assert.ok(!shake.partTiming.tip.tracks.some(t=>t.title==='眨眼'||t.title==='眉压'));
+  const orbit=clip('orbit'), [x,height,spin]=orbit.partTiming.tip.tracks;
+  for(const f of [0,4.5,19,43.25,75.99]) {
+    const tip=orbit.draw(f).find(part=>part.id==='tip');
+    const [,dx,dy]=tip.transform.match(/^translate\((\S+) ([^)]+)\)/);
+    assert.deepEqual([x.value(f),height.value(f)],[+dx,-dy]);
+  }
+  assert.equal(spin.value(76)-spin.value(0),-720);
+  const landing=clip('catch').partTiming.tip.tracks.find(t=>t.title==='自转');
+  assert.ok(Math.abs(landing.value(.001)-landing.value(0))<.1);
+});
+
+test('writing shows local keys, not tangent neighbours, and keeps the two eye exits distinct',()=>{
+  const clip=id=>library[1].clips.find(c=>c.id===id);
+  const [tail,head,span]=clip('coil').timing;
+  assert.deepEqual(tail.frames,[0,10,17,24,30]);
+  assert.deepEqual(head.frames,[0,6,15,25,30]);
+  assert.ok(span.computed && Math.abs(span.value(0)-span.value(30))<1e-10);
+  assert.equal(span.value(15.37),head.value(15.37)-tail.value(15.37));
+  const entry=clip('write').partTiming;
+  assert.deepEqual(entry['eye-left'].tracks.at(-1).range,[20,24]);
+  assert.deepEqual(entry['eye-right'].tracks.at(-1).range,[20,23]);
+  assert.equal(entry.main.tracks.at(-1).value(60),tail.value(30));
+  const brow=clip('return').timing.find(t=>t.title==='眉压');
+  assert.equal(brow.frames[0],25);
+  assert.equal(brow.value(40),100);
+});
+
+test('line timing converts source keys to working frames without keying generated returns or trims',()=>{
+  const [flex,grow,stretch,travel]=lines.clips.map(c=>c.timing);
+  assert.equal(flex[0].value(35),1);
+  assert.equal(flex[2].frames.at(-1),53.75);
+  assert.equal(travel[0].frames[1],39.6);
+  assert.equal(travel[0].value(39.6),53);
+  assert.equal(grow[0].frames.at(-1),23.75);
+  assert.equal(grow[0].value(120),0);
+  assert.ok(grow[3].computed);
+  assert.notEqual(grow[3].value(50,-100),grow[3].value(50,100));
+  assert.deepEqual(stretch.at(-1).range,[160,185]);
+  assert.deepEqual(stretch.at(-1).frames,[]);
+});

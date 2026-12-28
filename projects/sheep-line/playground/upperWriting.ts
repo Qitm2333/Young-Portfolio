@@ -37,7 +37,7 @@ function tangent(keys:Mark[],j:number) {
   const a=slope(j),b=slope(j+1);
   return a*b>0 ? 2*a*b/(a+b) : 0;
 }
-function travel(f:number,keys:Mark[]) {
+export function travel(f:number,keys:Mark[]) {
   const i=keys.findIndex(([time])=>time>=f);
   if(i<0) return keys.at(-1)![1];
   if(!i) return keys[0][1];
@@ -85,6 +85,32 @@ function windowPath(cells:Cubic[][],start:number,end:number) {
 const trailing:Mark[]=[[-6,.55],[0,.695],[10,1.10],[17,1.39],[24,1.55],[30,1.695],[40,2.10]];
 const leading:Mark[]=[[-5,2.22],[0,2.48],[6,2.65],[15,2.91],[25,3.22],[30,3.48],[36,3.65]];
 const tailSpeed=tangent(trailing,1), penSpeed=tangent(leading,1);
+// These are the authored cell coordinates, before arc-length correction.
+// Neighbouring keys outside the loop still define its seam tangents.
+export const writingKeys={
+  trailing,leading,
+  openingHead:[[127,2],[131,1.91],[135,2],[140,2.21],[145,2.49],[150,2.64],
+    [156,2.995],[160,3.22],[165,3.48,penSpeed]],
+  openingTail:[[135,0],[140,.17],[145,.62],[149,1],[154,1.30],[159,1.54],[165,1.695,tailSpeed]],
+  lift:[[218,22],[225,-1],[231,-23],[235,-27],[243,-27],[250,-23],[256,-10],[265,6],[274,0]],
+  toss:[[0,0],[4,.47],[8,.84],[11,1]],
+  catchTail:[[0,.695,tailSpeed],[3,.741],[7,.79],[11,.994],[16,1.4],[20,1.71],[22,1.855],[25,2]],
+  catchHead:[[0,2.48,penSpeed],[4,2.648],[10,2.696],[15,2.789],[21,3]],
+} satisfies Record<string,Mark[]>;
+// Share each movement's support with the inspector, not a second cue sheet.
+function sweepControl(start:number,end:number,peak?:number) {
+  const value=(f:number)=>peak===undefined ? ramp(start,end,f) : ramp(start,peak,f)*(1-ramp(peak,end,f));
+  return Object.assign(value,{start,end});
+}
+export const writingControls={
+  close:sweepControl(120,126), bend:sweepControl(124,131), join:sweepControl(127,135),
+  blink:sweepControl(120,125), lid:sweepControl(125,130), merge:sweepControl(129,135),
+  leftShrink:sweepControl(125,129), rightShrink:sweepControl(125,128),
+  flatten:sweepControl(123,126), sweep:sweepControl(124,130),
+  head:sweepControl(209,220), tighten:sweepControl(195,205), spring:sweepControl(201,212),
+  tuck:sweepControl(210,220,215), square:sweepControl(219,225), open:sweepControl(210,216),
+  reach:sweepControl(216,221), leftOpen:sweepControl(211,217), rightOpen:sweepControl(212,216),
+};
 export function writingLoop(frame:number):Ink[] {
   const t=cycle(frame,writingPeriod);
   const cells=Array.from({length:4},(_,i)=>cell(t+(1-i)*writingPeriod));
@@ -114,8 +140,7 @@ function entryLead(f:number) {
   return path([x-64,162],[x-35,192,x+14,129,x+14,y+26],[x+14,y+8,x+9,y,x,y]);
 }
 function openingEnd(f:number) {
-  return travel(f,[[127,2],[131,1.91],[135,2],[140,2.21],[145,2.49],[150,2.64],
-    [156,2.995],[160,3.22],[165,3.48,penSpeed]]);
+  return travel(f,writingKeys.openingHead);
 }
 function secondBowl(f:number,first:Cubic[]) {
   const next=cell(f-135-writingPeriod);
@@ -129,7 +154,7 @@ function secondBowl(f:number,first:Cubic[]) {
 function opening(f:number,width:number):Ink[] {
   const first=firstBowl(f,width);
   const cells=[entryLead(f),first,secondBowl(f,first),cell(f-135-2*writingPeriod)];
-  const start=travel(f,[[135,0],[140,.17],[145,.62],[149,1],[154,1.30],[159,1.54],[165,1.695,tailSpeed]]);
+  const start=travel(f,writingKeys.openingTail);
   return [stroke('main',windowPath(cells,start,openingEnd(f)))];
 }
 
@@ -140,7 +165,7 @@ export function writeOut(f:number,source:Values,width=0):Ink[] {
   if(f>=165) return writingLoop(f-165);
   if(f>=135) return opening(f,width);
   const [brow,bridge,tip]=idleDrawing(source);
-  const close=ramp(120,126,f), bend=ramp(124,131,f), join=ramp(127,135,f);
+  const close=writingControls.close(f), bend=writingControls.bend(f), join=writingControls.join(f);
   const root=bridge.nodes[2].at;
   const bow=path([160,67],[137,80,120,105,114,139],[107,175,105,194,106,223]);
   const start=morph([segment(bridge,0),segment(bridge,1)],bow,close);
@@ -164,7 +189,7 @@ export function writeOut(f:number,source:Values,width=0):Ink[] {
   if(close<1) {
     // Roll the flat cut into a round nib without shortening the stroke.
     const cap=moveTip(tip,root,[x,y],-36*close,1-close*.12);
-    const shrink=ramp(123,126,f);
+    const shrink=writingControls.flatten(f);
     cap.transform+=` translate(${root.join(' ')}) scale(1 ${1-shrink}) translate(${-root[0]} ${-root[1]})`;
     result.push(cap);
   }
@@ -176,22 +201,22 @@ export function writeOut(f:number,source:Values,width=0):Ink[] {
   // two curved strokes on top of each other.
   const [rise,arch]=entryLead(f);
   const [low,high]=split(rise,.61);
-  const lead=morph(morph(morph(left,lift,close),sweep,ramp(124,130,f)),split(low,.48),join);
+  const lead=morph(morph(morph(left,lift,close),sweep,writingControls.sweep(f)),split(low,.48),join);
   result.push(stroke('brow',draw(lead),brow.transform));
-  const blink=ramp(120,125,f),shrink=1-ramp(125,129,f);
+  const blink=writingControls.blink(f),shrink=1-writingControls.leftShrink(f);
   if(shrink>0) for(const [i,id] of (['eye-left','eye-right'] as const).entries()) {
     const centre=lerp(i?[158.5,113.8]:[112,106.5],i?[148,128]:[91,131],blink);
     const eye=drawEye(id,mix(source.blink,100,blink),source.tilt,bridge.transform,undefined,undefined,centre,mix(8.9,i?-14:4,blink));
-    const size=i?1-ramp(125,128,f):shrink;
+    const size=i?1-writingControls.rightShrink(f):shrink;
     if(size) result.push({...eye,transform:`${eye.transform} scale(${size})`});
   }
   // Unroll the right lid in place; slide it into the incoming upstroke.
-  const lid=ramp(125,130,f);
+  const lid=writingControls.lid(f);
   if(lid>0) {
     const curve=morph(path([154,131],[147,133,141,134,139,134]),
       path([153,97],[152,121,147,134,126,143]),lid);
     const descending=[arch,high].map(c=>[c[3],c[2],c[1],c[0]] as Cubic);
-    const merged=morph(split(curve[0],.35),descending,ramp(129,135,f));
+    const merged=morph(split(curve[0],.35),descending,writingControls.merge(f));
     result.push({...stroke('lid',draw(merged),bridge.transform),stroke:9.65*ramp(125,128,f)});
   }
   return result;
@@ -217,14 +242,14 @@ const crown=path([185,74],[178,74,176,83,182,91],[188,99,205,105,215,96],
 
 // The top of the throw comes before the pen is done. The eyes and the
 // arch are already starting their descent when the nose gains its flat cut.
-function landingPose(f:number) {
+export function landingPose(f:number) {
   const pose=sampleRig(studies.frown.source,f-220);
-  pose.lift=travel(f,[[218,22],[225,-1],[231,-23],[235,-27],[243,-27],[250,-23],[256,-10],[265,6],[274,0]]);
+  pose.lift=travel(f,writingKeys.lift);
   if(f<235) pose.tilt=10-5*ramp(218,227,f)-6*ramp(226,231,f)+ramp(231,235,f);
   return pose;
 }
 function penTip(tip:Drawing,root:XY,transform:string,f:number):Ink {
-  const reach=ramp(216,221,f), square=ramp(219,225,f);
+  const reach=writingControls.reach(f), square=writingControls.square(f);
   const [a,b,c,d,e]=tip.nodes.map(n=>lerp(root,n.at,reach));
   const radius=(1-square)*.18;
   const top=lerp(b,a,radius), base=lerp(c,d,radius);
@@ -240,9 +265,9 @@ export function catchStroke(f:number):Ink[] {
   const pose=landingPose(f);
   const [brow,nose,tip,...eyes]=idleDrawing(pose);
   if(f>=220) return [brow,nose,f<225 ? penTip(tip,nose.nodes[2].at,nose.transform,f) : tip,...eyes];
-  const head=ramp(209,220,f);
+  const head=writingControls.head(f);
   const transform=`translate(${.14*pose.tilt*head} ${-pose.lift*head}) rotate(${pose.tilt*head} 135 125)`;
-  const tighten=ramp(195,205,f), spring=ramp(201,212,f);
+  const tighten=writingControls.tighten(f), spring=writingControls.spring(f);
   const lead=morph(cell(t+30),gatherLead,tighten);
   const swing=ramp(195,200,f)*(1-ramp(200,206,f));
   lead[4][1][0]-=10*swing; lead[4][2][0]-=6*swing;
@@ -254,7 +279,7 @@ export function catchStroke(f:number):Ink[] {
   const eye=nose.nodes[0].at;
   const closed:Cubic=[eye,eye,eye,eye];
   const target=[closed,closed,...split(segment(nose,0),.5),...split(segment(nose,1),.5)];
-  const throwBeat=travel(t,[[0,0],[4,.47],[8,.84],[11,1]]);
+  const throwBeat=travel(t,writingKeys.toss);
   const loop=morph(morph(cell(t-30),toss,throwBeat),crown,spring);
   // Swing the nib outside the small loop before it comes over the top.
   for(const c of loop.slice(2,4)) for(const p of c) {
@@ -264,7 +289,7 @@ export function catchStroke(f:number):Ink[] {
   loop[2][0]=loop[1][3]; loop[4][0]=loop[3][3];
   const finish=morph(loop,target,head);
   // Pinch the small counter around the pupil before releasing the bridge.
-  const tuck=ramp(210,215,f)*(1-ramp(215,220,f));
+  const tuck=writingControls.tuck(f);
   const pupil=lerp([175,99],eye,ramp(214,218,f));
   pupil[0]+=6*ramp(214,216,f)*(1-ramp(216,218,f));
   for(let i=0;i<2;i++) finish[i]=finish[i].map(([x,y])=>
@@ -280,17 +305,17 @@ export function catchStroke(f:number):Ink[] {
   body[5][1]=lerp(body[5][1],lerp(body[5][0],joint,.33),release);
   body[5][2]=lerp(body[5][2],lerp(body[5][0],joint,.67),release);
   finish[2][1]=lerp(finish[2][1],[joint[0]-2,joint[1]-11],release*(1-ramp(216,220,f)));
-  const start=travel(t,[[0,.695,tailSpeed],[3,.741],[7,.79],[11,.994],[16,1.4],[20,1.71],[22,1.855],[25,2]]);
-  const end=travel(t,[[0,2.48,penSpeed],[4,2.648],[10,2.696],[15,2.789],[21,3]]);
+  const start=travel(t,writingKeys.catchTail);
+  const end=travel(t,writingKeys.catchHead);
   const result=[stroke('main',windowPath([lead,body,finish],start,end),transform)];
-  const open=ramp(210,216,f);
+  const open=writingControls.open(f);
   if(open) {
     const [x,y]=brow.nodes[1].at;
     result.push({...brow,transform:`${transform} translate(${x} ${y}) scale(${open}) translate(${-x} ${-y})`});
     eyes.forEach((part,i)=>{
       // Start both pupils inside their parent strokes, not as tiny dots
       // suspended in white space. The left one follows the bridge out.
-      const s=i ? ramp(212,216,f) : ramp(211,217,f);
+      const s=i ? writingControls.rightOpen(f) : writingControls.leftOpen(f);
       if(!s) return;
       const shift=i ? 23*(1-ramp(212,217,f)) : 14*(1-ramp(211,216,f));
       result.push({...part,transform:`translate(${shift} 0) ${part.transform} scale(${s})`});
