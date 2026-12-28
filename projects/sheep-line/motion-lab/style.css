@@ -91,8 +91,8 @@ svg{display:block;stroke-linejoin:round}
 
 @media(max-width:770px){.breakdown .em-buttons output{display:block}.detail-work{justify-content:space-between}.tuning{flex-wrap:wrap}.tuning .timing{min-width:100px}.graph .em-map p{font-size:10px}}
 
-/* Three machine/line studies on the shelf. Proofs use a flat nib on a 4:5 plate. */
-@media(min-width:941px){.collection{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,2.1vw,32px)}}
+/* Proofs use a flat nib on a 4:5 plate. */
+@media(min-width:1140px){.collection{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(18px,2.1vw,32px)}}
 .behaviour .stage,.specimen,.breakdown[data-lines=true] .em-disc{background:#c3d1eb}
 .behaviour .stage svg{background:transparent;border-radius:0;width:min(92cqw,92cqh)}
 .behaviour .stage span{color:#455877}
@@ -136,3 +136,34 @@ svg .guides :is(.anchors,.centres){stroke-linecap:square;stroke-width:8}
 svg .guides path.centres{stroke:#fff;stroke-width:4.5}
 @media(max-width:770px){.lab-top .path-toggle{padding:7px;gap:3px;margin-right:0;font-size:12px}.lab-top .path-toggle svg{display:block}}
 @media(max-width:510px){.lab-top .path-toggle span{display:none}.lab-top .path-toggle{padding:8px}}
+
+/* Pollinate: two different performances on the same clock. */
+[data-study=pollinate] :is(.stage,.specimen),.breakdown[data-study=pollinate] .em-disc{background:#b6b6b8;color:#1011ec}
+[data-study=pollinate] .stage span{color:#494953}
+[data-study=pollinate] .stage svg{width:min(100cqw,100cqh);background:none;border-radius:0;color:inherit}
+[data-study=pollinate] .pose{color:#1011ec}
+[data-study=pollinate] svg:not(.lucide) path:not(.guides path){stroke-linecap:butt;stroke-linejoin:miter}
+/* Crop only empty top and bottom margins in the inspection view. */
+.breakdown[data-study=pollinate] .em-disc{width:min(95cqw,148cqh,880px);aspect-ratio:8/5;grid-template:100%/100%}
+.breakdown[data-study=pollinate] .em-disc svg{align-self:center}
+[data-study=pollinate] .mark .pose{width:100%;aspect-ratio:1.3;overflow:visible}
+@media(min-width:1100px){[data-study=pollinate] .poses{gap:1px}[data-study=pollinate] .mark{min-width:76px;padding-inline:5px}[data-study=pollinate] .between{width:22px}}
+.comparison{--accent:var(--pine);grid-template-rows:58px minmax(0,1fr)}
+.proofs{width:min(92vw,calc(160dvh - 368px),1110px);min-width:min(92vw,590px);margin:auto}
+.proofs .em-caption,.proofs label,.proof-pair{display:flex;align-items:center;gap:14px}
+.proofs label{gap:6px;margin-left:auto;font-size:12px;cursor:pointer}
+.proofs .em-caption{margin-bottom:16px}.proofs small{font-weight:400}
+.proof-pair{gap:clamp(14px,2vw,28px)}.proof-pair a{flex:1;min-width:0}
+.proof-pair .study-title{margin:12px 0 0}.proof-pair h3{font-size:18px}
+.proof-pair small{font-size:12px;margin-left:auto}.proof-pair .lucide{width:18px}
+.proofs .em-detail{margin:18px auto 0;width:min(100%,630px)}
+.proofs .em-buttons{justify-content:center}.proofs output{display:block;width:80px}
+@media(max-width:640px){
+  .comparison{grid-template-rows:50px minmax(0,1fr)}.proofs{width:92vw}
+  .proofs .em-caption{gap:8px;margin-bottom:10px}.proofs h2 small{display:none}
+  .proof-pair{flex-direction:column;gap:16px}.proof-pair a{width:100%}
+  .proof-pair .specimen{aspect-ratio:auto;height:clamp(160px,calc(50dvh - 145px),74vw);place-items:center;container-type:size}
+  .proof-pair .specimen svg{width:min(100cqw,200cqh)}
+  .proof-pair .study-title{margin-top:6px}.proof-pair h3{font-size:14px}
+  .proofs .em-detail{margin-top:10px}.proofs .em-speeds button{padding-inline:5px}
+}

@@ -1,9 +1,10 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowRight, Pause, Play, Repeat2, RotateCcw, StepBack, StepForward } from 'lucide-react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import { ArrowRight, Repeat2, RotateCcw } from 'lucide-react';
 import { useArtClock } from '../../torras-little-ice/inline-notes/useArtClock';
 import { PREVIEW_FPS } from '../playground/animation';
 import { paintInk } from '../playground/ExpressionMachine';
 import { inspectionFrame, retime, type Take, type BreakdownStudy } from './studies';
+import { Transport } from './Transport';
 import { useLabPainter } from './Guides';
 import { l, url, Pose } from './shared';
 
@@ -17,6 +18,7 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
     reference:l('临摹研究','Reference'),original:l('原创延展','Original')};
   const [playing,play]=useState(true), [speed,setSpeed]=useState(1);
   const [interval,setIntervalIndex]=useState<number|null>(null);
+  const [isolated,isolate]=useState(false);
   const [amount,setAmount]=useState(0);
   const [bias,setBias]=useState(0), [ghosts,showGhosts]=useState(false);
   const start=interval===null?0:poses[interval].frame;
@@ -32,7 +34,10 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
   const elapsed=useRef(0);
   function display(frame:number) {
     current.current=frame;
-    const draw=(f:number)=>clip.variation?.draw(f,amount) ?? clip.draw(f);
+    const draw=(f:number)=>{
+      const parts=clip.variation?.draw(f,amount) ?? clip.draw(f);
+      return isolated?parts.filter(p=>p.id===study.isolate?.id):parts;
+    };
     paintPreview(preview.current!,draw(frame));
     if(ghosts) {
       paintInk(before.current!,draw(Math.max(0,frame-3)));
@@ -70,7 +75,7 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
     elapsed.current=b;
     display(current.current);
   },[start,end,bias,ghosts,playing,speed]);
-  useLayoutEffect(()=>display(current.current),[amount,paintPreview]);
+  useLayoutEffect(()=>display(current.current),[amount,paintPreview,isolated]);
   useArtClock({active:playing,paused:!playing,reduced:false,seek:0,initialTime:0,paint:ms=>{
     const delta=(ms-last.current)*PREVIEW_FPS*speed/1000;
     last.current=ms;
@@ -78,19 +83,10 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
     elapsed.current+=delta;
     display(start+inspectionFrame(elapsed.current,end-start,bias,interval===null && !edge,speed));
   }});
-  useEffect(()=>{
-    function key(e:KeyboardEvent) {
-      if(e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLInputElement) return;
-      if(e.code==='Space' && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); play(p=>!p); }
-      if(e.key==='ArrowLeft'||e.key==='ArrowRight') {e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}
-    }
-    window.addEventListener('keydown',key);
-    return ()=>window.removeEventListener('keydown',key);
-  },[start,end,ghosts,amount,paintPreview]);
-  return <div className="breakdown em" data-edge={edge} data-lines={line} data-group={group}>
+  return <div className="breakdown em" data-edge={edge} data-lines={line} data-group={group} data-study={study.id}>
     {header}
     <div className="detail-work">
-      <aside>{groups.map(g=><section key={g}>
+      <aside>{groups.filter(g=>study.clips.some(c=>c.group===g)).map(g=><section key={g}>
         <h2>{g==='transition'?<ArrowRight/>:g==='loop'?<Repeat2/>:null}{headings[g]}</h2>
         {study.clips.filter(c=>c.group===g).map(c=><a href={url(study,c)} ref={c===clip?selected:undefined} key={c.id} aria-current={c===clip?'page':undefined}>
           <Pose clip={c} frame={c.poses[Math.floor(c.poses.length/2)].frame}/>
@@ -103,19 +99,11 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
           {ghosts && <><svg viewBox="0 0 268 268" ref={before} aria-hidden="true"/><svg viewBox="0 0 268 268" ref={after} aria-hidden="true"/></>}
           <svg viewBox="0 0 268 268" ref={preview} role="img" aria-label={clip.title}/>
         </div></div>
-        <div className="em-detail">
-          <div className="em-buttons">
-            <button className="em-icon" aria-label={l('重播','Restart')} onClick={()=>repeat(interval)}><RotateCcw/></button>
-            <button className="em-icon" aria-label={l('上一帧','Previous frame')} onClick={()=>step(-1)}><StepBack/></button>
-            <button className="em-icon em-play" aria-label={playing?l('暂停','Pause'):l('播放','Play')} onClick={()=>play(!playing)}>{playing?<Pause/>:<Play/>}</button>
-            <button className="em-icon" aria-label={l('下一帧','Next frame')} onClick={()=>step(1)}><StepForward/></button>
-            <output ref={label}/>
-          </div>
-          <input type="range" ref={ruler} aria-label={l('片段逐帧','Clip frame')} min={0} max={duration} onChange={e=>seek(e.target.valueAsNumber)}/>
-        </div>
+        <Transport {...{playing,play,step,seek,label,ruler,duration}} restart={()=>repeat(interval)}/>
       </div>
       <section className="tuning">
         <h2>{l('预览设置','Preview settings')}</h2>
+        {study.isolate && <label><input type="checkbox" checked={isolated} onChange={e=>isolate(e.target.checked)}/>{study.isolate.label}</label>}
         <label><input type="checkbox" checked={ghosts} onChange={e=>showGhosts(e.target.checked)}/>{l('前后叠影','Onion skin')}<small>±3f</small></label>
         <div className="timing">
           <label htmlFor="bias">{l('节奏重心','Timing bias')}<output>{bias>0?'+':''}{bias}</output></label>
@@ -126,7 +114,7 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
           <label htmlFor="amount">{clip.variation.label}<output>{amount>0?'+':''}{amount}</output></label>
           <input type="range" min={-100} max={100} id="amount" value={amount} onChange={e=>setAmount(e.target.valueAsNumber)}/>
         </div>}
-        <button onClick={()=>{setAmount(0);setBias(0);setSpeed(1);showGhosts(false);}}><RotateCcw/>{l('重置预览','Reset preview')}</button>
+        <button onClick={()=>{setAmount(0);setBias(0);setSpeed(1);showGhosts(false);isolate(false);}}><RotateCcw/>{l('重置预览','Reset preview')}</button>
         <p>{l('仅在此片段预览，不改变整组。','Preview only. The sequence stays unchanged.')}</p>
       </section>
     </div>

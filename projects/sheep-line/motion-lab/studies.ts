@@ -15,7 +15,7 @@ export type Take = {
   variation?:{ label:string; draw:(frame:number,amount:number)=>Ink[] };
 };
 export type Clip = Take & { shot:Shot<string> };
-export type BreakdownStudy = { id:string; title:string; clips:Take[] };
+export type BreakdownStudy = { id:string; title:string; clips:Take[]; isolate?:{id:string;label:string} };
 export type Study = {
   id:string; number:string; title:string; upper:boolean; offset:number;
   states:readonly string[]; shots:Shot<string>[]; periods:Record<string,number>;

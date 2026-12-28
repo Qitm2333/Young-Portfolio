@@ -6,6 +6,8 @@ after(()=>server.close());
 const {studies,retime,inspectionFrame}=await server.ssrLoadModule('/projects/sheep-line/motion-lab/studies.ts');
 const {lineSamples}=await server.ssrLoadModule('/projects/sheep-line/motion-lab/samples.ts');
 const {controls}=await server.ssrLoadModule('/projects/sheep-line/motion-lab/bezier.ts');
+const {typeStudy}=await server.ssrLoadModule('/projects/sheep-line/motion-lab/pollinate.ts');
+const word=typeStudy(true);
 const lines=lineSamples(true);
 
 const library=studies(true);
@@ -92,7 +94,7 @@ test('inspect quadratic handles, cubic handles, lines, subpaths, and exponents w
 });
 
 test('all live studies expose the real post-trim anchors, including fractional times and extreme variations',()=>{
-  for(const study of [...library,lines]) for(const clip of study.clips) {
+  for(const study of [...library,lines,word]) for(const clip of study.clips) {
     for(let f=0;f<=clip.duration;f+=.5) {
       for(const amount of clip.variation?[-100,0,100]:[0]) {
         const parts=clip.variation?.draw(f,amount)??clip.draw(f);
@@ -102,6 +104,59 @@ test('all live studies expose the real post-trim anchors, including fractional t
           assert.equal(anchors.match(/M/g)?.length,p.d.match(/[MLQC]/g)?.length);
         }
       }
+    }
+  }
+});
+
+
+test('the two Pollinate takes enter and exit independently, but resolve to one mark',()=>{
+  const [a,b]=word.clips;
+  assert.deepEqual(word.clips.map(c=>c.id),typeStudy(false).clips.map(c=>c.id));
+  assert.deepEqual([a.duration,b.duration],[352,372]);
+  const ids=(clip,f)=>clip.draw(f).map(p=>p.id);
+  assert.deepEqual(ids(a,74),['ribbon','P','n','a','t','e']);
+  assert.deepEqual(ids(b,74),['ribbon','P','n','a']);
+  assert.deepEqual(ids(b,108),ids(a,74));
+  assert.deepEqual(a.draw(276),b.draw(276));
+  assert.deepEqual(ids(a,330),['ribbon','n','dot']);
+  assert.deepEqual(ids(b,360),['t']);
+  for(const c of word.clips) {
+    assert.deepEqual(c.draw(0),[]);
+    assert.deepEqual(c.draw(c.duration),[]);
+    assert.equal(c.poses.at(-1).frame,c.duration);
+    assert.ok(c.poses.every((p,i)=>!i || p.frame>c.poses[i-1].frame));
+  }
+});
+
+test('the dot launches from the nib, floats and lands with a second settling motion',()=>{
+  for(const [i,clip] of word.clips.entries()) {
+    const dot=f=>clip.draw((i?202:194)+f).find(p=>p.id==='dot');
+    const y=f=>Number(dot(f).transform.match(/translate\(147\.8 ([^)]*)\)/)[1]);
+    assert.equal(dot(-2),undefined);
+    assert.ok(y(0)>y(6) && y(6)>y(14));
+    assert.equal(y(14),y(22));
+    assert.ok(y(46)>y(70) && y(58)<y(70));
+  }
+});
+
+test('the ribbon stays a single stroke across the pull and catch; rebound tuning is local',()=>{
+  for(const [i,clip] of word.clips.entries()) {
+    const d=f=>clip.draw(f)[0].d;
+    const points=f=>d(f).match(/-?[\d.]+(?:e[+-]?\d+)?/g).map(Number);
+    const pull=i?108:110, release=i?134:136;
+    for(let f=4;f<=320;f++) assert.equal(d(f).match(/M/g).length,1);
+    for(const f of [pull,release,release+52]) {
+      const a=points(f-.0001),b=points(f+.0001);
+      assert.equal(a.length,b.length);
+      assert.ok(a.every((v,j)=>Math.abs(v-b[j])<.01));
+    }
+    const flat=points(release).filter((_,i)=>i%2);
+    assert.equal(Math.max(...flat),Math.min(...flat));
+    const {draw}=clip.variation;
+    for(const amount of [-100,100]) {
+      assert.notEqual(draw(release+20,amount)[0].d,d(release+20));
+      assert.deepEqual(draw(release+20,amount).slice(1),clip.draw(release+20).slice(1));
+      for(const f of [20,release,210,300]) assert.deepEqual(draw(f,amount),clip.draw(f));
     }
   }
 });

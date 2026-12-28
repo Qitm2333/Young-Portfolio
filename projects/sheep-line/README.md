@@ -2,17 +2,20 @@
 
 羊线项目已从头重启。项目页仍保留，旧版交互与试样已收进 [`Test00/`](Test00/README.md)，作为归档查看，不作为新一轮设计的视觉基准。
 
-打开 `/projects/sheep-line/index.html` 会进入 [`Test00/index.html`](Test00/index.html)，旧网页和其中的状态切换都保留在归档页。正式羊形象尚未确定，当前在 Playground 研究线条与关键帧动作。
+打开 `/projects/sheep-line/index.html` 会进入 [`Test00/index.html`](Test00/index.html)，旧网页和其中的状态切换都保留在归档页。正式羊形象尚未确定，当前在 Motion Lab 集中查看动作研究，Playground 保留原工作台与历史试验。
 
 ## Motion Lab · 动态设计研究
 
-从 Sheep Line 详情的 Studies & extensions 打开[研究集](motion-lab/index.html?lang=zh)。大图进入状态图及整组编排，图下的过渡名称直达动作拆解。前两组是 BUCK / Notion AI 的参考研究，第三组把临摹与原创延展并排展示。均独立于后续的正式羊线内容。
+准备新案例时，先看[如何逐帧对照与拆动作](../../docs/design/motion-study.md)，再看[四个案例为什么这样组织、如何复查](motion-lab/DESIGN.md)。
+
+从 Sheep Line 详情的 Studies & extensions 打开[研究集](motion-lab/index.html?lang=zh)。大图进入状态图及整组编排，图下的过渡名称直达动作拆解。前两组是 BUCK / Notion AI 的参考研究，第三组把临摹与原创延展并排展示，第四组对照同一个字标的两种演绎。均独立于后续的正式羊线内容。
 
 顶部「贝塞尔路径」在研究集、状态机主画布、动作样本与拆解主画布上显示实际绘制的路径。蓝线和方点是路径与锚点，橙线和圆点是控制柄。显示的是当帧裁剪和变换后的结果，不是动画关键帧，也不能拖动。开关仅记在本机。叠影仍只显示前后轮廓。
 
 - [表情与拆转](motion-lab/index.html?lang=zh&study=expression)与[卷写与回脸](motion-lab/index.html?lang=zh&study=writing)复用 Playground 的两套播放器。点节点单独循环，点箭头过渡到目标，点橙色小图单独研究这条过渡。
 - [闭眼 · 起笔](motion-lab/index.html?lang=zh&study=writing&clip=write)：点下方造型停在对应帧，点两个造型间的箭头循环该段。「完整片段」恢复整段。可慢放、逐帧、叠看 ±3f、试节奏重心和第一圈宽度。预览不保存，不改整组。
 - [线条性格](motion-lab/index.html?lang=zh&study=behaviour)：柔韧、生长、拉伸三个临摹片段按 60 fps 对应原片的 75、85、160 帧。原片节奏保留剪切；并排和拆解预览分别为生长、拉伸补了 35、25 帧回程。[游圈](motion-lab/index.html?lang=zh&study=behaviour&clip=travelling)为原创延展，不混入原片节奏。见[动作定义](motion-lab/lineBehaviour.ts)和[姿态标记](motion-lab/samples.ts)。
+- [线与字标](motion-lab/index.html?lang=zh&study=pollinate)：临摹用户提供的 Pollinate 动画。[A · 依次归位](motion-lab/index.html?lang=zh&study=pollinate&clip=a)和 [B · 分组归位](motion-lab/index.html?lang=zh&study=pollinate&clip=b) 在 60 fps 下分别为 352、372 帧。同步对照时一起起笔，短版退场后留白等长版，不拉伸时间。拆解页放大中央区域，可只看线、检查回卷和回弹，或在「点跃 → 落点」看独立的小点。见[线形与字母轨道](motion-lab/pollinate.ts)。
 - [状态机案例和姿态标记](motion-lab/studies.ts)与动作算法分开维护。循环展示完整周期，不只截取整组播放时使用的开头。拆解按预设出点取样，不继承手动触发的相位。为避免短区间快速闪回，仅在拆解页给短过渡和局部区间的首尾留出观察时间，不给连续循环加停顿。
 
 ## Playground · 线条动作工作台
