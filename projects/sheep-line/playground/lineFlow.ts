@@ -11,15 +11,15 @@ export function ramp(a: number,b: number,t: number) {
 }
 const around = (x: number,y: number,s: number) => `translate(${x} ${y}) scale(${s}) translate(${-x} ${-y})`;
 
-type Cubic = [XY,XY,XY,XY];
-function split([a,b,c,d]: Cubic,t: number): [Cubic,Cubic] {
+export type Cubic = [XY,XY,XY,XY];
+export function split([a,b,c,d]: Cubic,t: number): [Cubic,Cubic] {
   const ab=point(a,b,t), bc=point(b,c,t), cd=point(c,d,t);
   const left=point(ab,bc,t), right=point(bc,cd,t), p=point(left,right,t);
   return [[a,ab,left,p],[p,right,cd,d]];
 }
 // Locate the two cuts by distance on this frame's curve, then split the
 // original cubic. No sampled point ever becomes an animation key or corner.
-function measure(curve: Cubic) {
+export function measure(curve: Cubic) {
   const [a,b,c,d]=curve;
   let [px,py]=a;
   const lengths=[0];
@@ -47,7 +47,7 @@ function cutStart(path: ReturnType<typeof measure>[],distance: number) {
   const last=path.at(-1)!.curve;
   return [last[3],last[3],last[3],last[3]] as Cubic;
 }
-function trim(path: ReturnType<typeof measure>[],start: number,end: number) {
+export function trim(path: ReturnType<typeof measure>[],start: number,end: number) {
   let distance=0, d='';
   for (const part of path) {
     const a=part.parameter(start-distance), b=part.parameter(end-distance);

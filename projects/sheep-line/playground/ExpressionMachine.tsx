@@ -2,14 +2,14 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Archive, ArrowRight, ChevronDown, GitFork, Pause, Play, Repeat2, RotateCcw, StepBack, StepForward } from 'lucide-react';
 import { useArtClock } from '../../torras-little-ice/inline-notes/useArtClock';
 import { cycle, PREVIEW_FPS } from './animation';
-import { advanceHead, audition, current, initialHead, seekLocal, setSolo, locate, previewPhase, loopDrawing, periods, shotDrawing, shots, states, totalFrames, type Head, type Shot, type State } from './machinePlayback';
+import * as lower from './machinePlayback';
+import { initialHead, type Head, type Shot as Segment, type createTransport } from './machineTransport';
 import type { Ink } from './lineFlow';
 
 const zh=new URLSearchParams(location.search).get('lang')!=='en';
 const l=(cn:string,en:string)=>zh?cn:en;
 const names={idle:l('常规','Idle'),brow:l('皱眉','Frown'),orbit:l('零件旋转','Orbit'),shake:l('摇头','Shake')};
 const links={idle:l('下压 · 挑眉','Dip & lift'),brow:l('拆散','Release'),orbit:l('重组 · 回弹','Reassemble'),shake:l('回正','Settle')};
-const title=({from,to}:Shot)=>to ? `${names[from]} → ${names[to]}` : names[from];
 const seconds=(n:number)=>`${(n/PREVIEW_FPS).toFixed(2)}s`;
 const frame=(n:number)=>String(Math.floor(n+1e-7)).padStart(3,'0')+'f';
 // React owns the SVG roots; the art clock owns their paths. Reuse slots in
@@ -47,6 +47,21 @@ function Library() {
   </details>;
 }
 export function ExpressionMachine() {
+  return <MachinePlayer {...lower} transport={lower} names={names} links={links}/>;
+}
+
+type Study<S extends string> = {
+  states:readonly S[]; shots:Segment<S>[]; periods:Record<S,number>;
+  names:Record<S,string>; links:Record<S,string>;
+  transport:ReturnType<typeof createTransport<S>>;
+  shotDrawing:(shot:Segment<S>,frame:number,pickup?:number)=>Ink[];
+  upper?:boolean;
+};
+export function MachinePlayer<State extends string>({states,shots,periods,names,links,transport,shotDrawing,upper}:Study<State>) {
+  type Shot=Segment<State>;
+  const {advanceHead,audition,current,seekLocal,setSolo,locate,previewPhase,totalFrames}=transport;
+  const title=({from,to}:Shot)=>to ? `${names[from]} → ${names[to]}` : names[from];
+  const heading=l('表情状态机','Expression machine')+(upper?' 2':'');
   const head=useRef(initialHead);
   const [{shot,solo},select]=useState({shot:shots[0],solo:false});
   const [playing,play]=useState(true);
@@ -73,14 +88,14 @@ export function ExpressionMachine() {
       // Keep the selected loop frame-accurate; the small off-stage loops
       // only need 20 Hz. This avoids four extra path builds on most RAFs.
       if (s===node || segmentChanged || now-lastThumbnail.current>=50)
-        paintInk(thumbnails.current[i],s===node?art:loopDrawing(id,phase));
+        paintInk(thumbnails.current[i],s===node?art:shotDrawing(node,phase));
       bars.current[i].style.transform=`scaleX(${phase/periods[id]})`;
     });
     if (segmentChanged || now-lastThumbnail.current>=50) lastThumbnail.current=now;
     const progress=`${local/length*100}%`;
     if (s.to) {
       const i=states.indexOf(s.from);
-      dots.current[i].style[i%2?'top':'left']=progress;
+      dots.current[i].style[!upper && i%2?'top':'left']=progress;
     }
     const detail=clip.current!, ruler=sequence.current!;
     if (detail.max!==String(length-1)) detail.max=String(length-1);
@@ -119,7 +134,7 @@ export function ExpressionMachine() {
   }
   useEffect(()=>{
     document.documentElement.lang=zh?'zh-CN':'en';
-    document.title=l('羊线 · 表情状态机','Sheep Line · Expression machine');
+    document.title=l('羊线 · ','Sheep Line · ')+heading;
     const key=(e:KeyboardEvent)=>{
       if(e.altKey || e.metaKey || e.ctrlKey || (e.target instanceof HTMLElement && e.target.closest('summary'))) return;
       if(e.code==='Space') {
@@ -145,16 +160,18 @@ export function ExpressionMachine() {
   }
   function link(id:State,i:number) {
     const s=shots[2*i+1], active=shot===s;
-    return <button key={id} className={`em-edge em-edge-${i}`} aria-label={`${l('播放过渡','Play link')} ${title(s)}`}
+    return <button key={`link-${id}`} className={`em-edge em-edge-${i}`} aria-label={`${l('播放过渡','Play link')} ${title(s)}`}
       aria-pressed={active} onClick={()=>choose(s)} title={`${title(s)} · ${links[id]}`}>
       <span className="em-wire"><i hidden={!active} ref={el=>{if(el) dots.current[i]=el;}}/></span><b>{links[id]}<small>{s.length}f</small></b>
     </button>;
   }
-  return <div className="em" ref={stats}>
-    <div className="em-top"><div><GitFork/><span>{l('动作研究','Motion study')}</span><em>/</em><h1>{l('表情状态机','Expression machine')}</h1></div><Library/></div>
+  return <div className={upper?'em em2':'em'} ref={stats}>
+    <div className="em-top"><div><GitFork/><span>{l('动作研究','Motion study')}</span><em>/</em><h1>{heading}</h1></div>
+      <div className="em-top-actions"><a href={`?lang=${zh?'zh':'en'}&study=${upper?'machine':'machine2'}`}>{upper?l('左下状态机','Lower machine'):l('右上状态机 2','Upper machine 2')} →</a><Library/></div>
+    </div>
     <div className="em-work">
       <div className="em-map">
-        <div className="em-caption"><h2>{l('状态关系','State graph')}</h2><small>{l('4 个循环 · 4 条过渡','4 loops · 4 links')}</small></div>
+        <div className="em-caption"><h2>{l('状态关系','State graph')}</h2><small>{l(`${states.length} 个循环 · ${states.length} 条过渡`,`${states.length} loops · ${states.length} links`)}</small></div>
         <div className="em-network" role="group" aria-label={l('状态图','Graph')}>{states.map(node)}{states.map(link)}</div>
         <p>{l('点节点单独循环，点箭头播放过渡并停留在目标循环。','Select a node to loop it, or an arrow to transition into its destination loop.')}</p>
       </div>
@@ -187,7 +204,7 @@ export function ExpressionMachine() {
         <input type="range" aria-label={l('整组时间轴','Sequence playhead')} min={0} max={totalFrames-1} ref={sequence}
           onChange={e=>{play(false);display({...initialHead,time:e.target.valueAsNumber});}}/>
       </div>
-      <div className="em-credit"><small>BUCK / Notion AI · {l('左下符号临摹研究','Lower symbol study')}</small><small>{l('空格 播放 / 暂停　← → 逐帧','Space Play / Pause　← → Step')}　·　60 fps</small></div>
+      <div className="em-credit"><small>BUCK / Notion AI · {upper?l('右上符号临摹研究','Upper symbol study'):l('左下符号临摹研究','Lower symbol study')}</small><small>{l('空格 播放 / 暂停　← → 逐帧','Space Play / Pause　← → Step')}　·　60 fps</small></div>
     </div>
   </div>;
 }

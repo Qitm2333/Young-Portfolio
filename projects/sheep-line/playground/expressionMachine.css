@@ -104,3 +104,13 @@
   .em-sequence span{font-size:10px;height:30px}.em-sequence .lucide{width:12px}.em-bottom{gap:10px;padding-block:9px}
   .em-caption h2{font-size:12px}.em-readout{font-size:12px;gap:6px}.em-credit small{font-size:10px}
 }
+
+.em-top-actions{display:flex;align-items:center;gap:10px}.em-top-actions>a{font-size:12px;color:#49644c;text-decoration:none;padding:7px 10px;border-radius:7px;background:#e9ede7}.em-top-actions>a:hover{background:#dce7db}
+.em2 .em-network{grid-template-rows:1fr 1fr;height:min(68%,240px);grid-template-columns:1fr 33% 1fr}
+.em2 .em-face{grid-area:1/1/3/2}.em2 .em-coil{grid-area:1/3/3/4}
+.em2 .em-edge-1{grid-area:2/2}
+.em2 .em-edge-1 .em-wire{width:100%;height:1.5px;transform:rotate(180deg)}
+.em2 .em-edge-1 .em-wire:after{top:50%;bottom:auto;right:1px;transform:translateY(-50%) rotate(45deg)}
+.em2 .em-edge-1 b{left:auto;top:calc(50% + 8px)}
+.em2 svg path{stroke-linejoin:round}
+@media(max-width:770px){.em-top-actions{gap:3px}.em-top-actions>a{padding:5px;font-size:10px}.em-top-actions .em-library summary{font-size:0;gap:2px}.em-top-actions .em-library summary svg{width:15px}}

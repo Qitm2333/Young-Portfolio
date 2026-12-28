@@ -1,3 +1,4 @@
+import { createTransport, type Shot as Segment } from './machineTransport';
 import { cycle } from './animation';
 import { neutral, type Values } from './idleMix';
 import { idleDrawing, sampleRig } from './idleRig';
@@ -14,8 +15,8 @@ export const periods = { idle: 180, brow: 156, orbit: 76, shake: 228 };
 // The return link picks up at the second reversal, not midway across the face.
 const shakeStart=15, shakeReturn=49;
 // Length of the phrase, then of the outgoing link, in 60 Hz frames.
-const cues = { idle:[14,81], brow:[35,17], orbit:[19,55], shake:[shakeReturn,84-shakeReturn] };
-export type Shot = { from: State; to?: State; start: number; length: number };
+const cues = { idle:[12,67], brow:[52,17], orbit:[19,41], shake:[shakeReturn,97-shakeReturn] };
+export type Shot = Segment<State>;
 export const shots: Shot[] = [];
 for (const [i,from] of states.entries()) {
   const prev = shots.at(-1);
@@ -23,71 +24,8 @@ for (const [i,from] of states.entries()) {
   const [length,link] = cues[from];
   shots.push({from, start, length}, {from, to:states[(i+1)%states.length], start:start+length, length:link});
 }
-export const totalFrames = shots.at(-1)!.start + shots.at(-1)!.length;
-// The two rulers use different units. Restore exact key frames after a
-// round trip (e.g. 75.99999999999 should start the next orbit).
-function snap(frame:number) {
-  const whole=Math.round(frame);
-  return Math.abs(whole-frame)<1e-8 ? whole : frame;
-}
-export function locate(time: number) {
-  const frame = cycle(snap(time),totalFrames);
-  const shot = shots.find(s=>frame<s.start+s.length)!;
-  return {shot, local:frame-shot.start};
-}
-// time always belongs to the sequence ruler. In solo the full node period
-// maps onto that node's block, while the detail ruler shows actual frames.
-export type Head = { time: number; solo: boolean; pickup?: number; extra: number };
-export const initialHead:Head={time:0,solo:false,extra:0};
-export function current(head: Head) {
-  const {shot,local}=locate(head.time);
-  const length=head.solo && !shot.to ? periods[shot.from] : shot.length;
-  return {shot,local:snap(local*length/shot.length),length};
-}
-function atFrame(shot:Shot,local:number,solo:boolean) {
-  return shot.start+(solo && !shot.to ? local*shot.length/periods[shot.from] : local);
-}
-export function seekLocal(head:Head, frame:number):Head {
-  const {shot,length}=current(head);
-  const f=cycle(frame,length);
-  return {...head,time:atFrame(shot,f,head.solo),extra:head.extra+frame-f};
-}
-export function setSolo(head:Head,solo:boolean): Head {
-  if (head.solo===solo) return head;
-  const {shot,local}=current(head);
-  if (!solo && !shot.to && local>=shot.length) {
-    // Already past the phrase: leave from the actual pose, never seek back.
-    return {time:shot.start+shot.length,solo:false,pickup:local,extra:0};
-  }
-  return {...head,solo,time:atFrame(shot,local,solo),extra:0};
-}
-export function previewPhase(head:Head, node:Shot) {
-  const {shot,local}=current(head);
-  if (shot===node) return local;
-  const period=periods[node.from];
-  if (head.solo) return cycle(shot.start+head.extra+local-node.start,period);
-  // Correct the off-stage speed gently to arrive on the entry beat next lap.
-  const age=cycle(head.time-node.start,totalFrames);
-  const correction=Math.round(totalFrames/period)*period-totalFrames;
-  return cycle(age+correction*ramp(node.length,totalFrames,age),period);
-}
-export function advanceHead(head: Head, delta: number): Head {
-  const {shot,local,length} = current(head);
-  const elapsed = snap(local+delta);
-  if (!head.solo) return {...head,time:cycle(snap(head.time+delta),totalFrames),pickup:elapsed>=length ? undefined : head.pickup};
-  if (shot.to && elapsed<length) return {...head,time:shot.start+elapsed};
-  const target=shot.to ?? shot.from;
-  const node=shot.to ? locate(shot.start+length).shot : shot;
-  const phase=cycle(shot.to ? elapsed-length : elapsed,periods[target]);
-  const extra=head.extra+Math.round(elapsed-phase)-(shot.to ? node.start-shot.start : 0);
-  return {time:atFrame(node,phase,true),solo:true,extra};
-}
-export function audition(head: Head, next: Shot): Head {
-  const {shot,local} = current(head);
-  if (shot===next && !next.to) return setSolo(head,true);
-  const pickup = next.to && !shot.to && shot.from===next.from ? local : undefined;
-  return {time:next.start,solo:true,pickup,extra:0};
-}
+export { initialHead, type Head } from './machineTransport';
+export const {totalFrames,locate,current,seekLocal,setSolo,previewPhase,advanceHead,audition}=createTransport(shots,periods);
 
 const tau = 2*Math.PI;
 const beat = (f:number,a:number,b:number,c:number) => ramp(a,b,f)*(1-ramp(b,c,f));

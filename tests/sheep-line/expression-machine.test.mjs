@@ -12,7 +12,7 @@ const edges=shots.filter(s=>s.to);
 test('four independent loops and four directed links share one sequence ruler',()=>{
   assert.deepEqual(states,['idle','brow','orbit','shake']);
   assert.equal(totalFrames,305);
-  assert.deepEqual(shots.map(s=>s.start),[0,14,95,130,147,166,221,270]);
+  assert.deepEqual(shots.map(s=>s.start),[0,12,79,131,148,167,208,257]);
   for (const [i,node] of nodes.entries()) {
     const edge=edges[i];
     assert.equal(node.from,states[i]);
@@ -127,7 +127,7 @@ test('the frown release and orbit catch keep moving through the whole handoff',(
     const edge=edges[index];
     const frames=Array.from({length:edge.length+1},(_,f)=>shotDrawing(edge,f));
     for(let f=0;f<edge.length;f++) assert.notDeepEqual(frames[f],frames[f+1],`${edge.from} link stalled at ${f}`);
-    assert.deepEqual(frames[0],loopDrawing(edge.from,index===1?35:19));
+    assert.deepEqual(frames[0],loopDrawing(edge.from,nodes[index].length));
     assert.deepEqual(frames.at(-1),loopDrawing(edge.to,0));
   }
 });

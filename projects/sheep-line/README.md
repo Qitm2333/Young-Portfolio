@@ -9,6 +9,7 @@
 从 Explore → 羊线 → Studies & extensions 打开 [Playground](playground/index.html)，支持 `?lang=zh` 和 `?lang=en`。默认进入[表情状态机](playground/index.html?lang=zh&study=machine)，研究用户提供的 Notion AI 短片左下符号。属于临摹研究，不作为 Sheep Line 原创发布素材。
 
 - 四个循环是常规、皱眉、零件旋转、摇头。点节点单看循环，点箭头播放该方向的过渡并留在目标循环。点「整组连播」从当前位置继续。连播按原片节奏取每个状态的一段（整组 5.08 秒），不等待完整循环。大图下面拖当前段，底部时间轴拖整组。
+- [表情状态机 2](playground/index.html?lang=zh&study=machine2)研究右上符号。五官待机与卷写可单独循环；两条箭头分别检查闭眼起笔、收圈回脸与蹙眉回弹。两套研究都可 0.25× 慢放和逐帧查看。
 - 右上角「历史研究」可以回到原来的编辑页和旧六状态流转；新状态图不读写旧工程。
 
 ### 历史研究 · [右上符号与卷线](playground/index.html?study=reference&lang=zh)及表情编辑
