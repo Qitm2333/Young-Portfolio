@@ -11,7 +11,7 @@ const {duetStudy}=await server.ssrLoadModule('/projects/sheep-line/motion-lab/du
 const {duetPose}=await server.ssrLoadModule('/projects/sheep-line/motion-lab/duetMotion.ts');
 const {typeCues,letterX}=await server.ssrLoadModule('/projects/sheep-line/motion-lab/duetArt.ts');
 const {gazeStudy}=await server.ssrLoadModule('/projects/sheep-line/motion-lab/gaze.ts');
-const {posterStudy,posterPeriod,posterHold,sheetPeriod,sheetFrame}=await server.ssrLoadModule('/projects/sheep-line/motion-lab/pollinatePosters.ts');
+const {posterStudy,posterPeriod,posterHold,leafLead,posterStill,reelStart,reelFrame,reelPeriod,sheetPeriod,sheetFrame}=await server.ssrLoadModule('/projects/sheep-line/motion-lab/pollinatePosters.ts');
 const posters=posterStudy(true);
 const gaze=gazeStudy(true);
 const duet=duetStudy(true);
@@ -551,18 +551,22 @@ test('Pollinate posters use distinct designs but meet at the same o, including 1
   const {clips}=posters;
   assert.equal(clips.length,12);
   assert.deepEqual(clips.map(c=>c.id),posterStudy(false).clips.map(c=>c.id));
-  assert.equal(new Set(clips.map(c=>c.draw(posterHold)[0].d)).size,12);
+  assert.equal(new Set(clips.map((c,i)=>c.draw(posterStill(i))[0].d)).size,12);
   for(const [i,c] of clips.entries()) {
-    assert.equal(c.duration,posterPeriod);
-    assert.deepEqual(c.draw(posterPeriod),clips[(i+1)%clips.length].draw(0));
+    assert.equal(c.duration,i===0?251:posterPeriod);
+    const period=c.duration-(i===0?leafLead:0);
+    assert.deepEqual(reelFrame(reelStart(i)),{index:i,frame:0});
+    assert.deepEqual(reelFrame(reelStart(i+1)-.25),{index:i,frame:c.duration-.25});
+    assert.deepEqual(c.draw(c.duration),clips[(i+1)%clips.length].draw(0));
     assert.deepEqual(c.draw(0),clips[0].draw(0));
-    const art=c.draw(posterHold);
-    assert.deepEqual(Object.keys(c.partTiming).sort(),['dot','ribbon']);
-    assert.deepEqual(c.variation.draw(posterHold,100),art);
-    assert.notEqual(c.variation.draw(64.25,100)[0].d,c.draw(64.25)[0].d);
-    for(const f of [0,1,sheetPeriod-1,sheetPeriod]) assert.equal(sheetFrame(f,i),posterHold);
+    const art=c.draw(posterStill(i));
+    assert.deepEqual(Object.keys(c.partTiming).sort(),i===0?['P','a','dot','e','n','ribbon','t']:['dot','ribbon']);
+    assert.deepEqual(c.variation.draw(posterStill(i),100),art);
+    const pull=64.25+(i===0?leafLead:0);
+    assert.notEqual(c.variation.draw(pull,100)[0].d,c.draw(pull)[0].d);
+    for(const f of [0,1,sheetPeriod-1,sheetPeriod]) assert.equal(sheetFrame(f,i),posterStill(i));
     for(let f=0;f<sheetPeriod;f++) {
-      const step=(sheetFrame(f+1,i)-sheetFrame(f,i)+posterPeriod)%posterPeriod;
+      const step=(sheetFrame(f+1,i)-sheetFrame(f,i)+period)%period;
       assert.ok(step===0||step===1);
     }
     for(const track of c.timing) {
@@ -574,18 +578,21 @@ test('Pollinate posters use distinct designs but meet at the same o, including 1
 
 const nib=ink=>ink[0].d.trim().split(/[ ,]+/).slice(-2).map(Number);
 const dotCenter=ink=>ink.find(p=>p.id==='dot').transform.split('translate(').at(-1).split(')')[0].split(' ').map(Number);
-test('poster lettering is locked; only the release and catch expose a separate dot',()=>{
-  for(const c of posters.clips) {
+test('only the double leaf animates lettering; the dot stays between release and catch',()=>{
+  for(const [index,c] of posters.clips.entries()) {
     const letters=c.draw(0).slice(1);
     const release=c.poses.find(p=>p.title==='离笔').frame;
+    const caught=c.poses.find(p=>p.title==='接点').frame;
+    const loopIn=c.poses.find(p=>p.title==='入圈')?.frame;
     let prev;
-    for(let i=0;i<=posterPeriod*4;i++) {
+    for(let i=0;i<=c.duration*4;i++) {
       const f=i/4,ink=c.draw(f),path=ink[0].d;
       assert.equal(path.match(/M/g).length,1);
-      assert.deepEqual(ink.slice(1,6),letters);
-      assert.equal(ink.some(p=>p.id==='dot'),f>=release && f<=160);
+      if(c.id!=='01') assert.deepEqual(ink.slice(1,6),letters);
+      else if(f>=leafLead+28 && f<=loopIn-1) assert.deepEqual(ink[1],letters[0]);
+      assert.equal(ink.some(p=>p.id==='dot'),f>=release && f<=caught);
       const [x,y]=nib(ink);
-      if(f===posterHold) {
+      if(f===posterStill(index)) {
         const [dx,dy]=dotCenter(ink);
         assert.ok(Math.hypot(x-dx,y-dy)>15);
       }
@@ -596,10 +603,11 @@ test('poster lettering is locked; only the release and catch expose a separate d
 });
 
 test('the dot inherits moving tip velocity on both handoffs and stays put after landing',()=>{
-  for(const c of posters.clips) for(const amount of [-100,0,100]) {
+  for(const [index,c] of posters.clips.entries()) for(const amount of [-100,0,100]) {
     const draw=f=>c.variation.draw(f,amount);
     const release=c.poses.find(p=>p.title==='离笔').frame;
-    for(const [f,delta] of [[release,.01],[160,-.01]]) {
+    const caught=c.poses.find(p=>p.title==='接点').frame;
+    for(const [f,delta] of [[release,.01],[caught,-.01]]) {
       const p=dotCenter(draw(f)),next=dotCenter(draw(f+delta)),before=nib(draw(f-delta));
       assert.deepEqual(p,nib(draw(f)));
       assert.ok(Math.hypot(...next.map((x,i)=>(x-p[i])/delta))>2);
@@ -607,49 +615,168 @@ test('the dot inherits moving tip velocity on both handoffs and stays put after 
     }
     const land=c.poses.find(p=>p.title==='落点').frame;
     const fall=c.poses.find(p=>p.title==='回落').frame;
-    for(let f=land;f<=fall;f++) assert.deepEqual(dotCenter(draw(f)),dotCenter(draw(posterHold)));
+    for(let f=land;f<=fall;f++) assert.deepEqual(dotCenter(draw(f)),dotCenter(draw(posterStill(index))));
   }
+});
+
+test('the first poster holds the shared o for 18 frames on every lap before winding',()=>{
+  const [leaf]=posters.clips;
+  assert.equal(leafLead,18);
+  assert.deepEqual(leaf.poses.slice(0,3).map(p=>p.frame),[0,18,22]);
+  assert.equal(leaf.poses.at(-1).frame,leaf.duration);
+  for(let f=0;f<=leafLead;f+=.25) {
+    assert.deepEqual(leaf.draw(f),leaf.draw(0));
+    assert.deepEqual(reelFrame(reelPeriod+f),{index:0,frame:f});
+    for(const row of leaf.timing) assert.equal(row.value(f),row.value(0));
+  }
+  assert.notDeepEqual(leaf.draw(leafLead+.25),leaf.draw(0));
+  assert.deepEqual(leaf.partTiming.dot.tracks[0].range,[leafLead+79,leafLead+160]);
+});
+
+test('double leaf winds the o before extending, with a delayed reaction from P',()=>{
+  const [leaf]=posters.clips;
+  const [pen,wind,uncoil]=leaf.partTiming.ribbon.tracks;
+  const draw=f=>leaf.draw(leafLead+f);
+  const [,height,roll]=leaf.partTiming.P.tracks;
+  const eye=f=>draw(f)[0].d.split(' C').slice(0,4).join(' C');
+  const root=f=>nib([{d:eye(f)}]);
+  assert.equal(wind.value(leafLead+4),1);
+  assert.equal(pen.value(leafLead+4),0);
+  assert.deepEqual(nib(draw(4)),root(4));
+  assert.equal(uncoil.value(leafLead+11),1);
+  assert.ok(root(4)[0]<root(0)[0] && root(11)[0]>root(0)[0]);
+  assert.ok(height.value(leafLead+6)>height.value(leafLead+4) && roll.value(leafLead+6)<0 && roll.value(leafLead+15)>0);
+  assert.equal(eye(23),eye(0));
+  for(let f=0;f<=28;f+=.25) assert.deepEqual(draw(f).slice(2),leaf.draw(0).slice(2));
+  const speed=f=>Math.hypot(...nib(draw(f+.25)).map((p,i)=>p-nib(draw(f-.25))[i]));
+  const sweep=[4,5,6,7,7.5,8,9,10,12,15,18].map(speed);
+  for(let i=1;i<sweep.length;i++) assert.ok(i<=4?sweep[i]>sweep[i-1]:sweep[i]<sweep[i-1]);
 });
 
 test('double leaf peaks at the low bend, then recoils before the dot settles',()=>{
   const leaf=posters.clips[0];
   const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
   const stride=f=>distance(nib(leaf.draw(f-1)),nib(leaf.draw(f+1)));
-  assert.ok(stride(7)>4*stride(18));
+  assert.ok(stride(leafLead+7)>4*stride(leafLead+18));
   // The fastest part of this sweep is the lower-left bend, not the release.
-  const peak=Array.from({length:33},(_,i)=>48+i).reduce((a,b)=>stride(a)>stride(b)?a:b);
+  const peak=Array.from({length:33},(_,i)=>leafLead+48+i).reduce((a,b)=>stride(a)>stride(b)?a:b);
   assert.ok(distance(nib(leaf.draw(peak)),[30,274])<12,`peak at ${peak}f`);
   const cue=title=>leaf.poses.find(p=>p.title===title).frame;
   const release=cue('离笔');
   assert.equal(release-peak,6);
-  const beats=[46,55,65,70,peak,76,78,release].map(stride);
+  const beats=[46,55,65,70,73,76,78,79].map(f=>stride(leafLead+f));
   for(let i=1;i<beats.length;i++) assert.ok(i<=4?beats[i]>beats[i-1]:beats[i]<beats[i-1]);
-  const [, , ,lower,upper]=leaf.partTiming.ribbon.tracks;
-  for(let f=48;f<=89;f+=.5) assert.equal(lower.value(f),upper.value(f+4));
+  const lower=leaf.partTiming.ribbon.tracks.find(t=>t.title==='下叶牵引');
+  const upper=leaf.partTiming.ribbon.tracks.find(t=>t.title==='上叶跟随');
+  for(let f=leafLead+48;f<=leafLead+89;f+=.5) assert.equal(lower.value(f),upper.value(f+4));
   const apex=cue('点跃'),impact=cue('回弹'),land=cue('落点');
-  const y=f=>dotCenter(leaf.draw(f))[1],rest=y(posterHold);
+  const y=f=>dotCenter(leaf.draw(f))[1],rest=y(posterStill(0));
   assert.deepEqual([impact-apex,land-impact],[10,9]);
   // One soft descent, not a second kick just before the turnaround.
   for(let f=apex;f<impact;f++) assert.ok(y(f+1)-y(f)<3);
   const separated=leaf.draw(release+2);
   assert.ok(distance(dotCenter(separated),nib(separated))>8);
-  // Lengthen the recoil without shrinking or redirecting the two excursions.
-  const [start,low,high,end]=leaf.partTiming.ribbon.tracks.find(t=>t.title==='笔尖回弹').frames;
-  assert.deepEqual([low-start,high-low,end-high],[7,8,9]);
-  assert.ok(low<apex && apex<high);
-  const tip=nib(leaf.draw(posterHold));
-  for(const [frame,k] of [[low,1],[high,-.18],[end,0]]) {
-    assert.ok(distance(nib(leaf.draw(frame)),[tip[0]-2*k,tip[1]+8*k])<1e-6);
-  }
+  // The dot keeps climbing while the tip curls up and left, then recovers once.
+  const track=leaf.partTiming.ribbon.tracks.find(t=>t.title==='笔尖回弹');
+  const [start,,curl,high,end]=track.frames;
+  assert.deepEqual([curl-start,high-curl,end-high],[7,8,9]);
+  assert.equal(curl,cue('内扣'));
+  assert.ok(curl<apex && apex<high);
+  const [x0,y0]=nib(leaf.draw(posterStill(0)));
+  const [x,yTip]=nib(leaf.draw(curl)),[x1,y1]=nib(leaf.draw(high));
+  assert.ok(x<x0-20 && yTip<y0-15 && x1>x0 && y1>y0);
+  assert.deepEqual(nib(leaf.draw(end)),[x0,y0]);
+  const hook=leaf.draw(curl)[0].d.split(' C').at(-1).split(' ').map(Number);
+  assert.ok(hook[2]>x && hook[3]>yTip);
+  for(let f=release;f<curl-1;f+=.25) assert.ok(nib(leaf.draw(f+.25))[1]<nib(leaf.draw(f))[1]);
   assert.ok(rest-y(apex)>10 && y(impact)>rest+2 && y(impact)-rest<(rest-y(apex))/2);
   for(const [from,to,sign] of [[release,apex,-1],[apex,impact,1],[impact,land,-1]]) {
     for(let f=from;f<to;f+=.25) assert.ok(sign*(y(f+.25)-y(f))>0,`dot reversal at ${f}f`);
   }
   assert.equal(y(land),rest);
-  for(const f of [release,160]) assert.equal(leaf.partTiming.dot.tracks.at(-1).value(f),0);
+  for(const f of [release,cue('接点')]) assert.equal(leaf.partTiming.dot.tracks.at(-1).value(f),0);
   // Across the shrinking lower leaf, compare velocity on adjacent subframes.
-  for(let f=182;f<187;f+=.125) {
+  for(let f=leafLead+182;f<leafLead+187;f+=.125) {
     const a=nib(leaf.draw(f-.125)),b=nib(leaf.draw(f)),c=nib(leaf.draw(f+.125));
     assert.ok(Math.hypot(...a.map((x,i)=>x+c[i]-2*b[i]))<.2,`return kink at ${f}f`);
+  }
+});
+
+test('the returning tip builds speed from the lift through both folded leaves',()=>{
+  const [leaf]=posters.clips;
+  const cue=title=>leaf.poses.find(p=>p.title===title).frame;
+  const lift=cue('提弧'),fold=cue('收叶'),inside=cue('入圈');
+  // Use short strides so a reversal at a leaf tip doesn't cancel the distance.
+  const speed=f=>{
+    const [x,y]=nib(leaf.draw(f-.125)),[u,v]=nib(leaf.draw(f+.125));
+    return Math.hypot(x-u,y-v)*4;
+  };
+  assert.equal(inside-fold,12);
+  assert.ok(speed(lift)<speed(fold-3) && speed(fold-3)<speed(inside-3));
+  for(let f=fold-2;f<=inside-2;f+=.25) assert.ok(speed(f)>speed(lift),`braked at ${f}f`);
+});
+
+test('retraction compresses o once and passes its motion to P before the hold',()=>{
+  const [leaf]=posters.clips;
+  const end=leaf.duration,tuck=leaf.poses.find(p=>p.title==='收紧').frame;
+  const [x,y]=nib(leaf.draw(0)),at=f=>nib(leaf.draw(f));
+  assert.ok(at(tuck)[0]<x-5 && at(tuck)[1]<y-4);
+  const inside=leaf.poses.find(p=>p.title==='入圈').frame;
+  assert.equal(leaf.draw(inside)[0].d.split(' C').length,4);
+  for(let f=inside;f<tuck;f+=.25) {
+    assert.ok(at(f+.25)[0]<at(f)[0] && at(f+.25)[1]<at(f)[1]);
+  }
+  const handoff=leaf.poses.find(p=>p.title==='P 接力').frame;
+  const settle=leaf.partTiming.ribbon.tracks.find(t=>t.title==='收笔余势').frames.at(-1);
+  const [,height,roll]=leaf.partTiming.P.tracks;
+  assert.deepEqual([tuck-inside,settle-tuck,handoff-tuck,end-handoff],[7,21,5,20]);
+  assert.ok(height.value(handoff-2)>height.value(handoff) && roll.value(handoff-2)>roll.value(handoff));
+  assert.ok(height.value(handoff)>height.value(tuck) && roll.value(handoff)<roll.value(tuck));
+  assert.ok(roll.value(settle)<0);
+  for(let f=handoff;f<end;f+=.25) assert.ok(roll.value(f+.25)>roll.value(f));
+  for(let f=tuck;f<settle;f+=.25) {
+    assert.ok(at(f+.25)[0]>at(f)[0] && at(f+.25)[1]>at(f)[1]);
+  }
+  assert.deepEqual(leaf.draw(settle)[0],leaf.draw(0)[0]);
+  assert.deepEqual(leaf.draw(end),leaf.draw(0));
+});
+
+test('the scoop lifts n then a, nudges t and e, and catches a then n on return',()=>{
+  const [leaf]=posters.clips;
+  const letters=f=>leaf.draw(leafLead+f).slice(1,6),rest=letters(0);
+  const moved=f=>letters(f).filter((p,i)=>p.transform!==rest[i].transform).map(p=>p.id);
+  for(const f of [0,73,74,113,posterHold,160,180,leaf.duration-leafLead]) assert.deepEqual(letters(f),rest);
+  assert.deepEqual(moved(75),['n']);
+  assert.deepEqual(moved(76),['n','a']);
+  assert.deepEqual(moved(78),['n','a','t']);
+  assert.deepEqual(moved(89),['n','a','t','e']);
+  assert.deepEqual(moved(103),['n','a']);
+  assert.deepEqual(moved(108),['a']);
+  assert.deepEqual(moved(161),['a']);
+  assert.deepEqual(moved(168),['n','a']);
+  assert.deepEqual(moved(176),['n']);
+  const lift=id=>f=>leaf.partTiming[id].tracks[1].value(leafLead+f);
+  assert.ok(lift('a')(89)>lift('n')(85) && lift('n')(85)>2*lift('e')(88));
+  assert.ok(lift('a')(164)<lift('n')(168) && lift('n')(168)<lift('n')(85)/3);
+});
+
+test('letter timing reads the drawn pivot and roll between keys, in both languages',()=>{
+  const leaf=posters.clips[0],en=posterStudy(false).clips[0];
+  const pose=p=>{
+    const xy=p.transform.split('translate(').at(-1).split(')')[0].split(' ').map(Number);
+    return [...xy,Number(p.transform.match(/rotate\(([^)]+)\)/)?.[1]??0)];
+  };
+  for(const p of leaf.draw(0).slice(1)) {
+    const {id}=p,[x,y]=pose(p),tracks=leaf.partTiming[id].tracks;
+    const row=leaf.timing.find(t=>t.part===id);
+    assert.deepEqual(tracks.map(t=>t.frames),en.partTiming[id].tracks.map(t=>t.frames));
+    assert.ok(tracks.every(t=>t.frames.every((f,i)=>!i||f>t.frames[i-1])));
+    for(let f=0;f<=leaf.duration;f+=.25) {
+      const [dx,h,angle]=tracks.map(t=>t.value(f));
+      const ink=leaf.draw(f).find(q=>q.id===id);
+      assert.equal(row.value(f),h);
+      assert.equal(ink.d,p.d);
+      assert.deepEqual(pose(ink),[x+dx,y-h,angle||0]);
+    }
   }
 });

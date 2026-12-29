@@ -297,6 +297,8 @@ svg .guides path.centres{stroke:#fff;stroke-width:4.5}
 .breakdown[data-version=posters] .em-disc{aspect-ratio:5/8;width:min(95cqw,60cqh,490px);background:#dbdbdc;color:#101010}
 .breakdown[data-version=posters] .em-disc svg{width:160%;overflow:visible}
 .breakdown[data-version=posters] .pose{color:#101010}
+/* Keep the 14 pen channels and the letter overview in the same footprint. */
+.breakdown[data-version=posters]:has(.em-disc[data-ink="01"]) .lab-timing{height:calc(var(--ruler-h) + max(224px,10 * var(--track-h)));line-height:1.15}
 .breakdown[data-version=posters] .em-disc svg[role=img] path:not([data-pick]){pointer-events:none}
 .breakdown[data-version=posters] .em-disc .dimmed{opacity:.26}
 .breakdown[data-version=posters] .mark .pose{aspect-ratio:1}

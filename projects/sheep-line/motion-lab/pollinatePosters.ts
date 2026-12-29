@@ -1,7 +1,8 @@
 import { measure, split, type Cubic, type Ink } from '../playground/lineFlow';
 import type { XY } from '../playground/idleShape';
 import { channel } from './channel';
-import { doubleLeaf, leafRelease, leafTracks } from './doubleLeaf';
+import { doubleLeaf, leafEnd, leafFold, leafIn, leafRelease, leafTracks, leafTuck, pCatch, posterEye } from './doubleLeaf';
+import { posterLetters } from './posterLetters';
 import { glyphs } from './pollinate';
 import type { BreakdownStudy, Take, TimingTrack } from './studies';
 
@@ -52,25 +53,34 @@ const plates:Plate[]=[
 
 export const posterPeriod=218;
 export const posterHold=132;
+// Only the first print pauses on the shared o and has a longer follow-through.
+export const leafLead=18;
+const extra=leafLead+leafEnd-posterPeriod;
+export const posterStill=(i:number)=>posterHold+(i===0?leafLead:0);
+export const reelStart=(i:number)=>i*posterPeriod+(i===0?0:extra);
+export const reelPeriod=reelStart(plates.length);
+export function reelFrame(frame:number) {
+  const f=frame%reelPeriod;
+  const index=Math.floor(Math.max(0,f-extra)/posterPeriod);
+  return {index,frame:f-reelStart(index)};
+}
 const stagger=8,hold=36;
 export const sheetPeriod=posterPeriod+(plates.length-1)*stagger+hold;
 // Start and end on the complete sheet. Each print passes the shared root
 // once, then waits at its finished pose for the rest of the wave.
 export function sheetFrame(frame:number,index:number) {
-  const f=Math.max(0,Math.min(posterPeriod,frame-hold/2-index*stagger));
-  return (posterHold+f)%posterPeriod;
+  const period=index===0?leafEnd:posterPeriod;
+  const f=Math.max(0,Math.min(period,frame-hold/2-index*stagger));
+  // The sheet already holds the finished layout. Skip only the solo count-in.
+  return (posterHold+f)%period+(index===0?leafLead:0);
 }
 const field='translate(134 134) scale(0.8375) translate(-100 -160)';
 // The last stroke of the o is also the root of the flourish. All twelve
 // pieces meet here, with no crossfade or swap of paths while visible.
-const root:XY=[50,62];
-const eye='M48 47 C28 34 14 71 36 76 C55 81 64 53 51 52 C44 51 44 56 50 62';
+const {root,d:eye}=posterEye;
 type Key=[number,number];
 const tension:Key[]=[[0,0],[20,-.35],[65,-.78],[78,-1],[90,.45],[102,-.16],[119,0],[140,0],[153,.32],[171,-1],[201,-.44],[posterPeriod,0]];
 const catchFrame=160;
-const letters=[['P',25,33],['n',76,282],['a',108,282],['t',138,282],['e',169,282]] as const;
-const fixedLetters:Ink[]=letters.map(([id,x,y])=>({id,d:glyphs[id],stroke:3.85,
-  transform:`${field} translate(${x} ${y}) scale(1.68)`}));
 // Price a tight turn in addition to the distance travelled. This table is
 // built once in *space*, not in frames. Reading it in either direction gives
 // the pen a little time to turn around instead of skipping over small loops.
@@ -211,11 +221,22 @@ function dotMotion({dot,spans}:Plate,stroke:ReturnType<typeof route>['stroke'],l
 
 function take(plate:Plate,index:number,zh:boolean):Take {
   const leaf=index===0;
-  const {stroke,travel,progress}=leaf?doubleLeaf(root,eye,plate.spans):route(plate);
+  const lead=leaf?leafLead:0;
+  const local=(frame:number)=>Math.max(0,frame-lead);
+  const at=(f:number)=>f+lead;
+  function shift(track:TimingTrack):TimingTrack {
+    if(!lead) return track;
+    const {frames,range,value}=track;
+    return {...track,frames:frames.map(at),range:range && [at(range[0]),at(range[1])],
+      value:(frame,amount)=>value(local(frame),amount)};
+  }
+  const letters=posterLetters(field,zh,leaf,catchFrame);
+  const {stroke,travel,progress}=leaf?doubleLeaf(plate.spans):route(plate);
   const {dotAt,size,release,apex,impact,land,fall}=dotMotion(plate,stroke,leaf);
   const label=(cn:string,en:string)=>zh?cn:en;
-  function draw(f:number,amount=0):Ink[] {
-    const ink:Ink[]=[{id:'ribbon',d:stroke(f,amount).d,stroke:6.3,transform:field},...fixedLetters];
+  function draw(frame:number,amount=0):Ink[] {
+    const f=local(frame);
+    const ink:Ink[]=[{id:'ribbon',d:stroke(f,amount).d,stroke:6.3,transform:field},...letters.draw(f)];
     if(f>=release && f<=catchFrame) {
       const [x,y]=dotAt(f,amount);
       ink.push({id:'dot',d:glyphs.dot,transform:`${field} translate(${x} ${y}) scale(${2.14*channel(f,...size)})`});
@@ -226,27 +247,32 @@ function take(plate:Plate,index:number,zh:boolean):Take {
     value:progress};
   const spring:TimingTrack={title:label('牵引','Tension'),part:'ribbon',frames:tension.map(([f])=>f),
     value:(f,a=0)=>channel(f,...tension)*(1+.008*a)};
-  const lineTracks=[pen,...(leaf?leafTracks(zh):[spring])];
+  const line=leaf?leafTracks(zh):{all:[spring],overview:[spring]};
   const position=(title:string,i:0|1):TimingTrack=>({title,part:'dot',frames:[],computed:true,range:[release,catchFrame],
     value:(f,a)=>dotAt(f,a)[i]*(i===1?-1:1)});
   const height=position(label('点 · 高度','Dot · Height'),1);
   const scale:TimingTrack={title:label('点 · 大小','Dot · Size'),part:'dot',frames:size.map(([f])=>f),value:f=>channel(f,...size)};
   const partTiming:NonNullable<Take['partTiming']>={
-    ribbon:{title:label('线条','Ribbon'),tracks:lineTracks},
+    ...letters.parts,
+    ribbon:{title:label('线条','Ribbon'),tracks:[pen,...line.all]},
     dot:{title:label('i 的点','Dot'),tracks:[position('X',0),height,scale]},
   };
   const marks:[number,string,string][]=leaf?[
-    [0,'起笔','Root'],[18,'初挑','First tip'],[32,'折腕','Elbow'],[46,'留锋','Second tip'],
-    [61,'下甩','Throw'],[73,'掠弯','Fast turn'],[release,'离笔','Release'],
-    [apex,'点跃','Leap'],[impact,'回弹','Rebound'],[land,'落点','Land'],
-    [posterHold,'成形','Poster'],[fall,'回落','Fall'],[catchFrame,'接点','Catch'],[175,'提弧','Lift'],
-    [189,'收叶','Fold'],[posterPeriod,'归位','Root'],
+    [0,'起笔','Root'],[4,'蓄力','Wind'],[11,'放线','Uncoil'],[18,'初挑','First tip'],[32,'折腕','Elbow'],[46,'留锋','Second tip'],
+    [61,'下甩','Throw'],[73,'掠弯','Fast turn'],[release,'离笔','Release'],[87,'内扣','Curl'],
+    [apex,'点跃','Leap'],[impact,'回弹','Rebound'],[land,'落点','Land'],[release+34,'归字','Type settles'],
+    [posterHold,'成形','Poster'],[fall,'回落','Fall'],[catchFrame,'接点','Catch'],[catchFrame+8,'勾字','Hook n'],[175,'提弧','Lift'],
+    [leafFold,'收叶','Fold'],[leafIn,'入圈','Reel in'],[leafTuck,'收紧','Tuck'],[pCatch,'P 接力','P follows'],[leafEnd,'归位','Root'],
   ]:[[0,'起笔','Root'],[23,'探出','Reach'],[61,'绕行','Turn'],[release,'离笔','Release'],
     [apex,'点跃','Leap'],[land,'落点','Land'],[posterHold,'成形','Poster'],[fall,'回落','Fall'],[catchFrame,'接点','Catch'],
     [198,'回抽','Reel'],[posterPeriod,'归位','Root']];
+  const timing=[pen,...line.overview,...letters.overview,height,scale].map(shift);
+  for(const part of Object.values(partTiming)) part.tracks=part.tracks.map(shift);
+  const poses=marks.map(([f,cn,en])=>({frame:at(f),title:label(cn,en)}));
+  if(lead) poses.unshift({frame:0,title:label('静置','Hold')});
   const id=String(index+1).padStart(2,'0');
-  return {id,title:`${id} · ${label(plate.cn,plate.en)}`,group:'original',duration:posterPeriod,draw,
-    poses:marks.map(([frame,cn,en])=>({frame,title:label(cn,en)})),timing:[...lineTracks,height,scale],partTiming,
+  return {id,title:`${id} · ${label(plate.cn,plate.en)}`,group:'original',duration:at(leaf?leafEnd:posterPeriod),draw,
+    poses,timing,partTiming,
     variation:{label:leaf?label('下甩牵引','Downstroke pull'):label('线的弹性','Elasticity'),draw}};
 }
 export function posterStudy(zh:boolean):BreakdownStudy {
