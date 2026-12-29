@@ -3,7 +3,11 @@ import type { Take, BreakdownStudy } from './studies';
 
 export const lang=new URLSearchParams(location.search).get('lang')==='en'?'en':'zh';
 export const l=(zh:string,en:string)=>lang==='zh'?zh:en;
-export function url(study?:BreakdownStudy,clip?:Take) {
+export const notion={id:'notion',title:'Notion AI'};
+// Shelf numbers are local to each collection. URLs always use the stable id.
+export const shelfNumber={notion:'01',behaviour:'02',pollinate:'03',duet:'04'};
+export { notionNumber } from './studies';
+export function url(study?:Pick<BreakdownStudy,'id'|'version'>,clip?:Take) {
   const query=new URLSearchParams({lang});
   if(study) query.set('study',study.id);
   if(study?.version) query.set('version',study.version);

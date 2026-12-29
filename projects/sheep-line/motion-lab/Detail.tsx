@@ -62,7 +62,9 @@ export function Detail({study,clip,header,versions,settings,onReset}:{
     if(show) target.searchParams.set('view','timing'); else target.searchParams.delete('view');
     history.replaceState(history.state,'',target);
   }
-  const timingHint=study.id==='pollinate'
+  const timingHint=study.version==='posters'
+    ? l('点线条或小点看轨迹。字母固定，不参与运动。','Select the stroke or dot to trace its path. Lettering stays fixed.')
+    : study.id==='pollinate'
     ? l('点画布元素或行名查看细节。实心为设键，空心为自动归位。','Select artwork or a row label. Solid: keyed · Hollow: auto settle.')
     : clip.partTiming ? l('点画布元素单独查看。函数和计算结果不标键。','Select a part on canvas. Functions and computed values have no key markers.')
     : l('点击线条看位移轨迹，拖动图表定位。','Select the line for its motion path. Drag the graph to seek.');
@@ -85,7 +87,8 @@ export function Detail({study,clip,header,versions,settings,onReset}:{
       const art=svg.firstElementChild?.localName==='g'?svg.firstElementChild:svg;
       ink.forEach(({id},i)=>{
         const path=art.children[i];
-        if(path.getAttribute('data-pick')!==id) path.setAttribute('data-pick',id);
+        if(!lookup(id)) path.removeAttribute('data-pick');
+        else if(path.getAttribute('data-pick')!==id) path.setAttribute('data-pick',id);
         path.classList.toggle('dimmed',!matches(id));
       });
     }
@@ -139,7 +142,7 @@ export function Detail({study,clip,header,versions,settings,onReset}:{
     elapsed.current+=delta;
     display(start+inspectionFrame(elapsed.current,end-start,bias,interval===null && !edge,speed));
   }});
-  return <div className="breakdown em" data-edge={edge} data-lines={line} data-group={group} data-study={study.id}>
+  return <div className="breakdown em" data-edge={edge} data-lines={line} data-group={group} data-study={study.id} data-version={study.version}>
     {header}
     <div className="detail-work">
       <aside>{versions}{groups.filter(g=>study.clips.some(c=>c.group===g)).map(g=><section key={g}>

@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowUpRight, GalleryHorizontal, Pause, Play, ScanLine, Spar
 import { PathToggle, useCardClock } from './Guides';
 import { PREVIEW_FPS } from '../playground/animation';
 import { Detail } from './Detail';
-import { lang, l, url, Pose } from './shared';
+import { lang, l, url, Pose, shelfNumber } from './shared';
 import { lineSamples } from './samples';
 
 export const lines=lineSamples(lang==='zh');
@@ -18,7 +18,7 @@ export function LineCover({paused}:{paused:boolean}) {
   });
   return <article className="behaviour">
     <a className="study-cover" href={url(lines)}>
-      <div className="stage"><span>03</span><svg viewBox="0 0 268 268" ref={preview} aria-hidden="true"/></div>
+      <div className="stage"><span>{shelfNumber.behaviour}</span><svg viewBox="0 0 268 268" ref={preview} aria-hidden="true"/></div>
       <div className="study-title"><h3>{lines.title}</h3><ArrowUpRight/></div>
       <div className="counts"><GalleryHorizontal/>3 {l('个临摹','studies')} <Sparkles/>1 {l('个原创','original')}</div>
     </a>
@@ -79,7 +79,7 @@ export function LineWorkspace({clipId}:{clipId:string|null}) {
   const [reel,setReel]=useState(false);
   const clip=clips.find(c=>c.id===clipId);
   const header=<header className="lab-top">
-    <div><a href={url()}><ArrowLeft/>Motion Lab</a><span>/</span><h1>{l('研究','Study')} 03</h1></div>
+    <div><a href={url()}><ArrowLeft/>Motion Lab</a><span>/</span><h1>{l('研究','Study')} {shelfNumber.behaviour}</h1></div>
     <nav><PathToggle/><a href={url(lines)} aria-current={!clip?'page':undefined}><GalleryHorizontal/>{l('动作样本','Samples')}</a>
       <a href={url(lines,clip??reference[0])} aria-current={clip?'page':undefined}><ScanLine/>{l('动作拆解','Breakdown')}</a></nav>
   </header>;

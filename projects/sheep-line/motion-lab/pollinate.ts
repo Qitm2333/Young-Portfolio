@@ -180,7 +180,7 @@ function ribbon(t:number,b:boolean,amount:number):Ink[] {
 
 // Letter skeletons are drawn at the same nib weight as the writing. Each
 // has its own pivot and trajectory; the baseline isn't a scaled text layer.
-const glyphs={
+export const glyphs={
   P:'M-9 15 L-9 -13 L2 -13 C12 -13 12 1 2 1 L-9 1',
   n:'M-7 10 L-7 -10 M-7 -2 C-7 -11 7 -11 7 -3 L7 10',
   a:'M-7 -4 C-7 -11 6 -11 6 -4 L6 6 Q6 9 10 9 M6 -1 C3 1 -8 -2 -8 5 C-8 12 6 11 6 3',

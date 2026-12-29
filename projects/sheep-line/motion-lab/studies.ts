@@ -59,10 +59,11 @@ function study<S extends string>(zh:boolean, info:Pick<Study,'id'|'number'|'titl
   const {states,shots,periods,transport,shotDrawing}=player;
   return {...info,states,shots,periods,transport,shotDrawing,names,links,clips};
 }
+export const notionNumber={expression:'01',writing:'02',gaze:'03'};
 export function studies(zh:boolean):Study[] {
   const write=upperShots.find(s=>s.from==='face' && s.to==='coil')!;
   return [
-    study<expression.State>(zh,{id:'expression',number:'01',title:zh?'表情与拆转':'Expression & orbit',upper:false,offset:72},
+    study<expression.State>(zh,{id:'expression',number:notionNumber.expression,title:zh?'表情与拆转':'Expression & orbit',upper:false,offset:72},
       {...expression,transport:expression},{
         idle:['idle','常规','Idle',[[0,'常规','Rest'],[77,'预备','Lift'],[83,'闭眼','Blink'],[92,'睁眼','Open'],[180,'回环','Loop']]],
         brow:['brow','皱眉','Frown',[[0,'侧目','Glance'],[56,'挑眉','Lift'],[99,'眯眼','Squint'],[156,'回环','Loop']]],
@@ -74,7 +75,7 @@ export function studies(zh:boolean):Study[] {
         orbit:['catch','重组 · 回弹','Catch & spring',[[0,'旋转','Orbit'],[10,'下坠','Fall'],[18,'聚拢','Gather'],[25,'回弹','Bounce'],[41,'落稳','Settle']]],
         shake:['settle','回正','Settle',[[0,'转向','Turn'],[11,'回摆','Swing'],[29,'睁眼','Open'],[48,'回正','Rest']]],
       },expressionTiming),
-    study(zh,{id:'writing',number:'02',title:zh?'卷写与回脸':'Loop & return',upper:true,offset:145},
+    study(zh,{id:'writing',number:notionNumber.writing,title:zh?'卷写与回脸':'Loop & return',upper:true,offset:145},
       {states:upperStates,periods:upperPeriods,shots:upperShots,transport:upperTransport,shotDrawing:upperShotDrawing},{
         face:['face','五官待机','Face idle',[[0,'待机','Rest'],[60,'微抬','Rise'],[73,'闭眼','Blink'],[80,'睁眼','Open'],[120,'回环','Loop']]],
         coil:['coil','卷写线形','Coil',[[0,'入笔','Entry'],[8,'绕顶','Crest'],[15,'落笔','Down'],[23,'上行','Up'],[30,'回环','Loop']]],

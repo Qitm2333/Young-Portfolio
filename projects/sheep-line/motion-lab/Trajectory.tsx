@@ -60,7 +60,8 @@ function trace(study:string,clip:Take,focus:string,amount:number,start:number,en
     return part?locate(part):null;
   };
   const step=end-start>120?4:end-start>50?2:1;
-  const detail=study==='duet' && end-start<=120?4:1;
+  const tightTurns=study==='pollinate' && clip.group==='original' && (focus==='ribbon'||focus==='dot');
+  const detail=tightTurns || (study==='duet' && end-start<=120)?4:1;
   const lanes=ids.map(id=>({id,d:'',dots:'',samples:[] as string[],length:0,start:null as Point|null,prev:null as Point|null,lastDot:null as Point|null}));
   // Only selection, geometry and inspection bounds invalidate the trace.
   // A missing mark breaks the path. Never draw a chord across a cut.

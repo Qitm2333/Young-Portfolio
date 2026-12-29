@@ -224,7 +224,7 @@ svg .guides path.centres{stroke:#fff;stroke-width:4.5}
 [data-study=duet] .mark{min-width:74px;padding-inline:5px}
 [data-study=duet] .between{width:21px}
 [data-study=duet] .poses{gap:2px}
-@media(min-width:1250px){.collection:has([data-study=duet]){grid-template-columns:repeat(5,minmax(0,1fr));gap:20px}}
+
 
 /* Read-only, in the same SVG coordinate system as the artwork. */
 .breakdown .em-disc svg.motion-trace[aria-hidden]{opacity:1;color:#125ab7;pointer-events:none;fill:none;--halo:#fff}
@@ -249,3 +249,70 @@ svg .guides path.centres{stroke:#fff;stroke-width:4.5}
 .motion-trace[data-dense=true] [data-trace]{opacity:.45}
 .motion-trace [data-recent]{stroke-width:1.85}
 @media(max-width:770px){.duet-versions{position:sticky;left:0;z-index:1;box-shadow:-12px 0 0 2px var(--sheet)}.duet-versions button{font-size:0;padding-inline:9px}.duet-versions button::first-letter{font-size:12px}.breakdown[data-study=duet] aside a{scroll-margin-left:74px}}
+
+/* Notion AI · Two performances, a common disc size and a shared clock. */
+[data-study=gaze]{--sky:#0a80e9;--sun:#ffb110}
+[data-study=gaze] .stage{grid-template-columns:1fr 1fr;background:linear-gradient(90deg,var(--sky) 50%,var(--sun) 50%)}
+[data-study=gaze] .stage span{color:white}
+[data-study=gaze] .stage svg{width:min(39cqw,76cqh);overflow:visible}
+[data-study=gaze] [data-ink=blue]{--tile:var(--sky)}
+[data-study=gaze] [data-ink=yellow]{--tile:var(--sun)}
+[data-study=gaze] .specimen{background:var(--tile);aspect-ratio:1;width:100%;place-items:center;container-type:size}
+[data-study=gaze] .specimen svg{width:min(78cqw,78cqh);background:white;border-radius:50%;overflow:visible}
+.breakdown[data-study=gaze] .em-disc{width:min(82cqw,82cqh,630px);grid-template:100%/100%}
+.breakdown[data-study=gaze] .em-disc svg{overflow:visible}
+.breakdown[data-study=gaze] .em-stage:has([data-ink=blue]){background:var(--sky);border-radius:12px}
+.breakdown[data-study=gaze] .em-stage:has([data-ink=yellow]){background:var(--sun);border-radius:12px}
+@media(min-width:641px){[data-study=gaze] .proofs{width:min(92vw,calc(200dvh - 490px),1110px);min-width:0}}
+
+/* One doorway on the shelf; full clip shortcuts live inside the series. */
+.notion-cover .stage{background:#dfe8dd}
+.portraits{position:relative;width:min(88cqw,84cqh);aspect-ratio:1;top:4%}
+.portraits svg{position:absolute;width:48%;top:4%;overflow:visible}
+.portraits svg:nth-child(2){right:0}
+.portraits svg:last-child{left:26%;top:49%}
+.series-index{display:flex;flex-wrap:wrap;gap:10px 14px;font-size:12px;border-top:1px solid var(--line);margin-top:17px;padding:20px 0 0}
+@media(min-width:880px){.notion-series{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Pollinate · the sheet and the single proof use the same 5:8 crop. */
+.poster-edition{--accent:var(--pine);grid-template-rows:58px minmax(0,1fr)}
+.poster-work{width:min(92vw,calc(187dvh - 425px),1220px);margin:auto;min-width:min(92vw,600px)}
+.poster-work .em-caption,.poster-work label{display:flex;align-items:center;gap:14px}
+.poster-work .em-caption{margin-bottom:16px}
+.poster-work h2 small{font-weight:400}
+.poster-work label{margin-left:auto;gap:6px;font-size:12px;cursor:pointer}
+.poster-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(6px,1vw,16px)}
+.poster-print{display:block;aspect-ratio:5/8;color:#101010;background:#dbdbdc;overflow:hidden}
+.poster-print svg{width:100%;height:100%}
+.poster-print:hover{background:#d1d1d2}
+.poster-reel{display:flex;align-items:center;justify-content:center;gap:clamp(18px,4vw,68px)}
+.poster-reel .poster-print{height:clamp(330px,calc(100dvh - 230px),720px)}
+.poster-list{display:grid;gap:2px;font-size:13px}
+.poster-list button,.poster-list a{padding:6px 12px;text-align:left;border-radius:6px}
+.poster-list button:hover{background:#eef0eb}
+.poster-list button[aria-pressed=true]{background:#e0eade;color:var(--pine)}
+.poster-list a{display:flex;gap:10px;align-items:center;color:var(--pine);margin-top:8px}
+.poster-work .em-detail{margin:18px auto 0;width:min(100%,630px)}
+.poster-work .em-buttons{justify-content:center}.poster-work output{width:90px;display:block}
+.breakdown[data-version=posters] .em-disc{aspect-ratio:5/8;width:min(95cqw,60cqh,490px);background:#dbdbdc;color:#101010}
+.breakdown[data-version=posters] .em-disc svg{width:160%;overflow:visible}
+.breakdown[data-version=posters] .pose{color:#101010}
+.breakdown[data-version=posters] .em-disc svg[role=img] path:not([data-pick]){pointer-events:none}
+.breakdown[data-version=posters] .em-disc .dimmed{opacity:.26}
+.breakdown[data-version=posters] .mark .pose{aspect-ratio:1}
+@media(max-width:770px){
+  .poster-edition{height:auto;min-height:100dvh;grid-template-rows:50px auto}
+  .poster-work{padding:14px 0}.poster-work .em-caption{gap:6px;flex-wrap:wrap}
+  .poster-work h2{display:none}.poster-work label{margin-left:0}.poster-work .em-speeds{margin-left:auto}
+  .poster-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .poster-reel .poster-print{height:auto;width:min(58vw,38dvh)}
+  .poster-list button,.poster-list a{padding:5px;font-size:12px}
+}
+@media(max-width:540px){
+  .poster-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .poster-work .em-speeds button,.poster-work .em-switch button{padding-inline:5px}
+  .poster-work .em-detail{position:sticky;bottom:0;padding:7px;background:var(--sheet)}
+  [data-study=pollinate] .lab-top{padding-inline:8px}
+  [data-study=pollinate] .lab-top nav{gap:0}
+  [data-study=pollinate] .lab-top nav a{padding-inline:5px}
+}
