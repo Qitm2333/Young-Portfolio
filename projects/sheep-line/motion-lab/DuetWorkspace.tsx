@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState, useMemo } from 'react';
 import { ArrowLeft, ArrowUpRight, Repeat2, ScanLine } from 'lucide-react';
 import { PREVIEW_FPS } from '../playground/animation';
 import { Detail } from './Detail';
@@ -24,11 +24,31 @@ export function DuetCover({paused}:{paused:boolean}) {
 }
 
 export function DuetWorkspace({clipId}:{clipId:string|null}) {
-  const clip=cuts.find(c=>c.id===clipId)??full;
+  const [b,setB]=useState(()=>new URLSearchParams(location.search).get('version')==='b');
+  const [camera,setCamera]=useState(true), [leap,setLeap]=useState(0);
+  const design=useMemo(()=>duetStudy(lang==='zh',{camera,leap}),[camera,leap]);
+  const study=b?design:duet, clip=study.clips.find(c=>c.id===clipId)??study.clips[0];
+  const complete=clip.id==='full';
+  function compare(next:boolean) {
+    const target=new URL(location.href);
+    if(next) target.searchParams.set('version','b');else target.searchParams.delete('version');
+    history.replaceState(history.state,'',target);setB(next);
+  }
+  const versions=<div className="duet-versions">
+    <button aria-pressed={!b} onClick={()=>compare(false)}>A · {l('参考还原','Reference')}</button>
+    <button aria-pressed={b} onClick={()=>compare(true)}>B · {l('运动设计','Motion')}</button>
+  </div>;
+  const settings=b&&<>
+    <label><input type="checkbox" checked={camera} onChange={e=>setCamera(e.target.checked)}/>{l('镜头跟随','Camera')}</label>
+    {['full','flight','vault'].includes(clip.id)&&<div className="timing">
+      <label htmlFor="leap">{l('腾跃高度','Jump height')}<output>{leap>0?'+':''}{leap}</output></label>
+      <input type="range" min={-100} max={100} id="leap" value={leap} onChange={e=>setLeap(e.target.valueAsNumber)}/>
+    </div>}
+  </>;
   const header=<header className="lab-top">
     <div><a href={url()}><ArrowLeft/>Motion Lab</a><span>/</span><h1>{duet.title} · 05</h1></div>
-    <nav><PathToggle/><a href={url(duet)} aria-current={clip===full?'page':undefined}><Repeat2/>{l('完整演绎','Full take')}</a>
-      <a href={url(duet,clip===full?cuts[0]:clip)} aria-current={clip!==full?'page':undefined}><ScanLine/>{l('动作拆解','Breakdown')}</a></nav>
+    <nav><PathToggle/><a href={url(study)} aria-current={complete?'page':undefined}><Repeat2/>{l('完整演绎','Full take')}</a>
+      <a href={url(study,complete?study.clips[1]:clip)} aria-current={!complete?'page':undefined}><ScanLine/>{l('动作拆解','Breakdown')}</a></nav>
   </header>;
-  return <Detail study={duet} clip={clip} header={header}/>;
+  return <Detail {...{study,clip,header,versions,settings}} onReset={()=>{setCamera(true);setLeap(0);}}/>;
 }

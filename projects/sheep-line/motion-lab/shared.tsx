@@ -6,6 +6,7 @@ export const l=(zh:string,en:string)=>lang==='zh'?zh:en;
 export function url(study?:BreakdownStudy,clip?:Take) {
   const query=new URLSearchParams({lang});
   if(study) query.set('study',study.id);
+  if(study?.version) query.set('version',study.version);
   if(clip) query.set('clip',clip.id);
   return `?${query}`;
 }

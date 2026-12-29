@@ -225,3 +225,27 @@ svg .guides path.centres{stroke:#fff;stroke-width:4.5}
 [data-study=duet] .between{width:21px}
 [data-study=duet] .poses{gap:2px}
 @media(min-width:1250px){.collection:has([data-study=duet]){grid-template-columns:repeat(5,minmax(0,1fr));gap:20px}}
+
+/* Read-only, in the same SVG coordinate system as the artwork. */
+.breakdown .em-disc svg.motion-trace[aria-hidden]{opacity:1;color:#125ab7;pointer-events:none;fill:none;--halo:#fff}
+.breakdown[data-study=duet] .em-disc svg.motion-trace[aria-hidden]{color:#55c6ff;--halo:#082444}
+.motion-trace path,.motion-trace circle{stroke:currentColor;vector-effect:non-scaling-stroke}
+.motion-trace .trace-under{stroke:var(--halo);stroke-width:2.6;opacity:.62}
+.motion-trace .trace-line{stroke-width:1.1;opacity:.88}
+.breakdown .em-disc .motion-trace path.trace-dots{stroke-width:3;stroke-linecap:round}
+.motion-trace .trace-start{fill:var(--halo);stroke-width:1.45}
+.motion-trace circle:first-child{fill:white;stroke:#71351c;stroke-width:1}
+.motion-trace circle:last-child{fill:#f06b23;stroke:none}
+.story .em-caption .trace-toggle{gap:5px;white-space:nowrap}
+.story .trace-toggle b{font-weight:500}
+.story .em-caption .trace-toggle[aria-pressed=true]{background:#e0e9f7;color:#244a86}
+.story .em-caption .trace-toggle svg{width:14px;height:14px}
+@media(max-width:960px){.trace-toggle b{display:none}.story .em-caption .trace-toggle{padding:7px}.story:has(.part-focus) .em-caption{gap:4px;flex-wrap:wrap}}
+.duet-versions{display:flex;flex:none;gap:3px;padding:3px;border-radius:9px;background:#e9ede7;margin-bottom:16px}
+.duet-versions button{flex:1;padding:7px 6px;border-radius:7px;white-space:nowrap;color:#536057;font-size:12px}
+.duet-versions button[aria-pressed=true]{background:#fff;color:var(--pine);box-shadow:0 1px 3px #23311a15}
+@media(min-width:771px){[data-study=duet] .tuning label{margin:13px 0 7px}[data-study=duet] .tuning button{margin-top:14px}}
+@media(max-width:770px){.duet-versions{margin:0}.breakdown[data-study=duet] .tuning{flex-wrap:wrap;gap:7px 12px}.breakdown[data-study=duet] .timing{min-width:86px}}
+.motion-trace[data-dense=true] [data-trace]{opacity:.45}
+.motion-trace [data-recent]{stroke-width:1.85}
+@media(max-width:770px){.duet-versions{position:sticky;left:0;z-index:1;box-shadow:-12px 0 0 2px var(--sheet)}.duet-versions button{font-size:0;padding-inline:9px}.duet-versions button::first-letter{font-size:12px}.breakdown[data-study=duet] aside a{scroll-margin-left:74px}}

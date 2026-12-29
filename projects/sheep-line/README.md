@@ -16,10 +16,11 @@
 - [闭眼 · 起笔](motion-lab/index.html?lang=zh&study=writing&clip=write)：点下方造型停在对应帧，点两个造型间的箭头循环该段。「完整片段」恢复整段。可慢放、逐帧、叠看 ±3f、试节奏重心和第一圈宽度。预览不保存，不改整组。
 - [线条性格](motion-lab/index.html?lang=zh&study=behaviour)：柔韧、生长、拉伸三个临摹片段按 60 fps 对应原片的 75、85、160 帧。原片节奏保留剪切；并排和拆解预览分别为生长、拉伸补了 35、25 帧回程。[游圈](motion-lab/index.html?lang=zh&study=behaviour&clip=travelling)为原创延展，不混入原片节奏。见[动作定义](motion-lab/lineBehaviour.ts)和[姿态标记](motion-lab/samples.ts)。
 - [线与字标](motion-lab/index.html?lang=zh&study=pollinate)：临摹用户提供的 Pollinate 动画。[A · 依次归位](motion-lab/index.html?lang=zh&study=pollinate&clip=a)和 [B · 分组归位](motion-lab/index.html?lang=zh&study=pollinate&clip=b) 在 60 fps 下分别为 352、372 帧。同步对照时一起起笔，短版退场后留白等长版，不拉伸时间。拆解页放大中央区域，可只看线、检查回卷和回弹，或在「点跃 → 落点」看独立的小点。见[线形与字母轨道](motion-lab/pollinate.ts)。
-- [双点表演](motion-lab/index.html?lang=zh&study=duet)：完整循环 536f，另有六段局部放大。看[左望与瞪大](motion-lab/index.html?lang=zh&study=duet&clip=gaze&view=timing)、[错峰追赶](motion-lab/index.html?lang=zh&study=duet&clip=flight&view=timing)或[单眼眨动](motion-lab/index.html?lang=zh&study=duet&clip=wink&view=timing)。勾选「只看双点」隐藏字标，把「形变幅度」调到 −100 可看同一走位下的圆点，再回到 0 比较表情。选中单点会跟随合球，分开后仍跟随原来的点。
+- [双点表演](motion-lab/index.html?lang=zh&study=duet)：完整循环 536f，另有六段局部放大。看[左望与瞪大](motion-lab/index.html?lang=zh&study=duet&clip=gaze&view=timing)、[错峰追赶](motion-lab/index.html?lang=zh&study=duet&clip=flight&view=timing)或[单眼眨动](motion-lab/index.html?lang=zh&study=duet&clip=wink&view=timing)。勾选「只看双点」隐藏字标，把「形变幅度」调到 −100 可看同一走位下的圆点，再回到 0 比较表情。选中单点会跟随合球，分开后仍跟随原来的点。左侧可切到 [B · 运动设计](motion-lab/index.html?lang=zh&study=duet&version=b&clip=flight&view=timing)，在同一帧比较两版，单独开关镜头或改变腾跃高度。在[落地借力](motion-lab/index.html?lang=zh&study=duet&version=b&clip=vault&view=timing)选中球，关掉「镜头跟随」看从左到右的完整路径，再打开看镜头怎样追上球、带出字标。
 - 各组的「动作拆解」底部都能在「关键姿态」与「时间关系」之间切换。例如看[摇头](motion-lab/index.html?lang=zh&study=expression&clip=shake&view=timing)的转向与倾斜、[起笔](motion-lab/index.html?lang=zh&study=writing&clip=write&view=timing)的眉眼交接、[生长](motion-lab/index.html?lang=zh&study=behaviour&clip=organic&view=timing)的裁切与回收，或 [Pollinate](motion-lab/index.html?lang=zh&study=pollinate&clip=a&view=timing) 的字母落位。横轴共用片段帧号，纵轴各自缩放，只比较时序。点键可定位到小数帧，拖动图表按整帧定位，不改动画。
 - 实心点是设键，空心点是程序补的归位键，左侧数量包含两者。「函数」是直接用公式驱动的动作，「结果」是叠加或测量后的值；两者都不把绘图采样标成键。
-- 默认看总览。多元素片段可点画布上的部件或可点击的行名，单独看它的时间轨、贝塞尔辅助线与叠影。部件暂时出画时仍保留选择。点画布空白、标签的 × 或按 `Esc` 返回总览。单线片段直接看整条线的各项动作。
+- 默认看总览。多元素片段可点画布上的部件或可点击的行名，单独看它的时间轨、贝塞尔辅助线与叠影。部件暂时出画时仍保留选择。点画布空白、标签的 × 或按 `Esc` 返回总览。单线片段点线条也能查看轨迹。
+- 选中后默认打开「位移轨迹」。菱形是起点，橙点是当前帧，蓝线上的小点间隔相同时间，越密代表走得越慢。位移轨迹与「贝塞尔路径」可以独立显隐：前者看怎么走，后者看当帧轮廓。
 - [状态机案例和姿态标记](motion-lab/studies.ts)与动作算法分开维护。循环展示完整周期，不只截取整组播放时使用的开头。拆解按预设出点取样，不继承手动触发的相位。为避免短区间快速闪回，仅在拆解页给短过渡和局部区间的首尾留出观察时间，不给连续循环加停顿。
 
 ## Playground · 线条动作工作台

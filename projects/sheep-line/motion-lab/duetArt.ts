@@ -1,3 +1,4 @@
+import { stage, type Design } from './duetDesign';
 import type { Ink } from '../playground/lineFlow';
 import { curve, duetPose, type Ball } from './duetMotion';
 
@@ -28,7 +29,7 @@ export function outline({w,h,bend,round,taper,pinch}:Ball) {
   return d+' Z';
 }
 
-// The four letters enter separately. K's ascender pushes up against the
+// In A the four letters enter separately. K's ascender pushes up against the
 // merged dot; i and d absorb the two landings a beat apart.
 export const typeCues={
   k:curve([58,770],[59,691],[60,612],[62,454.6],[63,374.5],[64,308],[65,258.5],[66,247],[67,226],[68,214.6],[69.4,212]),
@@ -41,12 +42,15 @@ export const typeCues={
   pressD:curve([79,0],[80,1],[82,1],[84,0]),
   exit:curve([105,0],[106,.05],[107,1],[108,3]),
 };
-function type(t:number,camera:string):Ink[] {
-  if(t<=58 || t>=108) return [];
+type Letter='k'|'i'|'d'|'z';
+// B uses the settled lockup, not A's four separate screen-space entrances.
+export const letterX=(id:Letter)=>stage+typeCues[id](90);
+function type(t:number,camera:string,rightEdge?:number):Ink[] {
+  if(t>=108 || (rightEdge===undefined?t<=58:rightEdge<letterX('k'))) return [];
   const c=typeCues,e=c.exit(t),ink:Ink[]=[];
-  function glyph(id:'k'|'i'|'d'|'z',path:string,centre:number) {
-    const x=c[id](t);
-    if(x>=720) return;
+  function glyph(id:Letter,path:string,centre:number) {
+    const x=rightEdge===undefined?c[id](t):letterX(id);
+    if(rightEdge===undefined && x>=720) return;
     ink.push({id,d:path,transform:`${camera} translate(${x+centre} 693) scale(${1-.075*e} ${1-.043*e}) translate(${-centre} 0)`});
   }
   const h=c.stem(t),lean=c.bend(t),rise=Math.max(0,h-66);
@@ -66,10 +70,22 @@ function type(t:number,camera:string):Ink[] {
 // window changes, never a moving auto-fit to the bounding box.
 export type Framing=[x:number,y:number,span:number];
 export const field:Framing=[360,606,720];
-export function duetDrawing(t:number,amount=0,[x,y,span]:Framing=field):Ink[] {
-  const camera=`translate(134 134) scale(${268/span}) translate(${-x} ${-y})`;
-  const ink=type(t,camera);
-  const [left,right]=duetPose(t,amount);
+// Equivalent pan/zoom in the inspection SVG, so a whole trajectory can
+// ride the current camera instead of baking a different lens into each point.
+export function projection([x,y,span]:Framing,{x:dx,y:dy,zoom}:ReturnType<Design['lens']>) {
+  const k=268/span;
+  return {zoom,x:(134+(360-x)*k)*(1-zoom)-dx*zoom*k,y:(134+(606-y)*k)*(1-zoom)-dy*zoom*k};
+}
+export function duetDrawing(t:number,amount=0,[x,y,span]:Framing=field,design?:Design):Ink[] {
+  let camera=`translate(134 134) scale(${268/span}) translate(${-x} ${-y})`;
+  const lens=design?.lens(t);
+  if(lens) {
+    camera+=` translate(360 606) scale(${lens.zoom}) translate(${-360-lens.x} ${-606-lens.y})`;
+  }
+  // Keep the lockup offstage until just before the lens reaches it.
+  const rightEdge=lens && 360+lens.x+(x+span/2-360)/lens.zoom+10;
+  const ink=type(t,camera,rightEdge);
+  const [left,right]=(design?.pose??duetPose)(t,amount);
   const mark=(id:string,p:Ball)=>ink.push({id,d:outline(p),
     transform:`${camera} translate(${p.x} ${p.y}) rotate(${p.angle})`});
   if(left===right) mark('core',left);

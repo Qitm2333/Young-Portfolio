@@ -1,15 +1,18 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { ArrowRight, Repeat2, RotateCcw, X } from 'lucide-react';
+import { ArrowRight, Repeat2, RotateCcw, Route, X } from 'lucide-react';
 import { useArtClock } from '../../torras-little-ice/inline-notes/useArtClock';
 import { PREVIEW_FPS } from '../playground/animation';
 import { paintInk } from '../playground/ExpressionMachine';
 import { inspectionFrame, retime, type Take, type BreakdownStudy } from './studies';
+import { Trajectory, traceLabel, useTrajectory } from './Trajectory';
 import { Timing } from './Timing';
 import { Transport } from './Transport';
 import { useLabPainter } from './Guides';
 import { l, url, Pose } from './shared';
 
-export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;header:React.ReactNode}) {
+export function Detail({study,clip,header,versions,settings,onReset}:{
+  study:BreakdownStudy;clip:Take;header:React.ReactNode;versions?:React.ReactNode;settings?:React.ReactNode;onReset?:()=>void;
+}) {
   const paintPreview=useLabPainter();
   const {duration,poses,group}=clip;
   const edge=group==='transition';
@@ -33,7 +36,12 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
   const head=useRef<HTMLDivElement>(null);
   const [timing,setTiming]=useState<boolean>(()=>!!clip.timing && new URLSearchParams(location.search).get('view')==='timing');
   const [focus,setFocus]=useState<string>();
-  const part=focus?clip.partTiming?.[focus]:undefined;
+  const single=!clip.partTiming && clip.timing ? {title:clip.title,tracks:clip.timing,also:undefined}:undefined;
+  const lookup=(id:string)=>clip.partTiming?.[id]??single;
+  const part=focus?lookup(focus):undefined;
+  const [showTrace,setShowTrace]=useState(true);
+  const marker=useRef<SVGGElement>(null);
+  const path=useTrajectory(study.id,clip,showTrace?focus:undefined,amount,start,end);
   const matches=(id:string)=>!focus||id===focus||!!part?.also?.includes(id);
   useLayoutEffect(()=>{
     if(!focus) return;
@@ -42,7 +50,7 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
     return ()=>window.removeEventListener('keydown',clear);
   },[focus]);
   function select(id?:string) {
-    if(id && !clip.partTiming?.[id]) return;
+    if(id && !lookup(id)) return;
     if(id && !timing) switchView(true);
     if(id && !inSolo(id)) isolate(false);
     setFocus(id);
@@ -57,7 +65,7 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
   const timingHint=study.id==='pollinate'
     ? l('点画布元素或行名查看细节。实心为设键，空心为自动归位。','Select artwork or a row label. Solid: keyed · Hollow: auto settle.')
     : clip.partTiming ? l('点画布元素单独查看。函数和计算结果不标键。','Select a part on canvas. Functions and computed values have no key markers.')
-    : l('拖动定位或点实心键。各行独立缩放，只比较时间。','Drag to seek or click a key. Each row has its own scale.');
+    : l('点击线条看位移轨迹，拖动图表定位。','Select the line for its motion path. Drag the graph to seek.');
   const marks=useRef<HTMLButtonElement[]>([]);
   // The playhead is local to this inspection. Seeking a pose is exact; a
   // rhythm adjustment affects playback only, not the canonical marks.
@@ -70,7 +78,8 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
     };
     const svg=preview.current!, ink=draw(frame);
     paintPreview(svg,ink,focus?matches:undefined);
-    if(clip.partTiming) {
+    if(path && marker.current) path.paint(marker.current,ink,frame);
+    if(clip.partTiming || single) {
       // paintInk reuses paths by index. Rebind identities as parts enter
       // and leave; never retain an SVG node as the selected object.
       const art=svg.firstElementChild?.localName==='g'?svg.firstElementChild:svg;
@@ -122,7 +131,7 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
     elapsed.current=b;
     display(current.current);
   },[start,end,bias,ghosts,playing,speed]);
-  useLayoutEffect(()=>display(current.current),[amount,paintPreview,isolated,timing,focus]);
+  useLayoutEffect(()=>display(current.current),[amount,paintPreview,isolated,timing,focus,path,clip]);
   useArtClock({active:playing,paused:!playing,reduced:false,seek:0,initialTime:0,paint:ms=>{
     const delta=(ms-last.current)*PREVIEW_FPS*speed/1000;
     last.current=ms;
@@ -133,7 +142,7 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
   return <div className="breakdown em" data-edge={edge} data-lines={line} data-group={group} data-study={study.id}>
     {header}
     <div className="detail-work">
-      <aside>{groups.filter(g=>study.clips.some(c=>c.group===g)).map(g=><section key={g}>
+      <aside>{versions}{groups.filter(g=>study.clips.some(c=>c.group===g)).map(g=><section key={g}>
         <h2>{g==='transition'?<ArrowRight/>:g==='loop'?<Repeat2/>:null}{headings[g]}</h2>
         {study.clips.filter(c=>c.group===g).map(c=><a href={url(study,c)+(timing?'&view=timing':'')} ref={c===clip?selected:undefined} key={c.id} aria-current={c===clip?'page':undefined}>
           <Pose clip={c} frame={c.poses[Math.floor(c.poses.length/2)].frame}/>
@@ -142,17 +151,19 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
       </section>)}</aside>
       <div className="em-preview" data-edge={edge}>
         <div className="em-caption"><h2>{clip.title}</h2><div className="em-speeds">{[.25,.5,1,2].map(s=><button key={s} onClick={()=>setSpeed(s)} aria-pressed={speed===s}>{s}×</button>)}</div></div>
-        <div className="em-stage" data-playing={playing} onPointerDown={clip.partTiming?e=>{
+        <div className="em-stage" data-playing={playing} onPointerDown={clip.partTiming||single?e=>{
           // Pick on press: the ink may have moved by the time of release.
           if(e.isPrimary && e.button===0) select((e.target as Element).getAttribute('data-pick')??undefined);
         }:undefined}><div className="em-disc" data-ink={clip.id}>
           {ghosts && <><svg viewBox="0 0 268 268" ref={before} aria-hidden="true"/><svg viewBox="0 0 268 268" ref={after} aria-hidden="true"/></>}
           <svg viewBox="0 0 268 268" ref={preview} role="img" aria-label={clip.title}/>
+          {path && <Trajectory path={path} marker={marker}/>}
         </div></div>
         <Transport {...{playing,play,step,seek,label,ruler,duration}} restart={()=>repeat(interval)}/>
       </div>
       <section className="tuning">
         <h2>{l('预览设置','Preview settings')}</h2>
+        {settings}
         {study.isolate && <label><input type="checkbox" checked={isolated} onChange={e=>{
           if(e.target.checked && !inSolo(focus)) setFocus(undefined);
           isolate(e.target.checked);
@@ -167,7 +178,7 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
           <label htmlFor="amount">{clip.variation.label}<output>{amount>0?'+':''}{amount}</output></label>
           <input type="range" min={-100} max={100} id="amount" value={amount} onChange={e=>setAmount(e.target.valueAsNumber)}/>
         </div>}
-        <button onClick={()=>{setAmount(0);setBias(0);setSpeed(1);showGhosts(false);isolate(false);setFocus(undefined);}}><RotateCcw/>{l('重置预览','Reset preview')}</button>
+        <button onClick={()=>{onReset?.();setAmount(0);setBias(0);setSpeed(1);showGhosts(false);isolate(false);setFocus(undefined);}}><RotateCcw/>{l('重置预览','Reset preview')}</button>
         <p>{l('仅在此片段预览，不改变整组。','Preview only. The sequence stays unchanged.')}</p>
       </section>
     </div>
@@ -179,7 +190,9 @@ export function Detail({study,clip,header}:{study:BreakdownStudy;clip:Take;heade
         </div>:<h2>{l('关键姿态','Key poses')}</h2>}
         {part && <button className="part-focus" aria-label={`${l('取消选择','Clear selection')} ${part.title}`}
           onClick={()=>select()}>{part.title}<X/></button>}
-        <span>{interval!==null ? `${poses[interval].title} → ${poses[interval+1].title} · ${end-start}f` :
+        {part && <button className="trace-toggle" aria-pressed={showTrace} aria-label={l('位移轨迹','Motion path')}
+          title={l('显示或隐藏位移轨迹','Show or hide motion path')} onClick={()=>setShowTrace(!showTrace)}><Route/><b>{l('位移轨迹','Motion path')}</b></button>}
+        <span>{path?traceLabel(path):interval!==null ? `${poses[interval].title} → ${poses[interval+1].title} · ${end-start}f` :
           part ? l('各行独立缩放。点击空白或按 Esc 查看全部。','Rows scaled separately. Click outside the mark or press Esc to see all.') :
           timing ? timingHint :
           l('点姿态定位，点箭头循环两个姿态之间的动作。','Select a pose to seek, or an arrow to loop the interval.')}</span>

@@ -19,6 +19,7 @@ export type TimingTrack = {
   range?:[number,number];
 };
 export type Take = {
+  camera?:(frame:number)=>{x:number;y:number;zoom:number};
   timing?:TimingTrack[];
   partTiming?:Record<string,{title:string;tracks:TimingTrack[];also?:string[]}>;
   id:string; title:string; duration:number;
@@ -29,7 +30,7 @@ export type Take = {
 };
 export type Clip = Take & { shot:Shot<string> };
 export type BreakdownStudy = {
-  id:string; title:string; clips:Take[];
+  id:string; title:string; clips:Take[]; version?:string;
   headings?:Partial<Record<Take['group'],string>>;
   isolate?:{id:string;also?:string[];label:string};
 };

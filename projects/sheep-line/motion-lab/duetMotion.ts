@@ -9,7 +9,7 @@ export function curve(...keys:Key[]) {
 export const period=134;
 const rad=Math.PI/180;
 export type Ball={x:number;y:number;w:number;h:number;angle:number;bend:number;round:number;taper:number;pinch:number};
-function ball(x:number,y:number,w:number,h=w,angle=0,bend=0,round=0,taper=0,pinch=0):Ball {
+export function ball(x:number,y:number,w:number,h=w,angle=0,bend=0,round=0,taper=0,pinch=0):Ball {
   return {x,y,w,h,angle,bend,round,taper,pinch};
 }
 export type Pair=[Ball,Ball];
@@ -47,11 +47,11 @@ const gaze={
   lean:curve([20,0],[24,-4],[25,3],[26,-24],[27.6,-17],[29,-18],[30,9],[31,4],[33,3],[37,4],[38,8],[39,-15],[40,-4],[41,5],[42,4],[43,9]),
   lid:curve([22,0],[24,-2],[26,0],[29,0],[30,-3],[31,-4.8],[32,0],[38,0],[40,-5],[41,-6],[42,0]),
 };
-function glance(t:number):Pair {
+export function glance(t:number,x=gaze.x(t),y=gaze.y(t)):Pair {
   const size=channel(t,[20,1],[23,1],[25,1.4],[27,0],[31,0],[32,-3],[36,-5],[39,-4],[41,0],[43,-.9]);
   const rise=channel(t,[24,0],[27,3],[29,2],[30,0],[32,0],[35,-1.6],[38,-1.5],[41,0],[43,1.1],[44,5]);
   const skew=channel(t,[25,0],[26,-5],[27,-6],[29,-8],[30,-2],[31,2],[33,0],[41,0],[43,4]);
-  return pair(s=>ball(gaze.x(t)+s*gaze.gap(t)/2,gaze.y(t)+s*gaze.slant(t)/2,
+  return pair(s=>ball(x+s*gaze.gap(t)/2,y+s*gaze.slant(t)/2,
     gaze.width(t)+s*size,gaze.height(t)+s*rise,gaze.lean(t)+s*skew,gaze.lid(t),channel(t,[42,.17],[43,0])));
 }
 
@@ -136,7 +136,10 @@ function finish(t:number):Pair {
 }
 export const cues={spin,gaze,flight,vault,land,coda};
 export function duetPose(t:number,amount=0):Pair {
-  const [a,b]=t<20?unwind(t):t<43?glance(t):t<54?fly(t):t<74?spring(t):t<86?settle(t):finish(t);
+  const pose=t<20?unwind(t):t<43?glance(t):t<54?fly(t):t<74?spring(t):t<86?settle(t):finish(t);
+  return deformPair(pose,amount);
+}
+export function deformPair([a,b]:Pair,amount:number):Pair {
   if(!amount) return [a,b];
   // Vary eccentricity, not position, phase or nominal area.
   const deform=(p:Ball)=>{
