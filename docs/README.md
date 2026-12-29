@@ -10,6 +10,7 @@
 | 继续羊线与 Motion Lab | [项目入口](../projects/sheep-line/README.md) · [动作研究](../projects/sheep-line/motion-lab/DESIGN.md) · [Test00 归档试样](../projects/sheep-line/Test00/README.md) |
 | 从参考片拆动作、重建和复查 | [逐帧找动作，用少量控制重建](design/motion-study.md) |
 | 设计线条的连续运动，排查片尾顿挫 | [从关键姿态到连续运动](design/line-motion.md) |
+| 从静稿延展系列，设计线、点与字母的接力 | [先排走线，再排谁被带动](design/line-motion.md#从一张静稿延展一组动作) |
 | 排查动效或辉光跳变 | [连续性检查](design/motion.md) |
 | 拟标题、选封面 | [标题与封面](publishing/titles.md) · [颜文字与符号](publishing/kaomoji.md) |
 | 导出、验证实况照片 | [Production · Live Photo 制作与验收](production/live-photo.md) |

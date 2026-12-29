@@ -9,7 +9,7 @@ import { posterStill, reelFrame, reelPeriod, reelStart, posterStudy, sheetPeriod
 
 export const posters=posterStudy(lang==='zh');
 const {clips}=posters;
-const stills=clips.map((c,i)=>c.draw(posterStill(i)));
+const stills=clips.map(c=>c.draw(posterStill()));
 
 export function PosterWorkspace({header}:{header:(clip:typeof clips[number])=>React.ReactNode}) {
   const [playing,play]=useState(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -23,7 +23,7 @@ export function PosterWorkspace({header}:{header:(clip:typeof clips[number])=>Re
   function display(frame:number) {
     current.current=frame;
     function render(svg:SVGSVGElement,i:number,f:number) {
-      const ink=f===posterStill(i)?stills[i]:clips[i].draw(f);
+      const ink=f===posterStill()?stills[i]:clips[i].draw(f);
       paint(svg,solo?ink.filter(p=>p.id==='ribbon'):ink);
     }
     if(reel) {
@@ -44,7 +44,7 @@ export function PosterWorkspace({header}:{header:(clip:typeof clips[number])=>Re
   }
   function changeMode(next:boolean) {
     if(reel===next) return;
-    current.current=next?reelStart(index)+(playing?0:posterStill(index)):0;
+    current.current=next?reelStart(index)+(playing?0:posterStill()):0;
     setReel(next);
   }
   useLayoutEffect(()=>display(current.current),[paint,solo,reel]);
@@ -70,7 +70,7 @@ export function PosterWorkspace({header}:{header:(clip:typeof clips[number])=>Re
           <svg viewBox="50.25 0 167.5 268" ref={hero} aria-hidden="true"/>
         </a>
         <div className="poster-list">{clips.map((c,i)=><button key={c.id} aria-pressed={i===index}
-          onClick={()=>display(reelStart(i)+(playing?0:posterStill(i)))}>{c.title}</button>)}
+          onClick={()=>display(reelStart(i)+(playing?0:posterStill()))}>{c.title}</button>)}
           <a href={url(posters,clips[index])}>{l('拆解当前动作','Inspect current')}<ArrowUpRight/></a>
         </div>
       </div>:<div className="poster-grid">{clips.map((c,i)=><a key={c.id} className="poster-print" href={url(posters,c)} title={c.title} aria-label={c.title}>

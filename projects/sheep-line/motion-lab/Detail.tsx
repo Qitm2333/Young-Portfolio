@@ -62,10 +62,8 @@ export function Detail({study,clip,header,versions,settings,onReset}:{
     if(show) target.searchParams.set('view','timing'); else target.searchParams.delete('view');
     history.replaceState(history.state,'',target);
   }
-  const timingHint=study.version==='posters' && clip.partTiming?.n
+  const timingHint=study.version==='posters'
     ? l('点字母查看位移和旋转。点线条展开全部运笔轨道。','Select a letter to inspect motion and rotation. Select the stroke for all pen tracks.')
-    : study.version==='posters'
-    ? l('点线条或小点看轨迹。字母固定，不参与运动。','Select the stroke or dot to trace its path. Lettering stays fixed.')
     : study.id==='pollinate'
     ? l('点画布元素或行名查看细节。实心为设键，空心为自动归位。','Select artwork or a row label. Solid: keyed · Hollow: auto settle.')
     : clip.partTiming ? l('点画布元素单独查看。函数和计算结果不标键。','Select a part on canvas. Functions and computed values have no key markers.')

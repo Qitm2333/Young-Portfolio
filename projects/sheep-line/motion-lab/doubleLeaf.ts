@@ -40,7 +40,7 @@ const gather:Key[]=[[157,0],[171,.22],[184,.77],[upperTip,1]];
 const liftArc:Key[]=[[158,0],[171,1],[184,0]];
 const gain=(amount=0)=>1+amount*.006;
 
-// The initial o is common to all posters. Only the double leaf winds it up.
+// The initial o and its wind-up are common to all posters.
 // The last point is also the start of the growing stroke, never a second path.
 const rest:XY[]=[[48,47],[28,34],[14,71],[36,76],[55,81],[64,53],[51,52],[44,51],[44,56],[50,62]];
 const tucked:XY[]=[[38,41],[15,35],[13,68],[35,68],[54,68],[58,44],[44,45],[37,45.5],[36,48.65],[42,56]];
@@ -51,7 +51,7 @@ function loop(points:XY[]) {
   return {root:points.at(-1)!,d};
 }
 export const posterEye=loop(rest);
-function eyeAt(f:number) {
+export function eyeAt(f:number) {
   const a=channel(f,...wind)+channel(f,...absorb),b=channel(f,...uncoil);
   if(!a && !b) return posterEye;
   return loop(rest.map(([x,y],i)=>[x+a*(tucked[i][0]-x)+b*(drawn[i][0]-x),
@@ -136,18 +136,25 @@ export function doubleLeaf(spans:number[][]) {
   return {stroke,travel:write,progress};
 }
 
+export function eyeTracks(zh:boolean) {
+  const track=(cn:string,en:string,keys:Key[]):TimingTrack=>({
+    title:zh?cn:en,part:'ribbon',frames:keys.map(([f])=>f),value:f=>channel(f,...keys),
+  });
+  return {coil:track('o · 蓄力','o · Wind',wind),open:track('o · 放线','o · Uncoil',uncoil),
+    settle:track('收笔余势','Absorb',absorb)};
+}
+
 export function leafTracks(zh:boolean) {
   const track=(cn:string,en:string,keys:Key[],delay=0):TimingTrack=>({
     title:zh?cn:en,part:'ribbon',frames:keys.map(([f])=>f+delay),
     value:(f,a)=>channel(f-delay,...keys)*(keys===drawDown?gain(a):1),
   });
   const lower=track('下叶牵引','Lower leaf',drawDown),upper=track('上叶跟随','Upper leaf',drawDown,4);
-  const settle=track('收笔余势','Absorb',absorb);
-  const coil=track('o · 蓄力','o · Wind',wind);
+  const {coil,open,settle}=eyeTracks(zh);
   const tip=track('笔尖回弹','Tip recoil',recoil);
   return {
     overview:[coil,lower,tip,settle],
-    all:[coil,track('o · 放线','o · Uncoil',uncoil),track('起挑','First sweep',dip),track('折腕','Elbow',elbow),lower,upper,
+    all:[coil,open,track('起挑','First sweep',dip),track('折腕','Elbow',elbow),lower,upper,
       track('弧底下沉','Low turn',bowl),track('上挑方向','Tip direction',steer),track('笔尖上送','Follow through',rise),tip,
       track('提弧','Lift',liftArc),track('收叶','Fold',gather),settle],
   };

@@ -7,6 +7,7 @@ import { PathToggle, useCardClock, useLabPainter } from './Guides';
 import { Transport } from './Transport';
 import type { BreakdownStudy } from './studies';
 import { gazeStudy } from './gaze';
+import { posterStill } from './pollinatePosters';
 import { posters, PosterWorkspace } from './PosterWorkspace';
 import { typeStudy } from './pollinate';
 import { lang, l, url, Pose, shelfNumber, notionNumber, notion } from './shared';
@@ -28,7 +29,7 @@ export function TypeCover({paused}:{paused:boolean}) {
     </a>
     <div className="shortcuts">{clips.map(c=><a key={c.id} href={url(typeCase,c)}>
       <Pose clip={c} frame={96}/>{c.title}<small>{c.duration}f</small>
-    </a>)}<a href={url(posters)}><Pose clip={posters.clips[4]} frame={132}/>{posters.title}<small>×12</small></a></div>
+    </a>)}<a href={url(posters)}><Pose clip={posters.clips[4]} frame={posterStill()}/>{posters.title}<small>×12</small></a></div>
   </article>;
 }
 
