@@ -385,7 +385,8 @@ test('duet B has independent path clocks, crest height and camera, without movin
     assert.equal(high.pose(t)[i].x,at.x);
     assert.deepEqual(still.pose(t),rig.pose(t));
     assert.deepEqual(still.lens(t),{x:0,y:0,zoom:1});
-    assert.notDeepEqual(still.lens(t),rig.lens(t));
+    if(t<49) assert.deepEqual(still.lens(t),rig.lens(t));
+    else assert.notDeepEqual(still.lens(t),rig.lens(t));
     assert.deepEqual(high.lens(t),rig.lens(t));
   }
   for(const t of [0,43,54,59.85,68.8,74,78,80,122,134]) assert.deepEqual(high.pose(t),low.pose(t));
@@ -393,6 +394,51 @@ test('duet B has independent path clocks, crest height and camera, without movin
     const before=rig.pose(t-.00001),after=rig.pose(t);
     for(const i of [0,1]) assert.ok(Math.hypot(before[i].x-after[i].x,before[i].y-after[i].y)<.01,`seam ${t}`);
   }
+});
+
+test('duet B preserves both gaze accents until the last dip and shows the independent axes',()=>{
+  const rig=direct({camera:true,leap:0});
+  const gaze=duetStudy(false,{camera:true,leap:0}).clips.find(c=>c.id==='gaze');
+  const [x,y]=gaze.timing;
+  assert.deepEqual([x.title,y.title],['Aim X','Aim Y']);
+  for(let f=80;f<=172;f+=.25) {
+    const pair=rig.pose(f/4),[left,right]=pair;
+    if(f<=163.4) assert.deepEqual(pair,duetPose(f/4));
+    assert.ok(Math.abs(x.value(f-80)-(left.x+right.x)/2)<1e-8);
+    assert.ok(Math.abs(y.value(f-80)+(left.y+right.y)/2)<1e-8);
+  }
+  const dip=40.85,dt=.0001;
+  for(const i of [0,1]) {
+    const a=rig.pose(dip-dt)[i],b=rig.pose(dip)[i],c=rig.pose(dip+dt)[i];
+    for(const axis of ['x','y']) assert.ok(Math.abs((c[axis]-2*b[axis]+a[axis])/dt)<.05);
+  }
+});
+
+test('duet B carries both eye velocities through lift-off and waits to pan until the crossing',()=>{
+  for(const leap of [-100,0,100]) {
+    const rig=direct({camera:true,leap});
+    for(const i of [0,1]) {
+      const dt=.0001, a=rig.pose(43-dt)[i],b=rig.pose(43)[i],c=rig.pose(43+dt)[i];
+      for(const axis of ['x','y']) {
+        const incoming=(b[axis]-a[axis])/dt,outgoing=(c[axis]-b[axis])/dt;
+        assert.ok(Math.abs(outgoing-incoming)<.05,`eye ${i} ${axis} at 172f`);
+      }
+      // At lift the axes exchange roles, not the visible silhouette.
+      assert.ok(Math.abs(a.w-b.h)+Math.abs(a.h-b.w)<.01);
+      assert.ok(Math.abs(a.angle+90-b.angle)<.01);
+      const stretched=rig.pose(178/4)[i];
+      assert.ok(stretched.w>2.5*stretched.h && Math.abs(stretched.bend)<2);
+    }
+    for(let f=0;f<=536;f++) {
+      const {x,y,zoom}=rig.lens(f/4);
+      assert.equal(y,0);assert.equal(zoom,1);
+      if(f<=196) assert.equal(x,0);
+      if(f>=296) assert.equal(x,stage);
+    }
+  }
+  const {clips}=duetStudy(false,{camera:true,leap:0});
+  const pans=clips.flatMap(c=>c.timing.filter(t=>t.title==='Camera X').map(t=>[c.id,t.range]));
+  assert.deepEqual(pans,[['full',[196,296]],['flight',[24,44]],['vault',[0,80]]]);
 });
 
 test('duet B follows a forward bounce past a stationary word and loops in camera space',()=>{

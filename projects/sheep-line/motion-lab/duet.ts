@@ -1,4 +1,4 @@
-import { cameraKeys, direct, progress, stage, type Direction } from './duetDesign';
+import { direct, lookAxes, pan, progress, stage, type Direction } from './duetDesign';
 import { PREVIEW_FPS } from '../playground/animation';
 import type { BreakdownStudy, Take, TimingTrack } from './studies';
 import { duetDrawing, field, type Framing, letterX, projection, typeCues } from './duetArt';
@@ -18,11 +18,11 @@ const cuts:Cut[]=[
   ['wink','眨眼 · 归一','Wink & fold',[360,622,362],[[105,'静止','Still'],[108,'眨眼','Wink'],[113,'睁眼','Open'],[117,'下蹲','Dip'],[119,'绕上','Hook'],[121,'相碰','Touch'],[125,'鼓起','Inflate'],[131,'收小','Shrink'],[period,'回环','Loop']]],
 ];
 
-const wide:Record<string,Framing>={spin:[366,640,394],gaze:[390,650,445],flight:[378,597,680],vault:[360,587,800]};
+const wide:Record<string,Framing>={spin:[366,640,394],flight:[378,585,692],vault:[360,587,800]};
 // Fixed inspection windows with the lens disabled. Leave the whole run
 // in view, including the waiting word, instead of tracking the actors.
 const overview:Record<string,Framing>={...wide,full:[360+stage/2,606,stage+470],
-  flight:[398,604,688],vault:[stage/2+480,592,stage+190],land:[stage+360,578,480],wink:[stage+360,622,362]};
+  vault:[stage/2+480,592,stage+190],land:[stage+360,578,480],wink:[stage+360,622,362]};
 export function duetStudy(zh:boolean,direction?:Direction):BreakdownStudy {
   const design=direction&&direct(direction),world=design?.pose??duetPose;
   const l=(cn:string,en:string)=>zh?cn:en;
@@ -43,11 +43,8 @@ export function duetStudy(zh:boolean,direction?:Direction):BreakdownStudy {
     const spacing=result(l('双点间距','Separation'),f=>{
       const [a,b]=world(time(f));return Math.hypot(a.x-b.x,a.y-b.y);
     });
-    const lens=direction?.camera?[
-      key(l('镜头横移','Camera X'),cameraKeys.x),
-      key(l('镜头高度','Camera Y'),cameraKeys.y,undefined,0,true),
-      key(l('镜头推拉','Zoom'),cameraKeys.zoom),
-    ]:[];
+    const panTrack=key(l('镜头横移','Camera X'),pan);
+    const lens=direction?.camera && panTrack.range![0]<panTrack.range![1]?[panTrack]:[];
     const chase=design && (id==='full'||id==='flight')?[progress.left,progress.right].map((p,i)=>{
       const track=key(i?l('右点进度','Right path'):l('左点进度','Left path'),p,i?'right':'left');
       // Do not display the neighbouring tangent handles in the full take.
@@ -57,6 +54,8 @@ export function duetStudy(zh:boolean,direction?:Direction):BreakdownStudy {
     }):[];
     const parts:NonNullable<Take['partTiming']>={};
     const {spin,gaze,flight,vault,land,coda}=cues;
+    const aim=design?lookAxes:gaze;
+    const gazeMotion=id==='gaze'?[key(l('视线横移','Aim X'),aim.x),key(l('视线高度','Aim Y'),aim.y,undefined,0,true)]:[];
     const heights:TimingTrack[]=[], shapes:TimingTrack[]=[];
     for(const [i,part] of ['left','right'].entries()) {
       const name=i?l('右','Right'):l('左','Left');
@@ -83,7 +82,7 @@ export function duetStudy(zh:boolean,direction?:Direction):BreakdownStudy {
         if(i) tracks.push(key(l('眨眼','Wink'),coda.wink,part));
         else tracks.push(key(l('翻转','Flip'),coda.angle,part),curl);
       } else tracks.push(curl);
-      if(design && id==='gaze') tracks.unshift(key(l('视线进度','Gaze path'),progress.gaze));
+      if(design && id==='gaze') tracks.unshift(...gazeMotion);
       if(design && id==='wink' && !i) tracks.unshift(key(l('翻跃进度','Flip path'),progress.hook));
       if(design && id==='full') tracks.unshift(chase[i]);
       tracks.push(...lens);
@@ -118,10 +117,8 @@ export function duetStudy(zh:boolean,direction?:Direction):BreakdownStudy {
       case 'spin': timing=[key(l('公转','Orbit'),spin.phase),key(l('半径','Radius'),spin.radius),
         key(l('球径','Size'),spin.size),key(l('拖长','Trail'),spin.trail),key(l('弯曲','Bend'),spin.bow),spacing];break;
       case 'gaze': {
-        const gazeMotion=design?[key(l('视线进度','Gaze path'),progress.gaze),...centres]:
-          [key(l('视线横移','Aim X'),gaze.x),key(l('视线高度','Aim Y'),gaze.y,undefined,0,true)];
         timing=[...gazeMotion,key(l('开合','Open'),gaze.height),key(l('横向舒展','Width'),gaze.width),key(l('眼距','Gap'),gaze.gap)];
-        if(!design) timing.push(key(l('高低差','Offset Y'),gaze.slant));
+        timing.push(key(l('高低差','Offset Y'),gaze.slant));
         timing.push(key(l('眼睑弧度','Lid arc'),gaze.lid));break;
       }
       case 'flight': {
