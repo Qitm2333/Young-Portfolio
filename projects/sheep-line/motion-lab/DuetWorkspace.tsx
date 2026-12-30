@@ -7,14 +7,15 @@ import { duetStudy } from './duet';
 import { lang, l, url, shelfNumber } from './shared';
 
 export const duet=duetStudy(lang==='zh');
-const [full,...cuts]=duet.clips;
 export function DuetCover({paused}:{paused:boolean}) {
+  const cover=useMemo(()=>duetStudy(lang==='zh',{camera:true,leap:0}),[]);
+  const [full,...cuts]=cover.clips;
   const preview=useRef<SVGSVGElement>(null);
   useCardClock(paused,(frame,paint)=>paint(preview.current!,full.draw((frame+144)%full.duration)));
   return <article data-study="duet">
-    <a className="study-cover" href={url(duet)}>
+    <a className="study-cover" href={url(cover)}>
       <div className="stage"><span>{shelfNumber.duet}</span><svg viewBox="0 0 268 268" ref={preview} aria-hidden="true"/></div>
-      <div className="study-title"><h3>{duet.title}</h3><ArrowUpRight/></div>
+      <div className="study-title"><h3>{cover.title}</h3><ArrowUpRight/></div>
       <div className="counts"><Repeat2/>1 {l('个循环','loop')}<ScanLine/>{cuts.length} {l('个片段','phrases')}<span>{(full.duration/PREVIEW_FPS).toFixed(2)} s</span></div>
     </a>
   </article>;

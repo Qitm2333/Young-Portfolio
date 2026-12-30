@@ -892,3 +892,72 @@ test('smiling bends the mouth, not the S; unspooling keeps a single visible stro
     assert.ok(line.d.match(/C/g).length>=8);
   }
 });
+
+test('1OK pulls through once: no braking and relaunching in the open stroke',()=>{
+  for(const c of sketches[0].clips) {
+    const [span]=c.partTiming.thread.tracks;
+    const speed=[];
+    for(let f=1;f<=c.cover;f++) speed.push(span.value(f)-span.value(f-1));
+    const peak=speed.indexOf(Math.max(...speed));
+    // Allow the settling overshoot, but no second push before the hold.
+    for(let i=1;i<speed.length;i++) {
+      const delta=Math.max(0,speed[i])-Math.max(0,speed[i-1]);
+      assert.ok((i<=peak?delta:-delta)>=-1e-6,`${c.id} ${i+1}f`);
+    }
+  }
+});
+
+test('Slack grows its bow with the gap instead of bending after the pull',()=>{
+  const clip=sketches[0].clips.find(c=>c.id==='slack');
+  const [span]=clip.partTiming.thread.tracks;
+  for(const amount of [-100,0,100]) {
+    const bow=f=>{
+      const line=clip.variation.draw(f,amount).find(p=>p.id==='thread');
+      const [x,y,a,b,c,d,u,v]=line.d.replace(/[MC]/g,'').split(' ').map(Number);
+      // Signed vertical distance from the cubic midpoint to the tilted chord.
+      return .375*(b+d-y-v-(a+c-x-u)*(v-y)/(u-x));
+    };
+    const full=bow(clip.cover);
+    let previous=0;
+    for(let f=0;f<clip.cover;f+=.5) {
+      const reach=span.value(f)/span.value(clip.cover);
+      if(reach<.1) continue;
+      if(reach>=1) break;
+      const depth=bow(f)/full;
+      assert.ok(depth>previous && Math.abs(depth-reach)<.15,`${f}f at Bend ${amount}`);
+      previous=depth;
+    }
+    assert.ok(previous>.85);
+  }
+});
+
+test('the two Smile actors stay distinct through their orbits and landings',()=>{
+  for(const clip of sketches[2].clips) {
+    const eyes=['eye-left','eye-right'].map(id=>clip.partTiming[id].tracks);
+    let stagger=0;
+    for(let f=0;f<=clip.duration;f+=.5) {
+      const [[l,x],[r,y]]=eyes.map(([lift,travel])=>[lift.value(f),travel.value(f)]);
+      stagger=Math.max(stagger,Math.abs(l-r));
+      assert.ok(Math.hypot(l-r,x-y)>12,`${clip.id} ${f}f`);
+    }
+    assert.ok(stagger>12);
+  }
+});
+
+test('wool carries a curl around the body instead of sliding a cut on a fixed outline',()=>{
+  const breathe=sketches[3].clips[0];
+  const roots=[];
+  for(let f=0;f<=breathe.duration;f+=.5) {
+    const d=breathe.draw(f)[0].d;
+    const segments=d.split(' C');
+    assert.equal(segments.length,12);
+    const p=segments[1].split(' ').slice(-2).map(Number);
+    const prev=roots.at(-1);
+    if(prev) assert.ok(Math.hypot(p[0]-prev[0],p[1]-prev[1])<6,`curl jump at ${f}f`);
+    roots.push(p);
+  }
+  for(const axis of [0,1]) {
+    const values=roots.map(p=>p[axis]);
+    assert.ok(Math.max(...values)-Math.min(...values)>(axis?48:125));
+  }
+});
