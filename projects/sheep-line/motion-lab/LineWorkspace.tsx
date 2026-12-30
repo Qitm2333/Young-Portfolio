@@ -22,9 +22,6 @@ export function LineCover({paused}:{paused:boolean}) {
       <div className="study-title"><h3>{lines.title}</h3><ArrowUpRight/></div>
       <div className="counts"><GalleryHorizontal/>3 {l('个临摹','studies')} <Sparkles/>1 {l('个原创','original')}</div>
     </a>
-    <div className="shortcuts">{clips.map(c=><a key={c.id} href={url(lines,c)}>
-      <Pose clip={c} frame={c.cover}/>{c.title}<small>{c.duration}f</small>
-    </a>)}</div>
   </article>;
 }
 

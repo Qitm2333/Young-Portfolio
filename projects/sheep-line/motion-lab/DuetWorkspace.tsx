@@ -4,7 +4,7 @@ import { PREVIEW_FPS } from '../playground/animation';
 import { Detail } from './Detail';
 import { PathToggle, useCardClock } from './Guides';
 import { duetStudy } from './duet';
-import { lang, l, url, Pose, shelfNumber } from './shared';
+import { lang, l, url, shelfNumber } from './shared';
 
 export const duet=duetStudy(lang==='zh');
 const [full,...cuts]=duet.clips;
@@ -17,9 +17,6 @@ export function DuetCover({paused}:{paused:boolean}) {
       <div className="study-title"><h3>{duet.title}</h3><ArrowUpRight/></div>
       <div className="counts"><Repeat2/>1 {l('个循环','loop')}<ScanLine/>{cuts.length} {l('个片段','phrases')}<span>{(full.duration/PREVIEW_FPS).toFixed(2)} s</span></div>
     </a>
-    <div className="shortcuts">{cuts.map(c=><a key={c.id} href={url(duet,c)}>
-      <Pose clip={c} frame={c.poses[Math.floor(c.poses.length/2)].frame}/>{c.title}<small>{c.duration}f</small>
-    </a>)}</div>
   </article>;
 }
 

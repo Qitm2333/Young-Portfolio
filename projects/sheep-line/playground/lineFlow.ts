@@ -1,7 +1,7 @@
 import { bounded, cycle } from './animation';
 import { drawPart, type Drawing, type Node, type XY } from './idleShape';
 
-export type Ink = Pick<Drawing, 'd' | 'transform' | 'stroke'> & { id: string };
+export type Ink = Pick<Drawing, 'd' | 'transform' | 'stroke'> & { id: string; color?: string };
 export const coilPeriod = 72;
 const mix = (a: number,b: number,t: number) => a+(b-a)*t;
 const point = (a: XY,b: XY,t: number): XY => [mix(a[0],b[0],t),mix(a[1],b[1],t)];

@@ -10,6 +10,7 @@ import { LineWorkspace, LineCover, lines } from './LineWorkspace';
 import { TypeCover, ComparisonWorkspace, typeCase, GazeCover, gazeCase } from './TypeWorkspace';
 import { posters } from './PosterWorkspace';
 import { DuetCover, DuetWorkspace, duet } from './DuetWorkspace';
+import { ExplorationCovers, ExplorationWorkspace, experiments } from './ExplorationWorkspace';
 import { Detail } from './Detail';
 import { lang, l, url, Pose, shelfNumber, notion } from './shared';
 import '../playground/expressionMachine.css';
@@ -20,12 +21,14 @@ const collection=studies(lang==='zh');
 const series=params.get('study')===notion.id;
 const linePage=params.get('study')===lines.id;
 const active=collection.find(s=>s.id===params.get('study'));
-const clip=active?.clips.find(c=>c.id===params.get('clip'));
+const clipId=params.get('clip');
+const clip=active?.clips.find(c=>c.id===clipId);
 document.documentElement.lang=lang==='zh'?'zh-CN':'en';
 const comparison=[typeCase,gazeCase].find(s=>s.id===params.get('study'));
 const duetPage=params.get('study')===duet.id;
-const page=duetPage?duet:comparison===typeCase && params.get('version')===posters.version?posters:comparison??(linePage?lines:active);
-document.title=[page?.clips.find(c=>c.id===params.get('clip'))?.title, page?.title, series?notion.title:null, 'Motion Lab', 'Sheep Line'].filter(Boolean).join(' · ');
+const experiment=experiments.find(s=>s.id===params.get('study'));
+const page=experiment??(duetPage?duet:linePage?lines:comparison===typeCase && params.get('version')===posters.version?posters:comparison??active);
+document.title=[page?.clips.find(c=>c.id===clipId)?.title, page?.title, series?notion.title:null, 'Motion Lab', 'Sheep Line'].filter(Boolean).join(' · ');
 
 function Gallery() {
   const [paused,setPaused]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -40,9 +43,9 @@ function Gallery() {
       </div>
       <div className={series?'collection notion-series':'collection'}>
         <NotionCards paused={paused}/>
-        {series?<GazeCover paused={paused}/>:<><LineCover paused={paused}/><TypeCover paused={paused}/><DuetCover paused={paused}/></>}
+        {series?<GazeCover paused={paused}/>:<><LineCover paused={paused}/><TypeCover paused={paused}/><DuetCover paused={paused}/><ExplorationCovers paused={paused}/></>}
       </div>
-      <footer>{series?'BUCK / Notion AI':<>{shelfNumber.notion}　BUCK / Notion AI　 ·　 {shelfNumber.behaviour}　Motion / {l('线条临摹与原创延展','Reference & original variations')}　 ·　 {shelfNumber.pollinate}　Pollinate / {l('字标临摹','Wordmark study')}　 ·　 {shelfNumber.duet}　kidz / {l('双点临摹','Dot duet')}</>}</footer>
+      {series && <footer>BUCK / Notion AI</footer>}
     </main>
   </div>;
 }
@@ -67,7 +70,6 @@ function NotionCards({paused}:{paused:boolean}) {
       </div>
       <div className="study-title"><h3>{notion.title}</h3><ArrowUpRight/></div>
       <div className="counts"><Layers/>3 {l('项研究','studies')}<span>BUCK</span></div>
-      <div className="series-index">{[...collection,gazeCase].map(s=><span key={s.id}>{s.title}</span>)}</div>
     </a>
   </article>;
   return <>{collection.map((s,i)=><article key={s.id} className={s.id}>
@@ -101,4 +103,11 @@ function Workspace({study:s}:{study:Study}) {
       </a>;
     }} sequenceLabel={shot=>shot.length>=40?s.links[shot.from]:''}/></div>;
 }
-createRoot(document.getElementById('root')!).render(<GuideProvider>{duetPage?<DuetWorkspace clipId={params.get('clip')}/>:comparison?<ComparisonWorkspace study={comparison} clipId={params.get('clip')}/>:linePage?<LineWorkspace clipId={params.get('clip')}/>:active?<Workspace study={active}/>:<Gallery/>}</GuideProvider>);
+function App() {
+  if(experiment) return <ExplorationWorkspace study={experiment} clipId={clipId}/>;
+  if(duetPage) return <DuetWorkspace clipId={clipId}/>;
+  if(comparison) return <ComparisonWorkspace study={comparison} clipId={clipId}/>;
+  if(linePage) return <LineWorkspace clipId={clipId}/>;
+  return active?<Workspace study={active}/>:<Gallery/>;
+}
+createRoot(document.getElementById('root')!).render(<GuideProvider><App/></GuideProvider>);

@@ -25,6 +25,8 @@ export function paintInk(svg:SVGSVGElement|SVGGElement, ink:Ink[]) {
     }
     if (path.getAttribute('d')!==part.d) path.setAttribute('d',part.d);
     if (path.getAttribute('transform')!==part.transform) path.setAttribute('transform',part.transform);
+    if (part.color) path.setAttribute('color',part.color);
+    else if(path.hasAttribute('color')) path.removeAttribute('color');
     const width=String(part.stroke ?? 0);
     if (path.getAttribute('stroke-width')!==width) {
       path.setAttribute('stroke-width',width);

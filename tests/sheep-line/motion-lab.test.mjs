@@ -12,6 +12,7 @@ const {duetPose}=await server.ssrLoadModule('/projects/sheep-line/motion-lab/due
 const {typeCues,letterX}=await server.ssrLoadModule('/projects/sheep-line/motion-lab/duetArt.ts');
 const {gazeStudy}=await server.ssrLoadModule('/projects/sheep-line/motion-lab/gaze.ts');
 const {posterStudy,posterPeriod,posterHold,leafLead,posterStill,reelStart,reelFrame,reelPeriod,sheetPeriod,sheetFrame}=await server.ssrLoadModule('/projects/sheep-line/motion-lab/pollinatePosters.ts');
+const {explorations,locateGesture}=await server.ssrLoadModule('/projects/sheep-line/motion-lab/explorations.ts');
 const posters=posterStudy(true);
 const gaze=gazeStudy(true);
 const duet=duetStudy(true);
@@ -803,5 +804,91 @@ test('letter timing reads the drawn pivot and roll between keys, in both languag
       assert.equal(ink.d,p.d);
       assert.deepEqual(pose(ink),[x+dx,y-h,angle||0]);
     }
+  }
+});
+
+const sketches=explorations(true);
+test('the four open studies join through their own rest drawing, including sequence wrap',()=>{
+  assert.deepEqual(sketches.map(s=>[s.number,s.id,s.clips.length]),[
+    ['05','tension',9],['06','meadow',4],['07','smile',3],['08','wool',6],
+  ]);
+  for(const s of sketches) {
+    const rest=s.clips[0].draw(0);
+    assert.equal(s.duration,s.clips.reduce((sum,c)=>sum+c.duration,0));
+    for(const [i,c] of s.clips.entries()) {
+      assert.equal(c.poses[0].frame,0);
+      assert.equal(c.poses.at(-1).frame,c.duration);
+      assert.ok(c.poses.every((p,j)=>!j||p.frame>c.poses[j-1].frame));
+      for(const amount of [-100,0,100]) {
+        assert.deepEqual(c.variation.draw(0,amount),rest,c.id);
+        assert.deepEqual(c.variation.draw(c.duration,amount),rest,c.id);
+      }
+      assert.notDeepEqual(c.draw(c.cover),rest);
+      for(const f of [0,.25,c.cover,c.duration-.25]) {
+        const lap=locateGesture(s,s.duration+s.starts[i]+f);
+        assert.equal(lap.clip,c);assert.equal(lap.local,f);
+        assert.deepEqual(lap.clip.draw(lap.local),c.draw(f));
+      }
+    }
+  }
+});
+
+test('gesture controls preserve fractional drawing, selectable parts and real timing keys',()=>{
+  const en=explorations(false);
+  for(const [j,s] of sketches.entries()) for(const [i,c] of s.clips.entries()) {
+    const other=en[j].clips[i];
+    assert.equal(other.id,c.id);assert.notEqual(other.title,c.title);
+    const lanes=clip=>[...clip.timing,...Object.values(clip.partTiming).flatMap(part=>part.tracks)];
+    assert.deepEqual(lanes(c).map(t=>t.frames),lanes(other).map(t=>t.frames));
+    for(const t of lanes(c)) {
+      if(t.part) assert.ok(c.partTiming[t.part]);
+      if(t.computed) assert.deepEqual(t.frames,[]);
+      const [a,b]=t.range??[t.frames[0],t.frames.at(-1)];
+      assert.ok(a>=0&&a<b&&b<=c.duration);
+      assert.ok(t.frames.every((k,n)=>!n||k>t.frames[n-1]));
+      for(const f of [a,(a+b)/2,b,...t.frames]) assert.ok(Number.isFinite(t.value(f,100)));
+    }
+    const seen=new Set();let varies=false;
+    for(let f=.375;f<c.duration;f+=3) {
+      const ink=c.draw(f);
+      assert.deepEqual(ink,other.variation.draw(f,0));
+      const high=c.variation.draw(f,100),low=c.variation.draw(f,-100);
+      if(!varies) varies=JSON.stringify(low)!==JSON.stringify(high);
+      for(const p of [...ink,...high,...low]) {
+        assert.ok(p.d && !/NaN|undefined|Infinity/.test(p.d+p.transform));
+        if(c.partTiming[p.id]) seen.add(p.id);
+        else assert.equal(p.id,'word'); // Stationary imprint below the meadow.
+        assert.ok(controls(p.d).anchors);
+      }
+    }
+    assert.ok(varies,c.id);assert.deepEqual(seen,new Set(Object.keys(c.partTiming)));
+  }
+});
+
+test('bloom flight height leaves take-off, contact, grass and imprint unchanged',()=>{
+  const [seesaw,surf,wrap,skip]=sketches[1].clips;
+  const pos=art=>art.find(p=>p.id==='bloom').transform.match(/translate\(([-\d.]+) ([-\d.]+)/).slice(1).map(Number);
+  for(const [c,a,b] of [[seesaw,38,73],[seesaw,88,121],[surf,111,145],[wrap,104,133],
+    [skip,31,53],[skip,63,86],[skip,97,120],[skip,131,166]]) {
+    for(const f of [a,b]) {
+      assert.deepEqual(c.variation.draw(f,100),c.variation.draw(f,-100));
+      const heights=[f-.125,f,f+.125].map(t=>pos(c.draw(t))[1]);
+      assert.ok(Math.abs(heights[2]+heights[0]-2*heights[1])<.1,`${c.id} ${f}`);
+    }
+    const low=c.variation.draw((a+b)/2,-100),high=c.variation.draw((a+b)/2,100);
+    assert.ok(pos(high)[1]<pos(low)[1]);assert.equal(pos(high)[0],pos(low)[0]);
+    assert.deepEqual(low.filter(p=>p.id!=='bloom'),high.filter(p=>p.id!=='bloom'));
+  }
+});
+
+test('smiling bends the mouth, not the S; unspooling keeps a single visible stroke',()=>{
+  const smile=sketches[2].clips[2],script=a=>smile.variation.draw(111,a).find(p=>p.id==='script').d.split(' C');
+  assert.deepEqual(script(-100).slice(0,12),script(100).slice(0,12));
+  assert.notDeepEqual(script(-100),script(100));
+  const wind=sketches[3].clips.find(c=>c.id==='wind');
+  for(let f=30;f<155;f+=.25) {
+    const [line]=wind.draw(f);
+    assert.equal(line.d.match(/M/g).length,1);
+    assert.ok(line.d.match(/C/g).length>=8);
   }
 });

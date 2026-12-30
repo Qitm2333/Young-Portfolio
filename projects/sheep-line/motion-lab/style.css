@@ -271,7 +271,6 @@ svg .guides path.centres{stroke:#fff;stroke-width:4.5}
 .portraits svg{position:absolute;width:48%;top:4%;overflow:visible}
 .portraits svg:nth-child(2){right:0}
 .portraits svg:last-child{left:26%;top:49%}
-.series-index{display:flex;flex-wrap:wrap;gap:10px 14px;font-size:12px;border-top:1px solid var(--line);margin-top:17px;padding:20px 0 0}
 @media(min-width:880px){.notion-series{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* Pollinate · the sheet and the single proof use the same 5:8 crop. */
@@ -317,4 +316,37 @@ svg .guides path.centres{stroke:#fff;stroke-width:4.5}
   [data-study=pollinate] .lab-top{padding-inline:8px}
   [data-study=pollinate] .lab-top nav{gap:0}
   [data-study=pollinate] .lab-top nav a{padding-inline:5px}
+}
+
+/* The second shelf: four static marks, four kinds of movement. */
+[data-study=tension]{--paper:#e9e9f2}
+[data-study=meadow]{--paper:#e7ebe4}
+[data-study=smile]{--paper:#ffd996}
+[data-study=wool]{--paper:#e8e4de}
+.gesture-cover .stage,.gesture-sheet a,.gesture-reel>a,.breakdown:is([data-study=tension],[data-study=meadow],[data-study=smile],[data-study=wool]) .em-disc{background:var(--paper);color:#101011}
+.gesture-cover .stage svg{background:none;color:inherit;width:min(100cqw,100cqh);border-radius:0}
+.gesture-cover .stage span{color:#535452}
+.gesture-edition{--accent:var(--pine);grid-template-rows:58px minmax(0,1fr);height:auto;min-height:100dvh}
+.gesture-work{margin:auto;padding:20px 0;width:min(92vw,calc(150dvh - 200px),1080px);min-width:min(92vw,680px)}
+.gesture-work .em-caption{margin-bottom:16px}
+.gesture-work .em-detail{margin:18px auto 0;width:min(100%,630px)}
+.gesture-work .em-buttons{justify-content:center}.gesture-work output{width:95px;display:block}
+.gesture-reel{display:grid;grid-template-columns:1fr clamp(180px,20vw,245px);gap:clamp(16px,3vw,42px);align-items:center}
+.gesture-reel>a,.gesture-sheet a{border-radius:12px;overflow:hidden}
+.gesture-reel svg:not(.lucide),.gesture-sheet svg:not(.lucide){width:100%}
+.gesture-reel .poster-list button{display:flex;align-items:center;gap:12px;padding:3px 10px}
+.gesture-reel button .pose{width:42px;height:36px;color:#141418}
+.gesture-reel small{margin-left:auto}
+.gesture-sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+[data-study=meadow] .gesture-sheet{grid-template-columns:repeat(2,1fr)}
+.gesture-sheet a{position:relative}
+.gesture-sheet span{display:flex;align-items:center;justify-content:space-between;font-size:12px;position:absolute;inset:auto 12px 10px}
+.gesture-sheet a:hover,.gesture-reel>a:hover{box-shadow:0 0 0 1px var(--pine)}
+.breakdown:is([data-study=tension],[data-study=meadow],[data-study=smile],[data-study=wool]) .em-disc{border-radius:12px;width:min(96cqw,146cqh,870px);aspect-ratio:268/176;grid-template:100%/100%;overflow:hidden}
+@media(max-width:770px){
+  .gesture-edition{grid-template-rows:50px 1fr}.gesture-reel{grid-template-columns:1fr}
+  .gesture-reel .poster-list{position:relative;display:flex;overflow:auto;align-items:center;white-space:nowrap;order:-1}
+  .gesture-reel .poster-list button{gap:4px;padding-inline:6px}.gesture-reel small{display:none}
+  .gesture-sheet{grid-template-columns:repeat(2,1fr);gap:6px}.gesture-sheet span{inset:auto 8px 4px;font-size:11px}
+  .gesture-sheet a{padding-bottom:10px}.gesture-work .em-speeds button{padding-inline:6px}
 }

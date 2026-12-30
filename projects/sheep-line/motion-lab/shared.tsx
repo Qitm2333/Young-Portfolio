@@ -17,6 +17,6 @@ export function url(study?:Pick<BreakdownStudy,'id'|'version'>,clip?:Take) {
 export function Pose({clip,frame,amount=0}:{clip:Take;frame:number;amount?:number}) {
   const ink=clip.variation?.draw(frame,amount) ?? clip.draw(frame);
   return <svg className="pose" data-ink={clip.id} viewBox="0 0 268 268" aria-hidden="true">
-    {ink.map(p=><path key={p.id} d={p.d} transform={p.transform}
+    {ink.map(p=><path key={p.id} color={p.color} d={p.d} transform={p.transform}
       fill={p.stroke?'none':'currentColor'} stroke={p.stroke?'currentColor':'none'} strokeWidth={p.stroke} strokeLinecap="round"/>)}</svg>;
 }
